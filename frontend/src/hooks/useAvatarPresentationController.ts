@@ -75,6 +75,20 @@ export function useAvatarPresentationController(
   const latestArgsRef = useRef(args);
   latestArgsRef.current = args;
 
+  // True once the candidate has actually recorded at least once during the
+  // CURRENT LISTENING turn — resets the moment presentationState leaves
+  // LISTENING (a fresh turn). Feeds isSafeForMicroBehavior's
+  // `hasSpeechStartedThisTurn` gate so nod/ack-style reactions can never
+  // fire while the avatar is still just waiting for the candidate to begin.
+  const hasSpeechStartedRef = useRef(false);
+  useEffect(() => {
+    if (args.presentationState !== PresentationState.LISTENING) {
+      hasSpeechStartedRef.current = false;
+    } else if (args.isActivelyListening) {
+      hasSpeechStartedRef.current = true;
+    }
+  }, [args.presentationState, args.isActivelyListening]);
+
   useEffect(() => {
     schedulerStateRef.current = reconcileSchedulerSessionState(schedulerStateRef.current, args.sessionGeneration);
   }, [args.sessionGeneration]);
@@ -86,6 +100,7 @@ export function useAvatarPresentationController(
         presentationState: current.presentationState,
         isActivelyListening: current.isActivelyListening,
         presentationType: current.currentPresentationType,
+        hasSpeechStartedThisTurn: hasSpeechStartedRef.current,
       };
       const result = selectMicroBehavior(schedulerStateRef.current, {
         now: Date.now(),

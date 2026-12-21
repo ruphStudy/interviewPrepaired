@@ -79,6 +79,15 @@ export interface MicroBehaviorSafetyInput {
   isActivelyListening: boolean;
   /** The CURRENT question turn's `ConversationPresentationPlan.presentationType`, if known — purely presentation-only, never a decision/scoring signal. */
   presentationType?: string;
+  /**
+   * True once the candidate has been actively recording at least once during
+   * the CURRENT LISTENING turn (tracked by useAvatarPresentationController,
+   * which owns the across-tick memory this pure function can't). Before
+   * their first speech activity, the avatar must stay calm/idle — never
+   * nod/blink/distracted-look — even though LISTENING's own priority would
+   * otherwise make that moment look "safe".
+   */
+  hasSpeechStartedThisTurn?: boolean;
 }
 
 /**
@@ -88,6 +97,9 @@ export interface MicroBehaviorSafetyInput {
  */
 export function isSafeForMicroBehavior(input: MicroBehaviorSafetyInput): boolean {
   if (getPresentationStatePriority(input.presentationState) > SAFE_FOR_MICRO_BEHAVIOR_MAX_PRIORITY) return false;
+  // Candidate's turn to answer but they haven't spoken yet this turn — stay
+  // calm/idle, not an "okay"/nod reaction to silence.
+  if (input.presentationState === PresentationState.LISTENING && !input.hasSpeechStartedThisTurn) return false;
   if (input.isActivelyListening) return false; // candidate is genuinely mid-speech
   if (input.presentationType && SUPPRESSED_PRESENTATION_TYPES.has(input.presentationType)) return false;
   return true;

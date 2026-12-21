@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { AvatarClip } from '../features/interview/avatar/avatarVideoConfig';
-import { isPreloadClip } from '../features/interview/avatar/avatarVideoConfig';
+import { getAllConfiguredClips, isPreloadClip } from '../features/interview/avatar/avatarVideoConfig';
 import type { AvatarReactionOutput } from '../features/interview/avatar/avatarReactionManager';
 import { prefersReducedMotion } from '../utils/reducedMotion';
 
@@ -10,6 +10,15 @@ import { prefersReducedMotion } from '../utils/reducedMotion';
 const INTERVIEWER_IMAGE = '/src/assets/media/interviewer-idle.png';
 
 const CROSSFADE_MS = 220;
+// If the incoming clip hasn't reached `loadeddata` within this long, show it
+// anyway rather than holding the outgoing frame indefinitely (slow network).
+const READY_FALLBACK_MS = 1200;
+
+// The small, frequently-used clip set (welcome/normal-question/listening/
+// thinking/nod/closing — see PRELOAD_CLIP_IDS) that's worth warming the
+// browser's cache for ahead of actually being needed. Computed once at
+// module scope — purely derived from the static config.
+const PRELOAD_CLIPS = getAllConfiguredClips().filter(isPreloadClip);
 
 interface InterviewerAvatarProps {
   /** Output of `useAvatarReactionManager` — this component only renders it, never derives state itself. */
@@ -77,20 +86,61 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({ video, cla
   const [current, setCurrent] = useState<AvatarClip | null>(video.clip);
   const [previous, setPrevious] = useState<AvatarClip | null>(null);
   const [fadingIn, setFadingIn] = useState(false);
+  // True once the CURRENT clip has reached `loadeddata` (or the bounded
+  // fallback below elapsed) — gates when the crossfade/old-frame removal is
+  // allowed to happen, so the outgoing frame is never dropped for a clip
+  // that isn't actually paintable yet (the previous blank/black-frame lag).
+  // Starts false (never assumed ready) — this also covers the very FIRST
+  // clip ever shown (mount, no `previous` to crossfade from), so an
+  // unready/black video frame can never be shown in its place either; see
+  // `videoVisible` below.
+  const [currentReady, setCurrentReady] = useState(false);
   const [mediaError, setMediaError] = useState(false);
+  // Per-clip load failure — falls back to the static idle image, same as
+  // `playbackBlocked`. Deliberately separate from `mediaError` (reserved for
+  // the fallback IMAGE itself failing) so one bad clip load doesn't
+  // permanently replace the avatar with the "unavailable" screen for the
+  // rest of the interview.
+  const [videoError, setVideoError] = useState(false);
   const [playbackBlocked, setPlaybackBlocked] = useState(false);
   const fadeTimerRef = useRef<number | null>(null);
 
   const currentVideoRef = useRef<HTMLVideoElement>(null);
 
-  // Swap in a new clip with a short crossfade whenever the resolved clip
-  // (by id) actually changes — never on every render of the same clip.
+  // Warm the browser's cache for the small, frequently-used clip set as soon
+  // as the avatar mounts — without this, even a "preloaded" clip only starts
+  // fetching once its <video> element actually mounts (i.e. exactly when
+  // it's needed), which is the main source of the initial-clip/old-image
+  // flash. Native <link rel="preload">, not a hidden <video> bank, so it
+  // never competes for a decoder before playback is actually requested.
+  useEffect(() => {
+    const links: HTMLLinkElement[] = [];
+    for (const clip of PRELOAD_CLIPS) {
+      if (document.querySelector(`link[rel="preload"][href="${clip.src}"]`)) continue;
+      const link = document.createElement('link');
+      link.rel = 'preload';
+      link.as = 'video';
+      link.type = 'video/mp4';
+      link.href = clip.src;
+      document.head.appendChild(link);
+      links.push(link);
+    }
+    return () => links.forEach((l) => l.remove());
+  }, []);
+
+  // Swap in a new clip whenever the resolved clip (by id) actually changes —
+  // never on every render of the same clip. The crossfade/visibility itself
+  // is deferred to the readiness-driven effects below; this effect only
+  // arranges the layers.
   useEffect(() => {
     const nextId = video.clip?.id ?? null;
     const currentId = current?.id ?? null;
     if (nextId === currentId) return;
 
     setPlaybackBlocked(false);
+    setVideoError(false);
+    setCurrentReady(false);
+
     if (reducedMotion || !current) {
       setCurrent(video.clip);
       setPrevious(null);
@@ -100,15 +150,30 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({ video, cla
     setPrevious(current);
     setCurrent(video.clip);
     setFadingIn(false);
-    // Next tick, trigger the opacity transition to 1.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [video.clip?.id]);
+
+  // Bounded "ready" fallback for whatever clip `current` now is — covers
+  // EVERY case uniformly (the very first clip picked on mount included, not
+  // just mid-session transitions): never wait on `loadeddata` forever on a
+  // slow network. `onLoadedData` below usually wins this race.
+  useEffect(() => {
+    if (!current) return;
+    const timer = window.setTimeout(() => setCurrentReady(true), READY_FALLBACK_MS);
+    return () => window.clearTimeout(timer);
+  }, [current?.id]);
+
+  // Only once the incoming clip is actually ready (or the fallback above
+  // elapsed) do we start the crossfade and schedule the outgoing frame's
+  // removal — keeping the last good frame on screen until there's a real
+  // frame to replace it with, instead of a blank/black gap.
+  useEffect(() => {
+    if (!currentReady || !previous) return;
     const raf = requestAnimationFrame(() => setFadingIn(true));
     if (fadeTimerRef.current) window.clearTimeout(fadeTimerRef.current);
     fadeTimerRef.current = window.setTimeout(() => setPrevious(null), CROSSFADE_MS);
-    return () => {
-      cancelAnimationFrame(raf);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [video.clip?.id]);
+    return () => cancelAnimationFrame(raf);
+  }, [currentReady, previous]);
 
   useEffect(() => () => {
     if (fadeTimerRef.current) window.clearTimeout(fadeTimerRef.current);
@@ -131,7 +196,16 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({ video, cla
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current?.id, video.loop]);
 
-  const showVideo = !mediaError && !!current && !playbackBlocked;
+  const showVideo = !mediaError && !videoError && !!current && !playbackBlocked;
+  // Whether the CURRENT clip is actually allowed to be PAINTED right now.
+  // When there's an outgoing `previous` frame, the existing crossfade
+  // (`fadingIn`, which itself only flips once `currentReady`) already keeps
+  // it invisible until ready. When there's no `previous` — the very first
+  // clip ever shown, or right after one was cleared — nothing else gates
+  // visibility, so `currentReady` is required directly here: otherwise an
+  // unready (black) video would render in place of the neutral static
+  // fallback image below.
+  const videoVisible = showVideo && (!!previous || currentReady);
   const label = STATE_LABELS[video.videoState] ?? 'Ready';
   const dotColor = STATE_DOT[video.videoState] ?? 'bg-gray-400';
 
@@ -163,22 +237,26 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({ video, cla
               muted
               playsInline
               preload={isPreloadClip(current) ? 'auto' : 'metadata'}
+              onLoadedData={() => setCurrentReady(true)}
               onError={() => {
-                setMediaError(true);
+                setVideoError(true);
+                setCurrentReady(true);
                 emitTelemetry('AVATAR_VIDEO_LOAD_FAILED', { clipId: current.id });
               }}
               className={`absolute inset-0 w-full h-full object-cover object-center transition-opacity ease-linear ${
-                showVideo ? '' : 'opacity-0'
+                videoVisible ? '' : 'opacity-0'
               }`}
               style={{
                 transitionDuration: `${CROSSFADE_MS}ms`,
-                opacity: showVideo ? (reducedMotion || !previous ? 1 : fadingIn ? 1 : 0) : 0,
+                opacity: videoVisible ? (reducedMotion || !previous ? 1 : fadingIn ? 1 : 0) : 0,
                 transform: current.mirrored ? 'scaleX(-1)' : undefined,
               }}
             />
           )}
 
-          {/* Static fallback — shown whenever there's no clip (idle) or playback was blocked. */}
+          {/* Static fallback — same interviewer, neutral — shown whenever
+              there's no clip (idle), playback was blocked, or the current
+              clip hasn't painted a real frame yet (first clip pre-loadeddata). */}
           <img
             src={INTERVIEWER_IMAGE}
             alt="Interviewer"
@@ -187,7 +265,7 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({ video, cla
               emitTelemetry('AVATAR_FALLBACK_USED', { fallbackType: 'media_missing' });
             }}
             className="absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-300"
-            style={{ opacity: showVideo ? 0 : 1 }}
+            style={{ opacity: videoVisible ? 0 : 1 }}
           />
         </>
       ) : (

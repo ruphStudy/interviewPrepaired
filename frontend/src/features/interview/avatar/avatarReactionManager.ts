@@ -105,6 +105,25 @@ function pickClip(pool: AvatarClip[], lastIdForState: string | undefined): Avata
   return choices[Math.floor(Math.random() * choices.length)];
 }
 
+/**
+ * Same selection as the per-state-change effect below, factored out so it
+ * can also run SYNCHRONOUSLY as the `selectedClip` state's lazy initializer
+ * — the very first clip is knowable from this render's own `videoState`
+ * already, so there is no reason to leave it null for one post-mount
+ * effect tick (which is what let the caller's static/old fallback show
+ * briefly before the real first clip appeared). Mutates
+ * `lastClipIdByState` in place, exactly like the effect does.
+ */
+function pickInitialClip(
+  videoState: AvatarVideoState,
+  lastClipIdByState: Partial<Record<AvatarVideoState, string>>
+): AvatarClip | null {
+  if (videoState === 'idle') return null;
+  const picked = pickClip(getPoolForState(videoState), lastClipIdByState[videoState]);
+  if (picked) lastClipIdByState[videoState] = picked.id;
+  return picked;
+}
+
 export interface AvatarReactionInput {
   presentationState: PresentationState;
   /** Real mic-recording flag — same signal `useAvatarPresentationController` already uses. */
@@ -149,8 +168,14 @@ export function useAvatarReactionManager(input: AvatarReactionInput): AvatarReac
 
   const [settledClosingNod, setSettledClosingNod] = useState(false);
   const lastClipIdByStateRef = useRef<Partial<Record<AvatarVideoState, string>>>({});
-  const [selectedClip, setSelectedClip] = useState<AvatarClip | null>(null);
-  const previousStateRef = useRef<AvatarVideoState | null>(null);
+  // Lazy initializer — runs once, synchronously, during the FIRST render,
+  // from that same render's already-resolved `videoState`. Requirement: no
+  // waiting on a useEffect just to choose a clip the current inputs already
+  // determine.
+  const [selectedClip, setSelectedClip] = useState<AvatarClip | null>(() =>
+    pickInitialClip(videoState, lastClipIdByStateRef.current)
+  );
+  const previousStateRef = useRef<AvatarVideoState | null>(videoState === 'idle' ? null : videoState);
   const previousSessionRef = useRef(input.sessionGeneration);
 
   // New interview session — forget all clip-repeat memory.
