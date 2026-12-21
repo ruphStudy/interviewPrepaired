@@ -1,12 +1,16 @@
 #!/usr/bin/env node
 /**
- * QA documentation generator and synchronization check (QA Phase 0).
+ * QA documentation generator and synchronization check (QA Phases 0 and 1).
  *
  *   node qa/scripts/docs.js build      regenerate docs/qa/*.md from qa/catalog/*.json
  *   node qa/scripts/docs.js check      fail if the docs are stale or the catalog and the tests disagree
- *   node qa/scripts/docs.js baseline --jest <results.json>
+ *   node qa/scripts/docs.js baseline --jest <results.json> [--label <text>]
  *                                      record the coverage baseline from a Jest --json run plus
- *                                      backend/coverage/coverage-summary.json and the node:test suite
+ *                                      backend/coverage/coverage-summary.json and the node:test suite;
+ *                                      the previous baseline's totals are kept in `history`
+ *   node qa/scripts/docs.js results --jest <results.json> [--jest <more.json> ...]
+ *                                      record the latest pass/fail per test case ID (qa/catalog/results.json)
+ *                                      from one or more Jest --json runs (unit, api, defects)
  *
  * The catalog (qa/catalog) is the single source of truth. The check enforces:
  *   - every test file in the repo is listed in existing-tests.json, and every listed file exists;
@@ -45,6 +49,8 @@ function load() {
     roadmap: read('roadmap.json'),
     tests: read('existing-tests.json'),
     baseline: fs.existsSync(path.join(CATALOG, 'baseline.json')) ? read('baseline.json') : null,
+    results: fs.existsSync(path.join(CATALOG, 'results.json')) ? read('results.json') : null,
+    routes: fs.existsSync(path.join(CATALOG, 'route-inventory.json')) ? read('route-inventory.json') : null,
   };
 }
 
@@ -136,7 +142,13 @@ function caseCountsByStatus(cases) {
   return c;
 }
 
-function buildTestCaseInventory({ modules, cases }) {
+function resultOf(results, id) {
+  const r = results?.cases?.[id];
+  if (!r) return 'not run';
+  return r.total > 1 ? `${r.status} (${r.passed}/${r.total})` : r.status;
+}
+
+function buildTestCaseInventory({ modules, cases, results }) {
   const rows = modules.modules.filter((m) => !m.infrastructure).map((m) => {
     const p = m.plannedCases;
     return [`${m.id} ${m.name}`, p.api, p.component, p.e2e, p.api + p.component + p.e2e];
@@ -163,16 +175,17 @@ ${table(['Module', 'API and service', 'Frontend component', 'E2E and UI', 'Total
 
 ${cases.cases.length} cases have permanent IDs so far (${statusLine}). Automated cases name their test file, and that file contains the ID.
 
-${table(['ID', 'Title', 'Module', 'Role', 'Category', 'Priority', 'Layer', 'Automation', 'Test file or plan'],
+${table(['ID', 'Title', 'Module', 'Role', 'Category', 'Priority', 'Layer', 'Automation', 'Last result', 'Test file or plan'],
     cases.cases.map((tc) => [
       `\`${tc.id}\``, tc.title, tc.module, tc.roleCode, tc.category, tc.priority, tc.layer,
       tc.automation.status,
+      tc.automation.status === 'automated' ? resultOf(results, tc.id) : '',
       tc.automation.file ? `\`${tc.automation.file}\`` : `Phase ${tc.automation.phase}${tc.automation.note ? `: ${tc.automation.note}` : ''}`,
     ]))}
 
 ## Case fields
 
-${cases.fields.map((f) => `\`${f}\``).join(', ')}. Severity is the impact if the case fails; priority is when it must pass (P0 release-blocking to P3).
+${cases.fields.map((f) => `\`${f}\``).join(', ')}. Severity is the impact if the case fails; priority is when it must pass (P0 release-blocking to P3). Steps, expected and actual results per case are in [test-execution.md](test-execution.md).
 `;
 }
 
@@ -205,7 +218,14 @@ ${table(['Scope', 'Statements', 'Branches', 'Functions', 'Lines'], [
       ...Object.entries(b.coverage.byFolder).map(([folder, v]) => [`\`src/${folder}\``, pct(v.statements), pct(v.branches), pct(v.functions), pct(v.lines)]),
     ])}
 
-Coverage counts every backend source file, including the many with no tests. It measures code executed by mocked unit tests; it is not evidence that workflows work end to end (see the audit, section 3). The high statement figures for \`routes\` and \`models\` come mostly from route and schema definitions running when the modules load, not from requests or queries; their branch and function figures (under 10% and 17%) are the better guide.
+${(b.history || []).length ? `### Change against earlier baselines
+
+${table(['Baseline', 'Recorded', 'Commit', 'Tests', 'Statements', 'Branches', 'Functions', 'Lines'], [
+      ...b.history.map((h) => [h.label, h.recordedAt, `\`${h.commit}\``, h.tests, ...['statements', 'branches', 'functions', 'lines'].map((k) => pct(h.coverage[k]))]),
+      [`**${b.label || 'Current'}**`, b.recordedAt, `\`${b.commit}\``, b.suites.reduce((a, x) => a + x.tests, 0), ...['statements', 'branches', 'functions', 'lines'].map((k) => `**${pct(b.coverage.total[k])}**`)],
+    ])}
+
+` : ''}Coverage counts every backend source file, including the many with no tests. It measures code executed by mocked unit tests; it is not evidence that workflows work end to end (see the audit, section 3). The high statement figures for \`routes\` and \`models\` come mostly from route and schema definitions running when the modules load, not from requests or queries; their branch and function figures (under 10% and 17%) are the better guide.
 `
     : '## Baseline\n\nNo baseline recorded yet. Run `node qa/scripts/docs.js baseline --jest <results.json>`.\n';
 
@@ -228,7 +248,7 @@ ${cov}
 
 ${table(['Module', 'Today', 'Test files', 'Tests (baseline)', 'Catalogued cases automated / total', 'Planned cases', 'Biggest gaps'], rows)}
 
-No module has HTTP API, real-database, frontend or end-to-end coverage yet; those start in Phases 1 to 4.
+HTTP API tests against a real (in-memory) MongoDB started in Phase 1 for authentication, organization access, invitations, the candidate portal and Super Admin; frontend and end-to-end coverage start in Phases 3 and 4.
 
 ## Existing test files by module
 
@@ -243,6 +263,12 @@ About ${roadmap.totalEffortDays} engineer-days for one engineer working in seque
 ${table(['Phase', 'Scope', 'Effort', 'Complexity', 'Launch gate', 'Status', 'Exit criteria'],
     roadmap.phases.map((p) => [`**${p.phase}. ${p.name}**`, p.scope, `${p.effortDays}d`, p.complexity, p.launchGate ? 'Yes' : 'No', p.status, p.exit]))}
 
+${roadmap.phases
+    .filter((p) => p.delivered || (p.remainingGaps || []).length)
+    .map((p) => `## Phase ${p.phase}: delivered and remaining gaps
+
+${p.delivered ? `**Delivered:** ${p.delivered}\n\n` : ''}${(p.remainingGaps || []).length ? `**Remaining gaps:**\n\n${p.remainingGaps.map((g) => `- ${g}`).join('\n')}\n` : ''}`)
+    .join('\n')}
 ## Acceptance criteria
 
 ${roadmap.acceptanceCriteria.map((a) => `- ${a}`).join('\n')}
@@ -283,8 +309,140 @@ ${i.linkedCases.length ? `- **Test cases:** ${i.linkedCases.map((c) => `\`${c}\`
     .join('\n')}`;
 }
 
+function buildTestExecution({ modules, cases, results, roles }) {
+  if (!results) return `${HEADER}# Test execution\n\nNo results recorded yet. Run \`node qa/scripts/docs.js results --jest <results.json>\`.\n`;
+  const automated = cases.cases.filter((c) => c.automation.status === 'automated');
+  const statusOf = (c) => results.cases[c.id]?.status ?? 'not run';
+  const count = (st) => automated.filter((c) => statusOf(c) === st).length;
+  const roleName = new Map(roles.roles.map((r) => [r.roleCode, r.name]));
+  const failing = automated.filter((c) => statusOf(c) === 'failed');
+  const byModule = modules.modules
+    .map((m) => {
+      const mc = automated.filter((c) => c.module === m.id && c.steps);
+      if (!mc.length) return '';
+      return `### ${m.id} ${m.name}
+
+${mc
+        .map((c) => {
+          const r = results.cases[c.id];
+          const actual = !r ? 'Not run in the recorded results.' : r.status === 'passed' ? 'As expected.' : r.status === 'failed' ? r.failure : r.status;
+          return `#### \`${c.id}\` ${c.title}
+
+- **Role:** ${roleName.get(c.roleCode) || c.roleCode} · **Category:** ${c.category} · **Priority / severity:** ${c.priority} / ${c.severity}${c.bug ? ` · **Bug:** ${c.bug}` : ''}
+- **Test file:** \`${c.automation.file}\`
+- **Steps:**
+${c.steps.map((st, i) => `  ${i + 1}. ${st}`).join('\n')}
+- **Expected:** ${c.expected}
+- **Actual:** ${actual}
+- **Result:** ${r ? (r.total > 1 ? `${r.status} (${r.passed} of ${r.total} passed)` : r.status) : 'not run'}
+`;
+        })
+        .join('\n')}`;
+    })
+    .filter(Boolean)
+    .join('\n');
+  const moduleRows = modules.modules
+    .map((m) => {
+      const mc = automated.filter((c) => c.module === m.id);
+      if (!mc.length) return null;
+      const n = (st) => mc.filter((c) => statusOf(c) === st).length;
+      const rolesCovered = [...new Set(mc.map((c) => c.roleCode))].join(', ');
+      return [`${m.id} ${m.name}`, mc.length, n('passed'), n('failed'), n('skipped'), n('not run'), rolesCovered];
+    })
+    .filter(Boolean);
+  return `${HEADER}# Test execution
+
+Recorded ${results.recordedAt} at commit \`${results.commit}\`${results.dirty ? ' (with uncommitted changes)' : ''}.
+
+## Runs
+
+${table(['Project', 'Suites', 'Tests', 'Passed', 'Failed', 'Skipped'], results.runs.map((r) => [r.project, r.suites, r.tests, r.passed, r.failed, r.skipped]))}
+
+The \`defects\` project holds regression tests for confirmed, unfixed application defects. They assert the correct behaviour, so they fail until the defect is fixed; they are reported here as failures, never skipped or weakened.
+
+## Catalogued cases
+
+${automated.length} automated cases: **${count('passed')} passed, ${count('failed')} failed, ${count('skipped')} skipped, ${count('blocked')} blocked, ${count('not run')} not run.** One case can be many Jest tests (the permission matrix is one Jest test per route).
+
+${table(['Module', 'Cases', 'Passed', 'Failed', 'Skipped', 'Not run', 'Roles exercised'], moduleRows)}
+
+## Failures (open application defects)
+
+${failing.length ? table(['Case', 'Bug', 'Priority', 'Title', 'Actual'], failing.map((c) => [`\`${c.id}\``, c.bug || '', c.priority, c.title, results.cases[c.id].failure])) : 'None.'}
+
+## Cases in detail
+
+${byModule}`;
+}
+
+const DENY_CELL = { auth: '401', role: '403 role', verified: '403 unverified', access: '403 no access', perm: '403 permission' };
+function accessFor(guards, who) {
+  for (const g of guards) {
+    if (g === 'auth' && !who.signedIn) return DENY_CELL.auth;
+    if (g.startsWith('role:') && !g.slice(5).split('|').includes(who.userRole)) return DENY_CELL.role;
+    if (g === 'verified-email' && !who.verified) return DENY_CELL.verified;
+    if (g.startsWith('org:')) {
+      if (!who.orgRole) return DENY_CELL.access;
+      const perm = g.slice(4);
+      if (perm !== 'member' && perm !== 'owner' && !who.perms.has(perm)) return DENY_CELL.perm;
+      if (perm === 'owner' && who.orgRole !== 'owner') return DENY_CELL.perm;
+    }
+  }
+  return 'allow';
+}
+
+function buildPermissionMatrix({ routes, roles, results }) {
+  if (!routes) return `${HEADER}# Permission matrix\n\nNo route inventory yet. Run \`QA_UPDATE_ROUTE_INVENTORY=1 npm run test:backend:api\`.\n`;
+  const pm = roles.permissionMatrix;
+  const permsFor = (role) => new Set(Object.entries(pm.permissions).filter(([, flags]) => flags[pm.roles.indexOf(role)]).map(([p]) => p));
+  const who = [
+    { name: 'Guest', signedIn: false },
+    { name: 'User (unverified)', signedIn: true, userRole: 'user', verified: false, perms: new Set() },
+    { name: 'User (no org)', signedIn: true, userRole: 'user', verified: true, perms: new Set() },
+    { name: 'Super Admin (no org)', signedIn: true, userRole: 'admin', verified: true, perms: new Set() },
+    ...pm.roles.map((r) => ({ name: `Org ${r}`, signedIn: true, userRole: 'user', verified: true, orgRole: r, perms: permsFor(r) })),
+  ];
+  const groups = new Map();
+  for (const r of routes.routes) groups.set(r.guards, (groups.get(r.guards) || 0) + 1);
+  const guardRows = [...groups.entries()].sort((a, b) => b[1] - a[1]).map(([g, n]) => [`\`${g}\``, n, ...who.map((w) => accessFor(g === 'public' ? [] : g.split(' + '), w))]);
+  const sections = new Map();
+  for (const r of routes.routes) {
+    const m = /^\/api\/v1\/([^/]+)(?:\/:organizationId\/([^/]+))?/.exec(r.path);
+    const key = m ? (m[1] === 'organizations' && m[2] ? `organizations/${m[2]}` : m[1]) : '(health)';
+    if (!sections.has(key)) sections.set(key, []);
+    sections.get(key).push(r);
+  }
+  const matrixResult = results?.cases?.['TC-SEC-MATRIX-004'];
+  return `${HEADER}# Permission matrix
+
+Generated from the live Express route stack by \`backend/test/api/security/permissionMatrix.api.test.ts\` (snapshot: \`qa/catalog/route-inventory.json\`, ${routes.totalRoutes} routes) and the role matrix in \`qa/catalog/roles.json\`, which the same test checks against \`backend/src/constants/organizationPermissions.ts\`.${matrixResult ? ` Last live run: ${matrixResult.passed} of ${matrixResult.total} routes passed (TC-SEC-MATRIX-004).` : ''}
+
+Each route is called as every identity: denials on every method, allowed access on GET only (so the suite never depends on mutations). Organization roles are exercised in both a company and an institute organization; a suspended organization's owner is checked for 409 on every \`:update\`/\`:manage\` permission. Service-level checks inside handlers can deny further (for example QA-BL-038); those are listed in the test.
+
+## Who can pass each guard chain
+
+"allow" means the guards let the caller through to the handler (the handler can still answer 404 for a record outside the caller's scope). Organization columns assume an active membership in the organization named in the URL; any other signed-in user gets "403 no access". A suspended organization adds 409 for \`:update\`/\`:manage\` permissions.
+
+${table(['Guard chain', 'Routes', ...who.map((w) => w.name)], guardRows)}
+
+## Role permission matrix (organization)
+
+${table(['Permission', ...pm.roles], Object.entries(pm.permissions).map(([p, flags]) => [`\`${p}\``, ...flags.map((f) => (f ? 'yes' : '-'))]))}
+
+${pm.failureResponses}
+
+## Routes
+
+${[...sections.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, rs]) => `### ${k} (${rs.length})\n\n${table(['Method', 'Path', 'Guards'], rs.map((r) => [r.method, `\`${r.path}\``, r.guards]))}\n`)
+    .join('\n')}`;
+}
+
 function buildAll(data) {
   return {
+    'test-execution.md': buildTestExecution(data),
+    'permission-matrix.md': buildPermissionMatrix(data),
     'functionality-inventory.md': buildFunctionalityInventory(data),
     'test-case-inventory.md': buildTestCaseInventory(data),
     'coverage-matrix.md': buildCoverageMatrix(data),
@@ -322,6 +480,10 @@ function validate(data) {
     errors.push('backlog: S1 (candidate account linking) must stay a launch-blocking P0 until fixed');
   }
 
+  if (data.results) {
+    for (const id of Object.keys(data.results.cases)) if (!caseIds.has(id)) errors.push(`results.json: ${id} is not in test-cases.json`);
+  }
+
   const listed = new Set(data.tests.files.map((f) => f.file));
   for (const f of data.tests.files) {
     if (!moduleIds.has(f.module)) errors.push(`existing-tests: ${f.file} has unknown module ${f.module}`);
@@ -346,7 +508,8 @@ function git(args) {
   return r.status === 0 ? r.stdout.trim() : '';
 }
 
-function recordBaseline(jestResultsPath) {
+function recordBaseline(jestResultsPath, label) {
+  const previous = fs.existsSync(path.join(CATALOG, 'baseline.json')) ? read('baseline.json') : null;
   const jest = JSON.parse(fs.readFileSync(path.resolve(jestResultsPath), 'utf8'));
   const files = jest.testResults
     .map((s) => ({
@@ -379,7 +542,8 @@ function recordBaseline(jestResultsPath) {
   }
   const ratio = (x) => (x.total ? Math.round((x.covered / x.total) * 1000) / 10 : 100);
   const baseline = {
-    $comment: 'Coverage baseline snapshot. Regenerate with `node qa/scripts/docs.js baseline --jest <results.json>` after a full `jest --ci --coverage --json` run.',
+    $comment: 'Coverage baseline snapshot. Regenerate with `node qa/scripts/docs.js baseline --jest <results.json> --label <text>` after a full `jest --ci --coverage --json` run. Earlier baselines are kept in history.',
+    label: label || 'Current',
     recordedAt: new Date().toLocaleDateString('en-CA'), // local calendar date, YYYY-MM-DD
     branch: git(['rev-parse', '--abbrev-ref', 'HEAD']),
     commit: git(['rev-parse', '--short', 'HEAD']),
@@ -397,9 +561,112 @@ function recordBaseline(jestResultsPath) {
       ),
     },
     files,
+    history: previous
+      ? [
+          ...(previous.history || []),
+          {
+            label: previous.label || 'Previous',
+            recordedAt: previous.recordedAt,
+            commit: previous.commit,
+            tests: previous.suites.reduce((a, x) => a + x.tests, 0),
+            coverage: previous.coverage.total,
+          },
+        ]
+      : [],
   };
   fs.writeFileSync(path.join(CATALOG, 'baseline.json'), `${JSON.stringify(baseline, null, 2)}\n`);
   console.log(`[qa:docs] baseline recorded: ${baseline.suites.map((s) => `${s.name} ${s.passed}/${s.tests}`).join(', ')}; statements ${baseline.coverage.total.statements}%`);
+}
+
+const TC_TITLE_RE = /\[(TC-[A-Z0-9]+(?:-[A-Z0-9]+)*-\d{2,3})\]/;
+const stripAnsi = (s) => String(s).replace(/\u001b\[[0-9;]*m/g, '');
+
+function projectOf(file) {
+  if (file.includes('/test/defects/')) return 'defects';
+  if (file.includes('/test/api/')) return 'api';
+  return 'unit';
+}
+
+function recordResults(paths) {
+  const runs = new Map();
+  const cases = {};
+  for (const p of paths) {
+    const jest = JSON.parse(fs.readFileSync(path.resolve(p), 'utf8'));
+    for (const suite of jest.testResults) {
+      const project = projectOf(rel(suite.name));
+      const run = runs.get(project) || { project, suites: 0, tests: 0, passed: 0, failed: 0, skipped: 0 };
+      run.suites += 1;
+      for (const a of suite.assertionResults) {
+        run.tests += 1;
+        if (a.status === 'passed') run.passed += 1;
+        else if (a.status === 'failed') run.failed += 1;
+        else run.skipped += 1;
+        const m = TC_TITLE_RE.exec(a.title);
+        if (!m) continue;
+        const c = (cases[m[1]] = cases[m[1]] || { status: 'passed', total: 0, passed: 0, failed: 0, skipped: 0, file: rel(suite.name) });
+        c.total += 1;
+        if (a.status === 'passed') c.passed += 1;
+        else if (a.status === 'failed') {
+          c.failed += 1;
+          if (!c.failure) {
+            const lines = stripAnsi((a.failureMessages || []).join('\n')).split('\n').map((l) => l.trim()).filter(Boolean);
+            const exp = lines.find((l) => /^Expected/.test(l));
+            const rec = lines.find((l) => /^Received/.test(l));
+            const added = lines.filter((l) => /^\+ /.test(l) && !/^\+ Received/.test(l)).slice(0, 3);
+            const short = (l) => (l.length > 140 ? `${l.slice(0, 140)}…` : l);
+            c.failure = exp && rec
+              ? `${short(exp)}; ${short(rec)}`
+              : added.length
+                ? `Unexpected: ${added.map((l) => short(l.slice(2))).join(' ')}`
+                : short(lines[0] || 'failed');
+          }
+        } else c.skipped += 1;
+      }
+      runs.set(project, run);
+    }
+  }
+  // node:test suites (qa/safety): run them and read the TAP lines, which carry the case IDs in their names.
+  const tap = spawnSync(process.execPath, ['--test', '--test-reporter=tap', 'qa/safety/'], { cwd: ROOT, encoding: 'utf8' });
+  const nodeRun = { project: 'node:test (qa/safety)', suites: 0, tests: 0, passed: 0, failed: 0, skipped: 0 };
+  for (const line of tap.stdout.split('\n')) {
+    const m = /^\s*(not )?ok \d+ - (.*?)(?:\s+#\s*(SKIP|TODO).*)?$/.exec(line);
+    const id = m && TC_TITLE_RE.exec(m[2]);
+    if (!id) continue;
+    nodeRun.tests += 1;
+    const c = (cases[id[1]] = cases[id[1]] || { status: 'passed', total: 0, passed: 0, failed: 0, skipped: 0, file: 'qa/safety/guard.test.js' });
+    c.total += 1;
+    if (m[3]) { c.skipped += 1; nodeRun.skipped += 1; }
+    else if (m[1]) { c.failed += 1; nodeRun.failed += 1; c.failure = c.failure || 'node:test reported not ok'; }
+    else { c.passed += 1; nodeRun.passed += 1; }
+  }
+  nodeRun.suites = discoverTestFiles().filter((f) => f.startsWith('qa/')).length;
+  if (nodeRun.tests) runs.set(nodeRun.project, nodeRun);
+
+  // Cases tagged only at file level (the ID is in a comment, not in each test title): take the file's result.
+  const fileResults = new Map();
+  for (const p of paths) {
+    for (const suite of JSON.parse(fs.readFileSync(path.resolve(p), 'utf8')).testResults) {
+      const a = suite.assertionResults;
+      fileResults.set(rel(suite.name), { total: a.length, passed: a.filter((x) => x.status === 'passed').length, failed: a.filter((x) => x.status === 'failed').length });
+    }
+  }
+  for (const tc of read('test-cases.json').cases) {
+    if (tc.automation.status !== 'automated' || cases[tc.id]) continue;
+    const f = fileResults.get(tc.automation.file);
+    if (f) cases[tc.id] = { status: 'passed', total: f.total, passed: f.passed, failed: f.failed, skipped: 0, file: tc.automation.file, scope: 'whole file' };
+  }
+  for (const c of Object.values(cases)) c.status = c.failed ? 'failed' : c.passed ? 'passed' : 'skipped';
+  const order = ['unit', 'api', 'defects', 'node:test (qa/safety)'];
+  const out = {
+    $comment: 'Latest recorded result per test case ID. Regenerate with `node qa/scripts/docs.js results --jest <file> [--jest <file>...]` from Jest --json runs, then `npm run qa:docs`.',
+    recordedAt: new Date().toLocaleDateString('en-CA'),
+    commit: git(['rev-parse', '--short', 'HEAD']),
+    dirty: git(['status', '--porcelain']) !== '',
+    runs: [...runs.values()].sort((a, b) => order.indexOf(a.project) - order.indexOf(b.project)),
+    cases: Object.fromEntries(Object.entries(cases).sort(([a], [b]) => a.localeCompare(b))),
+  };
+  fs.writeFileSync(path.join(CATALOG, 'results.json'), `${JSON.stringify(out, null, 2)}\n`);
+  console.log(`[qa:docs] results recorded: ${out.runs.map((r) => `${r.project} ${r.passed}/${r.tests}`).join(', ')}; ${Object.keys(cases).length} case IDs`);
 }
 
 // ---------------------------------------------------------------------------
@@ -412,7 +679,17 @@ function main() {
       console.error('Usage: docs.js baseline --jest <jest-results.json>');
       process.exit(2);
     }
-    recordBaseline(rest[i + 1]);
+    const l = rest.indexOf('--label');
+    recordBaseline(rest[i + 1], l >= 0 ? rest[l + 1] : undefined);
+    return;
+  }
+  if (command === 'results') {
+    const files = rest.flatMap((a, i) => (a === '--jest' && rest[i + 1] ? [rest[i + 1]] : []));
+    if (!files.length) {
+      console.error('Usage: docs.js results --jest <jest-results.json> [--jest <more.json> ...]');
+      process.exit(2);
+    }
+    recordResults(files);
     return;
   }
   const data = load();
@@ -440,7 +717,7 @@ function main() {
     console.log(`[qa:docs] OK: catalog, ${data.tests.files.length} test files, ${data.cases.cases.length} cases and docs/qa are in sync.`);
     return;
   }
-  console.error('Usage: docs.js <build|check|baseline --jest <file>>');
+  console.error('Usage: docs.js <build|check|baseline --jest <file> [--label <text>]|results --jest <file>...>');
   process.exit(2);
 }
 

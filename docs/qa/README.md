@@ -8,7 +8,9 @@ This folder is the project's QA record: what the product does, what is tested, w
 | [Master test case inventory](test-case-inventory.md) | Which test cases exist or are planned, with permanent IDs, priority, role, layer and automation status |
 | [Coverage matrix](coverage-matrix.md) | How much of each module is covered today, the recorded coverage baseline, and every existing test file by module |
 | [QA backlog](backlog.md) | Confirmed security issues, defects and test-infrastructure work, prioritized. S1 (candidate account linking) is a launch-blocking P0 |
-| [Implementation roadmap](roadmap.md) | The QA phases, effort, status, exit criteria and acceptance criteria |
+| [Implementation roadmap](roadmap.md) | The QA phases, effort, status, exit criteria, what each phase delivered and the remaining gaps |
+| [Test execution](test-execution.md) | The latest run: per project and per case, with steps, expected and actual results, and every failing case (open defects) |
+| [Permission matrix](permission-matrix.md) | Every backend route with its guard chain, and which identity each chain lets through, generated from the live route stack |
 
 ## Keeping the documents in sync
 
@@ -21,9 +23,14 @@ This folder is the project's QA record: what the product does, what is tested, w
    - a backlog item links to a case that does not exist;
    - S1 is no longer a launch-blocking P0 while it is unfixed;
    - any generated document differs from what the catalog produces.
-4. After a full backend run, refresh the baseline:
-   `cd backend && npx jest --ci --coverage --json --outputFile=../qa/reports/jest-results.json`, then
-   `node qa/scripts/docs.js baseline --jest qa/reports/jest-results.json` and `npm run qa:docs`.
+4. After a full backend run, refresh the baseline and the per-case results:
+   `cd backend && npx jest --ci --selectProjects unit api --coverage --json --outputFile=../qa/reports/main.json` and
+   `npx jest --ci --selectProjects defects --json --outputFile=../qa/reports/defects.json`, then from the root
+   `node qa/scripts/docs.js baseline --jest qa/reports/main.json --label "<what changed>"`,
+   `node qa/scripts/docs.js results --jest qa/reports/main.json --jest qa/reports/defects.json` and `npm run qa:docs`.
+   The previous baseline's totals are kept in `history` for comparison.
+5. When a route or guard changes, the permission-matrix test fails until the inventory is regenerated:
+   `QA_UPDATE_ROUTE_INVENTORY=1 npm run test:backend:api`, then review the diff of `qa/catalog/route-inventory.json`.
 
 Automated tests carry their case ID in the test title, for example `it('[TC-QA-SAFETY-005] blocks fetch to the OpenAI API', …)`, or in a `// Catalog: TC-…` comment at the top of the file.
 
@@ -44,6 +51,7 @@ Every automated run is isolated from development data, production and paid servi
 Where it applies:
 
 - **Backend Jest:** `backend/jest.config.js` loads `backend/test/setup/qaSafety.setup.js` before every test file and maps `dotenv` to an inert stub.
+- **Backend API tests (Phase 1):** the `api` and `defects` Jest projects start their own MongoDB in memory (`mongodb-memory-server`, MongoDB 7.0.21, `127.0.0.1`, random port) and a local OpenAI mock. Each test file gets its own `api_qa_…` database; before any test runs, the setup proves it is connected to that run's in-memory server (a random marker written at start-up) and refuses port 27017. The database is dropped when the file ends and the server is stopped when the run ends. Emails are captured from the console provider; nothing is sent.
 - **QA processes** (QA database tool, QA backend): started with `node -r qa/safety/register.js`, which applies the same rules before any application code loads, and exits with code 78 if the configuration is unsafe.
 - **Phases 3 and 4:** Vitest and Playwright setup will call the same module.
 
@@ -66,9 +74,13 @@ Fixtures are deterministic: fixed IDs, names, `@qa.example.com` emails and times
 
 | Command (repo root) | Runs |
 | --- | --- |
-| `npm test` | QA safety self-tests, then the backend Jest suite |
-| `npm run qa` | Secret scan, safety self-tests, docs sync check, backend tests |
-| `npm run ci` | Everything CI runs: scan, safety, docs check, typecheck, backend tests with coverage, builds |
+| `npm test` | QA safety self-tests, then the backend unit and API tests |
+| `npm run test:backend:api` | Backend API tests only (in-memory MongoDB, OpenAI mock) |
+| `npm run test:backend:defects` | Regression tests for open defects. **Fails until the defects are fixed**, by design |
+| `npm run qa:openai-mock` | Starts the deterministic OpenAI mock on 127.0.0.1:4010 (for `qa:backend`) |
+| `npm run qa` | Secret scan, safety self-tests, docs sync check, backend tests, open-defect regressions |
+| `npm run ci` | Everything CI runs: scan, safety, docs check, lint ratchet, typecheck, backend tests with coverage, builds, open-defect regressions |
+| `npm --prefix backend run test:unit` / `test:api` / `test:defects` / `test:all` | Single Jest projects, or all three |
 | `npm run typecheck` / `lint` / `build` | Backend and frontend together (`:backend` and `:frontend` variants exist) |
 | `npm run qa:scan` | Secret, machine-path and private-email scan of tests, QA files and docs |
 | `npm run qa:docs` / `qa:docs:check` | Regenerate or verify this folder |

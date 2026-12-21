@@ -19,9 +19,19 @@
       "effortDays": 5,
       "complexity": "Medium",
       "launchGate": true,
-      "status": "Not started (awaiting approval)",
+      "status": "Complete (pending review)",
       "scope": "Supertest and in-memory MongoDB setup; factories; OpenAI mock server; per-module case files and functionality IDs; generated permission matrix; protect, session-revocation and organization-isolation tests; tests that reproduce S1 and the duplicate-key 500.",
-      "exit": "Matrix covers every mounted route for every role; S1 and the 11000 tests fail until fixed, then pass."
+      "exit": "Matrix covers every mounted route for every role; S1 and the 11000 tests fail until fixed, then pass.",
+      "delivered": "Supertest + mongodb-memory-server 7.0.21 harness with per-file databases and a run-marker isolation check; factories and email capture; deterministic OpenAI mock; route inventory and generated permission matrix (464 routes, 5,566 live checks); auth lifecycle, rate-limit, isolation, Super Admin and invitation suites; defect regressions for S1, duplicate-key 500 and four new findings; results recording and generated execution and matrix docs.",
+      "remainingGaps": [
+        "Per-module case files and FN-<MODULE>-<NNN> functionality IDs (qa/catalog/cases/, functionalities.json) were not started; moved to Phase 2.",
+        "Allowed access is proven live for GET routes only; allowed mutations (POST/PUT/DELETE) are covered statically by the guard chain, and 129 mutating routes answer validation before the guard (QA-BL-043).",
+        "Handler-level isolation is tested for candidates, jobs, members, invitations, personal question sets, payment orders and privacy exports; the other organization resources (institute batches, courses, students, knowledge base, scenarios, coding questions) rely on the route gate only.",
+        "Archived organizations: only profile update and invitations were checked; a sweep of every mutating service for the archived state (QA-BL-007) is still needed.",
+        "Interview, report and AI flows with real interview records need the end-to-end AI flow against the mock (Phase 2).",
+        "Public candidate-assessment endpoints (/public/employer-interview-invitations) are not yet tested beyond the route inventory.",
+        "Frontend and end-to-end coverage are Phases 3 and 4."
+      ]
     },
     {
       "phase": 2,

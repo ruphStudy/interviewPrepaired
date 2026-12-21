@@ -22,7 +22,7 @@
     "test": "npm run qa:safety:test && npm run test:backend",
     "test:backend": "npm --prefix backend test",
     "test:backend:ci": "npm --prefix backend run test:ci",
-    "qa": "npm run qa:scan && npm run qa:safety:test && npm run qa:docs:check && npm run test:backend",
+    "qa": "npm run qa:scan && npm run qa:safety:test && npm run qa:docs:check && npm run test:backend && npm run test:backend:defects",
     "qa:scan": "node qa/scripts/scan-secrets.js",
     "qa:safety:test": "node --test qa/safety/",
     "qa:docs": "node qa/scripts/docs.js build",
@@ -33,7 +33,10 @@
     "qa:db:cleanup": "npm --prefix backend run qa:db -- cleanup",
     "qa:db:cleanup:runs": "npm --prefix backend run qa:db -- cleanup --runs",
     "qa:backend": "node qa/scripts/qa-backend.js",
-    "ci": "npm run qa:scan && npm run qa:safety:test && npm run qa:docs:check && npm run lint:ratchet && npm run typecheck && npm run test:backend:ci && npm run build",
-    "qa:scan:staged": "node qa/scripts/scan-secrets.js --staged"
+    "ci": "npm run qa:scan && npm run qa:safety:test && npm run qa:docs:check && npm run lint:ratchet && npm run typecheck && npm run test:backend:ci && npm run build && npm run test:backend:defects",
+    "qa:scan:staged": "node qa/scripts/scan-secrets.js --staged",
+    "test:backend:defects": "npm --prefix backend run test:defects",
+    "test:backend:api": "npm --prefix backend run test:api",
+    "qa:openai-mock": "node qa/mocks/openai-server.js"
   }
 }

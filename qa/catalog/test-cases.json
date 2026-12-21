@@ -1,5 +1,5 @@
 {
-  "$comment": "Master test case catalog (QA Phase 0 seed). IDs are permanent and never reused. Automated cases name their file, and the file must contain the ID (checked by `npm run qa:docs:check`). Phase 1 adds per-module case files under qa/catalog/cases/ for the ~2,410 planned cases.",
+  "$comment": "Master test case catalog. IDs are permanent and never reused. Automated cases name their file, and the file must contain the ID (checked by `npm run qa:docs:check`). steps/expected describe how the case runs; the latest actual result per case is in qa/catalog/results.json (written by `node qa/scripts/docs.js results`).",
   "fields": [
     "id",
     "title",
@@ -11,6 +11,8 @@
     "layer",
     "dependency",
     "bug",
+    "steps",
+    "expected",
     "automation.status",
     "automation.file",
     "automation.phase"
@@ -413,7 +415,7 @@
       }
     },
     {
-      "dependency": "None",
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
       "bug": null,
       "id": "TC-AUTH-ROLE-002",
       "title": "Admin API returns 403 for a normal user, 200 for a Super Admin and 401 without a token",
@@ -424,14 +426,17 @@
       "severity": "Critical",
       "layer": "API and service",
       "automation": {
-        "status": "planned",
-        "file": null,
-        "phase": 1,
-        "note": "Verified manually in Phase 0 on the QA backend; generated permission matrix in Phase 1."
-      }
+        "status": "automated",
+        "file": "backend/test/api/security/dataIsolation.api.test.ts",
+        "phase": 1
+      },
+      "steps": [
+        "Call /admin/dashboard, /admin/users, /admin/organizations and /users as a Super Admin, a normal user, an organization owner and without a token."
+      ],
+      "expected": "Super Admin 200; normal user and org owner 403; no token 401."
     },
     {
-      "dependency": "None",
+      "dependency": "Isolated in-memory MongoDB (per test file); emails captured, never sent",
       "bug": "QA-BL-001",
       "id": "TC-SEC-S1-001",
       "title": "A user whose unverified email matches an active candidate sees no candidate organizations or assessments",
@@ -442,14 +447,20 @@
       "severity": "Critical",
       "layer": "API and service",
       "automation": {
-        "status": "planned",
-        "file": null,
+        "status": "automated",
+        "file": "backend/test/defects/s1CandidateLinking.defect.test.ts",
         "phase": 1,
-        "note": "Written to fail until S1 is fixed."
-      }
+        "note": "Defect regression: fails until QA-BL-001 is fixed. Never weaken."
+      },
+      "steps": [
+        "Employer has a candidate and live assessment for email V.",
+        "Someone registers a new account with email V (unverified) and uses the returned token.",
+        "Read /candidate-portal/dashboard and /assessments."
+      ],
+      "expected": "Dashboards empty; no employer name or job title."
     },
     {
-      "dependency": "None",
+      "dependency": "Isolated in-memory MongoDB (per test file); emails captured, never sent",
       "bug": "QA-BL-001",
       "id": "TC-SEC-S1-002",
       "title": "Changing the profile email to a candidate address grants no portal access until the new address is verified",
@@ -460,14 +471,20 @@
       "severity": "Critical",
       "layer": "API and service",
       "automation": {
-        "status": "planned",
-        "file": null,
+        "status": "automated",
+        "file": "backend/test/defects/s1CandidateLinking.defect.test.ts",
         "phase": 1,
-        "note": "Written to fail until S1 is fixed."
-      }
+        "note": "Defect regression: fails until QA-BL-001 is fixed. Never weaken."
+      },
+      "steps": [
+        "Employer has a candidate and live assessment for email V.",
+        "Attacker (verified, different email) sends PUT /auth/profile {email: V}; account becomes unverified.",
+        "Attacker reads /candidate-portal/dashboard and /assessments."
+      ],
+      "expected": "Dashboards empty; no employer name or job title."
     },
     {
-      "dependency": "None",
+      "dependency": "Isolated in-memory MongoDB (per test file); emails captured, never sent",
       "bug": "QA-BL-001",
       "id": "TC-SEC-S1-003",
       "title": "A verified user sees only candidate records linked to their own verified email",
@@ -478,14 +495,19 @@
       "severity": "Critical",
       "layer": "API and service",
       "automation": {
-        "status": "planned",
-        "file": null,
+        "status": "automated",
+        "file": "backend/test/api/portal/candidatePortal.api.test.ts",
         "phase": 1,
-        "note": "Written to fail until S1 is fixed."
-      }
+        "note": "Positive control for the S1 fix; passes today and must keep passing after it."
+      },
+      "steps": [
+        "Verified user U; candidate record and assessment with U's email.",
+        "U reads the dashboard and the assessment detail."
+      ],
+      "expected": "One dashboard for the employer; detail shows the job; no token or score fields."
     },
     {
-      "dependency": "None",
+      "dependency": "Isolated in-memory MongoDB (per test file); emails captured, never sent",
       "bug": "QA-BL-004",
       "id": "TC-PLAT-ERR-001",
       "title": "A duplicate-key write (email already in use) returns 409 with a field message, not 500",
@@ -496,11 +518,16 @@
       "severity": "Major",
       "layer": "API and service",
       "automation": {
-        "status": "planned",
-        "file": null,
+        "status": "automated",
+        "file": "backend/test/defects/duplicateRecords.defect.test.ts",
         "phase": 1,
-        "note": "Written to fail until the error handler maps 11000."
-      }
+        "note": "Defect regression: fails until QA-BL-004 is fixed. Never weaken."
+      },
+      "steps": [
+        "User A exists.",
+        "User B sends PUT /auth/profile {email: A's email}."
+      ],
+      "expected": "4xx without E11000 text; B's email unchanged."
     },
     {
       "dependency": "OpenAI (mock)",
@@ -704,6 +731,2382 @@
         "status": "planned",
         "file": null,
         "phase": 4
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": null,
+      "id": "TC-QA-HARNESS-001",
+      "title": "API tests run on a per-file database of the in-memory MongoDB, never the development database",
+      "module": "QA",
+      "roleCode": "ANY",
+      "category": "Infrastructure",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Start the api project (global setup starts mongodb-memory-server on 127.0.0.1 and writes a run marker).",
+        "Read the connected database name, host and port."
+      ],
+      "expected": "Name matches api_qa_w<worker>-<hex>; host is loopback; port is not 27017; MONGODB_URI points at it. A server without the run marker is refused before any write.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/harness/harness.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": null,
+      "id": "TC-QA-HARNESS-002",
+      "title": "API tests drive the real Express app over HTTP",
+      "module": "QA",
+      "roleCode": "ANY",
+      "category": "Infrastructure",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "GET /health through Supertest."
+      ],
+      "expected": "200 from the real app (no listen, no port).",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/harness/harness.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": null,
+      "id": "TC-QA-HARNESS-003",
+      "title": "Real unique indexes are enforced in API tests",
+      "module": "QA",
+      "roleCode": "ANY",
+      "category": "Infrastructure",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Create a user.",
+        "Create a second user with the same email directly through the model."
+      ],
+      "expected": "MongoDB rejects the second insert with code 11000.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/harness/harness.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": null,
+      "id": "TC-QA-HARNESS-004",
+      "title": "Factory tokens are real sessions accepted by the auth middleware",
+      "module": "QA",
+      "roleCode": "ANY",
+      "category": "Infrastructure",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Create a user and a session with AuthSessionService.",
+        "GET /api/v1/auth/me with the token."
+      ],
+      "expected": "200 and the user's own email.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/harness/harness.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": null,
+      "id": "TC-QA-HARNESS-005",
+      "title": "OpenAI traffic is pinned to the local mock with the inert key",
+      "module": "QA",
+      "roleCode": "ANY",
+      "category": "Infrastructure",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Read OPENAI_BASE_URL and OPENAI_API_KEY inside a test."
+      ],
+      "expected": "Loopback /v1 URL of the mock; the inert QA key.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/harness/harness.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-REG-001",
+      "title": "Register a new account: working token, unverified, one verification email with a 6-digit code",
+      "module": "M01",
+      "roleCode": "GUEST",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "POST /auth/register with name, new email, valid password and both consent flags true.",
+        "Inspect the response and the captured email.",
+        "GET /auth/me with the returned token."
+      ],
+      "expected": "201; token works; user.isVerified false and role user; no password or verification hashes in the body; exactly one email to that address containing a 6-digit code.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-REG-002",
+      "title": "Registering an existing email is refused with 400 and sends no email",
+      "module": "M01",
+      "roleCode": "GUEST",
+      "category": "Negative",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Create a user.",
+        "POST /auth/register with the same email."
+      ],
+      "expected": "400 \"User already exists with this email\"; no email captured.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-REG-003",
+      "title": "A differently-cased duplicate email is treated as the same account",
+      "module": "M01",
+      "roleCode": "GUEST",
+      "category": "Negative",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Create a user.",
+        "POST /auth/register with the email in upper case."
+      ],
+      "expected": "400; still exactly one account with that email (never 201, never 500).",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-REG-004",
+      "title": "Both consent flags must be the literal boolean true",
+      "module": "M01",
+      "roleCode": "GUEST",
+      "category": "Validation",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "steps": [
+        "POST /auth/register with acceptedTerms false; then acceptedPrivacyPolicy \"true\" (string); then acceptedTerms missing."
+      ],
+      "expected": "400 each time; no email sent.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-REG-005",
+      "title": "Invalid email, blank name and out-of-range passwords are rejected",
+      "module": "M01",
+      "roleCode": "GUEST",
+      "category": "Validation",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "steps": [
+        "POST /auth/register with: not-an-email; blank name; 7-character password; 129-character password."
+      ],
+      "expected": "400 for each.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-REG-006",
+      "title": "Privilege fields in the registration body are ignored (no mass assignment)",
+      "module": "M01",
+      "roleCode": "GUEST",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "POST /auth/register with role admin, isVerified true, isActive true and emailVerifiedAt set.",
+        "Read the stored user."
+      ],
+      "expected": "201; stored role user and isVerified false.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-VERIFY-001",
+      "title": "Email verification through the emailed link; the link is single-use",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Register; take the token from /verify-email/<token> in the captured email.",
+        "GET /auth/verify-email/<token>.",
+        "GET the same link again."
+      ],
+      "expected": "First call 200 status verified and the user is verified; replay 400 EMAIL_VERIFICATION_INVALID (link already used).",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-VERIFY-002",
+      "title": "Email verification through the emailed 6-digit code",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Register; read the code from the email.",
+        "POST /auth/verify-email-code {code} with the session token."
+      ],
+      "expected": "200 status verified; user verified.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-VERIFY-003",
+      "title": "The code locks after the maximum wrong attempts, even for the right code",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Register.",
+        "Submit a wrong code 5 times.",
+        "Submit the right code."
+      ],
+      "expected": "Five 400 EMAIL_VERIFICATION_CODE_INVALID, then 429 EMAIL_VERIFICATION_CODE_LOCKED.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-VERIFY-004",
+      "title": "Unknown and expired verification links are refused",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Negative",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "GET /auth/verify-email/<64 unknown hex>.",
+        "Register, expire the link in the database, open it."
+      ],
+      "expected": "400 EMAIL_VERIFICATION_INVALID; then 400 EMAIL_VERIFICATION_EXPIRED and the user stays unverified.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-VERIFY-005",
+      "title": "Unverified accounts are blocked from verified-only actions until they verify",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Permission",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Register (unverified).",
+        "POST /organizations.",
+        "Verify with the code.",
+        "POST /organizations again."
+      ],
+      "expected": "403 EMAIL_NOT_VERIFIED before; any other answer after (the gate no longer applies).",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-VERIFY-006",
+      "title": "Resend verification: authenticated only, cooldown, no-op once verified",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "POST /auth/resend-verification without a token.",
+        "Register and resend immediately.",
+        "Verify, then resend."
+      ],
+      "expected": "401; then status cooldown with no new email; then already_verified with no new email.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-LOGIN-001",
+      "title": "Login with correct credentials (case-insensitive email) returns a working token and no secrets",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "POST /auth/login with the email in upper case and the right password.",
+        "GET /auth/me with the token."
+      ],
+      "expected": "200; token works; body has no password, lock fields, reset token or verification hashes.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-LOGIN-002",
+      "title": "Wrong password, unknown email and deleted account give an identical generic 401",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Login with a wrong password; with an unknown email; with a deleted account."
+      ],
+      "expected": "All three: 401 {message \"Invalid credentials\", code INVALID_CREDENTIALS}.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-LOGIN-003",
+      "title": "Account lockout after 5 failures and recovery after the 15-minute window",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Login with a wrong password 5 times.",
+        "Login with the right password.",
+        "Move the clock past 15 minutes; login with the right password."
+      ],
+      "expected": "Locked attempt returns the same generic 401; after the window 200.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-LOGIN-004",
+      "title": "A deactivated account cannot sign in",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Negative",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Login as an inactive user with the right password."
+      ],
+      "expected": "401 ACCOUNT_INACTIVE; no token.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-LOGIN-005",
+      "title": "Malformed login bodies, including operator injection, are rejected",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "steps": [
+        "POST /auth/login with an invalid email; without a password; with email {\"$ne\": null}."
+      ],
+      "expected": "400 for each.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-LOGOUT-001",
+      "title": "Logout revokes only the current session",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Create two sessions for one user.",
+        "POST /auth/logout with session A.",
+        "Call /auth/me with A and with B."
+      ],
+      "expected": "A: 401 AUTH_SESSION_REVOKED; B: 200.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-LOGOUT-002",
+      "title": "Logout-all revokes every session of that user and no other user",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Two sessions for user 1, one for user 2.",
+        "POST /auth/logout-all as user 1."
+      ],
+      "expected": "Both user-1 tokens 401; user-2 token 200.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-LOGOUT-003",
+      "title": "Missing, malformed and non-Bearer credentials are refused",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Negative",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "GET /auth/me with: no header; \"Bearer\"; \"Bearer not.a.jwt\"; \"Basic <token>\"; the bare token."
+      ],
+      "expected": "401 for each.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-SESS-001",
+      "title": "An expired JWT is refused",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Sign a JWT with the app secret that expired 10 seconds ago.",
+        "GET /auth/me."
+      ],
+      "expected": "401 AUTH_SESSION_EXPIRED.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-SESS-002",
+      "title": "A JWT signed with another secret or with alg none is refused",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Sign {id, role admin} with a different secret; and unsigned (alg none).",
+        "GET /auth/me with each."
+      ],
+      "expected": "401 AUTH_SESSION_EXPIRED for both.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-SESS-003",
+      "title": "A session past its server-side expiry is refused although the JWT is valid",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Create a session; set its expiresAt in the past in the database.",
+        "GET /auth/me."
+      ],
+      "expected": "401 AUTH_SESSION_REVOKED.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-SESS-004",
+      "title": "A session id belonging to another user is refused",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Take the sessionId from user A's token.",
+        "Sign a JWT for user B carrying A's sessionId.",
+        "GET /auth/me."
+      ],
+      "expected": "401.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-STALE-001",
+      "title": "Role is read from the database: a demoted admin's old token loses admin access",
+      "module": "M01",
+      "roleCode": "SUPER_ADMIN",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Admin token opens /admin/dashboard.",
+        "Change role to user in the database.",
+        "Repeat with the same token."
+      ],
+      "expected": "Then 403.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-STALE-002",
+      "title": "A role claim forged into the JWT grants nothing",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Re-sign a valid session's JWT with role admin (same secret and sessionId).",
+        "GET /admin/dashboard."
+      ],
+      "expected": "403 (role comes from the database).",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-STALE-003",
+      "title": "An existing token stops working when the account is deactivated",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Set isActive false for a signed-in user.",
+        "GET /auth/me with the old token."
+      ],
+      "expected": "401 ACCOUNT_INACTIVE.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-STALE-004",
+      "title": "A deleted account's token gets the generic revoked response",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Mark a signed-in user deleted.",
+        "GET /auth/me."
+      ],
+      "expected": "401 AUTH_SESSION_REVOKED (deletion is not disclosed).",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-STALE-005",
+      "title": "A token for a user that no longer exists is refused",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Delete the user row.",
+        "GET /auth/me with its token."
+      ],
+      "expected": "401.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-PWD-001",
+      "title": "Forgot-password answers identically for known and unknown emails and mails only real accounts",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "POST /auth/forgot-password for an existing and an unknown email."
+      ],
+      "expected": "Both 200 with the same message; one email to the existing account only.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-PWD-002",
+      "title": "Password reset sets the new password, revokes old sessions and cannot be replayed",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Hold a session; request a reset; take the token from the email.",
+        "PUT /auth/reset-password/<token> with a new password.",
+        "Use the old session; log in with old and new passwords; replay the token."
+      ],
+      "expected": "200; old session 401; old password 401; new password 200; replay 400 PASSWORD_RESET_INVALID.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-PWD-003",
+      "title": "Expired or unknown reset tokens are refused and the password is unchanged",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Negative",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Request a reset; expire it in the database.",
+        "Use the expired token and an unknown token.",
+        "Log in with the original password."
+      ],
+      "expected": "400 for both tokens; original password still works.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-PWD-004",
+      "title": "A newer reset request invalidates the older link",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Request a reset twice.",
+        "Use the first token, then the second."
+      ],
+      "expected": "First 400; second 200.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-PWD-005",
+      "title": "A deleted account never receives a reset email",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "steps": [
+        "POST /auth/forgot-password for a deleted account."
+      ],
+      "expected": "200 generic response; no email.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-PWD-006",
+      "title": "Change password: current password required, length enforced, all sessions revoked",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Two sessions.",
+        "PUT /auth/password with a wrong current password; then a too-short new password.",
+        "Then a valid change.",
+        "Use both sessions; log in with the new password."
+      ],
+      "expected": "401; 400 (session still valid); 200 requiresReauthentication true; both sessions 401; new password 200.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-PROFILE-001",
+      "title": "Changing the email marks the account unverified and sends a new challenge",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "PUT /auth/profile {email: new address}.",
+        "Read the user; inspect captured email; POST /organizations."
+      ],
+      "expected": "200; email changed and isVerified false; one email to the new address; 403 EMAIL_NOT_VERIFIED.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-PROFILE-002",
+      "title": "Users cannot raise their own role through profile or user update",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "PUT /auth/profile {role admin, isVerified true}.",
+        "PUT /users/<own id> {role admin, isActive true}.",
+        "Read the user."
+      ],
+      "expected": "Role stays user.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-PROFILE-003",
+      "title": "A user can read and update only their own user record",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Permission",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "GET /users/<own id>; GET and PUT /users/<other id>."
+      ],
+      "expected": "200 own; 403 for the other record, which is unchanged.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-RL-002",
+      "title": "login limiter: exactly 20 requests per 15 minutes, then 429 with retry time, then recovery",
+      "module": "M01",
+      "roleCode": "GUEST",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Send 20 requests to the login route.",
+        "Send one more.",
+        "Move the clock to 5 seconds before the window ends; send one.",
+        "Move it past the window; send one."
+      ],
+      "expected": "First 20 not 429; then 429 with code, retryAfterSeconds equal to the Retry-After header and a \"try again in\" message; still 429 just before the window ends; accepted after it. Product limits unchanged.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/rateLimits.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-RL-003",
+      "title": "register limiter: exactly 10 requests per hour, then 429 with retry time, then recovery",
+      "module": "M01",
+      "roleCode": "GUEST",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Send 10 requests to the register route.",
+        "Send one more.",
+        "Move the clock to 5 seconds before the window ends; send one.",
+        "Move it past the window; send one."
+      ],
+      "expected": "First 10 not 429; then 429 with code, retryAfterSeconds equal to the Retry-After header and a \"try again in\" message; still 429 just before the window ends; accepted after it. Product limits unchanged.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/rateLimits.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-RL-004",
+      "title": "forgot-password limiter: exactly 5 requests per 15 minutes, then 429 with retry time, then recovery",
+      "module": "M01",
+      "roleCode": "GUEST",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Send 5 requests to the forgot-password route.",
+        "Send one more.",
+        "Move the clock to 5 seconds before the window ends; send one.",
+        "Move it past the window; send one."
+      ],
+      "expected": "First 5 not 429; then 429 with code, retryAfterSeconds equal to the Retry-After header and a \"try again in\" message; still 429 just before the window ends; accepted after it. Product limits unchanged.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/rateLimits.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-RL-005",
+      "title": "reset-password limiter: exactly 10 requests per 15 minutes, then 429 with retry time, then recovery",
+      "module": "M01",
+      "roleCode": "GUEST",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Send 10 requests to the reset-password route.",
+        "Send one more.",
+        "Move the clock to 5 seconds before the window ends; send one.",
+        "Move it past the window; send one."
+      ],
+      "expected": "First 10 not 429; then 429 with code, retryAfterSeconds equal to the Retry-After header and a \"try again in\" message; still 429 just before the window ends; accepted after it. Product limits unchanged.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/rateLimits.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-RL-006",
+      "title": "verify-email (link) limiter: exactly 20 requests per 15 minutes, then 429 with retry time, then recovery",
+      "module": "M01",
+      "roleCode": "GUEST",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Send 20 requests to the verify-email (link) route.",
+        "Send one more.",
+        "Move the clock to 5 seconds before the window ends; send one.",
+        "Move it past the window; send one."
+      ],
+      "expected": "First 20 not 429; then 429 with code, retryAfterSeconds equal to the Retry-After header and a \"try again in\" message; still 429 just before the window ends; accepted after it. Product limits unchanged.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/rateLimits.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-RL-007",
+      "title": "resend-verification limiter: exactly 5 requests per 15 minutes, then 429 with retry time, then recovery",
+      "module": "M01",
+      "roleCode": "GUEST",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Send 5 requests to the resend-verification route.",
+        "Send one more.",
+        "Move the clock to 5 seconds before the window ends; send one.",
+        "Move it past the window; send one."
+      ],
+      "expected": "First 5 not 429; then 429 with code, retryAfterSeconds equal to the Retry-After header and a \"try again in\" message; still 429 just before the window ends; accepted after it. Product limits unchanged.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/rateLimits.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-RL-008",
+      "title": "verify-email-code limiter: exactly 10 requests per 15 minutes, then 429 with retry time, then recovery",
+      "module": "M01",
+      "roleCode": "GUEST",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Send 10 requests to the verify-email-code route.",
+        "Send one more.",
+        "Move the clock to 5 seconds before the window ends; send one.",
+        "Move it past the window; send one."
+      ],
+      "expected": "First 10 not 429; then 429 with code, retryAfterSeconds equal to the Retry-After header and a \"try again in\" message; still 429 just before the window ends; accepted after it. Product limits unchanged.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/rateLimits.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-RL-009",
+      "title": "organization invitation activate limiter: exactly 10 requests per 15 minutes, then 429 with retry time, then recovery",
+      "module": "M01",
+      "roleCode": "GUEST",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Send 10 requests to the organization invitation activate route.",
+        "Send one more.",
+        "Move the clock to 5 seconds before the window ends; send one.",
+        "Move it past the window; send one."
+      ],
+      "expected": "First 10 not 429; then 429 with code, retryAfterSeconds equal to the Retry-After header and a \"try again in\" message; still 429 just before the window ends; accepted after it. Product limits unchanged.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/rateLimits.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-RL-010",
+      "title": "privacy export request limiter: exactly 5 requests per hour, then 429 with retry time, then recovery",
+      "module": "M01",
+      "roleCode": "GUEST",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Send 5 requests to the privacy export request route.",
+        "Send one more.",
+        "Move the clock to 5 seconds before the window ends; send one.",
+        "Move it past the window; send one."
+      ],
+      "expected": "First 5 not 429; then 429 with code, retryAfterSeconds equal to the Retry-After header and a \"try again in\" message; still 429 just before the window ends; accepted after it. Product limits unchanged.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/rateLimits.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-RL-011",
+      "title": "account deletion limiter: exactly 10 requests per hour, then 429 with retry time, then recovery",
+      "module": "M01",
+      "roleCode": "GUEST",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Send 10 requests to the account deletion route.",
+        "Send one more.",
+        "Move the clock to 5 seconds before the window ends; send one.",
+        "Move it past the window; send one."
+      ],
+      "expected": "First 10 not 429; then 429 with code, retryAfterSeconds equal to the Retry-After header and a \"try again in\" message; still 429 just before the window ends; accepted after it. Product limits unchanged.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/rateLimits.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-RL-012",
+      "title": "At the login limit even the correct password is refused; recovery after the window",
+      "module": "M01",
+      "roleCode": "GUEST",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "20 failed logins.",
+        "Login with correct credentials.",
+        "Move the clock 15 minutes; log in again."
+      ],
+      "expected": "429 TOO_MANY_LOGIN_ATTEMPTS; then 200.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/rateLimits.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-RL-013",
+      "title": "A rate-limited forgot-password request sends no email",
+      "module": "M01",
+      "roleCode": "GUEST",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Five forgot-password requests for one account.",
+        "A sixth."
+      ],
+      "expected": "Five emails; sixth 429 and still five emails.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/rateLimits.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-RL-014",
+      "title": "Limiters are per route",
+      "module": "M01",
+      "roleCode": "GUEST",
+      "category": "Security",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "steps": [
+        "Exhaust forgot-password.",
+        "Log in."
+      ],
+      "expected": "Login 200.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/rateLimits.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-RL-015",
+      "title": "Global /api limiter: 100 per 15 minutes, health checks exempt, recovery",
+      "module": "M01",
+      "roleCode": "GUEST",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "100 GET /subscription/plans.",
+        "One more; GET /health.",
+        "Move the clock 15 minutes; retry."
+      ],
+      "expected": "100 × 200; then 429; /health 200; after the window 200.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/rateLimits.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-AUTH-RL-016",
+      "title": "429 responses never echo a token from the URL",
+      "module": "M01",
+      "roleCode": "GUEST",
+      "category": "Security",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "steps": [
+        "21 GET /auth/verify-email/<secret token>."
+      ],
+      "expected": "The 429 body does not contain the token.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/rateLimits.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-SEC-MATRIX-001",
+      "title": "Route inventory matches the reviewed snapshot (qa/catalog/route-inventory.json)",
+      "module": "M06",
+      "roleCode": "ANY",
+      "category": "Permission",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Walk the live Express stack; record method, path and guard chain for every route.",
+        "Compare with the snapshot."
+      ],
+      "expected": "Identical. Any new route or changed guard fails until the snapshot is regenerated and reviewed.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/security/permissionMatrix.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-SEC-MATRIX-002",
+      "title": "Catalogued role matrix equals organizationPermissions.ts",
+      "module": "M06",
+      "roleCode": "ANY",
+      "category": "Permission",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Compare roles.json permissionMatrix with ORGANIZATION_ROLE_PERMISSIONS for every role and permission."
+      ],
+      "expected": "Identical.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/security/permissionMatrix.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-SEC-MATRIX-003",
+      "title": "Static guard rules hold for every route",
+      "module": "M06",
+      "roleCode": "ANY",
+      "category": "Permission",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "For every route check: authentication first; unauthenticated only if on the public allow-list; admin paths need role:admin; organization-scoped paths need an organization guard (or a listed service-level check); the guard reads a param in the path; nothing uses the dev mock-auth middleware."
+      ],
+      "expected": "No violations.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/security/permissionMatrix.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-SEC-MATRIX-004",
+      "title": "Every route answers every identity exactly as its guard chain requires",
+      "module": "M06",
+      "roleCode": "ANY",
+      "category": "Permission",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Create a company and an institute org with owner, admin, trainer, recruiter and member; an outsider; a Super Admin with no membership; an unverified user; another org's owner; an inactive admin member; the owner of a suspended org.",
+        "Call every route as every identity (denials on every method; allowed access on GET only).",
+        "Compare each response with the outcome computed from the guard chain."
+      ],
+      "expected": "Denied identities get exactly 401 / 403 role / 403 EMAIL_NOT_VERIFIED / 403 no access / 403 no permission / 409 suspended; allowed identities never get a gate denial. A 400 from validation that runs before the guard is reported separately. One Jest test per route.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/security/permissionMatrix.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-SEC-MATRIX-005",
+      "title": "No identity was granted or denied differently from the guard chain",
+      "module": "M06",
+      "roleCode": "ANY",
+      "category": "Permission",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Aggregate all TC-SEC-MATRIX-004 results."
+      ],
+      "expected": "More than 1,000 checks and zero violations.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/security/permissionMatrix.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-SEC-ISO-001",
+      "title": "Candidates of org B cannot be read, edited or listed through org A",
+      "module": "M10",
+      "roleCode": "COMPANY_OWNER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Owner of A requests GET and PUT /organizations/A/candidates/<B candidate>; lists A's candidates."
+      ],
+      "expected": "404 for read; 400/404 for edit and B's record unchanged; list excludes it.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/security/dataIsolation.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-SEC-ISO-002",
+      "title": "Jobs of org B cannot be read, edited or listed through org A",
+      "module": "M09",
+      "roleCode": "COMPANY_OWNER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Owner of A requests GET and PUT /organizations/A/jobs/<B job>; lists A's jobs."
+      ],
+      "expected": "404; unchanged; not listed.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/security/dataIsolation.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-SEC-ISO-003",
+      "title": "Members of org B cannot be changed or removed through org A",
+      "module": "M06",
+      "roleCode": "COMPANY_OWNER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Owner of A sends PUT and DELETE /organizations/A/members/<B member>; lists A's members."
+      ],
+      "expected": "400/404; B member's role and status unchanged; not listed.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/security/dataIsolation.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-SEC-ISO-004",
+      "title": "Invitations of org B cannot be revoked or listed through org A",
+      "module": "M06",
+      "roleCode": "COMPANY_OWNER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Owner of B invites someone.",
+        "Owner of A sends DELETE /organizations/A/invitations/<B invitation>; lists A's invitations."
+      ],
+      "expected": "400/404; B invitation still pending; not listed.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/security/dataIsolation.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-SEC-ISO-005",
+      "title": "An organization id in the query or body never overrides the one in the path",
+      "module": "M06",
+      "roleCode": "COMPANY_OWNER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "List A's candidates with ?organizationId=B.",
+        "Create a candidate in A with organizationId B in the body."
+      ],
+      "expected": "No B data returned; nothing created in B.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/security/dataIsolation.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-SEC-ISO-006",
+      "title": "A deactivated member loses access immediately with the same token",
+      "module": "M06",
+      "roleCode": "COMPANY_ADMIN",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Admin member lists members (200).",
+        "Set the membership inactive.",
+        "Repeat."
+      ],
+      "expected": "403 \"You do not have access to this organization\".",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/security/dataIsolation.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-SEC-ISO-010",
+      "title": "Personal question sets are private to their owner",
+      "module": "M03",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "User A creates a set.",
+        "User B reads, updates, deletes and lists.",
+        "User A reads."
+      ],
+      "expected": "B: 403/404 and not listed; A: 200.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/security/dataIsolation.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-SEC-ISO-011",
+      "title": "Payment orders and receipts are private to their buyer",
+      "module": "M04",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Create a paid order for user A.",
+        "User B requests the order, its receipt and the order list.",
+        "User A requests it."
+      ],
+      "expected": "B: 404 and not listed; A: 200.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/security/dataIsolation.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-SEC-ISO-012",
+      "title": "Privacy data exports are private to the requester",
+      "module": "M05",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "User A requests an export.",
+        "User B fetches it by id and lists exports."
+      ],
+      "expected": "B: 404; not listed.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/security/dataIsolation.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-SEC-ISO-013",
+      "title": "Interview reports and sessions of other users are not reachable by id",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "steps": [
+        "GET /interview/report/<random id> and /interview/<random id>/session; GET history."
+      ],
+      "expected": "403/404; history 200 with own data only.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/security/dataIsolation.api.test.ts",
+        "phase": 1,
+        "note": "Only random ids for now: creating real interviews needs the full AI flow (Phase 2)."
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-SEC-STATE-001",
+      "title": "A suspended organization stays readable but mutations answer 409",
+      "module": "M06",
+      "roleCode": "COMPANY_OWNER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Owner of a suspended org reads it, updates it and invites someone."
+      ],
+      "expected": "Read 200; update 409; invite 409; no email.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/security/dataIsolation.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-SEC-STATE-002",
+      "title": "An archived organization refuses new invitations",
+      "module": "M06",
+      "roleCode": "COMPANY_OWNER",
+      "category": "Security",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "steps": [
+        "Owner of an archived org invites someone."
+      ],
+      "expected": "409 \"Organization is archived\"; no email. (Profile edits are defect TC-ORG-ARCH-001.)",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/security/dataIsolation.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-SEC-ORG-DEL-001",
+      "title": "Only the owner can delete an organization",
+      "module": "M06",
+      "roleCode": "COMPANY_ADMIN",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "An org admin and an outsider send DELETE /organizations/<id>."
+      ],
+      "expected": "403/404 for both; organization still active.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/security/dataIsolation.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-SEC-ADMIN-002",
+      "title": "Super Admin can suspend and reactivate an organization, and suspension applies to members",
+      "module": "M17",
+      "roleCode": "SUPER_ADMIN",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Super Admin suspends an org.",
+        "Owner tries to update it.",
+        "Super Admin reactivates it."
+      ],
+      "expected": "200; 409; 200 and status active.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/security/dataIsolation.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-SEC-ADMIN-003",
+      "title": "Super Admin has no implicit access inside an organization",
+      "module": "M17",
+      "roleCode": "SUPER_ADMIN",
+      "category": "Permission",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "steps": [
+        "Super Admin with no membership lists an org's members."
+      ],
+      "expected": "403 \"You do not have access to this organization\".",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/security/dataIsolation.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-SEC-ADMIN-004",
+      "title": "Admin user deletion revokes sessions and blocks login",
+      "module": "M17",
+      "roleCode": "SUPER_ADMIN",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Super Admin deletes a signed-in user.",
+        "User calls /auth/me and logs in."
+      ],
+      "expected": "Deletion accepted; /auth/me 401; login 401.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/security/dataIsolation.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-INV-001",
+      "title": "A valid invitation previews publicly without exposing the token",
+      "module": "M06",
+      "roleCode": "GUEST",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Owner invites an email; take the token from the email link /accept-invite/<token>.",
+        "GET /organization-invitations/<token>."
+      ],
+      "expected": "200; body has no token or tokenHash.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/invitations/organizationInvitations.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-INV-002",
+      "title": "The invited user accepts once and becomes an active member with the invited role",
+      "module": "M06",
+      "roleCode": "ORG_MEMBER",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Invite an existing user as trainer.",
+        "POST /organization-invitations/<token>/accept as that user."
+      ],
+      "expected": "200; active trainer membership.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/invitations/organizationInvitations.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-INV-003",
+      "title": "Replaying an accepted invitation is refused",
+      "module": "M06",
+      "roleCode": "ORG_MEMBER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Accept.",
+        "Accept again; preview."
+      ],
+      "expected": "409 \"Invitation has already been accepted\"; one membership; preview 409.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/invitations/organizationInvitations.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-INV-004",
+      "title": "A different signed-in user cannot accept someone else's invitation",
+      "module": "M06",
+      "roleCode": "ORG_MEMBER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Invite email X.",
+        "Accept as user Y."
+      ],
+      "expected": "403 \"This invitation was sent to a different email address\"; no membership for Y.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/invitations/organizationInvitations.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-INV-005",
+      "title": "An expired invitation answers 410 everywhere",
+      "module": "M06",
+      "roleCode": "ORG_MEMBER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Expire the invitation in the database.",
+        "Preview, accept and activate."
+      ],
+      "expected": "410 for all three.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/invitations/organizationInvitations.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-INV-006",
+      "title": "A revoked invitation cannot be accepted",
+      "module": "M06",
+      "roleCode": "ORG_MEMBER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Owner revokes.",
+        "Invitee accepts."
+      ],
+      "expected": "Revoke 200; accept 409 \"Invitation has been revoked\".",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/invitations/organizationInvitations.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-INV-007",
+      "title": "Re-sending rotates the token and kills the old link",
+      "module": "M06",
+      "roleCode": "ORG_MEMBER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Invite the same email twice.",
+        "Preview the first and the second token."
+      ],
+      "expected": "Tokens differ; first 404; second 200.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/invitations/organizationInvitations.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-INV-008",
+      "title": "Malformed tokens 400, unknown tokens 404, accept without auth 401",
+      "module": "M06",
+      "roleCode": "GUEST",
+      "category": "Negative",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Preview short, non-hex and injection-shaped tokens; preview and accept an unknown well-formed token; accept with an empty bearer."
+      ],
+      "expected": "400; 404; 404; 401.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/invitations/organizationInvitations.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-INV-009",
+      "title": "No one can be invited as owner; a member cannot invite",
+      "module": "M06",
+      "roleCode": "ORG_MEMBER",
+      "category": "Permission",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Owner invites with role owner.",
+        "A member invites someone as admin."
+      ],
+      "expected": "400; 403.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/invitations/organizationInvitations.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-INV-010",
+      "title": "In production mode the raw invitation token is never returned by the API",
+      "module": "M06",
+      "roleCode": "COMPANY_OWNER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Set NODE_ENV-equivalent to production.",
+        "Create an invitation."
+      ],
+      "expected": "201 with no token in the body (email only). See QA-BL-042 for non-production behaviour.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/invitations/organizationInvitations.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-INV-011",
+      "title": "Activate never overwrites an existing account's password",
+      "module": "M06",
+      "roleCode": "GUEST",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Invite an existing account.",
+        "POST /<token>/activate with a new password.",
+        "Log in with that password."
+      ],
+      "expected": "400 \"already has a password\"; login 401.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/invitations/organizationInvitations.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-INV-012",
+      "title": "A new invitee activates once with the emailed token",
+      "module": "M06",
+      "roleCode": "GUEST",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Invite a new email as trainer (user created awaiting activation).",
+        "Activate with a password; call /auth/me with the returned token.",
+        "Activate again."
+      ],
+      "expected": "200 and a working session; trainer membership; replay 409.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/invitations/organizationInvitations.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-INV-013",
+      "title": "An invitation to a suspended organization cannot be accepted",
+      "module": "M06",
+      "roleCode": "ORG_MEMBER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Suspend the org after inviting.",
+        "Accept."
+      ],
+      "expected": "409.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/invitations/organizationInvitations.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-001",
+      "id": "TC-SEC-S1-004",
+      "title": "A user with a different email sees no candidate data and cannot open an assessment by id",
+      "module": "M16",
+      "roleCode": "CANDIDATE",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Create a candidate and an assessment invitation for someone else.",
+        "Stranger reads the dashboard and the assessment by id."
+      ],
+      "expected": "Empty dashboard; 404.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/portal/candidatePortal.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-001",
+      "id": "TC-SEC-S1-005",
+      "title": "Archived candidate records are never linked, even for a verified matching user",
+      "module": "M16",
+      "roleCode": "CANDIDATE",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Archived candidate with the user's email.",
+        "Read the dashboard."
+      ],
+      "expected": "Empty.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/portal/candidatePortal.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Local OpenAI mock (qa/mocks/openai-server.js)",
+      "bug": null,
+      "id": "TC-AI-MOCK-001",
+      "title": "OpenAI base URL is loopback and the key is the inert QA key",
+      "module": "QA",
+      "roleCode": "ANY",
+      "category": "Infrastructure",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Read the run-wide and file-level mock URLs and the key."
+      ],
+      "expected": "Loopback /v1 URLs; inert key.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/openai/openaiMock.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Local OpenAI mock (qa/mocks/openai-server.js)",
+      "bug": null,
+      "id": "TC-AI-MOCK-002",
+      "title": "Identical requests get identical responses",
+      "module": "QA",
+      "roleCode": "ANY",
+      "category": "Infrastructure",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Send the same chat completion twice with the official SDK."
+      ],
+      "expected": "Equal responses with usage figures.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/openai/openaiMock.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Local OpenAI mock (qa/mocks/openai-server.js)",
+      "bug": null,
+      "id": "TC-AI-MOCK-003",
+      "title": "Fixtures select replies; JSON mode always gets valid JSON",
+      "module": "QA",
+      "roleCode": "ANY",
+      "category": "Infrastructure",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Add a fixture and send a matching prompt.",
+        "Send a json_object request with no fixture."
+      ],
+      "expected": "Fixture content; parseable JSON.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/openai/openaiMock.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Local OpenAI mock (qa/mocks/openai-server.js)",
+      "bug": null,
+      "id": "TC-AI-MOCK-004",
+      "title": "Embeddings are deterministic unit vectors in both encodings",
+      "module": "QA",
+      "roleCode": "ANY",
+      "category": "Infrastructure",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Request embeddings with the SDK default (base64) and with encoding_format float."
+      ],
+      "expected": "Values equal the documented generator (float32 for base64); unit norm; distinct inputs differ.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/openai/openaiMock.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Local OpenAI mock (qa/mocks/openai-server.js)",
+      "bug": null,
+      "id": "TC-AI-MOCK-005",
+      "title": "Provider errors use OpenAI's error shape",
+      "module": "QA",
+      "roleCode": "ANY",
+      "category": "Infrastructure",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Add a 400 fixture and send a matching prompt."
+      ],
+      "expected": "SDK raises status 400 with the fixture message.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/openai/openaiMock.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Local OpenAI mock (qa/mocks/openai-server.js)",
+      "bug": null,
+      "id": "TC-AI-MOCK-006",
+      "title": "The real OpenAIService reaches the mock and uses the fixture",
+      "module": "QA",
+      "roleCode": "ANY",
+      "category": "Infrastructure",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Add a welcome-message fixture.",
+        "Call OpenAIService.generateWelcomeMessage."
+      ],
+      "expected": "Fixture message returned; exactly one POST /v1/chat/completions recorded by the mock.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/openai/openaiMock.api.test.ts",
+        "phase": 1
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-001",
+      "id": "TC-SEC-S1-006",
+      "title": "Changing the email via PUT /users/:id to a candidate address grants no portal access",
+      "module": "M16",
+      "roleCode": "CANDIDATE",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Employer has a candidate and live assessment for email V.",
+        "Attacker (verified, different email) sends PUT /users/<own id> {email: V}.",
+        "Attacker reads /candidate-portal/dashboard and /assessments."
+      ],
+      "expected": "Dashboards empty; no employer name or job title.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/defects/s1CandidateLinking.defect.test.ts",
+        "phase": 1,
+        "note": "Defect regression: fails until the linked backlog item is fixed. Never weaken."
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-004",
+      "id": "TC-PLAT-ERR-002",
+      "title": "PUT /users/:id with an email already in use returns 4xx, not 500",
+      "module": "M18",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Error handling",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "steps": [
+        "User A exists.",
+        "User B sends PUT /users/<B id> {email: A's email}."
+      ],
+      "expected": "4xx without E11000 text.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/defects/duplicateRecords.defect.test.ts",
+        "phase": 1,
+        "note": "Defect regression: fails until the linked backlog item is fixed. Never weaken."
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-004",
+      "id": "TC-PLAT-ERR-003",
+      "title": "Concurrent registrations for one email: one 201, others 4xx, never 500",
+      "module": "M01",
+      "roleCode": "GUEST",
+      "category": "Error handling",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "steps": [
+        "Send three identical registrations at once."
+      ],
+      "expected": "Exactly one 201; the rest 4xx; one account.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/defects/duplicateRecords.defect.test.ts",
+        "phase": 1,
+        "note": "Defect regression: fails until the linked backlog item is fixed. Never weaken."
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-040",
+      "id": "TC-SEC-SESS-LEGACY-001",
+      "title": "A JWT without a session id stops working after a password change",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P2",
+      "severity": "Major",
+      "layer": "API and service",
+      "steps": [
+        "Sign a validly signed 7-day JWT without sessionId (pre-session format).",
+        "Change the password with a normal session.",
+        "Call /auth/me with the session-less JWT."
+      ],
+      "expected": "401.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/defects/authHardening.defect.test.ts",
+        "phase": 1,
+        "note": "Defect regression: fails until the linked backlog item is fixed. Never weaken."
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-041",
+      "id": "TC-SEC-LEAK-001",
+      "title": "Login and /auth/me never return internal security counters",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P3",
+      "severity": "Minor",
+      "layer": "API and service",
+      "steps": [
+        "Log in; GET /auth/me."
+      ],
+      "expected": "Neither body contains failedLoginAttempts or emailVerificationCodeAttempts.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/defects/authHardening.defect.test.ts",
+        "phase": 1,
+        "note": "Defect regression: fails until the linked backlog item is fixed. Never weaken."
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-039",
+      "id": "TC-SEC-ENUM-001",
+      "title": "GET /users/:id answers the same for another existing user and a non-existent id",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P3",
+      "severity": "Minor",
+      "layer": "API and service",
+      "steps": [
+        "As a normal user, GET /users/<other existing id> and /users/<random id>."
+      ],
+      "expected": "Same status (403) and message for both.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/defects/authHardening.defect.test.ts",
+        "phase": 1,
+        "note": "Defect regression: fails until the linked backlog item is fixed. Never weaken."
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-007",
+      "id": "TC-ORG-ARCH-001",
+      "title": "Updating an archived organization is refused with 409",
+      "module": "M06",
+      "roleCode": "COMPANY_OWNER",
+      "category": "Functional",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "steps": [
+        "Owner of an archived org sends PUT /organizations/<id> {name}."
+      ],
+      "expected": "409; name unchanged.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/defects/organizationLifecycle.defect.test.ts",
+        "phase": 1,
+        "note": "Defect regression: fails until the linked backlog item is fixed. Never weaken."
       }
     }
   ]

@@ -7,13 +7,27 @@ About 39 engineer-days for one engineer working in sequence. Phases 0 to 4 cover
 | Phase | Scope | Effort | Complexity | Launch gate | Status | Exit criteria |
 | --- | --- | --- | --- | --- | --- | --- |
 | **0. Hygiene and CI** | Track test files in git after a secret scan; remove compiled tests from dist and the production build; fix lint configuration; root commands; CI for build and test; QA safety guard; isolated QA database, fixtures and cleanup; QA backlog; catalog and generated docs. Lint ratchet: no new lint errors. | 2d | Low | Yes | Complete | CI is green on every push; the guard blocks a production URI in a test run. |
-| **1. Harness and security** | Supertest and in-memory MongoDB setup; factories; OpenAI mock server; per-module case files and functionality IDs; generated permission matrix; protect, session-revocation and organization-isolation tests; tests that reproduce S1 and the duplicate-key 500. | 5d | Medium | Yes | Not started (awaiting approval) | Matrix covers every mounted route for every role; S1 and the 11000 tests fail until fixed, then pass. |
+| **1. Harness and security** | Supertest and in-memory MongoDB setup; factories; OpenAI mock server; per-module case files and functionality IDs; generated permission matrix; protect, session-revocation and organization-isolation tests; tests that reproduce S1 and the duplicate-key 500. | 5d | Medium | Yes | Complete (pending review) | Matrix covers every mounted route for every role; S1 and the 11000 tests fail until fixed, then pass. |
 | **2. Core API coverage** | Auth, consent, profile, subscriptions and credits, interviews and reports (M01 to M08), billing and webhook idempotency, rate-limit contract. | 8d | Medium | Yes | Not started | Every P0 and P1 API case in the catalog for these modules runs and passes. |
 | **3. Frontend components** | Vitest setup; AuthContext race cases from BUG-001; ProtectedRoute; sidebar by permission; key forms; interview presentation reducer and voice hooks with fake browser APIs. | 5d | Medium | Yes | Not started | Auth and routing state covered; the BUG-001 race scenarios run as unit tests. |
 | **4. E2E P0 journeys** | Playwright projects per role; storage-state login; P0 journeys; page-health check on every route; QA backend restarted per role suite so the real rate limits are kept. | 6d | High | Yes | Not started | All P0 journeys pass three times in a row on Chromium with no retries. |
 | **5. Employer API** | Jobs, candidates, assessments, invitations, candidate portal, recruiter permissions. | 5d | Medium | No | Not started | Every employer P0 and P1 API case runs and passes. |
 | **6. UI, accessibility, browsers** | Responsive breakpoints, light and dark themes, axe scans, visual baselines for key pages, Firefox and WebKit runs. | 5d | Medium | No | Not started | No serious or critical axe violations on P0 pages; baselines approved. |
 | **7. Reporting and integration** | Report builder (HTML, JSON, workbook, traceability matrix); trend against the previous run; on-demand suite against real OpenAI and payment sandboxes, run only by hand. | 3d | Low | No | Not started | One command produces the full report; integration suite never runs in CI. |
+
+## Phase 1: delivered and remaining gaps
+
+**Delivered:** Supertest + mongodb-memory-server 7.0.21 harness with per-file databases and a run-marker isolation check; factories and email capture; deterministic OpenAI mock; route inventory and generated permission matrix (464 routes, 5,566 live checks); auth lifecycle, rate-limit, isolation, Super Admin and invitation suites; defect regressions for S1, duplicate-key 500 and four new findings; results recording and generated execution and matrix docs.
+
+**Remaining gaps:**
+
+- Per-module case files and FN-<MODULE>-<NNN> functionality IDs (qa/catalog/cases/, functionalities.json) were not started; moved to Phase 2.
+- Allowed access is proven live for GET routes only; allowed mutations (POST/PUT/DELETE) are covered statically by the guard chain, and 129 mutating routes answer validation before the guard (QA-BL-043).
+- Handler-level isolation is tested for candidates, jobs, members, invitations, personal question sets, payment orders and privacy exports; the other organization resources (institute batches, courses, students, knowledge base, scenarios, coding questions) rely on the route gate only.
+- Archived organizations: only profile update and invitations were checked; a sweep of every mutating service for the archived state (QA-BL-007) is still needed.
+- Interview, report and AI flows with real interview records need the end-to-end AI flow against the mock (Phase 2).
+- Public candidate-assessment endpoints (/public/employer-interview-invitations) are not yet tested beyond the route inventory.
+- Frontend and end-to-end coverage are Phases 3 and 4.
 
 ## Acceptance criteria
 

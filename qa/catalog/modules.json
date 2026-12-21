@@ -10,29 +10,298 @@
     "backgroundJobTypes": "7, plus the email outbox poller"
   },
   "modules": [
-    { "id": "M01", "name": "Authentication and account", "endpoints": 17, "screens": "Login, register, forgot/reset password, verify email, banner, profile, settings security", "functionalities": 30, "coverageToday": "Partial", "gaps": "protect middleware never tested: expired and revoked sessions, inactive and deleted users; login lockout; password change revoking sessions; no frontend auth tests", "plannedCases": { "api": 60, "component": 25, "e2e": 20 } },
-    { "id": "M02", "name": "Practice interview (B2C)", "endpoints": 11, "screens": "Setup, interview screen, report, history, dashboard", "functionalities": 45, "coverageToday": "Logic (strong)", "gaps": "Start to report over HTTP; credit consumption and refund with a real database; voice and typed answering in a browser; PDF export", "plannedCases": { "api": 50, "component": 40, "e2e": 35 } },
-    { "id": "M03", "name": "Personal question sets", "endpoints": 5, "screens": "Setup (uploaded mode)", "functionalities": 5, "coverageToday": "None", "gaps": "All CRUD and file parsing", "plannedCases": { "api": 15, "component": 5, "e2e": 3 } },
-    { "id": "M04", "name": "Subscription, credits and B2C billing", "endpoints": 17, "screens": "Pricing, account, credit history, billing history, receipt", "functionalities": 22, "coverageToday": "Partial", "gaps": "Checkout, verify, webhook and settlement against a real database; downgrade and cancel; receipts; Razorpay modal in the browser", "plannedCases": { "api": 55, "component": 20, "e2e": 15 } },
-    { "id": "M05", "name": "Privacy and consent", "endpoints": 6, "screens": "Settings privacy, delete account, legal pages", "functionalities": 10, "coverageToday": "Logic", "gaps": "Export download, consent history, delete-account flow end to end", "plannedCases": { "api": 25, "component": 8, "e2e": 6 } },
-    { "id": "M06", "name": "Organizations, members and invitations", "endpoints": 22, "screens": "Create org, org dashboard, profile, members, settings, accept invite", "functionalities": 25, "coverageToday": "Logic", "gaps": "Permission checks over HTTP for every role; invitations end to end; archived organizations", "plannedCases": { "api": 70, "component": 20, "e2e": 15 } },
-    { "id": "M07", "name": "Institute management", "endpoints": 63, "screens": "Branches, courses, batches, students, trainers, templates, assignments, readiness, trainer portal, billing", "functionalities": 65, "coverageToday": "Logic (imports only)", "gaps": "Branch, course, batch, template, assignment and trainer-view services have no tests", "plannedCases": { "api": 160, "component": 40, "e2e": 30 } },
-    { "id": "M08", "name": "Student portal", "endpoints": 8, "screens": "Student dashboard, assignments, history, readiness", "functionalities": 10, "coverageToday": "Minimal", "gaps": "Assignment start, resume, result; inactive and unlinked students", "plannedCases": { "api": 25, "component": 10, "e2e": 8 } },
-    { "id": "M09", "name": "Employer jobs and job descriptions", "endpoints": 36, "screens": "Jobs, job form, job detail, JD analysis", "functionalities": 36, "coverageToday": "Minimal", "gaps": "Jobs and JD analysis services untested", "plannedCases": { "api": 80, "component": 20, "e2e": 12 } },
-    { "id": "M10", "name": "Employer candidates and people import", "endpoints": 30, "screens": "Candidates, candidate form, candidate detail, recruiters", "functionalities": 30, "coverageToday": "Minimal", "gaps": "Candidate CRUD, screening and resume flows over HTTP", "plannedCases": { "api": 70, "component": 20, "e2e": 12 } },
-    { "id": "M11", "name": "Applications and hiring assessments", "endpoints": 65, "screens": "Application detail", "functionalities": 65, "coverageToday": "Minimal", "gaps": "Applications, screening and assessments", "plannedCases": { "api": 140, "component": 30, "e2e": 15 } },
-    { "id": "M12", "name": "Interview intelligence, scenarios, coding, proctoring, calendar", "endpoints": 64, "screens": "Application detail, coding questions", "functionalities": 64, "coverageToday": "Minimal", "gaps": "Scenarios, coding, proctoring, calendar", "plannedCases": { "api": 130, "component": 20, "e2e": 10 } },
-    { "id": "M13", "name": "Knowledge base, workflows, integrations, talent analytics, collaboration", "endpoints": 43, "screens": "Knowledge base, integrations, talent pages, mentions, notifications", "functionalities": 43, "coverageToday": "Minimal", "gaps": "Knowledge base, workflows, integrations, talent analytics", "plannedCases": { "api": 95, "component": 20, "e2e": 10 } },
-    { "id": "M14", "name": "Organization billing", "endpoints": 13, "screens": "Employer billing, institute billing", "functionalities": 13, "coverageToday": "Logic", "gaps": "Checkout and subscription for organizations over HTTP", "plannedCases": { "api": 35, "component": 8, "e2e": 6 } },
-    { "id": "M15", "name": "Public candidate assessment", "endpoints": 20, "screens": "Candidate invite page (consent, questions, scenarios, coding, proctoring)", "functionalities": 20, "coverageToday": "Minimal", "gaps": "The full token flow, expiry, revocation, consent, coding and proctoring", "plannedCases": { "api": 55, "component": 15, "e2e": 12 } },
-    { "id": "M16", "name": "Candidate portal", "endpoints": 4, "screens": "Candidate portal", "functionalities": 5, "coverageToday": "Logic", "gaps": "Security finding S1 (email matching)", "plannedCases": { "api": 15, "component": 5, "e2e": 4 } },
-    { "id": "M17", "name": "Super Admin", "endpoints": 46, "screens": "Admin dashboard (9 tabs), organizations admin", "functionalities": 46, "coverageToday": "Minimal", "gaps": "Users, payments, refunds, email log, job retry, provisioning over HTTP", "plannedCases": { "api": 100, "component": 25, "e2e": 15 } },
-    { "id": "M18", "name": "Platform and operations", "endpoints": 6, "screens": "Health, readiness, webhooks, dev storage, jobs, email outbox, rate limits, errors", "functionalities": 20, "coverageToday": "Partial", "gaps": "Error handler, validation middleware, duplicate-key errors, readiness endpoint, job polling, webhook dedupe with a real database", "plannedCases": { "api": 45, "component": 0, "e2e": 5 } },
-    { "id": "M19", "name": "Shared UI", "endpoints": 0, "screens": "Navigation, org switcher, mobile drawer, theme, header titles, banners", "functionalities": 15, "coverageToday": "None", "gaps": "Everything: navigation per role, responsive layouts, themes, accessibility", "plannedCases": { "api": 0, "component": 25, "e2e": 60 } },
-    { "id": "QA", "name": "QA safety and test infrastructure", "endpoints": 0, "screens": "None (tooling)", "functionalities": 0, "coverageToday": "Covered", "gaps": "None for Phase 0 scope", "plannedCases": { "api": 0, "component": 0, "e2e": 0 }, "infrastructure": true }
+    {
+      "id": "M01",
+      "name": "Authentication and account",
+      "endpoints": 17,
+      "screens": "Login, register, forgot/reset password, verify email, banner, profile, settings security",
+      "functionalities": 30,
+      "coverageToday": "Strong (API)",
+      "gaps": "Frontend auth tests (Phase 3); OAuth/social login not present; JWT_EXPIRE per environment unverified (QA-BL-040)",
+      "plannedCases": {
+        "api": 60,
+        "component": 25,
+        "e2e": 20
+      }
+    },
+    {
+      "id": "M02",
+      "name": "Practice interview (B2C)",
+      "endpoints": 11,
+      "screens": "Setup, interview screen, report, history, dashboard",
+      "functionalities": 45,
+      "coverageToday": "Logic (strong)",
+      "gaps": "Start to report over HTTP; credit consumption and refund with a real database; voice and typed answering in a browser; PDF export",
+      "plannedCases": {
+        "api": 50,
+        "component": 40,
+        "e2e": 35
+      }
+    },
+    {
+      "id": "M03",
+      "name": "Personal question sets",
+      "endpoints": 5,
+      "screens": "Setup (uploaded mode)",
+      "functionalities": 5,
+      "coverageToday": "None",
+      "gaps": "All CRUD and file parsing",
+      "plannedCases": {
+        "api": 15,
+        "component": 5,
+        "e2e": 3
+      }
+    },
+    {
+      "id": "M04",
+      "name": "Subscription, credits and B2C billing",
+      "endpoints": 17,
+      "screens": "Pricing, account, credit history, billing history, receipt",
+      "functionalities": 22,
+      "coverageToday": "Partial",
+      "gaps": "Checkout, verify, webhook and settlement against a real database; downgrade and cancel; receipts; Razorpay modal in the browser",
+      "plannedCases": {
+        "api": 55,
+        "component": 20,
+        "e2e": 15
+      }
+    },
+    {
+      "id": "M05",
+      "name": "Privacy and consent",
+      "endpoints": 6,
+      "screens": "Settings privacy, delete account, legal pages",
+      "functionalities": 10,
+      "coverageToday": "Logic",
+      "gaps": "Export download, consent history, delete-account flow end to end",
+      "plannedCases": {
+        "api": 25,
+        "component": 8,
+        "e2e": 6
+      }
+    },
+    {
+      "id": "M06",
+      "name": "Organizations, members and invitations",
+      "endpoints": 22,
+      "screens": "Create org, org dashboard, profile, members, settings, accept invite",
+      "functionalities": 25,
+      "coverageToday": "Strong (API)",
+      "gaps": "Allowed mutations only proven statically; archived-state sweep (QA-BL-007); validation-before-authorization (QA-BL-043)",
+      "plannedCases": {
+        "api": 70,
+        "component": 20,
+        "e2e": 15
+      }
+    },
+    {
+      "id": "M07",
+      "name": "Institute management",
+      "endpoints": 63,
+      "screens": "Branches, courses, batches, students, trainers, templates, assignments, readiness, trainer portal, billing",
+      "functionalities": 65,
+      "coverageToday": "Logic (imports only)",
+      "gaps": "Branch, course, batch, template, assignment and trainer-view services have no tests",
+      "plannedCases": {
+        "api": 160,
+        "component": 40,
+        "e2e": 30
+      }
+    },
+    {
+      "id": "M08",
+      "name": "Student portal",
+      "endpoints": 8,
+      "screens": "Student dashboard, assignments, history, readiness",
+      "functionalities": 10,
+      "coverageToday": "Minimal",
+      "gaps": "Assignment start, resume, result; inactive and unlinked students",
+      "plannedCases": {
+        "api": 25,
+        "component": 10,
+        "e2e": 8
+      }
+    },
+    {
+      "id": "M09",
+      "name": "Employer jobs and job descriptions",
+      "endpoints": 36,
+      "screens": "Jobs, job form, job detail, JD analysis",
+      "functionalities": 36,
+      "coverageToday": "Minimal",
+      "gaps": "Jobs and JD analysis services untested",
+      "plannedCases": {
+        "api": 80,
+        "component": 20,
+        "e2e": 12
+      }
+    },
+    {
+      "id": "M10",
+      "name": "Employer candidates and people import",
+      "endpoints": 30,
+      "screens": "Candidates, candidate form, candidate detail, recruiters",
+      "functionalities": 30,
+      "coverageToday": "Minimal",
+      "gaps": "Candidate CRUD, screening and resume flows over HTTP",
+      "plannedCases": {
+        "api": 70,
+        "component": 20,
+        "e2e": 12
+      }
+    },
+    {
+      "id": "M11",
+      "name": "Applications and hiring assessments",
+      "endpoints": 65,
+      "screens": "Application detail",
+      "functionalities": 65,
+      "coverageToday": "Minimal",
+      "gaps": "Applications, screening and assessments",
+      "plannedCases": {
+        "api": 140,
+        "component": 30,
+        "e2e": 15
+      }
+    },
+    {
+      "id": "M12",
+      "name": "Interview intelligence, scenarios, coding, proctoring, calendar",
+      "endpoints": 64,
+      "screens": "Application detail, coding questions",
+      "functionalities": 64,
+      "coverageToday": "Minimal",
+      "gaps": "Scenarios, coding, proctoring, calendar",
+      "plannedCases": {
+        "api": 130,
+        "component": 20,
+        "e2e": 10
+      }
+    },
+    {
+      "id": "M13",
+      "name": "Knowledge base, workflows, integrations, talent analytics, collaboration",
+      "endpoints": 43,
+      "screens": "Knowledge base, integrations, talent pages, mentions, notifications",
+      "functionalities": 43,
+      "coverageToday": "Minimal",
+      "gaps": "Knowledge base, workflows, integrations, talent analytics",
+      "plannedCases": {
+        "api": 95,
+        "component": 20,
+        "e2e": 10
+      }
+    },
+    {
+      "id": "M14",
+      "name": "Organization billing",
+      "endpoints": 13,
+      "screens": "Employer billing, institute billing",
+      "functionalities": 13,
+      "coverageToday": "Logic",
+      "gaps": "Checkout and subscription for organizations over HTTP",
+      "plannedCases": {
+        "api": 35,
+        "component": 8,
+        "e2e": 6
+      }
+    },
+    {
+      "id": "M15",
+      "name": "Public candidate assessment",
+      "endpoints": 20,
+      "screens": "Candidate invite page (consent, questions, scenarios, coding, proctoring)",
+      "functionalities": 20,
+      "coverageToday": "Minimal",
+      "gaps": "The full token flow, expiry, revocation, consent, coding and proctoring",
+      "plannedCases": {
+        "api": 55,
+        "component": 15,
+        "e2e": 12
+      }
+    },
+    {
+      "id": "M16",
+      "name": "Candidate portal",
+      "endpoints": 4,
+      "screens": "Candidate portal",
+      "functionalities": 5,
+      "coverageToday": "Strong (API); S1 open",
+      "gaps": "S1 unfixed (QA-BL-001); history endpoint only via the shared linking path",
+      "plannedCases": {
+        "api": 15,
+        "component": 5,
+        "e2e": 4
+      }
+    },
+    {
+      "id": "M17",
+      "name": "Super Admin",
+      "endpoints": 46,
+      "screens": "Admin dashboard (9 tabs), organizations admin",
+      "functionalities": 46,
+      "coverageToday": "Partial (API)",
+      "gaps": "Admin billing, contracts, payments and usage endpoints only covered by the generated matrix",
+      "plannedCases": {
+        "api": 100,
+        "component": 25,
+        "e2e": 15
+      }
+    },
+    {
+      "id": "M18",
+      "name": "Platform and operations",
+      "endpoints": 6,
+      "screens": "Health, readiness, webhooks, dev storage, jobs, email outbox, rate limits, errors",
+      "functionalities": 20,
+      "coverageToday": "Partial",
+      "gaps": "Error handler, validation middleware, duplicate-key errors, readiness endpoint, job polling, webhook dedupe with a real database",
+      "plannedCases": {
+        "api": 45,
+        "component": 0,
+        "e2e": 5
+      }
+    },
+    {
+      "id": "M19",
+      "name": "Shared UI",
+      "endpoints": 0,
+      "screens": "Navigation, org switcher, mobile drawer, theme, header titles, banners",
+      "functionalities": 15,
+      "coverageToday": "None",
+      "gaps": "Everything: navigation per role, responsive layouts, themes, accessibility",
+      "plannedCases": {
+        "api": 0,
+        "component": 25,
+        "e2e": 60
+      }
+    },
+    {
+      "id": "QA",
+      "name": "QA safety and test infrastructure",
+      "endpoints": 0,
+      "screens": "None (tooling)",
+      "functionalities": 0,
+      "coverageToday": "Covered",
+      "gaps": "Per-module case files moved to Phase 2",
+      "plannedCases": {
+        "api": 0,
+        "component": 0,
+        "e2e": 0
+      },
+      "infrastructure": true
+    }
   ],
   "generatedCases": [
-    { "name": "Generated permission matrix: one case per endpoint, run for every role", "cases": 465, "layer": "api" },
-    { "name": "Visual baselines: one case per page, 3 viewports x 2 themes", "cases": 73, "layer": "e2e" }
+    {
+      "name": "Generated permission matrix: one case per endpoint, run for every role",
+      "cases": 465,
+      "layer": "api"
+    },
+    {
+      "name": "Visual baselines: one case per page, 3 viewports x 2 themes",
+      "cases": 73,
+      "layer": "e2e"
+    }
   ]
 }

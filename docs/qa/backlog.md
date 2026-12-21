@@ -2,16 +2,16 @@
 
 # QA backlog
 
-37 items. **Launch-blocking: QA-BL-001 (Unauthorized candidate account linking: candidate portal matches by unverified email); QA-BL-002 (Login blocked by HTTP 429 and stale auth responses overwriting a newer session).**
+44 items. **Launch-blocking: QA-BL-001 (Unauthorized candidate account linking: candidate portal matches by unverified email); QA-BL-002 (Login blocked by HTTP 429 and stale auth responses overwriting a newer session).**
 
 Priority: **P0** launch-blocking, **P1** fix before launch, **P2** schedule, **P3** when convenient. Fixes are approved before code changes, and never made by weakening a test.
 
 | Priority | open | fixed | decision-needed | retained | Total |
 | --- | --- | --- | --- | --- | --- |
 | P0 | 1 | 1 | 0 | 0 | 2 |
-| P1 | 6 | 2 | 3 | 0 | 11 |
-| P2 | 6 | 3 | 2 | 0 | 11 |
-| P3 | 11 | 1 | 0 | 1 | 13 |
+| P1 | 7 | 2 | 3 | 0 | 12 |
+| P2 | 6 | 3 | 4 | 0 | 13 |
+| P3 | 14 | 1 | 1 | 1 | 17 |
 
 ## Items
 
@@ -30,6 +30,7 @@ Priority: **P0** launch-blocking, **P1** fix before launch, **P2** schedule, **P
 | QA-BL-011 | P1 | Major | Defect | open | Avatar fallback image path breaks in production builds | M02 Practice interview | Audit D2 |
 | QA-BL-031 | P1 | Major | Test infrastructure | fixed | Jest loaded backend/.env, including a real OpenAI key and the development database URI, into every test run | Tooling | Phase 0 |
 | QA-BL-032 | P1 | Major | Test infrastructure | fixed | No backend test file was tracked in git | Tooling | Audit 3 |
+| QA-BL-044 | P1 | Major | Dependency | open | Known vulnerable dependencies: backend 38 advisories (5 critical, 27 high), frontend 23 (2 critical, 16 high) | Backend and frontend dependencies | QA Phase 1 dependency check |
 | QA-BL-012 | P2 | Minor | Test infrastructure | open | Backend lint baseline: 13 errors, 610 warnings | Tooling | Phase 0 |
 | QA-BL-013 | P2 | Minor | Test infrastructure | open | Frontend lint baseline: 796 errors, 15 warnings | Tooling | Phase 0 |
 | QA-BL-014 | P2 | Minor | Security | decision-needed | Role not checked against organization type (trainer in a company org) | M06 Organizations | Audit S5 |
@@ -41,6 +42,8 @@ Priority: **P0** launch-blocking, **P1** fix before launch, **P2** schedule, **P
 | QA-BL-033 | P2 | Minor | Test infrastructure | fixed | Production build compiled test files into dist | Tooling | Audit 3 |
 | QA-BL-034 | P2 | Minor | Test infrastructure | fixed | Lint configuration defects: frontend config missing, backend glob skipped 114 files | Tooling | Phase 0 |
 | QA-BL-035 | P2 | Minor | Test infrastructure | fixed | No continuous integration | Tooling | Audit 3 |
+| QA-BL-040 | P2 | Major | Security | decision-needed | JWTs without a session id are still accepted and cannot be revoked | M01 Authentication and account | QA Phase 1 API tests |
+| QA-BL-042 | P2 | Major | Security | decision-needed | Invitation tokens are returned by the API whenever NODE_ENV is not exactly "production" | M06 Organizations, members and invitations | QA Phase 1 API tests |
 | QA-BL-019 | P3 | Minor | Defect | open | Anonymized candidate email uses the non-reserved domain deleted.inv | M10 Employer candidates | Phase 0 |
 | QA-BL-020 | P3 | Minor | UX | open | A 429 during session verification shows 'check your connection' | M01 Authentication | Phase 0 |
 | QA-BL-021 | P3 | Minor | UX | open | Sidebar shows Knowledge Base to member, but the API returns 403 | M19 Shared UI | Audit S9 |
@@ -54,6 +57,10 @@ Priority: **P0** launch-blocking, **P1** fix before launch, **P2** schedule, **P
 | QA-BL-029 | P3 | Cosmetic | Defect | open | Favicon /vite.svg is missing | M19 Shared UI | Audit D3 |
 | QA-BL-036 | P3 | Minor | Test data | retained | Local test account bug001-normal-user@example.com remains in the development database | Local environment | BUG-001 |
 | QA-BL-037 | P3 | Minor | Test infrastructure | fixed | Building or testing the backend restarts the dev server, which re-touches plan and credit-pack timestamps | Local environment | Phase 0 |
+| QA-BL-038 | P3 | Minor | Permission | decision-needed | Recruiter invitation list: route allows members:view but the service requires members:manage | M06 Organizations, members and invitations | QA Phase 1 permission matrix |
+| QA-BL-039 | P3 | Minor | Security | open | GET /users/:id reveals whether a user id exists (404 vs 403) | M01 Authentication and account | QA Phase 1 API tests |
+| QA-BL-041 | P3 | Minor | Security | open | Login and /auth/me return internal security counters | M01 Authentication and account | QA Phase 1 API tests |
+| QA-BL-043 | P3 | Minor | Security | open | Request validation runs before the organization permission check on 129 mutating routes | M06 to M14 organization routes | QA Phase 1 permission matrix |
 
 ## Details
 
@@ -61,10 +68,10 @@ Priority: **P0** launch-blocking, **P1** fix before launch, **P2** schedule, **P
 
 - **Priority / severity:** P0 / Critical (launch-blocking)
 - **Type / status:** Security / open
-- **Where:** M16 Candidate portal; backend/src/services/CandidatePortalService.ts (getActiveLinkedCandidates); profile email update
-- **Detail:** getActiveLinkedCandidates queries EmployerCandidate by email with status ACTIVE and does not check that the account's email is verified. updateProfile lets a user change their email (it only marks it unverified). A user can set their profile email to a candidate's address and see that candidate's organizations, assessments and results.
-- **Expected:** Only a verified email links a user to a candidate record, and an email change removes access until the new address is verified.
-- **Test cases:** `TC-SEC-S1-001`, `TC-SEC-S1-002`, `TC-SEC-S1-003`
+- **Where:** M16 Candidate portal; backend/src/services/CandidatePortalService.ts:215-225 (getActiveLinkedCandidates); backend/src/controllers/auth.controller.ts updateProfile; backend/src/controllers/user.controller.ts updateUser; backend/src/controllers/auth.controller.ts register
+- **Detail:** Reproduced over HTTP in QA Phase 1 through three independent paths: (1) registering a new account with the candidate's email (TC-SEC-S1-001), (2) PUT /auth/profile changing the email (TC-SEC-S1-002), (3) PUT /users/:id changing the email (TC-SEC-S1-006). In each case the account is unverified and the candidate portal dashboard and assessment list return the victim's employer name, job title, invitation status and dates. ROOT CAUSE: getActiveLinkedCandidates loads only the user's email and matches EmployerCandidate {email, status ACTIVE}; it never reads isVerified or emailVerifiedAt, so "owns the address" is assumed from "typed the address". The candidate-portal routes use protect only (no requireVerifiedEmail). RECOMMENDED REMEDIATION (for approval, not implemented): (a) in getActiveLinkedCandidates select isVerified and emailVerifiedAt and return [] unless the user is verified, so every portal endpoint (dashboard, assessments, detail, history) fails closed in one place; (b) add requireVerifiedEmail to candidatePortal.routes.ts as defence in depth, with a frontend message asking the user to verify; (c) keep the existing reset of isVerified on email change in both updateProfile and updateUser (already correct); (d) longer term, store a verified link (EmployerCandidate.linkedUserId set only after verification) instead of matching on email at read time. Verification proves possession of the new address, so after (a) the three paths above return empty dashboards, while TC-SEC-S1-003 (verified owner sees their data) keeps passing. Related hardening: QA-BL-042 (invitation activation marks an address verified).
+- **Expected:** Unverified accounts are never linked to candidate records; linking requires a verified email (TC-SEC-S1-001/002/006 pass; TC-SEC-S1-003/004/005 keep passing).
+- **Test cases:** `TC-SEC-S1-001`, `TC-SEC-S1-002`, `TC-SEC-S1-003`, `TC-SEC-S1-004`, `TC-SEC-S1-005`, `TC-SEC-S1-006`
 
 ### QA-BL-002: Login blocked by HTTP 429 and stale auth responses overwriting a newer session
 
@@ -88,9 +95,9 @@ Priority: **P0** launch-blocking, **P1** fix before launch, **P2** schedule, **P
 - **Priority / severity:** P1 / Major
 - **Type / status:** Defect / open
 - **Where:** M18 Platform; backend/src/middleware/errorHandler.ts
-- **Detail:** MongoDB error 11000 (for example an email already in use on profile update) is not mapped, so the API answers 500 Internal Server Error.
+- **Detail:** Reproduced in QA Phase 1: PUT /auth/profile and PUT /users/:id with another account's email, and three simultaneous registrations for one new email, all return 500 "Internal Server Error" (the register race passes the findOne pre-check and then hits the unique index). errorHandler.ts maps ValidationError and CastError to 400 but has no case for MongoServerError code 11000, so the error is logged and reported to monitoring as a server fault. Most services already catch 11000 themselves (63 service files); the unguarded paths are user email writes. Recommended: map code 11000 in errorHandler to 409 with a generic field message (no index or value text), and keep service-level pre-checks for friendly wording.
 - **Expected:** 409 Conflict with a field-specific message; no internal details in the body.
-- **Test cases:** `TC-PLAT-ERR-001`
+- **Test cases:** `TC-PLAT-ERR-001`, `TC-PLAT-ERR-002`, `TC-PLAT-ERR-003`
 
 ### QA-BL-005: Public candidate-assessment and AI interview endpoints have only the global rate limit
 
@@ -113,8 +120,9 @@ Priority: **P0** launch-blocking, **P1** fix before launch, **P2** schedule, **P
 - **Priority / severity:** P1 / Major
 - **Type / status:** Security / open
 - **Where:** M06 Organizations; assertOrganizationMutable call sites
-- **Detail:** There is no central guard; any service that forgets the call allows writes to an archived organization.
+- **Detail:** There is no central guard; any service that forgets the call allows writes to an archived organization. Confirmed in QA Phase 1: PUT /organizations/:id on an ARCHIVED organization returns 200 and renames it (OrganizationService.updateOrganizationTrusted has no archived check; requireOrganizationPermission only blocks SUSPENDED). Invitations correctly return 409 on an archived organization (TC-SEC-STATE-002).
 - **Expected:** Every mutating endpoint returns 409 for an archived organization; enforced by the generated permission matrix in Phase 1.
+- **Test cases:** `TC-ORG-ARCH-001`, `TC-SEC-STATE-002`
 
 ### QA-BL-008: Org admin can demote or deactivate other admins
 
@@ -163,6 +171,14 @@ Priority: **P0** launch-blocking, **P1** fix before launch, **P2** schedule, **P
 - **Where:** Tooling; backend/.gitignore
 - **Detail:** *.test.ts and *.spec.ts were ignored. Phase 0 removes those rules after a secret scan; 99 suites become trackable.
 - **Expected:** Tests committed with the Phase 0 change.
+
+### QA-BL-044: Known vulnerable dependencies: backend 38 advisories (5 critical, 27 high), frontend 23 (2 critical, 16 high)
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Dependency / open
+- **Where:** Backend and frontend dependencies; backend/package-lock.json, frontend/package-lock.json
+- **Detail:** npm audit on 2026-12-22. Backend critical: cross-spawn, handlebars, mongodb, mongoose, proxy-addr. All pre-existing; the Phase 1 test dependencies (supertest, mongodb-memory-server) add none. Not upgraded in Phase 1 (no unrelated changes).
+- **Expected:** Triage each advisory for reachability; upgrade or document accepted risk before launch.
 
 ### QA-BL-012: Backend lint baseline: 13 errors, 610 warnings
 
@@ -213,7 +229,7 @@ Priority: **P0** launch-blocking, **P1** fix before launch, **P2** schedule, **P
 - **Priority / severity:** P2 / Minor
 - **Type / status:** Defect / open
 - **Where:** M14 Organization billing; interview-credits/grant route
-- **Detail:** protect + authorize('admin') + an organization permission, so a Super Admin outside the org cannot grant credits.
+- **Detail:** protect + authorize('admin') + an organization permission, so a Super Admin outside the org cannot grant credits. Confirmed by the route inventory: the only route guarded by role:admin and an organization permission together.
 - **Expected:** Product owner confirms who grants credits.
 
 ### QA-BL-030: About 75 existing tests only pattern-match source text
@@ -247,6 +263,24 @@ Priority: **P0** launch-blocking, **P1** fix before launch, **P2** schedule, **P
 - **Where:** Tooling; .github/workflows/ci.yml
 - **Detail:** Build-and-test workflow added (.github/workflows/ci.yml); it runs once pushed. No deployment job, no secrets.
 - **Expected:** CI green on every push.
+
+### QA-BL-040: JWTs without a session id are still accepted and cannot be revoked
+
+- **Priority / severity:** P2 / Major
+- **Type / status:** Security / decision-needed
+- **Where:** M01 Authentication and account; backend/src/middleware/auth.ts protect (pre-PR-AUTH-3 compatibility branch)
+- **Detail:** protect accepts any validly signed, unexpired JWT that has no sessionId, skipping the session check, so logout, logout-all and password change cannot revoke it. The compatibility window was for tokens minted before 2026-09-14 with a 7-day expiry, which have all expired unless JWT_EXPIRE was set longer in some environment.
+- **Expected:** Remove the compatibility branch (reject tokens without sessionId) after confirming JWT_EXPIRE in every environment.
+- **Test cases:** `TC-SEC-SESS-LEGACY-001`
+
+### QA-BL-042: Invitation tokens are returned by the API whenever NODE_ENV is not exactly "production"
+
+- **Priority / severity:** P2 / Major
+- **Type / status:** Security / decision-needed
+- **Where:** M06 Organizations, members and invitations; backend/src/controllers/OrganizationInvitationController.ts createInvitation; backend/src/config/environment.ts nodeEnv default
+- **Detail:** createInvitation adds the raw token to the response unless nodeEnv === "production", and nodeEnv defaults to "development" when NODE_ENV is unset. Activation marks the invited address verified. On any deployment without NODE_ENV=production (staging, a misconfigured production), an org owner or admin can invite an address that has no account, activate it with the returned token and hold a verified account for someone else's email, which would also defeat the planned S1 fix. Production mode is tested and does not return the token (TC-INV-010).
+- **Expected:** Return the token only behind an explicit opt-in flag for local development, never by default; or verify NODE_ENV=production at deploy.
+- **Test cases:** `TC-INV-010`
 
 ### QA-BL-019: Anonymized candidate email uses the non-reserved domain deleted.inv
 
@@ -342,3 +376,39 @@ Priority: **P0** launch-blocking, **P1** fix before launch, **P2** schedule, **P
 - **Where:** Local environment; backend dev script (nodemon with no watch config); SubscriptionPlanService.ensureDefaultPlans, CreditPackService.ensureDefaultPacks
 - **Detail:** nodemon watches the whole backend folder, so `npm run build` (dist/), coverage output and test edits restart the running dev server. On every start the default plan and credit-pack upserts use $setOnInsert (content unchanged) but Mongoose timestamps still set updatedAt, so the 4 plans and 4 packs get a new updatedAt in the development database. Seen in Phase 0: counts and content unchanged, timestamps only. Fixed: backend/nodemon.json now watches src/ only (ignoring tests, dist, coverage, test/), effective after the next manual restart of npm run dev; the plan and credit-pack seeders skip rows that already exist, so a restart no longer writes to existing data (verified: dev database fingerprint unchanged across a restart).
 - **Expected:** Restart npm run dev once so nodemon picks up nodemon.json.
+
+### QA-BL-038: Recruiter invitation list: route allows members:view but the service requires members:manage
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Permission / decision-needed
+- **Where:** M06 Organizations, members and invitations; backend/src/routes/organization.routes.ts GET /:organizationId/recruiters/invitations; OrganizationInvitationService.getInvitations
+- **Detail:** Trainers and recruiters pass the route guard and then get 403 from the service. Not a security hole (it denies more), but the route and service disagree, so the UI may show an action that always fails. The matrix records the service-level denial as an explicit exception.
+- **Expected:** Product owner decides which permission applies; route and service then use the same one.
+- **Test cases:** `TC-SEC-MATRIX-004`
+
+### QA-BL-039: GET /users/:id reveals whether a user id exists (404 vs 403)
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Security / open
+- **Where:** M01 Authentication and account; backend/src/controllers/user.controller.ts getUser
+- **Detail:** getUser loads the user before the ownership check, so a normal user gets 404 for unknown ids and 403 for other existing users. Ids are ObjectIds, so the impact is low.
+- **Expected:** Check ownership (or admin) before the lookup; answer non-owners identically.
+- **Test cases:** `TC-SEC-ENUM-001`
+
+### QA-BL-041: Login and /auth/me return internal security counters
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Security / open
+- **Where:** M01 Authentication and account; backend/src/controllers/auth.controller.ts login, getMe; User model serialization
+- **Detail:** The user object in the login and /auth/me responses includes failedLoginAttempts and emailVerificationCodeAttempts. Values are 0 after a successful login, so the impact is low, but they are internal state.
+- **Expected:** Exclude security counters from API serialization (schema select:false or a toJSON transform).
+- **Test cases:** `TC-SEC-LEAK-001`
+
+### QA-BL-043: Request validation runs before the organization permission check on 129 mutating routes
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Security / open
+- **Where:** M06 to M14 organization routes; backend/src/routes/organization.routes.ts (validators placed before requireOrganizationPermission)
+- **Detail:** A caller without access gets 400 validation messages instead of 403, which tells an outsider the shape of the request. It also means the live matrix cannot prove those denials with an empty body (511 checks were answered by validation first; the guard is still present in each chain, proven statically).
+- **Expected:** Run requireOrganizationPermission before body validation on organization routes.
+- **Test cases:** `TC-SEC-MATRIX-003`, `TC-SEC-MATRIX-004`

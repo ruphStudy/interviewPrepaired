@@ -11,13 +11,16 @@
       "status": "open",
       "title": "Unauthorized candidate account linking: candidate portal matches by unverified email",
       "area": "M16 Candidate portal",
-      "location": "backend/src/services/CandidatePortalService.ts (getActiveLinkedCandidates); profile email update",
-      "detail": "getActiveLinkedCandidates queries EmployerCandidate by email with status ACTIVE and does not check that the account's email is verified. updateProfile lets a user change their email (it only marks it unverified). A user can set their profile email to a candidate's address and see that candidate's organizations, assessments and results.",
-      "expected": "Only a verified email links a user to a candidate record, and an email change removes access until the new address is verified.",
+      "location": "backend/src/services/CandidatePortalService.ts:215-225 (getActiveLinkedCandidates); backend/src/controllers/auth.controller.ts updateProfile; backend/src/controllers/user.controller.ts updateUser; backend/src/controllers/auth.controller.ts register",
+      "detail": "Reproduced over HTTP in QA Phase 1 through three independent paths: (1) registering a new account with the candidate's email (TC-SEC-S1-001), (2) PUT /auth/profile changing the email (TC-SEC-S1-002), (3) PUT /users/:id changing the email (TC-SEC-S1-006). In each case the account is unverified and the candidate portal dashboard and assessment list return the victim's employer name, job title, invitation status and dates. ROOT CAUSE: getActiveLinkedCandidates loads only the user's email and matches EmployerCandidate {email, status ACTIVE}; it never reads isVerified or emailVerifiedAt, so \"owns the address\" is assumed from \"typed the address\". The candidate-portal routes use protect only (no requireVerifiedEmail). RECOMMENDED REMEDIATION (for approval, not implemented): (a) in getActiveLinkedCandidates select isVerified and emailVerifiedAt and return [] unless the user is verified, so every portal endpoint (dashboard, assessments, detail, history) fails closed in one place; (b) add requireVerifiedEmail to candidatePortal.routes.ts as defence in depth, with a frontend message asking the user to verify; (c) keep the existing reset of isVerified on email change in both updateProfile and updateUser (already correct); (d) longer term, store a verified link (EmployerCandidate.linkedUserId set only after verification) instead of matching on email at read time. Verification proves possession of the new address, so after (a) the three paths above return empty dashboards, while TC-SEC-S1-003 (verified owner sees their data) keeps passing. Related hardening: QA-BL-042 (invitation activation marks an address verified).",
+      "expected": "Unverified accounts are never linked to candidate records; linking requires a verified email (TC-SEC-S1-001/002/006 pass; TC-SEC-S1-003/004/005 keep passing).",
       "linkedCases": [
         "TC-SEC-S1-001",
         "TC-SEC-S1-002",
-        "TC-SEC-S1-003"
+        "TC-SEC-S1-003",
+        "TC-SEC-S1-004",
+        "TC-SEC-S1-005",
+        "TC-SEC-S1-006"
       ]
     },
     {
@@ -67,10 +70,12 @@
       "title": "Duplicate-key database errors return 500 instead of 409",
       "area": "M18 Platform",
       "location": "backend/src/middleware/errorHandler.ts",
-      "detail": "MongoDB error 11000 (for example an email already in use on profile update) is not mapped, so the API answers 500 Internal Server Error.",
+      "detail": "Reproduced in QA Phase 1: PUT /auth/profile and PUT /users/:id with another account's email, and three simultaneous registrations for one new email, all return 500 \"Internal Server Error\" (the register race passes the findOne pre-check and then hits the unique index). errorHandler.ts maps ValidationError and CastError to 400 but has no case for MongoServerError code 11000, so the error is logged and reported to monitoring as a server fault. Most services already catch 11000 themselves (63 service files); the unguarded paths are user email writes. Recommended: map code 11000 in errorHandler to 409 with a generic field message (no index or value text), and keep service-level pre-checks for friendly wording.",
       "expected": "409 Conflict with a field-specific message; no internal details in the body.",
       "linkedCases": [
-        "TC-PLAT-ERR-001"
+        "TC-PLAT-ERR-001",
+        "TC-PLAT-ERR-002",
+        "TC-PLAT-ERR-003"
       ]
     },
     {
@@ -114,9 +119,12 @@
       "title": "Archived-organization write blocking depends on each service remembering to check",
       "area": "M06 Organizations",
       "location": "assertOrganizationMutable call sites",
-      "detail": "There is no central guard; any service that forgets the call allows writes to an archived organization.",
+      "detail": "There is no central guard; any service that forgets the call allows writes to an archived organization. Confirmed in QA Phase 1: PUT /organizations/:id on an ARCHIVED organization returns 200 and renames it (OrganizationService.updateOrganizationTrusted has no archived check; requireOrganizationPermission only blocks SUSPENDED). Invitations correctly return 409 on an archived organization (TC-SEC-STATE-002).",
       "expected": "Every mutating endpoint returns 409 for an archived organization; enforced by the generated permission matrix in Phase 1.",
-      "linkedCases": []
+      "linkedCases": [
+        "TC-ORG-ARCH-001",
+        "TC-SEC-STATE-002"
+      ]
     },
     {
       "id": "QA-BL-008",
@@ -279,7 +287,7 @@
       "title": "Credit grant route needs Super Admin and organization membership",
       "area": "M14 Organization billing",
       "location": "interview-credits/grant route",
-      "detail": "protect + authorize('admin') + an organization permission, so a Super Admin outside the org cannot grant credits.",
+      "detail": "protect + authorize('admin') + an organization permission, so a Super Admin outside the org cannot grant credits. Confirmed by the route inventory: the only route guarded by role:admin and an organization permission together.",
       "expected": "Product owner confirms who grants credits.",
       "linkedCases": []
     },
@@ -571,6 +579,124 @@
       "location": "local MongoDB interview-coach",
       "detail": "Created during the BUG-001 investigation. Retained on instruction; QA runs now use the isolated enterskill_qa database and fixtures instead.",
       "expected": "Remove when approved.",
+      "linkedCases": []
+    },
+    {
+      "id": "QA-BL-038",
+      "source": "QA Phase 1 permission matrix",
+      "priority": "P3",
+      "launchBlocking": false,
+      "severity": "Minor",
+      "type": "Permission",
+      "status": "decision-needed",
+      "title": "Recruiter invitation list: route allows members:view but the service requires members:manage",
+      "area": "M06 Organizations, members and invitations",
+      "location": "backend/src/routes/organization.routes.ts GET /:organizationId/recruiters/invitations; OrganizationInvitationService.getInvitations",
+      "detail": "Trainers and recruiters pass the route guard and then get 403 from the service. Not a security hole (it denies more), but the route and service disagree, so the UI may show an action that always fails. The matrix records the service-level denial as an explicit exception.",
+      "expected": "Product owner decides which permission applies; route and service then use the same one.",
+      "linkedCases": [
+        "TC-SEC-MATRIX-004"
+      ]
+    },
+    {
+      "id": "QA-BL-039",
+      "source": "QA Phase 1 API tests",
+      "priority": "P3",
+      "launchBlocking": false,
+      "severity": "Minor",
+      "type": "Security",
+      "status": "open",
+      "title": "GET /users/:id reveals whether a user id exists (404 vs 403)",
+      "area": "M01 Authentication and account",
+      "location": "backend/src/controllers/user.controller.ts getUser",
+      "detail": "getUser loads the user before the ownership check, so a normal user gets 404 for unknown ids and 403 for other existing users. Ids are ObjectIds, so the impact is low.",
+      "expected": "Check ownership (or admin) before the lookup; answer non-owners identically.",
+      "linkedCases": [
+        "TC-SEC-ENUM-001"
+      ]
+    },
+    {
+      "id": "QA-BL-040",
+      "source": "QA Phase 1 API tests",
+      "priority": "P2",
+      "launchBlocking": false,
+      "severity": "Major",
+      "type": "Security",
+      "status": "decision-needed",
+      "title": "JWTs without a session id are still accepted and cannot be revoked",
+      "area": "M01 Authentication and account",
+      "location": "backend/src/middleware/auth.ts protect (pre-PR-AUTH-3 compatibility branch)",
+      "detail": "protect accepts any validly signed, unexpired JWT that has no sessionId, skipping the session check, so logout, logout-all and password change cannot revoke it. The compatibility window was for tokens minted before 2026-09-14 with a 7-day expiry, which have all expired unless JWT_EXPIRE was set longer in some environment.",
+      "expected": "Remove the compatibility branch (reject tokens without sessionId) after confirming JWT_EXPIRE in every environment.",
+      "linkedCases": [
+        "TC-SEC-SESS-LEGACY-001"
+      ]
+    },
+    {
+      "id": "QA-BL-041",
+      "source": "QA Phase 1 API tests",
+      "priority": "P3",
+      "launchBlocking": false,
+      "severity": "Minor",
+      "type": "Security",
+      "status": "open",
+      "title": "Login and /auth/me return internal security counters",
+      "area": "M01 Authentication and account",
+      "location": "backend/src/controllers/auth.controller.ts login, getMe; User model serialization",
+      "detail": "The user object in the login and /auth/me responses includes failedLoginAttempts and emailVerificationCodeAttempts. Values are 0 after a successful login, so the impact is low, but they are internal state.",
+      "expected": "Exclude security counters from API serialization (schema select:false or a toJSON transform).",
+      "linkedCases": [
+        "TC-SEC-LEAK-001"
+      ]
+    },
+    {
+      "id": "QA-BL-042",
+      "source": "QA Phase 1 API tests",
+      "priority": "P2",
+      "launchBlocking": false,
+      "severity": "Major",
+      "type": "Security",
+      "status": "decision-needed",
+      "title": "Invitation tokens are returned by the API whenever NODE_ENV is not exactly \"production\"",
+      "area": "M06 Organizations, members and invitations",
+      "location": "backend/src/controllers/OrganizationInvitationController.ts createInvitation; backend/src/config/environment.ts nodeEnv default",
+      "detail": "createInvitation adds the raw token to the response unless nodeEnv === \"production\", and nodeEnv defaults to \"development\" when NODE_ENV is unset. Activation marks the invited address verified. On any deployment without NODE_ENV=production (staging, a misconfigured production), an org owner or admin can invite an address that has no account, activate it with the returned token and hold a verified account for someone else's email, which would also defeat the planned S1 fix. Production mode is tested and does not return the token (TC-INV-010).",
+      "expected": "Return the token only behind an explicit opt-in flag for local development, never by default; or verify NODE_ENV=production at deploy.",
+      "linkedCases": [
+        "TC-INV-010"
+      ]
+    },
+    {
+      "id": "QA-BL-043",
+      "source": "QA Phase 1 permission matrix",
+      "priority": "P3",
+      "launchBlocking": false,
+      "severity": "Minor",
+      "type": "Security",
+      "status": "open",
+      "title": "Request validation runs before the organization permission check on 129 mutating routes",
+      "area": "M06 to M14 organization routes",
+      "location": "backend/src/routes/organization.routes.ts (validators placed before requireOrganizationPermission)",
+      "detail": "A caller without access gets 400 validation messages instead of 403, which tells an outsider the shape of the request. It also means the live matrix cannot prove those denials with an empty body (511 checks were answered by validation first; the guard is still present in each chain, proven statically).",
+      "expected": "Run requireOrganizationPermission before body validation on organization routes.",
+      "linkedCases": [
+        "TC-SEC-MATRIX-003",
+        "TC-SEC-MATRIX-004"
+      ]
+    },
+    {
+      "id": "QA-BL-044",
+      "source": "QA Phase 1 dependency check",
+      "priority": "P1",
+      "launchBlocking": false,
+      "severity": "Major",
+      "type": "Dependency",
+      "status": "open",
+      "title": "Known vulnerable dependencies: backend 38 advisories (5 critical, 27 high), frontend 23 (2 critical, 16 high)",
+      "area": "Backend and frontend dependencies",
+      "location": "backend/package-lock.json, frontend/package-lock.json",
+      "detail": "npm audit on 2026-12-22. Backend critical: cross-spawn, handlebars, mongodb, mongoose, proxy-addr. All pre-existing; the Phase 1 test dependencies (supertest, mongodb-memory-server) add none. Not upgraded in Phase 1 (no unrelated changes).",
+      "expected": "Triage each advisory for reachability; upgrade or document accepted risk before launch.",
       "linkedCases": []
     }
   ]

@@ -1,0 +1,1093 @@
+{
+  "$comment": "Latest recorded result per test case ID. Regenerate with `node qa/scripts/docs.js results --jest <file> [--jest <file>...]` from Jest --json runs, then `npm run qa:docs`.",
+  "recordedAt": "2026-12-22",
+  "commit": "45a895d",
+  "dirty": true,
+  "runs": [
+    {
+      "project": "unit",
+      "suites": 100,
+      "tests": 945,
+      "passed": 945,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "project": "api",
+      "suites": 8,
+      "tests": 566,
+      "passed": 566,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "project": "defects",
+      "suites": 4,
+      "tests": 10,
+      "passed": 0,
+      "failed": 10,
+      "skipped": 0
+    },
+    {
+      "project": "node:test (qa/safety)",
+      "suites": 1,
+      "tests": 9,
+      "passed": 9,
+      "failed": 0,
+      "skipped": 0
+    }
+  ],
+  "cases": {
+    "TC-AI-MOCK-001": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/openai/openaiMock.api.test.ts"
+    },
+    "TC-AI-MOCK-002": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/openai/openaiMock.api.test.ts"
+    },
+    "TC-AI-MOCK-003": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/openai/openaiMock.api.test.ts"
+    },
+    "TC-AI-MOCK-004": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/openai/openaiMock.api.test.ts"
+    },
+    "TC-AI-MOCK-005": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/openai/openaiMock.api.test.ts"
+    },
+    "TC-AI-MOCK-006": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/openai/openaiMock.api.test.ts"
+    },
+    "TC-AUTH-LOGIN-001": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-LOGIN-002": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-LOGIN-003": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-LOGIN-004": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-LOGIN-005": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-LOGOUT-001": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-LOGOUT-002": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-LOGOUT-003": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-PROFILE-001": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-PROFILE-002": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-PROFILE-003": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-PWD-001": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-PWD-002": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-PWD-003": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-PWD-004": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-PWD-005": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-PWD-006": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-REG-001": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-REG-002": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-REG-003": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-REG-004": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-REG-005": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-REG-006": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-RL-001": {
+      "status": "passed",
+      "total": 18,
+      "passed": 18,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/src/middleware/__tests__/rateLimitHandler.test.ts",
+      "scope": "whole file"
+    },
+    "TC-AUTH-RL-002": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/rateLimits.api.test.ts"
+    },
+    "TC-AUTH-RL-003": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/rateLimits.api.test.ts"
+    },
+    "TC-AUTH-RL-004": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/rateLimits.api.test.ts"
+    },
+    "TC-AUTH-RL-005": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/rateLimits.api.test.ts"
+    },
+    "TC-AUTH-RL-006": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/rateLimits.api.test.ts"
+    },
+    "TC-AUTH-RL-007": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/rateLimits.api.test.ts"
+    },
+    "TC-AUTH-RL-008": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/rateLimits.api.test.ts"
+    },
+    "TC-AUTH-RL-009": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/rateLimits.api.test.ts"
+    },
+    "TC-AUTH-RL-010": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/rateLimits.api.test.ts"
+    },
+    "TC-AUTH-RL-011": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/rateLimits.api.test.ts"
+    },
+    "TC-AUTH-RL-012": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/rateLimits.api.test.ts"
+    },
+    "TC-AUTH-RL-013": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/rateLimits.api.test.ts"
+    },
+    "TC-AUTH-RL-014": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/rateLimits.api.test.ts"
+    },
+    "TC-AUTH-RL-015": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/rateLimits.api.test.ts"
+    },
+    "TC-AUTH-RL-016": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/rateLimits.api.test.ts"
+    },
+    "TC-AUTH-ROLE-002": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/security/dataIsolation.api.test.ts"
+    },
+    "TC-AUTH-SESS-001": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-SESS-002": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-SESS-003": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-SESS-004": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-STALE-001": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-STALE-002": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-STALE-003": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-STALE-004": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-STALE-005": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-VERIFY-001": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-VERIFY-002": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-VERIFY-003": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-VERIFY-004": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-VERIFY-005": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-AUTH-VERIFY-006": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts"
+    },
+    "TC-INV-001": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/invitations/organizationInvitations.api.test.ts"
+    },
+    "TC-INV-002": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/invitations/organizationInvitations.api.test.ts"
+    },
+    "TC-INV-003": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/invitations/organizationInvitations.api.test.ts"
+    },
+    "TC-INV-004": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/invitations/organizationInvitations.api.test.ts"
+    },
+    "TC-INV-005": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/invitations/organizationInvitations.api.test.ts"
+    },
+    "TC-INV-006": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/invitations/organizationInvitations.api.test.ts"
+    },
+    "TC-INV-007": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/invitations/organizationInvitations.api.test.ts"
+    },
+    "TC-INV-008": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/invitations/organizationInvitations.api.test.ts"
+    },
+    "TC-INV-009": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/invitations/organizationInvitations.api.test.ts"
+    },
+    "TC-INV-010": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/invitations/organizationInvitations.api.test.ts"
+    },
+    "TC-INV-011": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/invitations/organizationInvitations.api.test.ts"
+    },
+    "TC-INV-012": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/invitations/organizationInvitations.api.test.ts"
+    },
+    "TC-INV-013": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/invitations/organizationInvitations.api.test.ts"
+    },
+    "TC-ORG-ARCH-001": {
+      "status": "failed",
+      "total": 1,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "file": "backend/test/defects/organizationLifecycle.defect.test.ts",
+      "failure": "Expected: 409; Received: 200"
+    },
+    "TC-PLAT-ERR-001": {
+      "status": "failed",
+      "total": 1,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "file": "backend/test/defects/duplicateRecords.defect.test.ts",
+      "failure": "Expected: < 500; Received:   500"
+    },
+    "TC-PLAT-ERR-002": {
+      "status": "failed",
+      "total": 1,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "file": "backend/test/defects/duplicateRecords.defect.test.ts",
+      "failure": "Expected: < 500; Received:   500"
+    },
+    "TC-PLAT-ERR-003": {
+      "status": "failed",
+      "total": 1,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "file": "backend/test/defects/duplicateRecords.defect.test.ts",
+      "failure": "Expected: < 500; Received:   500"
+    },
+    "TC-QA-HARNESS-001": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/harness/harness.api.test.ts"
+    },
+    "TC-QA-HARNESS-002": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/harness/harness.api.test.ts"
+    },
+    "TC-QA-HARNESS-003": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/harness/harness.api.test.ts"
+    },
+    "TC-QA-HARNESS-004": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/harness/harness.api.test.ts"
+    },
+    "TC-QA-HARNESS-005": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/harness/harness.api.test.ts"
+    },
+    "TC-QA-SAFETY-001": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/safety/qaSafetyGuard.test.ts"
+    },
+    "TC-QA-SAFETY-002": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/safety/qaSafetyGuard.test.ts"
+    },
+    "TC-QA-SAFETY-003": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/safety/qaSafetyGuard.test.ts"
+    },
+    "TC-QA-SAFETY-004": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/safety/qaSafetyGuard.test.ts"
+    },
+    "TC-QA-SAFETY-005": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/safety/qaSafetyGuard.test.ts"
+    },
+    "TC-QA-SAFETY-006": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/safety/qaSafetyGuard.test.ts"
+    },
+    "TC-QA-SAFETY-007": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/safety/qaSafetyGuard.test.ts"
+    },
+    "TC-QA-SAFETY-008": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/safety/qaSafetyGuard.test.ts"
+    },
+    "TC-QA-SAFETY-101": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "qa/safety/guard.test.js"
+    },
+    "TC-QA-SAFETY-102": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "qa/safety/guard.test.js"
+    },
+    "TC-QA-SAFETY-103": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "qa/safety/guard.test.js"
+    },
+    "TC-QA-SAFETY-104": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "qa/safety/guard.test.js"
+    },
+    "TC-QA-SAFETY-105": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "qa/safety/guard.test.js"
+    },
+    "TC-QA-SAFETY-106": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "qa/safety/guard.test.js"
+    },
+    "TC-QA-SAFETY-107": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "qa/safety/guard.test.js"
+    },
+    "TC-QA-SAFETY-108": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "qa/safety/guard.test.js"
+    },
+    "TC-QA-SAFETY-109": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "qa/safety/guard.test.js"
+    },
+    "TC-SEC-ADMIN-002": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/security/dataIsolation.api.test.ts"
+    },
+    "TC-SEC-ADMIN-003": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/security/dataIsolation.api.test.ts"
+    },
+    "TC-SEC-ADMIN-004": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/security/dataIsolation.api.test.ts"
+    },
+    "TC-SEC-ENUM-001": {
+      "status": "failed",
+      "total": 1,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "file": "backend/test/defects/authHardening.defect.test.ts",
+      "failure": "Expected: 403; Received: 404"
+    },
+    "TC-SEC-ISO-001": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/security/dataIsolation.api.test.ts"
+    },
+    "TC-SEC-ISO-002": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/security/dataIsolation.api.test.ts"
+    },
+    "TC-SEC-ISO-003": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/security/dataIsolation.api.test.ts"
+    },
+    "TC-SEC-ISO-004": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/security/dataIsolation.api.test.ts"
+    },
+    "TC-SEC-ISO-005": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/security/dataIsolation.api.test.ts"
+    },
+    "TC-SEC-ISO-006": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/security/dataIsolation.api.test.ts"
+    },
+    "TC-SEC-ISO-010": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/security/dataIsolation.api.test.ts"
+    },
+    "TC-SEC-ISO-011": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/security/dataIsolation.api.test.ts"
+    },
+    "TC-SEC-ISO-012": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/security/dataIsolation.api.test.ts"
+    },
+    "TC-SEC-ISO-013": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/security/dataIsolation.api.test.ts"
+    },
+    "TC-SEC-LEAK-001": {
+      "status": "failed",
+      "total": 1,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "file": "backend/test/defects/authHardening.defect.test.ts",
+      "failure": "Expected substring: not \"failedLoginAttempts\"; Received string:        \"{\\\"success\\\":true,\\\"message\\\":\\\"Login successful\\\",\\\"data\\\":{\\\"token\\\":\\\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZ…"
+    },
+    "TC-SEC-MATRIX-001": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/security/permissionMatrix.api.test.ts"
+    },
+    "TC-SEC-MATRIX-002": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/security/permissionMatrix.api.test.ts"
+    },
+    "TC-SEC-MATRIX-003": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/security/permissionMatrix.api.test.ts"
+    },
+    "TC-SEC-MATRIX-004": {
+      "status": "passed",
+      "total": 465,
+      "passed": 465,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/security/permissionMatrix.api.test.ts"
+    },
+    "TC-SEC-MATRIX-005": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/security/permissionMatrix.api.test.ts"
+    },
+    "TC-SEC-ORG-DEL-001": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/security/dataIsolation.api.test.ts"
+    },
+    "TC-SEC-S1-001": {
+      "status": "failed",
+      "total": 1,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "file": "backend/test/defects/s1CandidateLinking.defect.test.ts",
+      "failure": "Unexpected: Array [   \"QA Victim Employer Ltd\", ]"
+    },
+    "TC-SEC-S1-002": {
+      "status": "failed",
+      "total": 1,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "file": "backend/test/defects/s1CandidateLinking.defect.test.ts",
+      "failure": "Unexpected: Array [   \"QA Victim Employer Ltd\", ]"
+    },
+    "TC-SEC-S1-003": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/portal/candidatePortal.api.test.ts"
+    },
+    "TC-SEC-S1-004": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/portal/candidatePortal.api.test.ts"
+    },
+    "TC-SEC-S1-005": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/portal/candidatePortal.api.test.ts"
+    },
+    "TC-SEC-S1-006": {
+      "status": "failed",
+      "total": 1,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "file": "backend/test/defects/s1CandidateLinking.defect.test.ts",
+      "failure": "Unexpected: Array [   \"QA Victim Employer Ltd\", ]"
+    },
+    "TC-SEC-SESS-LEGACY-001": {
+      "status": "failed",
+      "total": 1,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "file": "backend/test/defects/authHardening.defect.test.ts",
+      "failure": "Expected: 401; Received: 200"
+    },
+    "TC-SEC-STATE-001": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/security/dataIsolation.api.test.ts"
+    },
+    "TC-SEC-STATE-002": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/security/dataIsolation.api.test.ts"
+    }
+  }
+}

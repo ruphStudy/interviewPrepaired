@@ -1,4 +1,4 @@
-# EnterSkill CI: build and test only (QA Phase 0).
+# EnterSkill CI: build and test only (QA Phases 0 and 1).
 #
 # - No deployment, no AWS, no Docker push, and no repository secrets are used.
 # - Every test runs under the QA safety guard (qa/safety): no backend/.env, inert
@@ -6,6 +6,12 @@
 #   Resend, S3 or a real database.
 # - Lint: existing debt is recorded in qa/lint-baseline.json and does not block;
 #   any new lint error does (QA backlog QA-BL-012 and QA-BL-013).
+# - API tests (QA Phase 1) run against an in-memory MongoDB started by the test run
+#   (mongodb-memory-server, pinned to 7.0.21) and a local OpenAI mock on 127.0.0.1.
+# - Open defects: test/defects holds regression tests for confirmed, unfixed
+#   application defects (S1 and others in qa/catalog/backlog.json). They assert the
+#   correct behaviour, so that job FAILS until the defects are fixed. It is not
+#   allowed to fail silently.
 name: CI
 
 on:
@@ -57,9 +63,14 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
+      - name: Cache MongoDB test binary
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongodb-binaries-7.0.21-${{ runner.os }}
       - name: Typecheck
         run: npm run typecheck
-      - name: Tests (QA safety guard enforced by jest.config.js)
+      - name: Unit and API tests (QA safety guard enforced by jest.config.js)
         run: npm run test:ci
       - name: Production build
         run: npm run build
@@ -75,6 +86,29 @@ jobs:
           name: backend-coverage
           path: backend/coverage/
           retention-days: 14
+
+  defects:
+    name: Open defect regressions (fails until fixed)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Cache MongoDB test binary
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongodb-binaries-7.0.21-${{ runner.os }}
+      - name: Defect regression tests (S1 is a P0 launch blocker)
+        run: npm run test:defects
 
   frontend:
     name: Frontend typecheck and build

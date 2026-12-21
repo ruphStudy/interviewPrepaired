@@ -1,15 +1,16 @@
 {
-  "$comment": "Coverage baseline snapshot. Regenerate with `node qa/scripts/docs.js baseline --jest <results.json>` after a full `jest --ci --coverage --json` run.",
+  "$comment": "Coverage baseline snapshot. Regenerate with `node qa/scripts/docs.js baseline --jest <results.json> --label <text>` after a full `jest --ci --coverage --json` run. Earlier baselines are kept in history.",
+  "label": "Phase 1 (unit + API tests)",
   "recordedAt": "2026-12-22",
   "branch": "manual-setOfQuestion",
-  "commit": "149cb7e",
+  "commit": "45a895d",
   "dirty": true,
   "suites": [
     {
       "name": "Backend Jest",
-      "files": 100,
-      "tests": 945,
-      "passed": 945,
+      "files": 108,
+      "tests": 1511,
+      "passed": 1511,
       "failed": 0
     },
     {
@@ -22,17 +23,17 @@
   ],
   "coverage": {
     "total": {
-      "statements": 32.27,
-      "branches": 16.37,
-      "functions": 18.56,
-      "lines": 33.2
+      "statements": 45.05,
+      "branches": 23.79,
+      "functions": 38.59,
+      "lines": 46.68
     },
     "byFolder": {
       "(root)": {
-        "statements": 0,
-        "branches": 0,
-        "functions": 0,
-        "lines": 0
+        "statements": 22.1,
+        "branches": 5.3,
+        "functions": 6.3,
+        "lines": 22.1
       },
       "ai": {
         "statements": 52.3,
@@ -47,22 +48,22 @@
         "lines": 39.8
       },
       "constants": {
-        "statements": 88.4,
-        "branches": 85,
-        "functions": 82.4,
-        "lines": 88.8
+        "statements": 88.6,
+        "branches": 86,
+        "functions": 84,
+        "lines": 89
       },
       "controllers": {
-        "statements": 29.6,
-        "branches": 3.1,
-        "functions": 19.5,
-        "lines": 29.8
+        "statements": 60.4,
+        "branches": 29.9,
+        "functions": 62.2,
+        "lines": 60.9
       },
       "emails": {
-        "statements": 47.2,
-        "branches": 18.3,
-        "functions": 23.8,
-        "lines": 45.4
+        "statements": 65.9,
+        "branches": 31.7,
+        "functions": 61.9,
+        "lines": 64.7
       },
       "execution": {
         "statements": 30,
@@ -77,16 +78,16 @@
         "lines": 20
       },
       "middleware": {
-        "statements": 56.1,
-        "branches": 48.7,
-        "functions": 58.6,
-        "lines": 54.8
+        "statements": 81.6,
+        "branches": 72.6,
+        "functions": 82.8,
+        "lines": 81.3
       },
       "models": {
-        "statements": 76.3,
-        "branches": 8.7,
-        "functions": 16.3,
-        "lines": 77.7
+        "statements": 78.7,
+        "branches": 12.3,
+        "functions": 20.3,
+        "lines": 80.2
       },
       "payments": {
         "statements": 57.9,
@@ -95,22 +96,22 @@
         "lines": 58.3
       },
       "routes": {
-        "statements": 63.1,
-        "branches": 2.9,
-        "functions": 8.6,
-        "lines": 64.2
+        "statements": 91.1,
+        "branches": 59,
+        "functions": 51.7,
+        "lines": 92.4
       },
       "services": {
-        "statements": 25.8,
-        "branches": 14.8,
-        "functions": 15.5,
-        "lines": 26.6
+        "statements": 35.4,
+        "branches": 20,
+        "functions": 33.4,
+        "lines": 37
       },
       "storage": {
-        "statements": 77.6,
-        "branches": 73.3,
-        "functions": 62.5,
-        "lines": 78.7
+        "statements": 81.6,
+        "branches": 80,
+        "functions": 68.8,
+        "lines": 82.7
       },
       "types": {
         "statements": 0,
@@ -119,10 +120,10 @@
         "lines": 0
       },
       "utils": {
-        "statements": 38.2,
-        "branches": 24,
-        "functions": 32,
-        "lines": 39.3
+        "statements": 39.5,
+        "branches": 24.5,
+        "functions": 34.7,
+        "lines": 40.8
       },
       "validators": {
         "statements": 0,
@@ -629,6 +630,46 @@
       "passed": 17
     },
     {
+      "file": "backend/test/api/auth/authLifecycle.api.test.ts",
+      "tests": 38,
+      "passed": 38
+    },
+    {
+      "file": "backend/test/api/auth/rateLimits.api.test.ts",
+      "tests": 15,
+      "passed": 15
+    },
+    {
+      "file": "backend/test/api/harness/harness.api.test.ts",
+      "tests": 5,
+      "passed": 5
+    },
+    {
+      "file": "backend/test/api/invitations/organizationInvitations.api.test.ts",
+      "tests": 13,
+      "passed": 13
+    },
+    {
+      "file": "backend/test/api/openai/openaiMock.api.test.ts",
+      "tests": 6,
+      "passed": 6
+    },
+    {
+      "file": "backend/test/api/portal/candidatePortal.api.test.ts",
+      "tests": 3,
+      "passed": 3
+    },
+    {
+      "file": "backend/test/api/security/dataIsolation.api.test.ts",
+      "tests": 17,
+      "passed": 17
+    },
+    {
+      "file": "backend/test/api/security/permissionMatrix.api.test.ts",
+      "tests": 469,
+      "passed": 469
+    },
+    {
       "file": "backend/test/safety/qaSafetyGuard.test.ts",
       "tests": 8,
       "passed": 8
@@ -637,6 +678,20 @@
       "file": "qa/safety/guard.test.js",
       "tests": 9,
       "passed": 9
+    }
+  ],
+  "history": [
+    {
+      "label": "Phase 0 (unit tests only)",
+      "recordedAt": "2026-12-22",
+      "commit": "149cb7e",
+      "tests": 954,
+      "coverage": {
+        "statements": 32.27,
+        "branches": 16.37,
+        "functions": 18.56,
+        "lines": 33.2
+      }
     }
   ]
 }
