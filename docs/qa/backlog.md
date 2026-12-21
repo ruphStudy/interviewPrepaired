@@ -6,19 +6,19 @@
 
 Priority: **P0** launch-blocking, **P1** fix before launch, **P2** schedule, **P3** when convenient. Fixes are approved before code changes, and never made by weakening a test.
 
-| Priority | open | fixed-pending-commit | decision-needed | fixed-pending-review | retained | Total |
-| --- | --- | --- | --- | --- | --- | --- |
-| P0 | 1 | 1 | 0 | 0 | 0 | 2 |
-| P1 | 6 | 0 | 3 | 2 | 0 | 11 |
-| P2 | 6 | 0 | 2 | 3 | 0 | 11 |
-| P3 | 12 | 0 | 0 | 0 | 1 | 13 |
+| Priority | open | fixed | decision-needed | retained | Total |
+| --- | --- | --- | --- | --- | --- |
+| P0 | 1 | 1 | 0 | 0 | 2 |
+| P1 | 6 | 2 | 3 | 0 | 11 |
+| P2 | 6 | 3 | 2 | 0 | 11 |
+| P3 | 11 | 1 | 0 | 1 | 13 |
 
 ## Items
 
 | ID | Priority | Severity | Type | Status | Title | Area | Source |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | QA-BL-001 | P0 (blocks launch) | Critical | Security | open | Unauthorized candidate account linking: candidate portal matches by unverified email | M16 Candidate portal | Audit S1 |
-| QA-BL-002 | P0 (blocks launch) | Critical | Defect | fixed-pending-commit | Login blocked by HTTP 429 and stale auth responses overwriting a newer session | M01 Authentication | BUG-001 |
+| QA-BL-002 | P0 (blocks launch) | Critical | Defect | fixed | Login blocked by HTTP 429 and stale auth responses overwriting a newer session | M01 Authentication | BUG-001 |
 | QA-BL-003 | P1 | Major | Security | open | setup-admin.js creates a Super Admin with a hardcoded email and password | M17 Super Admin | Phase 0 |
 | QA-BL-004 | P1 | Major | Defect | open | Duplicate-key database errors return 500 instead of 409 | M18 Platform | Audit D6 |
 | QA-BL-005 | P1 | Major | Security | open | Public candidate-assessment and AI interview endpoints have only the global rate limit | M15 Public candidate assessment; M02 Practice interview | Audit D13 |
@@ -28,8 +28,8 @@ Priority: **P0** launch-blocking, **P1** fix before launch, **P2** schedule, **P
 | QA-BL-009 | P1 | Major | Security | decision-needed | Members and students can be attached to existing accounts without the person accepting | M06 Organizations; M07 Institute | Audit S4 |
 | QA-BL-010 | P1 | Major | Defect | open | No 404 route: unknown URLs show a blank page | M19 Shared UI | Audit D1 |
 | QA-BL-011 | P1 | Major | Defect | open | Avatar fallback image path breaks in production builds | M02 Practice interview | Audit D2 |
-| QA-BL-031 | P1 | Major | Test infrastructure | fixed-pending-review | Jest loaded backend/.env, including a real OpenAI key and the development database URI, into every test run | Tooling | Phase 0 |
-| QA-BL-032 | P1 | Major | Test infrastructure | fixed-pending-review | No backend test file was tracked in git | Tooling | Audit 3 |
+| QA-BL-031 | P1 | Major | Test infrastructure | fixed | Jest loaded backend/.env, including a real OpenAI key and the development database URI, into every test run | Tooling | Phase 0 |
+| QA-BL-032 | P1 | Major | Test infrastructure | fixed | No backend test file was tracked in git | Tooling | Audit 3 |
 | QA-BL-012 | P2 | Minor | Test infrastructure | open | Backend lint baseline: 13 errors, 610 warnings | Tooling | Phase 0 |
 | QA-BL-013 | P2 | Minor | Test infrastructure | open | Frontend lint baseline: 796 errors, 15 warnings | Tooling | Phase 0 |
 | QA-BL-014 | P2 | Minor | Security | decision-needed | Role not checked against organization type (trainer in a company org) | M06 Organizations | Audit S5 |
@@ -38,9 +38,9 @@ Priority: **P0** launch-blocking, **P1** fix before launch, **P2** schedule, **P
 | QA-BL-017 | P2 | Minor | Defect | open | Adding a member requires a raw database user ID | M06 Organizations | Audit D10 |
 | QA-BL-018 | P2 | Minor | Defect | open | Credit grant route needs Super Admin and organization membership | M14 Organization billing | Audit D7 |
 | QA-BL-030 | P2 | Minor | Test infrastructure | open | About 75 existing tests only pattern-match source text | Tooling | Audit 3 |
-| QA-BL-033 | P2 | Minor | Test infrastructure | fixed-pending-review | Production build compiled test files into dist | Tooling | Audit 3 |
-| QA-BL-034 | P2 | Minor | Test infrastructure | fixed-pending-review | Lint configuration defects: frontend config missing, backend glob skipped 114 files | Tooling | Phase 0 |
-| QA-BL-035 | P2 | Minor | Test infrastructure | fixed-pending-review | No continuous integration | Tooling | Audit 3 |
+| QA-BL-033 | P2 | Minor | Test infrastructure | fixed | Production build compiled test files into dist | Tooling | Audit 3 |
+| QA-BL-034 | P2 | Minor | Test infrastructure | fixed | Lint configuration defects: frontend config missing, backend glob skipped 114 files | Tooling | Phase 0 |
+| QA-BL-035 | P2 | Minor | Test infrastructure | fixed | No continuous integration | Tooling | Audit 3 |
 | QA-BL-019 | P3 | Minor | Defect | open | Anonymized candidate email uses the non-reserved domain deleted.inv | M10 Employer candidates | Phase 0 |
 | QA-BL-020 | P3 | Minor | UX | open | A 429 during session verification shows 'check your connection' | M01 Authentication | Phase 0 |
 | QA-BL-021 | P3 | Minor | UX | open | Sidebar shows Knowledge Base to member, but the API returns 403 | M19 Shared UI | Audit S9 |
@@ -53,7 +53,7 @@ Priority: **P0** launch-blocking, **P1** fix before launch, **P2** schedule, **P
 | QA-BL-028 | P3 | Cosmetic | Defect | open | Header shows the wrong title on several routes | M19 Shared UI | Audit D11 |
 | QA-BL-029 | P3 | Cosmetic | Defect | open | Favicon /vite.svg is missing | M19 Shared UI | Audit D3 |
 | QA-BL-036 | P3 | Minor | Test data | retained | Local test account bug001-normal-user@example.com remains in the development database | Local environment | BUG-001 |
-| QA-BL-037 | P3 | Minor | Test infrastructure | open | Building or testing the backend restarts the dev server, which re-touches plan and credit-pack timestamps | Local environment | Phase 0 |
+| QA-BL-037 | P3 | Minor | Test infrastructure | fixed | Building or testing the backend restarts the dev server, which re-touches plan and credit-pack timestamps | Local environment | Phase 0 |
 
 ## Details
 
@@ -69,10 +69,10 @@ Priority: **P0** launch-blocking, **P1** fix before launch, **P2** schedule, **P
 ### QA-BL-002: Login blocked by HTTP 429 and stale auth responses overwriting a newer session
 
 - **Priority / severity:** P0 / Critical (launch-blocking)
-- **Type / status:** Defect / fixed-pending-commit
+- **Type / status:** Defect / fixed
 - **Where:** M01 Authentication; frontend AuthContext, ProtectedRoute, authExpiry; backend rate-limit handler
 - **Detail:** Fixed in the working tree (uncommitted): one login now sends 12 requests instead of 21, 429s return a JSON message with Retry-After and are logged, and stale /auth/me or 401 responses can no longer log out or replace a newer session. Re-verified in Phase 0 against the isolated QA database: stale 401, user switch, stale interceptor 401 and genuine 401 scenarios pass in two runs.
-- **Expected:** Commit after review approval. Phase 3 turns the browser race scenarios into Vitest cases.
+- **Expected:** Committed (BUG-001 commit). Phase 3 turns the browser race scenarios into Vitest cases.
 - **Test cases:** `TC-AUTH-RL-001`, `TC-AUTH-RACE-001`, `TC-AUTH-RACE-002`, `TC-AUTH-RACE-003`, `TC-AUTH-RACE-004`
 
 ### QA-BL-003: setup-admin.js creates a Super Admin with a hardcoded email and password
@@ -150,7 +150,7 @@ Priority: **P0** launch-blocking, **P1** fix before launch, **P2** schedule, **P
 ### QA-BL-031: Jest loaded backend/.env, including a real OpenAI key and the development database URI, into every test run
 
 - **Priority / severity:** P1 / Major
-- **Type / status:** Test infrastructure / fixed-pending-review
+- **Type / status:** Test infrastructure / fixed
 - **Where:** Tooling; backend/src/config/environment.ts calls dotenv.config() on import
 - **Detail:** Fixed by the QA safety guard: dotenv is inert under Jest, credentials are replaced with inert values and outbound network is blocked. No existing test needed .env.
 - **Expected:** Guard stays in place; TC-QA-SAFETY cases run in CI.
@@ -159,7 +159,7 @@ Priority: **P0** launch-blocking, **P1** fix before launch, **P2** schedule, **P
 ### QA-BL-032: No backend test file was tracked in git
 
 - **Priority / severity:** P1 / Major
-- **Type / status:** Test infrastructure / fixed-pending-review
+- **Type / status:** Test infrastructure / fixed
 - **Where:** Tooling; backend/.gitignore
 - **Detail:** *.test.ts and *.spec.ts were ignored. Phase 0 removes those rules after a secret scan; 99 suites become trackable.
 - **Expected:** Tests committed with the Phase 0 change.
@@ -169,15 +169,15 @@ Priority: **P0** launch-blocking, **P1** fix before launch, **P2** schedule, **P
 - **Priority / severity:** P2 / Minor
 - **Type / status:** Test infrastructure / open
 - **Where:** Tooling; backend/src
-- **Detail:** Errors: 9 no-var-requires (8 in tests), 1 no-unused-vars, 1 prefer-const, 1 no-useless-escape, all pre-existing. Previously only 4 errors were visible because the lint script's unquoted glob skipped 114 files (fixed in Phase 0). CI runs lint as a reported, non-blocking job until this baseline is cleared.
-- **Expected:** 0 errors; then lint becomes a blocking CI job.
+- **Detail:** Errors: 9 no-var-requires (8 in tests), 1 no-unused-vars, 1 prefer-const, 1 no-useless-escape, all pre-existing. Previously only 4 errors were visible because the lint script's unquoted glob skipped 114 files (fixed in Phase 0). CI runs lint as a reported, non-blocking job until this baseline is cleared. Since Phase 0 the lint ratchet (npm run lint:ratchet, blocking in CI) fails on any new error; the existing errors are recorded in qa/lint-baseline.json.
+- **Expected:** 0 errors; lower the baseline with npm run lint:ratchet:update as errors are fixed.
 
 ### QA-BL-013: Frontend lint baseline: 796 errors, 15 warnings
 
 - **Priority / severity:** P2 / Minor
 - **Type / status:** Test infrastructure / open
 - **Where:** Tooling; frontend/src
-- **Detail:** First run ever (the config could not load before Phase 0). 789 no-explicit-any, 12 react-hooks/exhaustive-deps warnings, 3 no-useless-catch, 3 unused eslint-disable directives, 3 react-refresh warnings, 1 no-unused-vars. No rule was relaxed to hide these.
+- **Detail:** First run ever (the config could not load before Phase 0). 789 no-explicit-any, 12 react-hooks/exhaustive-deps warnings, 3 no-useless-catch, 3 unused eslint-disable directives, 3 react-refresh warnings, 1 no-unused-vars. No rule was relaxed to hide these. The lint ratchet blocks new errors; existing ones are recorded in qa/lint-baseline.json.
 - **Expected:** Product team decides whether no-explicit-any is fixed or downgraded by explicit decision; then lint becomes blocking.
 
 ### QA-BL-014: Role not checked against organization type (trainer in a company org)
@@ -227,7 +227,7 @@ Priority: **P0** launch-blocking, **P1** fix before launch, **P2** schedule, **P
 ### QA-BL-033: Production build compiled test files into dist
 
 - **Priority / severity:** P2 / Minor
-- **Type / status:** Test infrastructure / fixed-pending-review
+- **Type / status:** Test infrastructure / fixed
 - **Where:** Tooling; backend/tsconfig.json, backend/dist
 - **Detail:** 96 compiled test artifacts were in dist. Build now uses tsconfig.build.json (tests excluded) and cleans dist first.
 - **Expected:** 0 test artifacts after every build.
@@ -235,7 +235,7 @@ Priority: **P0** launch-blocking, **P1** fix before launch, **P2** schedule, **P
 ### QA-BL-034: Lint configuration defects: frontend config missing, backend glob skipped 114 files
 
 - **Priority / severity:** P2 / Minor
-- **Type / status:** Test infrastructure / fixed-pending-review
+- **Type / status:** Test infrastructure / fixed
 - **Where:** Tooling; frontend/.eslintrc.cjs, backend/package.json
 - **Detail:** Frontend lint loaded a personal config from the home folder and failed. Backend npm lint ran under sh, where the unquoted src/**/*.ts matched 571 of 685 files.
 - **Expected:** Both lint commands cover the whole project.
@@ -243,9 +243,9 @@ Priority: **P0** launch-blocking, **P1** fix before launch, **P2** schedule, **P
 ### QA-BL-035: No continuous integration
 
 - **Priority / severity:** P2 / Minor
-- **Type / status:** Test infrastructure / fixed-pending-review
+- **Type / status:** Test infrastructure / fixed
 - **Where:** Tooling; .github/workflows/ci.yml
-- **Detail:** Build-and-test workflow added; it runs only once pushed. No deployment job.
+- **Detail:** Build-and-test workflow added (.github/workflows/ci.yml); it runs once pushed. No deployment job, no secrets.
 - **Expected:** CI green on every push.
 
 ### QA-BL-019: Anonymized candidate email uses the non-reserved domain deleted.inv
@@ -338,7 +338,7 @@ Priority: **P0** launch-blocking, **P1** fix before launch, **P2** schedule, **P
 ### QA-BL-037: Building or testing the backend restarts the dev server, which re-touches plan and credit-pack timestamps
 
 - **Priority / severity:** P3 / Minor
-- **Type / status:** Test infrastructure / open
+- **Type / status:** Test infrastructure / fixed
 - **Where:** Local environment; backend dev script (nodemon with no watch config); SubscriptionPlanService.ensureDefaultPlans, CreditPackService.ensureDefaultPacks
-- **Detail:** nodemon watches the whole backend folder, so `npm run build` (dist/), coverage output and test edits restart the running dev server. On every start the default plan and credit-pack upserts use $setOnInsert (content unchanged) but Mongoose timestamps still set updatedAt, so the 4 plans and 4 packs get a new updatedAt in the development database. Seen in Phase 0: counts and content unchanged, timestamps only.
-- **Expected:** Add a nodemon.json that watches src/ only and ignores tests, dist and coverage; pass { timestamps: false } to the seed upserts so a restart leaves existing rows untouched.
+- **Detail:** nodemon watches the whole backend folder, so `npm run build` (dist/), coverage output and test edits restart the running dev server. On every start the default plan and credit-pack upserts use $setOnInsert (content unchanged) but Mongoose timestamps still set updatedAt, so the 4 plans and 4 packs get a new updatedAt in the development database. Seen in Phase 0: counts and content unchanged, timestamps only. Fixed: backend/nodemon.json now watches src/ only (ignoring tests, dist, coverage, test/), effective after the next manual restart of npm run dev; the plan and credit-pack seeders skip rows that already exist, so a restart no longer writes to existing data (verified: dev database fingerprint unchanged across a restart).
+- **Expected:** Restart npm run dev once so nodemon picks up nodemon.json.
