@@ -22,6 +22,9 @@ class SubscriptionPlanService {
    */
   async ensureDefaultPlans(): Promise<void> {
     for (const plan of DEFAULT_B2C_PLANS) {
+      // Existing rows are left untouched: an upsert would still refresh updatedAt
+      // on every server start (QA-BL-037). New databases get the defaults as before.
+      if (await SubscriptionPlan.exists({ code: plan.code })) continue;
       await SubscriptionPlan.updateOne(
         { code: plan.code },
         {

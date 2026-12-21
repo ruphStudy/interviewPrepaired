@@ -18,6 +18,9 @@ class CreditPackService {
    */
   async ensureDefaultPacks(): Promise<void> {
     for (const pack of DEFAULT_CREDIT_PACKS) {
+      // Existing rows are left untouched: an upsert would still refresh updatedAt
+      // on every server start (QA-BL-037). New databases get the defaults as before.
+      if (await CreditPack.exists({ code: pack.code })) continue;
       await CreditPack.updateOne(
         { code: pack.code },
         {

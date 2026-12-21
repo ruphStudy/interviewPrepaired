@@ -1,0 +1,18 @@
+{
+  "watch": [
+    "src"
+  ],
+  "ext": "ts,json",
+  "ignore": [
+    "src/**/__tests__/**",
+    "src/**/__mocks__/**",
+    "src/**/*.test.ts",
+    "src/**/*.spec.ts",
+    "dist",
+    "coverage",
+    "test",
+    "storage-dev",
+    "storage-qa",
+    "logs"
+  ]
+}
