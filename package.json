@@ -1,0 +1,43 @@
+{
+  "name": "enterskill",
+  "private": true,
+  "version": "1.0.0",
+  "description": "EnterSkill workspace root: unified build, lint and QA commands. Each app keeps its own dependencies (backend/, frontend/, later qa/).",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "install:all": "npm --prefix backend ci && npm --prefix frontend ci",
+
+    "typecheck": "npm run typecheck:backend && npm run typecheck:frontend",
+    "typecheck:backend": "npm --prefix backend run typecheck",
+    "typecheck:frontend": "npm --prefix frontend run typecheck",
+
+    "lint": "npm run lint:backend && npm run lint:frontend",
+    "lint:backend": "npm --prefix backend run lint",
+    "lint:frontend": "npm --prefix frontend run lint",
+
+    "build": "npm run build:backend && npm run build:frontend",
+    "build:backend": "npm --prefix backend run build",
+    "build:frontend": "npm --prefix frontend run build",
+
+    "test": "npm run qa:safety:test && npm run test:backend",
+    "test:backend": "npm --prefix backend test",
+    "test:backend:ci": "npm --prefix backend run test:ci",
+
+    "qa": "npm run qa:scan && npm run qa:safety:test && npm run qa:docs:check && npm run test:backend",
+    "qa:scan": "node qa/scripts/scan-secrets.js",
+    "qa:safety:test": "node --test qa/safety/",
+    "qa:docs": "node qa/scripts/docs.js build",
+    "qa:docs:check": "node qa/scripts/docs.js check",
+
+    "qa:db:status": "npm --prefix backend run qa:db -- status",
+    "qa:db:reset": "npm --prefix backend run qa:db -- reset",
+    "qa:db:seed": "npm --prefix backend run qa:db -- seed",
+    "qa:db:cleanup": "npm --prefix backend run qa:db -- cleanup",
+    "qa:db:cleanup:runs": "npm --prefix backend run qa:db -- cleanup --runs",
+    "qa:backend": "node qa/scripts/qa-backend.js",
+
+    "ci": "npm run qa:scan && npm run qa:safety:test && npm run qa:docs:check && npm run typecheck && npm run test:backend:ci && npm run build"
+  }
+}

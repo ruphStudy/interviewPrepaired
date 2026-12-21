@@ -1,0 +1,119 @@
+# EnterSkill CI: build and test only (QA Phase 0).
+#
+# - No deployment, no AWS, no Docker push, and no repository secrets are used.
+# - Every test runs under the QA safety guard (qa/safety): no backend/.env, inert
+#   provider keys, loopback-only network. Nothing here can reach OpenAI, Razorpay,
+#   Resend, S3 or a real database.
+# - Lint runs as a separate, reported job that does not block merges until the
+#   existing lint baseline is cleared (QA backlog QA-BL-012 and QA-BL-013).
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '20'
+  # PDF generation is not exercised by the unit suite; skip the Chromium download.
+  PUPPETEER_SKIP_DOWNLOAD: 'true'
+
+jobs:
+  qa-safety:
+    name: QA safety, secret scan and docs sync
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Scan tests and QA files for secrets and private data
+        run: npm run qa:scan
+      - name: QA safety guard self-tests
+        run: npm run qa:safety:test
+      - name: Catalog, tests and docs/qa are in sync
+        run: npm run qa:docs:check
+
+  backend:
+    name: Backend typecheck, tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Tests (QA safety guard enforced by jest.config.js)
+        run: npm run test:ci
+      - name: Production build
+        run: npm run build
+      - name: Build output contains no test files
+        run: |
+          leaked=$(find dist \( -path '*__tests__*' -o -name '*.test.*' -o -name '*.spec.*' \) -type f | wc -l)
+          echo "compiled test files in dist: $leaked"
+          test "$leaked" -eq 0
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: backend/coverage/
+          retention-days: 14
+
+  frontend:
+    name: Frontend typecheck and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Production build
+        run: npm run build
+
+  lint:
+    name: Lint (reported, not yet blocking)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Non-blocking until the pre-existing baseline is fixed (QA-BL-012, QA-BL-013).
+    # Errors are still printed in full; no rule is disabled to hide them.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: npm ci
+        working-directory: backend
+      - run: npm ci
+        working-directory: frontend
+      - name: Backend lint
+        run: npm run lint:backend
+      - name: Frontend lint
+        if: always()
+        run: npm run lint:frontend

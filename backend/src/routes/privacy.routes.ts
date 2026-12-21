@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { body, param } from 'express-validator';
 import rateLimit from 'express-rate-limit';
+import { createRateLimitHandler } from '../middleware/rateLimitHandler';
 import {
   requestExport,
   listExports,
@@ -28,7 +29,7 @@ const deleteAccountLimiter = rateLimit({
   max: 10,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { success: false, message: 'Too many account deletion attempts. Please try again later.' },
+  handler: createRateLimitHandler({ limiter: 'deleteAccount', message: 'Too many account deletion attempts.' }),
 });
 
 const exportRequestLimiter = rateLimit({
@@ -36,7 +37,7 @@ const exportRequestLimiter = rateLimit({
   max: 5,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { success: false, message: 'Too many data export requests. Please try again later.' },
+  handler: createRateLimitHandler({ limiter: 'exportRequest', message: 'Too many data export requests.' }),
 });
 
 // Fully public — used by the registration page and privacy settings page

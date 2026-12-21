@@ -5,6 +5,12 @@ node_modules/
 
 # Testing
 coverage/
+# QA: local fixture credentials, run output and browser artifacts (never committed)
+qa/.local/
+qa/reports/
+test-results/
+playwright-report/
+blob-report/
 *.log
 
 # Production

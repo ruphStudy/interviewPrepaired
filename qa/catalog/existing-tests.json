@@ -1,0 +1,611 @@
+{
+  "$comment": "Every automated test file in the repository, mapped to a module and an assertion style. `npm run qa:docs:check` fails when a test file is added or removed without updating this list.",
+  "files": [
+    {
+      "file": "backend/src/ai/__tests__/errorClassification.test.ts",
+      "module": "M18",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/config/__tests__/environment.test.ts",
+      "module": "M18",
+      "runner": "jest",
+      "style": "pure unit"
+    },
+    {
+      "file": "backend/src/config/__tests__/legalUrls.test.ts",
+      "module": "M05",
+      "runner": "jest",
+      "style": "pure unit"
+    },
+    {
+      "file": "backend/src/constants/__tests__/audioAssetManifest.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/constants/__tests__/authSecurity.test.ts",
+      "module": "M01",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/constants/__tests__/conceptRegistry.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/constants/__tests__/email.test.ts",
+      "module": "M18",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/constants/__tests__/interviewModePolicy.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/constants/__tests__/organizationFoundation.test.ts",
+      "module": "M06",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/controllers/__tests__/adminUserDeletion.privacy.test.ts",
+      "module": "M17",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/controllers/__tests__/auth.controller.privacy.test.ts",
+      "module": "M05",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/controllers/__tests__/auth.controller.resetPassword.test.ts",
+      "module": "M01",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/controllers/__tests__/auth.controller.roleAssignment.test.ts",
+      "module": "M01",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/controllers/__tests__/auth.controller.verifyEmailCode.test.ts",
+      "module": "M01",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/controllers/__tests__/emailChangeVerificationReset.test.ts",
+      "module": "M01",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/middleware/__tests__/auth.globalRole.test.ts",
+      "module": "M01",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/middleware/__tests__/organizationAccess.foundation.test.ts",
+      "module": "M06",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/middleware/__tests__/organizationAccess.suspended.test.ts",
+      "module": "M06",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/middleware/__tests__/rateLimitHandler.test.ts",
+      "module": "M18",
+      "runner": "jest",
+      "style": "real HTTP (throwaway app)"
+    },
+    {
+      "file": "backend/src/middleware/__tests__/requestId.test.ts",
+      "module": "M18",
+      "runner": "jest",
+      "style": "unit"
+    },
+    {
+      "file": "backend/src/models/__tests__/employerCandidateStaffIsolation.structural.test.ts",
+      "module": "M10",
+      "runner": "jest",
+      "style": "structural (source regex)"
+    },
+    {
+      "file": "backend/src/models/__tests__/interview.model.answerSignal.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/models/__tests__/interview.model.virtuals.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/models/__tests__/participantSafety.structural.test.ts",
+      "module": "M08",
+      "runner": "jest",
+      "style": "structural (source regex)"
+    },
+    {
+      "file": "backend/src/payments/__tests__/RazorpayPaymentProvider.test.ts",
+      "module": "M04",
+      "runner": "jest",
+      "style": "unit with real signature checks"
+    },
+    {
+      "file": "backend/src/routes/__tests__/auth.routes.consent.test.ts",
+      "module": "M05",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/routes/__tests__/candidatePortal.routes.security.test.ts",
+      "module": "M16",
+      "runner": "jest",
+      "style": "structural (middleware list)"
+    },
+    {
+      "file": "backend/src/routes/__tests__/employerPeople.routes.security.test.ts",
+      "module": "M10",
+      "runner": "jest",
+      "style": "structural (middleware list)"
+    },
+    {
+      "file": "backend/src/routes/__tests__/institutePeople.routes.security.test.ts",
+      "module": "M07",
+      "runner": "jest",
+      "style": "structural (middleware list)"
+    },
+    {
+      "file": "backend/src/routes/__tests__/organizationProvisioning.routes.security.test.ts",
+      "module": "M17",
+      "runner": "jest",
+      "style": "structural (middleware list)"
+    },
+    {
+      "file": "backend/src/services/__tests__/AIUsageService.test.ts",
+      "module": "M18",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/AccountDeletionService.test.ts",
+      "module": "M05",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/AnswerSignalService.scenarioEndToEnd.test.ts",
+      "module": "M12",
+      "runner": "jest",
+      "style": "mocked unit (named end to end)"
+    },
+    {
+      "file": "backend/src/services/__tests__/AnswerSignalService.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "pure unit (strong)"
+    },
+    {
+      "file": "backend/src/services/__tests__/AudioRoutingService.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/BillingSettlementService.organization.test.ts",
+      "module": "M14",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/CandidatePortalService.test.ts",
+      "module": "M16",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/ConversationHumanizerService.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "pure unit (strong)"
+    },
+    {
+      "file": "backend/src/services/__tests__/DifficultyManagerService.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/EmailVerificationService.dualVerification.test.ts",
+      "module": "M01",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/EmailWebhookService.failureVisibility.test.ts",
+      "module": "M18",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/EmailWebhookService.test.ts",
+      "module": "M18",
+      "runner": "jest",
+      "style": "unit with real signature checks"
+    },
+    {
+      "file": "backend/src/services/__tests__/EmployerCandidateResumeAnalysisService.storage.test.ts",
+      "module": "M10",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/EmployerCandidateService.privacy.test.ts",
+      "module": "M10",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/EmployerInterviewInvitationService.bulkCreateInvitations.test.ts",
+      "module": "M11",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/EmployerInterviewInvitationService.createInvitation.audit.test.ts",
+      "module": "M11",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/EmployerPeopleImportService.test.ts",
+      "module": "M10",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/EmployerRecruiterService.inviteRecruiter.test.ts",
+      "module": "M10",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/FileStorageService.failureVisibility.test.ts",
+      "module": "M18",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/FileStorageService.test.ts",
+      "module": "M18",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/InstitutePeopleImportService.test.ts",
+      "module": "M07",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/InstituteStudentService.createStudentWithAccountLink.test.ts",
+      "module": "M07",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/InstituteStudentService.linkUser.regression.test.ts",
+      "module": "M07",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/InstituteTrainerService.inviteTrainer.test.ts",
+      "module": "M07",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/InterviewAnswerOrchestratorService.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/InterviewConversationAnalyticsService.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/InterviewMemoryService.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/InterviewService.getInterviewReport.starRecovery.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/InterviewService.performDeferredEnrichment.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/InterviewService.presentation.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/InterviewService.questionTagging.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/InterviewService.submitAnswer.deferral.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/InterviewService.warmUp.decisionEngineIsolation.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/InterviewService.warmUp.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/NextQuestionDecisionEngine.personalityIsolation.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/NextQuestionDecisionEngine.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "pure unit (strong)"
+    },
+    {
+      "file": "backend/src/services/__tests__/OpenAIService.errorHandling.test.ts",
+      "module": "M18",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/OperationalJobService.test.ts",
+      "module": "M18",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/OrganizationBillingCheckoutService.test.ts",
+      "module": "M14",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/OrganizationContractService.test.ts",
+      "module": "M14",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/OrganizationInvitationService.createInvitation.regression.test.ts",
+      "module": "M06",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/OrganizationInvitationService.ownerInvite.test.ts",
+      "module": "M06",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/OrganizationMemberService.foundation.test.ts",
+      "module": "M06",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/OrganizationProvisioningService.test.ts",
+      "module": "M17",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/OrganizationSubscriptionService.test.ts",
+      "module": "M14",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/PrivacyExportService.test.ts",
+      "module": "M05",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/PublicEmployerInterviewInvitationService.answerSignal.test.ts",
+      "module": "M15",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/RazorpayWebhookService.failureVisibility.test.ts",
+      "module": "M04",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/ReadinessService.test.ts",
+      "module": "M07",
+      "runner": "jest",
+      "style": "pure unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/StudentPortalService.tenantIsolation.test.ts",
+      "module": "M08",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/UserConsentService.test.ts",
+      "module": "M05",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/UserIdentityService.test.ts",
+      "module": "M01",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/addedAudit.test.ts",
+      "module": "M06",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/assignmentAudit.test.ts",
+      "module": "M07",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/interview.e2e.employerInstitute.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "mocked unit (named e2e; partly source regex)"
+    },
+    {
+      "file": "backend/src/services/__tests__/interview.e2e.practice.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "mocked unit (named e2e)"
+    },
+    {
+      "file": "backend/src/services/__tests__/interview.regression.creditUsage.test.ts",
+      "module": "M04",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/interview.regression.legacy.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "mixed (partly source regex)"
+    },
+    {
+      "file": "backend/src/services/__tests__/interview.voiceAudioHardening.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "structural (source regex)"
+    },
+    {
+      "file": "backend/src/services/__tests__/organizationMutable.suspended.test.ts",
+      "module": "M06",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/peopleLifecycle.audit.test.ts",
+      "module": "M06",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/peopleLifecycle.multiContext.test.ts",
+      "module": "M06",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/storage/__tests__/LocalObjectStorageProvider.test.ts",
+      "module": "M18",
+      "runner": "jest",
+      "style": "real filesystem (temp folder)"
+    },
+    {
+      "file": "backend/src/storage/__tests__/storageFactory.test.ts",
+      "module": "M18",
+      "runner": "jest",
+      "style": "unit"
+    },
+    {
+      "file": "backend/src/utils/__tests__/ApiError.test.ts",
+      "module": "M18",
+      "runner": "jest",
+      "style": "pure unit"
+    },
+    {
+      "file": "backend/src/utils/__tests__/logRedaction.test.ts",
+      "module": "M18",
+      "runner": "jest",
+      "style": "pure unit (strong)"
+    },
+    {
+      "file": "backend/src/utils/__tests__/phraseSelector.multilingual.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "pure unit"
+    },
+    {
+      "file": "backend/src/utils/__tests__/phraseSelector.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "pure unit"
+    },
+    {
+      "file": "backend/src/utils/__tests__/spokenQuestionRewriter.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "pure unit"
+    },
+    {
+      "file": "backend/test/safety/qaSafetyGuard.test.ts",
+      "module": "QA",
+      "runner": "jest",
+      "style": "real modules + guard (strong)"
+    },
+    {
+      "file": "qa/safety/guard.test.js",
+      "module": "QA",
+      "runner": "node:test",
+      "style": "unit + subprocess (strong)"
+    }
+  ]
+}

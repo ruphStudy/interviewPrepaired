@@ -5,7 +5,9 @@
   "main": "dist/server.js",
   "scripts": {
     "dev": "nodemon --exec ts-node --files src/server.ts",
-    "build": "tsc",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
+    "prebuild": "npm run clean",
+    "build": "tsc -p tsconfig.build.json",
     "start": "node dist/server.js",
     "worker": "node dist/worker.js",
     "worker:dev": "nodemon --exec ts-node src/worker.ts",
@@ -13,9 +15,12 @@
     "db:restore": "bash scripts/db-restore.sh",
     "db:backup:clean": "bash scripts/db-backup-clean.sh",
     "test": "jest --coverage",
+    "test:ci": "jest --ci --coverage",
+    "typecheck": "tsc --noEmit",
     "test:watch": "jest --watch",
-    "lint": "eslint src/**/*.ts",
-    "lint:fix": "eslint src/**/*.ts --fix",
+    "qa:db": "node -r ../qa/safety/register.js -r ts-node/register/transpile-only test/qa-db/qaDb.ts",
+    "lint": "eslint \"src/**/*.ts\"",
+    "lint:fix": "eslint \"src/**/*.ts\" --fix",
     "format": "prettier --write \"src/**/*.ts\""
   },
   "keywords": [

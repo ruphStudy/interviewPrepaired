@@ -1,0 +1,151 @@
+{
+  "$comment": "Prioritized QA backlog. Priority: P0 launch-blocking, P1 fix before launch, P2 schedule, P3 when convenient. Status: open | decision-needed | fixed-pending-commit | fixed-pending-review | retained. A fix is never made by weakening a test; expected behaviour changes only when the product owner records the decision here. Edit here, then run `npm run qa:docs`.",
+  "items": [
+    {
+      "id": "QA-BL-001", "source": "Audit S1", "priority": "P0", "launchBlocking": true, "severity": "Critical", "type": "Security", "status": "open",
+      "title": "Unauthorized candidate account linking: candidate portal matches by unverified email",
+      "area": "M16 Candidate portal", "location": "backend/src/services/CandidatePortalService.ts (getActiveLinkedCandidates); profile email update",
+      "detail": "getActiveLinkedCandidates queries EmployerCandidate by email with status ACTIVE and does not check that the account's email is verified. updateProfile lets a user change their email (it only marks it unverified). A user can set their profile email to a candidate's address and see that candidate's organizations, assessments and results.",
+      "expected": "Only a verified email links a user to a candidate record, and an email change removes access until the new address is verified.",
+      "linkedCases": ["TC-SEC-S1-001", "TC-SEC-S1-002", "TC-SEC-S1-003"]
+    },
+    {
+      "id": "QA-BL-002", "source": "BUG-001", "priority": "P0", "launchBlocking": true, "severity": "Critical", "type": "Defect", "status": "fixed-pending-commit",
+      "title": "Login blocked by HTTP 429 and stale auth responses overwriting a newer session",
+      "area": "M01 Authentication", "location": "frontend AuthContext, ProtectedRoute, authExpiry; backend rate-limit handler",
+      "detail": "Fixed in the working tree (uncommitted): one login now sends 12 requests instead of 21, 429s return a JSON message with Retry-After and are logged, and stale /auth/me or 401 responses can no longer log out or replace a newer session. Re-verified in Phase 0 against the isolated QA database: stale 401, user switch, stale interceptor 401 and genuine 401 scenarios pass in two runs.",
+      "expected": "Commit after review approval. Phase 3 turns the browser race scenarios into Vitest cases.",
+      "linkedCases": ["TC-AUTH-RL-001", "TC-AUTH-RACE-001", "TC-AUTH-RACE-002", "TC-AUTH-RACE-003", "TC-AUTH-RACE-004"]
+    },
+    {
+      "id": "QA-BL-003", "source": "Phase 0", "priority": "P1", "launchBlocking": false, "severity": "Major", "type": "Security", "status": "open",
+      "title": "setup-admin.js creates a Super Admin with a hardcoded email and password",
+      "area": "M17 Super Admin", "location": "backend/setup-admin.js",
+      "detail": "The script creates test@example.com with password123 as Super Admin. That account is the only admin in the local development database and the password still works. If the script is ever run against a shared or production database it creates a known-credential Super Admin.",
+      "expected": "Script requires the email and a strong password from the operator (prompt or environment), refuses production, and the local admin password is rotated.",
+      "linkedCases": []
+    },
+    {
+      "id": "QA-BL-004", "source": "Audit D6", "priority": "P1", "launchBlocking": false, "severity": "Major", "type": "Defect", "status": "open",
+      "title": "Duplicate-key database errors return 500 instead of 409",
+      "area": "M18 Platform", "location": "backend/src/middleware/errorHandler.ts",
+      "detail": "MongoDB error 11000 (for example an email already in use on profile update) is not mapped, so the API answers 500 Internal Server Error.",
+      "expected": "409 Conflict with a field-specific message; no internal details in the body.",
+      "linkedCases": ["TC-PLAT-ERR-001"]
+    },
+    {
+      "id": "QA-BL-005", "source": "Audit D13", "priority": "P1", "launchBlocking": false, "severity": "Major", "type": "Security", "status": "open",
+      "title": "Public candidate-assessment and AI interview endpoints have only the global rate limit",
+      "area": "M15 Public candidate assessment; M02 Practice interview", "location": "backend/src/routes",
+      "detail": "The 20 public invitation endpoints and the AI interview endpoints rely on the global 100 per 15 minutes per IP limit only, so token guessing and AI cost abuse are not separately limited.",
+      "expected": "Product decision on per-route limits; tests pin the decided limits.",
+      "linkedCases": []
+    },
+    {
+      "id": "QA-BL-006", "source": "Audit S2", "priority": "P1", "launchBlocking": false, "severity": "Major", "type": "Security", "status": "decision-needed",
+      "title": "Organization member can read candidate PII, resumes, answers and notes",
+      "area": "M10 Employer candidates", "location": "backend/src/routes/organization.routes.ts",
+      "detail": "Candidate data is guarded by organization:view, which every role including member has.",
+      "expected": "Product owner confirms intended access; tests pin it.",
+      "linkedCases": []
+    },
+    {
+      "id": "QA-BL-007", "source": "Audit S8", "priority": "P1", "launchBlocking": false, "severity": "Major", "type": "Security", "status": "open",
+      "title": "Archived-organization write blocking depends on each service remembering to check",
+      "area": "M06 Organizations", "location": "assertOrganizationMutable call sites",
+      "detail": "There is no central guard; any service that forgets the call allows writes to an archived organization.",
+      "expected": "Every mutating endpoint returns 409 for an archived organization; enforced by the generated permission matrix in Phase 1.",
+      "linkedCases": []
+    },
+    {
+      "id": "QA-BL-008", "source": "Audit S3", "priority": "P1", "launchBlocking": false, "severity": "Major", "type": "Security", "status": "decision-needed",
+      "title": "Org admin can demote or deactivate other admins",
+      "area": "M06 Organizations", "location": "OrganizationMemberService.updateMember",
+      "detail": "Only the owner is protected from changes by an admin.", "expected": "Product owner decides; tests pin it.", "linkedCases": []
+    },
+    {
+      "id": "QA-BL-009", "source": "Audit S4", "priority": "P1", "launchBlocking": false, "severity": "Major", "type": "Security", "status": "decision-needed",
+      "title": "Members and students can be attached to existing accounts without the person accepting",
+      "area": "M06 Organizations; M07 Institute", "location": "addMember, linkUser",
+      "detail": "Attachment by user ID or email does not require consent from the account owner.", "expected": "Product owner decides; tests pin it.", "linkedCases": []
+    },
+    {
+      "id": "QA-BL-010", "source": "Audit D1", "priority": "P1", "launchBlocking": false, "severity": "Major", "type": "Defect", "status": "open",
+      "title": "No 404 route: unknown URLs show a blank page", "area": "M19 Shared UI", "location": "frontend routing",
+      "detail": "", "expected": "A not-found page with navigation back.", "linkedCases": []
+    },
+    {
+      "id": "QA-BL-011", "source": "Audit D2", "priority": "P1", "launchBlocking": false, "severity": "Major", "type": "Defect", "status": "open",
+      "title": "Avatar fallback image path breaks in production builds", "area": "M02 Practice interview", "location": "interview screen avatar fallback",
+      "detail": "Uses a /src/assets/... path that does not exist in a built bundle.", "expected": "Fallback image loads in a production build.", "linkedCases": []
+    },
+    {
+      "id": "QA-BL-012", "source": "Phase 0", "priority": "P2", "launchBlocking": false, "severity": "Minor", "type": "Test infrastructure", "status": "open",
+      "title": "Backend lint baseline: 13 errors, 610 warnings",
+      "area": "Tooling", "location": "backend/src",
+      "detail": "Errors: 9 no-var-requires (8 in tests), 1 no-unused-vars, 1 prefer-const, 1 no-useless-escape, all pre-existing. Previously only 4 errors were visible because the lint script's unquoted glob skipped 114 files (fixed in Phase 0). CI runs lint as a reported, non-blocking job until this baseline is cleared.",
+      "expected": "0 errors; then lint becomes a blocking CI job.", "linkedCases": []
+    },
+    {
+      "id": "QA-BL-013", "source": "Phase 0", "priority": "P2", "launchBlocking": false, "severity": "Minor", "type": "Test infrastructure", "status": "open",
+      "title": "Frontend lint baseline: 796 errors, 15 warnings",
+      "area": "Tooling", "location": "frontend/src",
+      "detail": "First run ever (the config could not load before Phase 0). 789 no-explicit-any, 12 react-hooks/exhaustive-deps warnings, 3 no-useless-catch, 3 unused eslint-disable directives, 3 react-refresh warnings, 1 no-unused-vars. No rule was relaxed to hide these.",
+      "expected": "Product team decides whether no-explicit-any is fixed or downgraded by explicit decision; then lint becomes blocking.", "linkedCases": []
+    },
+    {
+      "id": "QA-BL-014", "source": "Audit S5", "priority": "P2", "launchBlocking": false, "severity": "Minor", "type": "Security", "status": "decision-needed",
+      "title": "Role not checked against organization type (trainer in a company org)", "area": "M06 Organizations", "location": "member and invitation services",
+      "detail": "", "expected": "Product owner decides.", "linkedCases": []
+    },
+    {
+      "id": "QA-BL-015", "source": "Audit S6", "priority": "P2", "launchBlocking": false, "severity": "Minor", "type": "Security", "status": "open",
+      "title": "Two writes are guarded by view permissions, so a suspended org can still run them", "area": "M13 Knowledge base; collaboration", "location": "knowledge-analytics build, notification read",
+      "detail": "", "expected": "Mutations require a manage permission and respect suspension.", "linkedCases": []
+    },
+    {
+      "id": "QA-BL-016", "source": "Audit S7", "priority": "P2", "launchBlocking": false, "severity": "Minor", "type": "Security", "status": "decision-needed",
+      "title": "Candidates of a suspended company can still take assessments through public links", "area": "M15 Public candidate assessment", "location": "PublicEmployerInterviewInvitationService",
+      "detail": "", "expected": "Product owner decides.", "linkedCases": []
+    },
+    {
+      "id": "QA-BL-017", "source": "Audit D10", "priority": "P2", "launchBlocking": false, "severity": "Minor", "type": "Defect", "status": "open",
+      "title": "Adding a member requires a raw database user ID", "area": "M06 Organizations", "location": "Members page",
+      "detail": "", "expected": "Add by email or invitation.", "linkedCases": []
+    },
+    {
+      "id": "QA-BL-018", "source": "Audit D7", "priority": "P2", "launchBlocking": false, "severity": "Minor", "type": "Defect", "status": "open",
+      "title": "Credit grant route needs Super Admin and organization membership", "area": "M14 Organization billing", "location": "interview-credits/grant route",
+      "detail": "protect + authorize('admin') + an organization permission, so a Super Admin outside the org cannot grant credits.", "expected": "Product owner confirms who grants credits.", "linkedCases": []
+    },
+    {
+      "id": "QA-BL-019", "source": "Phase 0", "priority": "P3", "launchBlocking": false, "severity": "Minor", "type": "Defect", "status": "open",
+      "title": "Anonymized candidate email uses the non-reserved domain deleted.inv", "area": "M10 Employer candidates", "location": "backend/src/services/EmployerCandidateService.ts:387",
+      "detail": "deleted.<id>@deleted.inv is not a reserved domain; .invalid (RFC 6761) is guaranteed never to resolve.", "expected": "Use @deleted.invalid; update the asserting test in the same change.", "linkedCases": []
+    },
+    {
+      "id": "QA-BL-020", "source": "Phase 0", "priority": "P3", "launchBlocking": false, "severity": "Minor", "type": "UX", "status": "open",
+      "title": "A 429 during session verification shows 'check your connection'", "area": "M01 Authentication", "location": "frontend session verification screen",
+      "detail": "Seen in Phase 0 when the global limit was exhausted: the page says 'We could not verify your session right now. Check your connection and try again.' Access is still correctly denied; the message is misleading.",
+      "expected": "Show the rate-limit message with the retry time.", "linkedCases": []
+    },
+    { "id": "QA-BL-021", "source": "Audit S9", "priority": "P3", "launchBlocking": false, "severity": "Minor", "type": "UX", "status": "open", "title": "Sidebar shows Knowledge Base to member, but the API returns 403", "area": "M19 Shared UI", "location": "frontend Sidebar.tsx", "detail": "", "expected": "Menu follows the permission matrix.", "linkedCases": [] },
+    { "id": "QA-BL-022", "source": "Audit S10", "priority": "P3", "launchBlocking": false, "severity": "Minor", "type": "UX", "status": "open", "title": "Every 401 is shown as 'session expired', so a deactivated user never sees why", "area": "M01 Authentication", "location": "frontend/src/utils/authExpiry.ts", "detail": "", "expected": "ACCOUNT_INACTIVE shows its own message.", "linkedCases": [] },
+    { "id": "QA-BL-023", "source": "Audit D8", "priority": "P3", "launchBlocking": false, "severity": "Minor", "type": "Defect", "status": "open", "title": "Admin user search text is not URL-encoded", "area": "M17 Super Admin", "location": "admin users search", "detail": "", "expected": "Search terms with & # ? work.", "linkedCases": [] },
+    { "id": "QA-BL-024", "source": "Audit D12", "priority": "P3", "launchBlocking": false, "severity": "Minor", "type": "Defect", "status": "open", "title": "Product name differs: 'AI Interview Coach', 'Interview Prepared Pro', 'EnterSkill'", "area": "M19 Shared UI", "location": "frontend shell, emails", "detail": "", "expected": "One product name.", "linkedCases": [] },
+    { "id": "QA-BL-025", "source": "Audit D5", "priority": "P3", "launchBlocking": false, "severity": "Minor", "type": "Defect", "status": "open", "title": "Signed-in users can still open /login and /register", "area": "M01 Authentication", "location": "frontend routing", "detail": "", "expected": "Redirect to the dashboard.", "linkedCases": [] },
+    { "id": "QA-BL-026", "source": "Audit D4", "priority": "P3", "launchBlocking": false, "severity": "Minor", "type": "Defect", "status": "open", "title": "Theme choice resets to light on every reload", "area": "M19 Shared UI", "location": "zustand theme store (not persisted)", "detail": "", "expected": "Theme persists.", "linkedCases": [] },
+    { "id": "QA-BL-027", "source": "Audit D9", "priority": "P3", "launchBlocking": false, "severity": "Minor", "type": "UX", "status": "open", "title": "Several pages report errors with alert()", "area": "M17 Super Admin; M02 report", "location": "frontend pages", "detail": "", "expected": "Toasts or inline messages.", "linkedCases": [] },
+    { "id": "QA-BL-028", "source": "Audit D11", "priority": "P3", "launchBlocking": false, "severity": "Cosmetic", "type": "Defect", "status": "open", "title": "Header shows the wrong title on several routes", "area": "M19 Shared UI", "location": "frontend header", "detail": "", "expected": "Title matches the route.", "linkedCases": [] },
+    { "id": "QA-BL-029", "source": "Audit D3", "priority": "P3", "launchBlocking": false, "severity": "Cosmetic", "type": "Defect", "status": "open", "title": "Favicon /vite.svg is missing", "area": "M19 Shared UI", "location": "frontend/index.html", "detail": "", "expected": "Product favicon.", "linkedCases": [] },
+    { "id": "QA-BL-030", "source": "Audit 3", "priority": "P2", "launchBlocking": false, "severity": "Minor", "type": "Test infrastructure", "status": "open", "title": "About 75 existing tests only pattern-match source text", "area": "Tooling", "location": "interview.voiceAudioHardening, employerCandidateStaffIsolation.structural, routes/__tests__/*.routes.security, parts of interview.regression.legacy", "detail": "They pass without running the code and break on harmless reformatting.", "expected": "Rewrite as behavioural tests in Phases 1 to 3; keep until replaced.", "linkedCases": [] },
+
+    { "id": "QA-BL-031", "source": "Phase 0", "priority": "P1", "launchBlocking": false, "severity": "Major", "type": "Test infrastructure", "status": "fixed-pending-review", "title": "Jest loaded backend/.env, including a real OpenAI key and the development database URI, into every test run", "area": "Tooling", "location": "backend/src/config/environment.ts calls dotenv.config() on import", "detail": "Fixed by the QA safety guard: dotenv is inert under Jest, credentials are replaced with inert values and outbound network is blocked. No existing test needed .env.", "expected": "Guard stays in place; TC-QA-SAFETY cases run in CI.", "linkedCases": ["TC-QA-SAFETY-001", "TC-QA-SAFETY-002", "TC-QA-SAFETY-003", "TC-QA-SAFETY-005"] },
+    { "id": "QA-BL-032", "source": "Audit 3", "priority": "P1", "launchBlocking": false, "severity": "Major", "type": "Test infrastructure", "status": "fixed-pending-review", "title": "No backend test file was tracked in git", "area": "Tooling", "location": "backend/.gitignore", "detail": "*.test.ts and *.spec.ts were ignored. Phase 0 removes those rules after a secret scan; 99 suites become trackable.", "expected": "Tests committed with the Phase 0 change.", "linkedCases": [] },
+    { "id": "QA-BL-033", "source": "Audit 3", "priority": "P2", "launchBlocking": false, "severity": "Minor", "type": "Test infrastructure", "status": "fixed-pending-review", "title": "Production build compiled test files into dist", "area": "Tooling", "location": "backend/tsconfig.json, backend/dist", "detail": "96 compiled test artifacts were in dist. Build now uses tsconfig.build.json (tests excluded) and cleans dist first.", "expected": "0 test artifacts after every build.", "linkedCases": [] },
+    { "id": "QA-BL-034", "source": "Phase 0", "priority": "P2", "launchBlocking": false, "severity": "Minor", "type": "Test infrastructure", "status": "fixed-pending-review", "title": "Lint configuration defects: frontend config missing, backend glob skipped 114 files", "area": "Tooling", "location": "frontend/.eslintrc.cjs, backend/package.json", "detail": "Frontend lint loaded a personal config from the home folder and failed. Backend npm lint ran under sh, where the unquoted src/**/*.ts matched 571 of 685 files.", "expected": "Both lint commands cover the whole project.", "linkedCases": [] },
+    { "id": "QA-BL-035", "source": "Audit 3", "priority": "P2", "launchBlocking": false, "severity": "Minor", "type": "Test infrastructure", "status": "fixed-pending-review", "title": "No continuous integration", "area": "Tooling", "location": ".github/workflows/ci.yml", "detail": "Build-and-test workflow added; it runs only once pushed. No deployment job.", "expected": "CI green on every push.", "linkedCases": [] },
+    { "id": "QA-BL-037", "source": "Phase 0", "priority": "P3", "launchBlocking": false, "severity": "Minor", "type": "Test infrastructure", "status": "open", "title": "Building or testing the backend restarts the dev server, which re-touches plan and credit-pack timestamps", "area": "Local environment", "location": "backend dev script (nodemon with no watch config); SubscriptionPlanService.ensureDefaultPlans, CreditPackService.ensureDefaultPacks", "detail": "nodemon watches the whole backend folder, so `npm run build` (dist/), coverage output and test edits restart the running dev server. On every start the default plan and credit-pack upserts use $setOnInsert (content unchanged) but Mongoose timestamps still set updatedAt, so the 4 plans and 4 packs get a new updatedAt in the development database. Seen in Phase 0: counts and content unchanged, timestamps only.", "expected": "Add a nodemon.json that watches src/ only and ignores tests, dist and coverage; pass { timestamps: false } to the seed upserts so a restart leaves existing rows untouched.", "linkedCases": [] },
+    { "id": "QA-BL-036", "source": "BUG-001", "priority": "P3", "launchBlocking": false, "severity": "Minor", "type": "Test data", "status": "retained", "title": "Local test account bug001-normal-user@example.com remains in the development database", "area": "Local environment", "location": "local MongoDB interview-coach", "detail": "Created during the BUG-001 investigation. Retained on instruction; QA runs now use the isolated enterskill_qa database and fixtures instead.", "expected": "Remove when approved.", "linkedCases": [] }
+  ]
+}

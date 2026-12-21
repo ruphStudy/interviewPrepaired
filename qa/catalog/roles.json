@@ -1,0 +1,55 @@
+{
+  "$comment": "Role catalog (QA audit section 2). roleCode is the value used in test cases and fixtures. The permission matrix mirrors backend/src/constants/organizationPermissions.ts; Phase 1 adds a check that reads it from the source.",
+  "axes": [
+    "Global: User.role is user or admin.",
+    "Organization: OrganizationMember.role is owner, admin, trainer, recruiter or member, with one shared permission matrix for both organization types. The type is checked inside each service.",
+    "Participant: student and candidate links, which are not memberships."
+  ],
+  "roles": [
+    { "roleCode": "SUPER_ADMIN", "name": "Super Admin", "code": "User.role = admin", "notes": "No access into an organization without a membership" },
+    { "roleCode": "INDIVIDUAL_USER", "name": "Individual User / Job Seeker", "code": "User.role = user, personal mode", "notes": "B2C interviews, credits, billing, privacy" },
+    { "roleCode": "COMPANY_OWNER", "name": "Company Owner", "code": "owner in a company org", "notes": "Only role that can archive; cannot be removed or demoted" },
+    { "roleCode": "COMPANY_ADMIN", "name": "Company Admin", "code": "admin in a company org", "notes": "Same 10 permissions as owner" },
+    { "roleCode": "RECRUITER", "name": "HR / Recruiter", "code": "recruiter", "notes": "7 permissions; not limited to their own jobs" },
+    { "roleCode": "CANDIDATE", "name": "Candidate", "code": "Public invitation token, or a logged-in user matched by email to an active EmployerCandidate", "notes": "Two separate flows to test" },
+    { "roleCode": "INSTITUTE_OWNER", "name": "Institute Owner", "code": "owner in an institute org", "notes": "As Company Owner" },
+    { "roleCode": "INSTITUTE_ADMIN", "name": "Institute Admin", "code": "admin in an institute org", "notes": "As Company Admin" },
+    { "roleCode": "TRAINER", "name": "Trainer", "code": "trainer + trainer profile + batch assignments", "notes": "8 permissions; trainer pages also check the role" },
+    { "roleCode": "STUDENT", "name": "Student", "code": "Active InstituteStudent with a linked user", "notes": "Not a member; uses /student-portal" },
+    { "roleCode": "ORG_MEMBER", "name": "Organization Member", "code": "member", "notes": "View-only, but can read candidate PII, resumes and reports" },
+    { "roleCode": "GUEST", "name": "Guest", "code": "No token", "notes": "Auth, plans, credit packs, invitations, public interview links, webhooks" }
+  ],
+  "permissionMatrix": {
+    "roles": ["owner", "admin", "trainer", "recruiter", "member"],
+    "permissions": {
+      "organization:view":     [true,  true,  true,  true,  true],
+      "organization:update":   [true,  true,  false, false, false],
+      "members:view":          [true,  true,  true,  true,  false],
+      "members:manage":        [true,  true,  false, false, false],
+      "interviews:view":       [true,  true,  true,  true,  true],
+      "interviews:manage":     [true,  true,  true,  true,  false],
+      "question-sets:view":    [true,  true,  true,  true,  false],
+      "question-sets:manage":  [true,  true,  true,  false, false],
+      "reports:view":          [true,  true,  true,  true,  true],
+      "analytics:view":        [true,  true,  true,  true,  false]
+    },
+    "failureResponses": "404 for an unknown organization; 403 for no active membership or a missing permission; 409 for any :update or :manage action on a suspended organization."
+  },
+  "states": [
+    ["Inactive user", "401 ACCOUNT_INACTIVE on login and on every request"],
+    ["Unverified email", "403 EMAIL_NOT_VERIFIED only on creating an org, starting an interview and billing checkout"],
+    ["Login lockout", "5 failed attempts lock for 15 minutes, with the same message as a wrong password"],
+    ["Deleted (anonymized) user", "Sessions revoked; login fails as invalid credentials"],
+    ["Expired or revoked session", "401 AUTH_SESSION_EXPIRED or AUTH_SESSION_REVOKED"],
+    ["Pending activation (invited owner)", "Must set a password through the invitation link"],
+    ["Suspended organization", "Reads allowed; :update/:manage return 409"],
+    ["Archived organization", "Writes return 409, checked in each service, not centrally; no un-archive"],
+    ["Inactive membership", "403"],
+    ["Org invitation pending, accepted, revoked, expired (7 days)", "404, 409, 410, or 403 on email mismatch"],
+    ["Public interview invitation draft, active, accepted, expired, revoked", "404 or 410; suspended org not blocked"],
+    ["Student active, inactive, unlinked", "Inactive or unlinked students see nothing"],
+    ["Candidate active, inactive, archived", "Only active candidates appear in the portal"],
+    ["User subscription active, trial, past due, cancelled, expired", "No credits returns 402"],
+    ["Org subscription states", "Not enforced: entitlement checks are never called"]
+  ]
+}

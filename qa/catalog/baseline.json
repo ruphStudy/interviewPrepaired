@@ -1,0 +1,642 @@
+{
+  "$comment": "Coverage baseline snapshot. Regenerate with `node qa/scripts/docs.js baseline --jest <results.json>` after a full `jest --ci --coverage --json` run.",
+  "recordedAt": "2026-12-22",
+  "branch": "manual-setOfQuestion",
+  "commit": "149cb7e",
+  "dirty": true,
+  "suites": [
+    {
+      "name": "Backend Jest",
+      "files": 100,
+      "tests": 945,
+      "passed": 945,
+      "failed": 0
+    },
+    {
+      "name": "QA safety (node:test)",
+      "files": 1,
+      "tests": 9,
+      "passed": 9,
+      "failed": 0
+    }
+  ],
+  "coverage": {
+    "total": {
+      "statements": 32.27,
+      "branches": 16.37,
+      "functions": 18.56,
+      "lines": 33.2
+    },
+    "byFolder": {
+      "(root)": {
+        "statements": 0,
+        "branches": 0,
+        "functions": 0,
+        "lines": 0
+      },
+      "ai": {
+        "statements": 52.3,
+        "branches": 30.8,
+        "functions": 17.2,
+        "lines": 51.2
+      },
+      "config": {
+        "statements": 40.7,
+        "branches": 71.4,
+        "functions": 28.6,
+        "lines": 39.8
+      },
+      "constants": {
+        "statements": 88.4,
+        "branches": 85,
+        "functions": 82.4,
+        "lines": 88.8
+      },
+      "controllers": {
+        "statements": 29.6,
+        "branches": 3.1,
+        "functions": 19.5,
+        "lines": 29.8
+      },
+      "emails": {
+        "statements": 47.2,
+        "branches": 18.3,
+        "functions": 23.8,
+        "lines": 45.4
+      },
+      "execution": {
+        "statements": 30,
+        "branches": 0,
+        "functions": 0,
+        "lines": 30
+      },
+      "integrations": {
+        "statements": 19.2,
+        "branches": 0,
+        "functions": 0,
+        "lines": 20
+      },
+      "middleware": {
+        "statements": 56.1,
+        "branches": 48.7,
+        "functions": 58.6,
+        "lines": 54.8
+      },
+      "models": {
+        "statements": 76.3,
+        "branches": 8.7,
+        "functions": 16.3,
+        "lines": 77.7
+      },
+      "payments": {
+        "statements": 57.9,
+        "branches": 10,
+        "functions": 44.4,
+        "lines": 58.3
+      },
+      "routes": {
+        "statements": 63.1,
+        "branches": 2.9,
+        "functions": 8.6,
+        "lines": 64.2
+      },
+      "services": {
+        "statements": 25.8,
+        "branches": 14.8,
+        "functions": 15.5,
+        "lines": 26.6
+      },
+      "storage": {
+        "statements": 77.6,
+        "branches": 73.3,
+        "functions": 62.5,
+        "lines": 78.7
+      },
+      "types": {
+        "statements": 0,
+        "branches": 0,
+        "functions": 0,
+        "lines": 0
+      },
+      "utils": {
+        "statements": 38.2,
+        "branches": 24,
+        "functions": 32,
+        "lines": 39.3
+      },
+      "validators": {
+        "statements": 0,
+        "branches": 100,
+        "functions": 100,
+        "lines": 0
+      }
+    }
+  },
+  "files": [
+    {
+      "file": "backend/src/ai/__tests__/errorClassification.test.ts",
+      "tests": 16,
+      "passed": 16
+    },
+    {
+      "file": "backend/src/config/__tests__/environment.test.ts",
+      "tests": 10,
+      "passed": 10
+    },
+    {
+      "file": "backend/src/config/__tests__/legalUrls.test.ts",
+      "tests": 4,
+      "passed": 4
+    },
+    {
+      "file": "backend/src/constants/__tests__/audioAssetManifest.test.ts",
+      "tests": 13,
+      "passed": 13
+    },
+    {
+      "file": "backend/src/constants/__tests__/authSecurity.test.ts",
+      "tests": 6,
+      "passed": 6
+    },
+    {
+      "file": "backend/src/constants/__tests__/conceptRegistry.test.ts",
+      "tests": 10,
+      "passed": 10
+    },
+    {
+      "file": "backend/src/constants/__tests__/email.test.ts",
+      "tests": 4,
+      "passed": 4
+    },
+    {
+      "file": "backend/src/constants/__tests__/interviewModePolicy.test.ts",
+      "tests": 14,
+      "passed": 14
+    },
+    {
+      "file": "backend/src/constants/__tests__/organizationFoundation.test.ts",
+      "tests": 11,
+      "passed": 11
+    },
+    {
+      "file": "backend/src/controllers/__tests__/adminUserDeletion.privacy.test.ts",
+      "tests": 3,
+      "passed": 3
+    },
+    {
+      "file": "backend/src/controllers/__tests__/auth.controller.privacy.test.ts",
+      "tests": 2,
+      "passed": 2
+    },
+    {
+      "file": "backend/src/controllers/__tests__/auth.controller.resetPassword.test.ts",
+      "tests": 3,
+      "passed": 3
+    },
+    {
+      "file": "backend/src/controllers/__tests__/auth.controller.roleAssignment.test.ts",
+      "tests": 3,
+      "passed": 3
+    },
+    {
+      "file": "backend/src/controllers/__tests__/auth.controller.verifyEmailCode.test.ts",
+      "tests": 4,
+      "passed": 4
+    },
+    {
+      "file": "backend/src/controllers/__tests__/emailChangeVerificationReset.test.ts",
+      "tests": 7,
+      "passed": 7
+    },
+    {
+      "file": "backend/src/middleware/__tests__/auth.globalRole.test.ts",
+      "tests": 5,
+      "passed": 5
+    },
+    {
+      "file": "backend/src/middleware/__tests__/organizationAccess.foundation.test.ts",
+      "tests": 6,
+      "passed": 6
+    },
+    {
+      "file": "backend/src/middleware/__tests__/organizationAccess.suspended.test.ts",
+      "tests": 6,
+      "passed": 6
+    },
+    {
+      "file": "backend/src/middleware/__tests__/rateLimitHandler.test.ts",
+      "tests": 18,
+      "passed": 18
+    },
+    {
+      "file": "backend/src/middleware/__tests__/requestId.test.ts",
+      "tests": 4,
+      "passed": 4
+    },
+    {
+      "file": "backend/src/models/__tests__/employerCandidateStaffIsolation.structural.test.ts",
+      "tests": 8,
+      "passed": 8
+    },
+    {
+      "file": "backend/src/models/__tests__/interview.model.answerSignal.test.ts",
+      "tests": 5,
+      "passed": 5
+    },
+    {
+      "file": "backend/src/models/__tests__/interview.model.virtuals.test.ts",
+      "tests": 4,
+      "passed": 4
+    },
+    {
+      "file": "backend/src/models/__tests__/participantSafety.structural.test.ts",
+      "tests": 4,
+      "passed": 4
+    },
+    {
+      "file": "backend/src/payments/__tests__/RazorpayPaymentProvider.test.ts",
+      "tests": 7,
+      "passed": 7
+    },
+    {
+      "file": "backend/src/routes/__tests__/auth.routes.consent.test.ts",
+      "tests": 4,
+      "passed": 4
+    },
+    {
+      "file": "backend/src/routes/__tests__/candidatePortal.routes.security.test.ts",
+      "tests": 5,
+      "passed": 5
+    },
+    {
+      "file": "backend/src/routes/__tests__/employerPeople.routes.security.test.ts",
+      "tests": 5,
+      "passed": 5
+    },
+    {
+      "file": "backend/src/routes/__tests__/institutePeople.routes.security.test.ts",
+      "tests": 4,
+      "passed": 4
+    },
+    {
+      "file": "backend/src/routes/__tests__/organizationProvisioning.routes.security.test.ts",
+      "tests": 4,
+      "passed": 4
+    },
+    {
+      "file": "backend/src/services/__tests__/AccountDeletionService.test.ts",
+      "tests": 9,
+      "passed": 9
+    },
+    {
+      "file": "backend/src/services/__tests__/addedAudit.test.ts",
+      "tests": 3,
+      "passed": 3
+    },
+    {
+      "file": "backend/src/services/__tests__/AIUsageService.test.ts",
+      "tests": 6,
+      "passed": 6
+    },
+    {
+      "file": "backend/src/services/__tests__/AnswerSignalService.scenarioEndToEnd.test.ts",
+      "tests": 2,
+      "passed": 2
+    },
+    {
+      "file": "backend/src/services/__tests__/AnswerSignalService.test.ts",
+      "tests": 23,
+      "passed": 23
+    },
+    {
+      "file": "backend/src/services/__tests__/assignmentAudit.test.ts",
+      "tests": 2,
+      "passed": 2
+    },
+    {
+      "file": "backend/src/services/__tests__/AudioRoutingService.test.ts",
+      "tests": 12,
+      "passed": 12
+    },
+    {
+      "file": "backend/src/services/__tests__/BillingSettlementService.organization.test.ts",
+      "tests": 4,
+      "passed": 4
+    },
+    {
+      "file": "backend/src/services/__tests__/CandidatePortalService.test.ts",
+      "tests": 15,
+      "passed": 15
+    },
+    {
+      "file": "backend/src/services/__tests__/ConversationHumanizerService.test.ts",
+      "tests": 29,
+      "passed": 29
+    },
+    {
+      "file": "backend/src/services/__tests__/DifficultyManagerService.test.ts",
+      "tests": 8,
+      "passed": 8
+    },
+    {
+      "file": "backend/src/services/__tests__/EmailVerificationService.dualVerification.test.ts",
+      "tests": 27,
+      "passed": 27
+    },
+    {
+      "file": "backend/src/services/__tests__/EmailWebhookService.failureVisibility.test.ts",
+      "tests": 2,
+      "passed": 2
+    },
+    {
+      "file": "backend/src/services/__tests__/EmailWebhookService.test.ts",
+      "tests": 6,
+      "passed": 6
+    },
+    {
+      "file": "backend/src/services/__tests__/EmployerCandidateResumeAnalysisService.storage.test.ts",
+      "tests": 2,
+      "passed": 2
+    },
+    {
+      "file": "backend/src/services/__tests__/EmployerCandidateService.privacy.test.ts",
+      "tests": 3,
+      "passed": 3
+    },
+    {
+      "file": "backend/src/services/__tests__/EmployerInterviewInvitationService.bulkCreateInvitations.test.ts",
+      "tests": 5,
+      "passed": 5
+    },
+    {
+      "file": "backend/src/services/__tests__/EmployerInterviewInvitationService.createInvitation.audit.test.ts",
+      "tests": 1,
+      "passed": 1
+    },
+    {
+      "file": "backend/src/services/__tests__/EmployerPeopleImportService.test.ts",
+      "tests": 19,
+      "passed": 19
+    },
+    {
+      "file": "backend/src/services/__tests__/EmployerRecruiterService.inviteRecruiter.test.ts",
+      "tests": 6,
+      "passed": 6
+    },
+    {
+      "file": "backend/src/services/__tests__/FileStorageService.failureVisibility.test.ts",
+      "tests": 4,
+      "passed": 4
+    },
+    {
+      "file": "backend/src/services/__tests__/FileStorageService.test.ts",
+      "tests": 3,
+      "passed": 3
+    },
+    {
+      "file": "backend/src/services/__tests__/InstitutePeopleImportService.test.ts",
+      "tests": 18,
+      "passed": 18
+    },
+    {
+      "file": "backend/src/services/__tests__/InstituteStudentService.createStudentWithAccountLink.test.ts",
+      "tests": 7,
+      "passed": 7
+    },
+    {
+      "file": "backend/src/services/__tests__/InstituteStudentService.linkUser.regression.test.ts",
+      "tests": 4,
+      "passed": 4
+    },
+    {
+      "file": "backend/src/services/__tests__/InstituteTrainerService.inviteTrainer.test.ts",
+      "tests": 6,
+      "passed": 6
+    },
+    {
+      "file": "backend/src/services/__tests__/interview.e2e.employerInstitute.test.ts",
+      "tests": 18,
+      "passed": 18
+    },
+    {
+      "file": "backend/src/services/__tests__/interview.e2e.practice.test.ts",
+      "tests": 7,
+      "passed": 7
+    },
+    {
+      "file": "backend/src/services/__tests__/interview.regression.creditUsage.test.ts",
+      "tests": 5,
+      "passed": 5
+    },
+    {
+      "file": "backend/src/services/__tests__/interview.regression.legacy.test.ts",
+      "tests": 21,
+      "passed": 21
+    },
+    {
+      "file": "backend/src/services/__tests__/interview.voiceAudioHardening.test.ts",
+      "tests": 33,
+      "passed": 33
+    },
+    {
+      "file": "backend/src/services/__tests__/InterviewAnswerOrchestratorService.test.ts",
+      "tests": 14,
+      "passed": 14
+    },
+    {
+      "file": "backend/src/services/__tests__/InterviewConversationAnalyticsService.test.ts",
+      "tests": 24,
+      "passed": 24
+    },
+    {
+      "file": "backend/src/services/__tests__/InterviewMemoryService.test.ts",
+      "tests": 10,
+      "passed": 10
+    },
+    {
+      "file": "backend/src/services/__tests__/InterviewService.getInterviewReport.starRecovery.test.ts",
+      "tests": 4,
+      "passed": 4
+    },
+    {
+      "file": "backend/src/services/__tests__/InterviewService.performDeferredEnrichment.test.ts",
+      "tests": 7,
+      "passed": 7
+    },
+    {
+      "file": "backend/src/services/__tests__/InterviewService.presentation.test.ts",
+      "tests": 9,
+      "passed": 9
+    },
+    {
+      "file": "backend/src/services/__tests__/InterviewService.questionTagging.test.ts",
+      "tests": 11,
+      "passed": 11
+    },
+    {
+      "file": "backend/src/services/__tests__/InterviewService.submitAnswer.deferral.test.ts",
+      "tests": 3,
+      "passed": 3
+    },
+    {
+      "file": "backend/src/services/__tests__/InterviewService.warmUp.decisionEngineIsolation.test.ts",
+      "tests": 3,
+      "passed": 3
+    },
+    {
+      "file": "backend/src/services/__tests__/InterviewService.warmUp.test.ts",
+      "tests": 11,
+      "passed": 11
+    },
+    {
+      "file": "backend/src/services/__tests__/NextQuestionDecisionEngine.personalityIsolation.test.ts",
+      "tests": 4,
+      "passed": 4
+    },
+    {
+      "file": "backend/src/services/__tests__/NextQuestionDecisionEngine.test.ts",
+      "tests": 120,
+      "passed": 120
+    },
+    {
+      "file": "backend/src/services/__tests__/OpenAIService.errorHandling.test.ts",
+      "tests": 14,
+      "passed": 14
+    },
+    {
+      "file": "backend/src/services/__tests__/OperationalJobService.test.ts",
+      "tests": 16,
+      "passed": 16
+    },
+    {
+      "file": "backend/src/services/__tests__/OrganizationBillingCheckoutService.test.ts",
+      "tests": 9,
+      "passed": 9
+    },
+    {
+      "file": "backend/src/services/__tests__/OrganizationContractService.test.ts",
+      "tests": 4,
+      "passed": 4
+    },
+    {
+      "file": "backend/src/services/__tests__/OrganizationInvitationService.createInvitation.regression.test.ts",
+      "tests": 6,
+      "passed": 6
+    },
+    {
+      "file": "backend/src/services/__tests__/OrganizationInvitationService.ownerInvite.test.ts",
+      "tests": 14,
+      "passed": 14
+    },
+    {
+      "file": "backend/src/services/__tests__/OrganizationMemberService.foundation.test.ts",
+      "tests": 5,
+      "passed": 5
+    },
+    {
+      "file": "backend/src/services/__tests__/organizationMutable.suspended.test.ts",
+      "tests": 4,
+      "passed": 4
+    },
+    {
+      "file": "backend/src/services/__tests__/OrganizationProvisioningService.test.ts",
+      "tests": 14,
+      "passed": 14
+    },
+    {
+      "file": "backend/src/services/__tests__/OrganizationSubscriptionService.test.ts",
+      "tests": 6,
+      "passed": 6
+    },
+    {
+      "file": "backend/src/services/__tests__/peopleLifecycle.audit.test.ts",
+      "tests": 10,
+      "passed": 10
+    },
+    {
+      "file": "backend/src/services/__tests__/peopleLifecycle.multiContext.test.ts",
+      "tests": 4,
+      "passed": 4
+    },
+    {
+      "file": "backend/src/services/__tests__/PrivacyExportService.test.ts",
+      "tests": 5,
+      "passed": 5
+    },
+    {
+      "file": "backend/src/services/__tests__/PublicEmployerInterviewInvitationService.answerSignal.test.ts",
+      "tests": 3,
+      "passed": 3
+    },
+    {
+      "file": "backend/src/services/__tests__/RazorpayWebhookService.failureVisibility.test.ts",
+      "tests": 2,
+      "passed": 2
+    },
+    {
+      "file": "backend/src/services/__tests__/ReadinessService.test.ts",
+      "tests": 4,
+      "passed": 4
+    },
+    {
+      "file": "backend/src/services/__tests__/StudentPortalService.tenantIsolation.test.ts",
+      "tests": 3,
+      "passed": 3
+    },
+    {
+      "file": "backend/src/services/__tests__/UserConsentService.test.ts",
+      "tests": 3,
+      "passed": 3
+    },
+    {
+      "file": "backend/src/services/__tests__/UserIdentityService.test.ts",
+      "tests": 8,
+      "passed": 8
+    },
+    {
+      "file": "backend/src/storage/__tests__/LocalObjectStorageProvider.test.ts",
+      "tests": 9,
+      "passed": 9
+    },
+    {
+      "file": "backend/src/storage/__tests__/storageFactory.test.ts",
+      "tests": 4,
+      "passed": 4
+    },
+    {
+      "file": "backend/src/utils/__tests__/ApiError.test.ts",
+      "tests": 3,
+      "passed": 3
+    },
+    {
+      "file": "backend/src/utils/__tests__/logRedaction.test.ts",
+      "tests": 5,
+      "passed": 5
+    },
+    {
+      "file": "backend/src/utils/__tests__/phraseSelector.multilingual.test.ts",
+      "tests": 16,
+      "passed": 16
+    },
+    {
+      "file": "backend/src/utils/__tests__/phraseSelector.test.ts",
+      "tests": 20,
+      "passed": 20
+    },
+    {
+      "file": "backend/src/utils/__tests__/spokenQuestionRewriter.test.ts",
+      "tests": 17,
+      "passed": 17
+    },
+    {
+      "file": "backend/test/safety/qaSafetyGuard.test.ts",
+      "tests": 8,
+      "passed": 8
+    },
+    {
+      "file": "qa/safety/guard.test.js",
+      "tests": 9,
+      "passed": 9
+    }
+  ]
+}

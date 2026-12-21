@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useRef } from 'react';
 import axios from 'axios';
 import { API_BASE_URL } from '../config/api.config';
+import { getRateLimitMessage } from '../utils/rateLimit';
 
 interface User {
   id: string;
@@ -58,15 +59,37 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [token, setToken] = useState<string | null>(localStorage.getItem('authToken'));
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
+  // BUG-001: a token whose user profile we ALREADY hold from the server's
+  // own login/register response — re-fetching /auth/me for it is redundant
+  // and toggling `loading` remounted every protected page right after login.
+  const profileKnownForTokenRef = useRef<string | null>(null);
+  // BUG-001: the in-flight bootstrap /auth/me request, so React StrictMode's
+  // double-invoked mount effect reuses it instead of sending a second one.
+  const profileRequestRef = useRef<{ token: string; promise: Promise<void> } | null>(null);
+  // The session token as of RIGHT NOW, updated synchronously on every
+  // login/register/logout/clear — unlike `token` state, which a pending
+  // async callback only sees as it was when that callback was created. An
+  // /auth/me response is applied only if it was for this token, so a stale
+  // response (e.g. a 401 for a token that was replaced by a new login, or
+  // the user of a previous account) can never clear or overwrite the newer
+  // session.
+  const currentTokenRef = useRef<string | null>(token);
 
-  const clearAuth = useCallback(() => {
-    localStorage.removeItem('authToken');
-    setToken(null);
-    setUser(null);
-    setAuthError(null);
+  const applySessionToken = useCallback((next: string | null) => {
+    currentTokenRef.current = next;
+    setToken(next);
   }, []);
 
+  const clearAuth = useCallback(() => {
+    profileKnownForTokenRef.current = null;
+    localStorage.removeItem('authToken');
+    applySessionToken(null);
+    setUser(null);
+    setAuthError(null);
+  }, [applySessionToken]);
+
   const fetchUserProfile = useCallback(async (activeToken: string) => {
+    const isCurrentSession = () => currentTokenRef.current === activeToken;
     setAuthError(null);
     try {
       const response = await axios.get(`${API_BASE_URL}/auth/me`, {
@@ -74,6 +97,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           Authorization: `Bearer ${activeToken}`,
         },
       });
+
+      // The session changed while this request was in flight — the
+      // response describes a token we no longer hold, so ignore it.
+      if (!isCurrentSession()) return;
 
       if (response.data.success) {
         setUser(response.data.data);
@@ -83,6 +110,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         clearAuth();
       }
     } catch (error: any) {
+      if (!isCurrentSession()) return;
       const status = error?.response?.status;
       if (status === 401) {
         // Only a real authentication rejection should destroy the local
@@ -93,7 +121,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         setAuthError('We could not verify your session right now. Check your connection and try again.');
       }
     } finally {
-      setLoading(false);
+      // A newer session owns `loading` (login/register already settled it,
+      // logout/clear resets it via the token effect).
+      if (isCurrentSession()) setLoading(false);
     }
   }, [clearAuth]);
 
@@ -103,8 +133,24 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       setLoading(false);
       return;
     }
+    // Just issued by login/register: the server already authenticated it
+    // and returned the same User document /auth/me would. Every later
+    // request is still validated server-side (401 → session-expiry flow).
+    if (profileKnownForTokenRef.current === token) {
+      setLoading(false);
+      return;
+    }
+    // Same token already being verified (StrictMode re-running this effect).
+    if (profileRequestRef.current?.token === token) {
+      return;
+    }
     setLoading(true);
-    fetchUserProfile(token);
+    const promise: Promise<void> = fetchUserProfile(token).finally(() => {
+      if (profileRequestRef.current?.promise === promise) {
+        profileRequestRef.current = null;
+      }
+    });
+    profileRequestRef.current = { token, promise };
   }, [token, fetchUserProfile]);
 
   /** Re-fetches the current user — used after email verification so the unverified banner disappears without a full reload. */
@@ -129,7 +175,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
       if (response.data.success) {
         const { token: newToken, user: userData } = response.data.data;
-        setToken(newToken);
+        profileKnownForTokenRef.current = newToken;
+        applySessionToken(newToken);
         setUser(userData);
         setAuthError(null);
         localStorage.setItem('authToken', newToken);
@@ -137,7 +184,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         throw new Error(response.data.message || 'Login failed');
       }
     } catch (error: any) {
-      const message = error.response?.data?.message || error.message || 'Login failed';
+      const message = getRateLimitMessage(error) || error.response?.data?.message || error.message || 'Login failed';
       const code = error.response?.data?.code;
       const wrapped = new Error(message) as Error & { code?: string };
       if (code) wrapped.code = code;
@@ -163,7 +210,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
       if (response.data.success) {
         const { token: newToken, user: userData } = response.data.data;
-        setToken(newToken);
+        profileKnownForTokenRef.current = newToken;
+        applySessionToken(newToken);
         setUser(userData);
         setAuthError(null);
         localStorage.setItem('authToken', newToken);
@@ -171,13 +219,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         throw new Error(response.data.message || 'Registration failed');
       }
     } catch (error: any) {
-      const message = error.response?.data?.message || error.message || 'Registration failed';
+      const message = getRateLimitMessage(error) || error.response?.data?.message || error.message || 'Registration failed';
       throw new Error(message);
     }
   };
 
   const loginWithToken = (newToken: string, userData: User) => {
-    setToken(newToken);
+    applySessionToken(newToken);
     setUser(userData);
     setAuthError(null);
     localStorage.setItem('authToken', newToken);
@@ -186,8 +234,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   /** Revokes the session server-side FIRST (best-effort) — frontend local state is always cleared regardless of the API call's outcome. */
   const logout = async () => {
     const activeToken = token;
+    profileKnownForTokenRef.current = null;
     setUser(null);
-    setToken(null);
+    applySessionToken(null);
     setAuthError(null);
     localStorage.removeItem('authToken');
     if (activeToken) {

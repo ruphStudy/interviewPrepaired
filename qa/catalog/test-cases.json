@@ -1,0 +1,710 @@
+{
+  "$comment": "Master test case catalog (QA Phase 0 seed). IDs are permanent and never reused. Automated cases name their file, and the file must contain the ID (checked by `npm run qa:docs:check`). Phase 1 adds per-module case files under qa/catalog/cases/ for the ~2,410 planned cases.",
+  "fields": [
+    "id",
+    "title",
+    "module",
+    "roleCode",
+    "category",
+    "priority",
+    "severity",
+    "layer",
+    "dependency",
+    "bug",
+    "automation.status",
+    "automation.file",
+    "automation.phase"
+  ],
+  "cases": [
+    {
+      "dependency": "None",
+      "bug": null,
+      "id": "TC-QA-SAFETY-001",
+      "title": "Application config loads a loopback QA database only",
+      "module": "QA",
+      "roleCode": "ANY",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/safety/qaSafetyGuard.test.ts",
+        "phase": 0
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": null,
+      "id": "TC-QA-SAFETY-002",
+      "title": "backend/.env is never loaded (dotenv inert)",
+      "module": "QA",
+      "roleCode": "ANY",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/safety/qaSafetyGuard.test.ts",
+        "phase": 0
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": null,
+      "id": "TC-QA-SAFETY-003",
+      "title": "OpenAI key replaced with the inert QA key; SDK pinned to loopback",
+      "module": "QA",
+      "roleCode": "ANY",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/safety/qaSafetyGuard.test.ts",
+        "phase": 0
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": null,
+      "id": "TC-QA-SAFETY-004",
+      "title": "Payment, email, storage and monitoring credentials cleared",
+      "module": "QA",
+      "roleCode": "ANY",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/safety/qaSafetyGuard.test.ts",
+        "phase": 0
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": null,
+      "id": "TC-QA-SAFETY-005",
+      "title": "fetch to the OpenAI API is blocked by the guard",
+      "module": "QA",
+      "roleCode": "ANY",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/safety/qaSafetyGuard.test.ts",
+        "phase": 0
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": null,
+      "id": "TC-QA-SAFETY-006",
+      "title": "http/https clients to Razorpay and Resend are blocked",
+      "module": "QA",
+      "roleCode": "ANY",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/safety/qaSafetyGuard.test.ts",
+        "phase": 0
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": null,
+      "id": "TC-QA-SAFETY-007",
+      "title": "MongoDB connection to a non-loopback host is blocked",
+      "module": "QA",
+      "roleCode": "ANY",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/safety/qaSafetyGuard.test.ts",
+        "phase": 0
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": null,
+      "id": "TC-QA-SAFETY-008",
+      "title": "Loopback HTTP for local test servers still works",
+      "module": "QA",
+      "roleCode": "ANY",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/safety/qaSafetyGuard.test.ts",
+        "phase": 0
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": null,
+      "id": "TC-QA-SAFETY-101",
+      "title": "Loopback QA database URIs are accepted",
+      "module": "QA",
+      "roleCode": "ANY",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Tooling",
+      "automation": {
+        "status": "automated",
+        "file": "qa/safety/guard.test.js",
+        "phase": 0
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": null,
+      "id": "TC-QA-SAFETY-102",
+      "title": "Production, hosted, development and system databases are refused",
+      "module": "QA",
+      "roleCode": "ANY",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Tooling",
+      "automation": {
+        "status": "automated",
+        "file": "qa/safety/guard.test.js",
+        "phase": 0
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": null,
+      "id": "TC-QA-SAFETY-103",
+      "title": "Real-looking and production values are overwritten",
+      "module": "QA",
+      "roleCode": "ANY",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Tooling",
+      "automation": {
+        "status": "automated",
+        "file": "qa/safety/guard.test.js",
+        "phase": 0
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": null,
+      "id": "TC-QA-SAFETY-104",
+      "title": "QA_* overrides are validated too",
+      "module": "QA",
+      "roleCode": "ANY",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Tooling",
+      "automation": {
+        "status": "automated",
+        "file": "qa/safety/guard.test.js",
+        "phase": 0
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": null,
+      "id": "TC-QA-SAFETY-105",
+      "title": "Each unsafe setting is refused (NODE_ENV, keys, base URL, email, storage, AWS, Sentry)",
+      "module": "QA",
+      "roleCode": "ANY",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Tooling",
+      "automation": {
+        "status": "automated",
+        "file": "qa/safety/guard.test.js",
+        "phase": 0
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": null,
+      "id": "TC-QA-SAFETY-106",
+      "title": "Network guard blocks external hosts and allows loopback",
+      "module": "QA",
+      "roleCode": "ANY",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Tooling",
+      "automation": {
+        "status": "automated",
+        "file": "qa/safety/guard.test.js",
+        "phase": 0
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": null,
+      "id": "TC-QA-SAFETY-107",
+      "title": "Preload ignores backend/.env and a hostile shell environment",
+      "module": "QA",
+      "roleCode": "ANY",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Tooling",
+      "automation": {
+        "status": "automated",
+        "file": "qa/safety/guard.test.js",
+        "phase": 0
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": null,
+      "id": "TC-QA-SAFETY-108",
+      "title": "Preload refuses to start with an unsafe QA database override",
+      "module": "QA",
+      "roleCode": "ANY",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Tooling",
+      "automation": {
+        "status": "automated",
+        "file": "qa/safety/guard.test.js",
+        "phase": 0
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": null,
+      "id": "TC-QA-SAFETY-109",
+      "title": "Preload blocks outbound calls made by application code",
+      "module": "QA",
+      "roleCode": "ANY",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Tooling",
+      "automation": {
+        "status": "automated",
+        "file": "qa/safety/guard.test.js",
+        "phase": 0
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": "BUG-001",
+      "id": "TC-AUTH-RL-001",
+      "title": "Rate-limited requests return JSON with retry time, Retry-After and a log entry; limits unchanged",
+      "module": "M01",
+      "roleCode": "GUEST",
+      "category": "Regression",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "automation": {
+        "status": "automated",
+        "file": "backend/src/middleware/__tests__/rateLimitHandler.test.ts",
+        "phase": 0
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": "BUG-001",
+      "id": "TC-AUTH-RACE-001",
+      "title": "A stale /auth/me 401 from an earlier session does not log out a newer session",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Regression",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Frontend component",
+      "automation": {
+        "status": "scripted-outside-repo",
+        "file": null,
+        "phase": 3,
+        "note": "Verified in Phase 0 with a scripted headless-Chrome harness against the QA database; becomes Vitest cases in Phase 3."
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": "BUG-001",
+      "id": "TC-AUTH-RACE-002",
+      "title": "A stale success for user A does not replace a newer sign-in as user B",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Regression",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Frontend component",
+      "automation": {
+        "status": "scripted-outside-repo",
+        "file": null,
+        "phase": 3,
+        "note": "Verified in Phase 0 with a scripted headless-Chrome harness against the QA database; becomes Vitest cases in Phase 3."
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": "BUG-001",
+      "id": "TC-AUTH-RACE-003",
+      "title": "A stale interceptor 401 after logout and re-login does not log out the new session",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Regression",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Frontend component",
+      "automation": {
+        "status": "scripted-outside-repo",
+        "file": null,
+        "phase": 3,
+        "note": "Verified in Phase 0 with a scripted headless-Chrome harness against the QA database; becomes Vitest cases in Phase 3."
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": "BUG-001",
+      "id": "TC-AUTH-RACE-004",
+      "title": "A genuine 401 (invalid or revoked session) still signs the user out with a notice",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Regression",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Frontend component",
+      "automation": {
+        "status": "scripted-outside-repo",
+        "file": null,
+        "phase": 3,
+        "note": "Verified in Phase 0 with a scripted headless-Chrome harness against the QA database; becomes Vitest cases in Phase 3."
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": null,
+      "id": "TC-AUTH-ROLE-001",
+      "title": "A signed-in normal user opening /admin or /admin/organizations is redirected; a Super Admin is allowed",
+      "module": "M17",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Permission",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "E2E and UI",
+      "automation": {
+        "status": "scripted-outside-repo",
+        "file": null,
+        "phase": 4,
+        "note": "Verified in Phase 0 (fresh QA backend per run)."
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": null,
+      "id": "TC-AUTH-ROLE-002",
+      "title": "Admin API returns 403 for a normal user, 200 for a Super Admin and 401 without a token",
+      "module": "M17",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Permission",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "automation": {
+        "status": "planned",
+        "file": null,
+        "phase": 1,
+        "note": "Verified manually in Phase 0 on the QA backend; generated permission matrix in Phase 1."
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": "QA-BL-001",
+      "id": "TC-SEC-S1-001",
+      "title": "A user whose unverified email matches an active candidate sees no candidate organizations or assessments",
+      "module": "M16",
+      "roleCode": "CANDIDATE",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "automation": {
+        "status": "planned",
+        "file": null,
+        "phase": 1,
+        "note": "Written to fail until S1 is fixed."
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": "QA-BL-001",
+      "id": "TC-SEC-S1-002",
+      "title": "Changing the profile email to a candidate address grants no portal access until the new address is verified",
+      "module": "M16",
+      "roleCode": "CANDIDATE",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "automation": {
+        "status": "planned",
+        "file": null,
+        "phase": 1,
+        "note": "Written to fail until S1 is fixed."
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": "QA-BL-001",
+      "id": "TC-SEC-S1-003",
+      "title": "A verified user sees only candidate records linked to their own verified email",
+      "module": "M16",
+      "roleCode": "CANDIDATE",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "automation": {
+        "status": "planned",
+        "file": null,
+        "phase": 1,
+        "note": "Written to fail until S1 is fixed."
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": "QA-BL-004",
+      "id": "TC-PLAT-ERR-001",
+      "title": "A duplicate-key write (email already in use) returns 409 with a field message, not 500",
+      "module": "M18",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Error handling",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "automation": {
+        "status": "planned",
+        "file": null,
+        "phase": 1,
+        "note": "Written to fail until the error handler maps 11000."
+      }
+    },
+    {
+      "dependency": "OpenAI (mock)",
+      "bug": null,
+      "id": "TC-E2E-P0-01",
+      "title": "Guest registers, verifies email by code, starts a practice interview, answers by typing, finishes and opens the report",
+      "module": "M02",
+      "roleCode": "GUEST",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "E2E and UI",
+      "automation": {
+        "status": "planned",
+        "file": null,
+        "phase": 4
+      }
+    },
+    {
+      "dependency": "Razorpay (signed fixtures)",
+      "bug": null,
+      "id": "TC-E2E-P0-02",
+      "title": "User with no credits is sent to pricing; test-mode checkout and webhook grant credits once, even when verify and webhook race",
+      "module": "M04",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "E2E and UI",
+      "automation": {
+        "status": "planned",
+        "file": null,
+        "phase": 4
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": null,
+      "id": "TC-E2E-P0-03",
+      "title": "Session expiry, revoked session, inactive account and login rate limit each show the right screen",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "E2E and UI",
+      "automation": {
+        "status": "planned",
+        "file": null,
+        "phase": 4
+      }
+    },
+    {
+      "dependency": "Email (dev console)",
+      "bug": null,
+      "id": "TC-E2E-P0-04",
+      "title": "Super Admin provisions a company, owner activates by invitation, invites a recruiter, recruiter accepts",
+      "module": "M17",
+      "roleCode": "SUPER_ADMIN",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "E2E and UI",
+      "automation": {
+        "status": "planned",
+        "file": null,
+        "phase": 4
+      }
+    },
+    {
+      "dependency": "OpenAI (mock)",
+      "bug": null,
+      "id": "TC-E2E-P0-05",
+      "title": "Recruiter creates a job and candidate, sends an interview invitation; candidate completes it through the public link; recruiter opens the report",
+      "module": "M15",
+      "roleCode": "RECRUITER",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "E2E and UI",
+      "automation": {
+        "status": "planned",
+        "file": null,
+        "phase": 4
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": null,
+      "id": "TC-E2E-P0-06",
+      "title": "Owner of org A cannot see any data of org B by URL, API or search",
+      "module": "M06",
+      "roleCode": "COMPANY_OWNER",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "E2E and UI",
+      "automation": {
+        "status": "planned",
+        "file": null,
+        "phase": 4
+      }
+    },
+    {
+      "dependency": "OpenAI (mock)",
+      "bug": null,
+      "id": "TC-E2E-P0-07",
+      "title": "Institute owner creates branch, course, batch, imports students by CSV, assigns a template; student completes it; trainer sees the report",
+      "module": "M07",
+      "roleCode": "INSTITUTE_OWNER",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "E2E and UI",
+      "automation": {
+        "status": "planned",
+        "file": null,
+        "phase": 4
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": null,
+      "id": "TC-E2E-P0-08",
+      "title": "Organization suspended by Super Admin: reads work, every write returns 409 and the UI shows read-only",
+      "module": "M06",
+      "roleCode": "SUPER_ADMIN",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "E2E and UI",
+      "automation": {
+        "status": "planned",
+        "file": null,
+        "phase": 4
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": null,
+      "id": "TC-E2E-P0-09",
+      "title": "Member and recruiter see only the menu items and actions their permissions allow",
+      "module": "M19",
+      "roleCode": "ORG_MEMBER",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "E2E and UI",
+      "automation": {
+        "status": "planned",
+        "file": null,
+        "phase": 4
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": null,
+      "id": "TC-E2E-P0-10",
+      "title": "User exports their data, then deletes their account, and can no longer log in",
+      "module": "M05",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "E2E and UI",
+      "automation": {
+        "status": "planned",
+        "file": null,
+        "phase": 4
+      }
+    },
+    {
+      "dependency": "Browser media",
+      "bug": null,
+      "id": "TC-E2E-P0-11",
+      "title": "Interview with microphone permission denied falls back to typed answers; avatar falls back to a still image",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "E2E and UI",
+      "automation": {
+        "status": "planned",
+        "file": null,
+        "phase": 4
+      }
+    },
+    {
+      "dependency": "None",
+      "bug": null,
+      "id": "TC-E2E-P0-12",
+      "title": "Every page loads with no console errors and no failed requests, on desktop, tablet and mobile, in light and dark themes",
+      "module": "M19",
+      "roleCode": "ANY",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "E2E and UI",
+      "automation": {
+        "status": "planned",
+        "file": null,
+        "phase": 4
+      }
+    }
+  ]
+}

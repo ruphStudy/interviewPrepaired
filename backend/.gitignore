@@ -4,6 +4,7 @@ build/
 logs/
 uploads/
 storage-dev/
+storage-qa/
 *.log
 
 .env
@@ -15,8 +16,7 @@ storage-dev/
 .idea/
 
 coverage/
-*.test.ts
-*.spec.ts
+# Test sources ARE tracked (QA Phase 0). Keep secrets out of them: `npm run qa:scan` (repo root) runs in CI.
 
 npm-debug.log*
 yarn-debug.log*

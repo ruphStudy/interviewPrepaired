@@ -9,8 +9,12 @@ interface ProtectedRouteProps {
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, adminOnly = false }) => {
   const { isAuthenticated, isAdmin, loading, authError, retryAuth, token } = useAuth();
 
-  // Show loading state while checking authentication
-  if (loading) {
+  // Show loading state only while the INITIAL authentication check runs.
+  // Once a user is signed in, a background re-check must not swap the page
+  // for a spinner — that unmounted and remounted the page, re-firing all of
+  // its data requests (BUG-001). A failed re-check still clears the session
+  // and the !isAuthenticated branch below redirects to /login.
+  if (loading && !isAuthenticated) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center px-4">
         <div className="text-center">

@@ -1,0 +1,60 @@
+{
+  "$comment": "Deterministic QA user fixtures (QA Phase 0). Synthetic data only: fixed ids, names, emails and timestamps. Passwords are NOT stored here; the seed generates one per run (or uses QA_FIXTURE_PASSWORD) and writes it to qa/.local/fixture-credentials.json, which is git-ignored. Organization, institute and employer fixtures are added in Phase 1.",
+  "version": 1,
+  "createdAt": "2026-01-01T00:00:00.000Z",
+  "users": [
+    {
+      "key": "superAdmin",
+      "_id": "6500000000000000000a0001",
+      "name": "QA Super Admin",
+      "email": "qa.superadmin@qa.example.com",
+      "role": "admin",
+      "isActive": true,
+      "isVerified": true,
+      "roleCode": "SUPER_ADMIN"
+    },
+    {
+      "key": "individualUser",
+      "_id": "6500000000000000000a0002",
+      "name": "QA Individual User",
+      "email": "qa.user@qa.example.com",
+      "role": "user",
+      "isActive": true,
+      "isVerified": true,
+      "roleCode": "INDIVIDUAL_USER"
+    },
+    {
+      "key": "secondUser",
+      "_id": "6500000000000000000a0003",
+      "name": "QA Second User",
+      "email": "qa.user2@qa.example.com",
+      "role": "user",
+      "isActive": true,
+      "isVerified": true,
+      "roleCode": "INDIVIDUAL_USER",
+      "purpose": "Second account for isolation and account-switch tests"
+    },
+    {
+      "key": "unverifiedUser",
+      "_id": "6500000000000000000a0004",
+      "name": "QA Unverified User",
+      "email": "qa.unverified@qa.example.com",
+      "role": "user",
+      "isActive": true,
+      "isVerified": false,
+      "roleCode": "INDIVIDUAL_USER",
+      "purpose": "EMAIL_NOT_VERIFIED paths"
+    },
+    {
+      "key": "inactiveUser",
+      "_id": "6500000000000000000a0005",
+      "name": "QA Inactive User",
+      "email": "qa.inactive@qa.example.com",
+      "role": "user",
+      "isActive": false,
+      "isVerified": true,
+      "roleCode": "INDIVIDUAL_USER",
+      "purpose": "ACCOUNT_INACTIVE paths"
+    }
+  ]
+}

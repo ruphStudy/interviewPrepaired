@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { body, param } from 'express-validator';
 import rateLimit from 'express-rate-limit';
+import { createRateLimitHandler } from '../middleware/rateLimitHandler';
 import {
   register,
   login,
@@ -82,7 +83,7 @@ const forgotPasswordLimiter = rateLimit({
   max: 5,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { success: false, message: 'Too many password reset requests. Please try again later.' },
+  handler: createRateLimitHandler({ limiter: 'forgotPassword', message: 'Too many password reset requests.' }),
 });
 
 const loginLimiter = rateLimit({
@@ -90,7 +91,7 @@ const loginLimiter = rateLimit({
   max: 20,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { success: false, message: 'Too many login attempts. Please try again later.', code: 'TOO_MANY_LOGIN_ATTEMPTS' },
+  handler: createRateLimitHandler({ limiter: 'login', message: 'Too many login attempts.', code: 'TOO_MANY_LOGIN_ATTEMPTS' }),
 });
 
 const registerLimiter = rateLimit({
@@ -98,7 +99,7 @@ const registerLimiter = rateLimit({
   max: 10,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { success: false, message: 'Too many accounts created from this location. Please try again later.' },
+  handler: createRateLimitHandler({ limiter: 'register', message: 'Too many accounts created from this location.' }),
 });
 
 const verifyEmailLimiter = rateLimit({
@@ -106,7 +107,7 @@ const verifyEmailLimiter = rateLimit({
   max: 20,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { success: false, message: 'Too many verification attempts. Please try again later.' },
+  handler: createRateLimitHandler({ limiter: 'verifyEmail', message: 'Too many verification attempts.' }),
 });
 
 const resendVerificationLimiter = rateLimit({
@@ -114,7 +115,7 @@ const resendVerificationLimiter = rateLimit({
   max: 5,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { success: false, message: 'Too many verification email requests. Please try again later.' },
+  handler: createRateLimitHandler({ limiter: 'resendVerification', message: 'Too many verification email requests.' }),
 });
 
 const verifyEmailCodeLimiter = rateLimit({
@@ -122,7 +123,7 @@ const verifyEmailCodeLimiter = rateLimit({
   max: 10,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { success: false, message: 'Too many verification attempts. Please try again later.' },
+  handler: createRateLimitHandler({ limiter: 'verifyEmailCode', message: 'Too many verification attempts.' }),
 });
 
 const resetPasswordLimiter = rateLimit({
@@ -130,7 +131,7 @@ const resetPasswordLimiter = rateLimit({
   max: 10,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { success: false, message: 'Too many reset attempts. Please try again later.' },
+  handler: createRateLimitHandler({ limiter: 'resetPassword', message: 'Too many reset attempts.' }),
 });
 
 router.post('/register', registerLimiter, ...registerValidation, validate, register);

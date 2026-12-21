@@ -14,11 +14,33 @@ let redirecting = false;
  * against redirect loops (never re-triggers if already on /login, and
  * never fires twice concurrently).
  */
+/**
+ * True when a 401 came from a request sent with a token that is no longer
+ * the stored session token — e.g. a request still in flight from a session
+ * that was logged out, or replaced by logging in (possibly as a different
+ * account). Such a 401 says nothing about the CURRENT session, so it must
+ * not clear the new token or redirect. A request sent without any bearer
+ * token keeps the original behaviour.
+ */
+export function isStaleSessionError(error: any): boolean {
+  const headers = error?.config?.headers;
+  const raw = typeof headers?.get === 'function' ? headers.get('Authorization') : headers?.Authorization ?? headers?.authorization;
+  const match = typeof raw === 'string' ? raw.match(/^Bearer\s+(.+)$/i) : null;
+  if (!match) return false;
+  let current: string | null = null;
+  try {
+    current = localStorage.getItem('authToken');
+  } catch {
+    return false;
+  }
+  return match[1] !== current;
+}
+
 export function attachAuthExpiryHandler(instance: AxiosInstance): void {
   instance.interceptors.response.use(
     (response) => response,
     (error) => {
-      if (error?.response?.status === 401 && !redirecting) {
+      if (error?.response?.status === 401 && !redirecting && !isStaleSessionError(error)) {
         redirecting = true;
         localStorage.removeItem('authToken');
         try {

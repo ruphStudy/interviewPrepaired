@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
+import { createRateLimitHandler } from '../middleware/rateLimitHandler';
 import { param, body } from 'express-validator';
 import organizationInvitationController from '../controllers/OrganizationInvitationController';
 import { protect } from '../middleware/auth';
@@ -27,7 +28,7 @@ const activateLimiter = rateLimit({
   max: 10,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { success: false, message: 'Too many activation attempts. Please try again later.' },
+  handler: createRateLimitHandler({ limiter: 'activate', message: 'Too many activation attempts.' }),
 });
 
 // GET /api/v1/organization-invitations/:token — public, no auth. Lets a

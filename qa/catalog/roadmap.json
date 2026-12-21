@@ -1,0 +1,41 @@
+{
+  "$comment": "QA implementation roadmap (audit section 10). Update status as phases are approved and completed, then run `npm run qa:docs`.",
+  "totalEffortDays": 39,
+  "launchGate": "Phases 0 to 4 cover every P0 case and the security findings, so they gate the launch.",
+  "phases": [
+    { "phase": 0, "name": "Hygiene and CI", "effortDays": 2, "complexity": "Low", "launchGate": true, "status": "Complete, pending review",
+      "scope": "Track test files in git after a secret scan; remove compiled tests from dist and the production build; fix lint configuration; root commands; CI for build and test; QA safety guard; isolated QA database, fixtures and cleanup; QA backlog; catalog and generated docs.",
+      "exit": "CI is green on every push; the guard blocks a production URI in a test run." },
+    { "phase": 1, "name": "Harness and security", "effortDays": 5, "complexity": "Medium", "launchGate": true, "status": "Not started (awaiting approval)",
+      "scope": "Supertest and in-memory MongoDB setup; factories; OpenAI mock server; per-module case files and functionality IDs; generated permission matrix; protect, session-revocation and organization-isolation tests; tests that reproduce S1 and the duplicate-key 500.",
+      "exit": "Matrix covers every mounted route for every role; S1 and the 11000 tests fail until fixed, then pass." },
+    { "phase": 2, "name": "Core API coverage", "effortDays": 8, "complexity": "Medium", "launchGate": true, "status": "Not started",
+      "scope": "Auth, consent, profile, subscriptions and credits, interviews and reports (M01 to M08), billing and webhook idempotency, rate-limit contract.",
+      "exit": "Every P0 and P1 API case in the catalog for these modules runs and passes." },
+    { "phase": 3, "name": "Frontend components", "effortDays": 5, "complexity": "Medium", "launchGate": true, "status": "Not started",
+      "scope": "Vitest setup; AuthContext race cases from BUG-001; ProtectedRoute; sidebar by permission; key forms; interview presentation reducer and voice hooks with fake browser APIs.",
+      "exit": "Auth and routing state covered; the BUG-001 race scenarios run as unit tests." },
+    { "phase": 4, "name": "E2E P0 journeys", "effortDays": 6, "complexity": "High", "launchGate": true, "status": "Not started",
+      "scope": "Playwright projects per role; storage-state login; P0 journeys; page-health check on every route; QA backend restarted per role suite so the real rate limits are kept.",
+      "exit": "All P0 journeys pass three times in a row on Chromium with no retries." },
+    { "phase": 5, "name": "Employer API", "effortDays": 5, "complexity": "Medium", "launchGate": false, "status": "Not started",
+      "scope": "Jobs, candidates, assessments, invitations, candidate portal, recruiter permissions.",
+      "exit": "Every employer P0 and P1 API case runs and passes." },
+    { "phase": 6, "name": "UI, accessibility, browsers", "effortDays": 5, "complexity": "Medium", "launchGate": false, "status": "Not started",
+      "scope": "Responsive breakpoints, light and dark themes, axe scans, visual baselines for key pages, Firefox and WebKit runs.",
+      "exit": "No serious or critical axe violations on P0 pages; baselines approved." },
+    { "phase": 7, "name": "Reporting and integration", "effortDays": 3, "complexity": "Low", "launchGate": false, "status": "Not started",
+      "scope": "Report builder (HTML, JSON, workbook, traceability matrix); trend against the previous run; on-demand suite against real OpenAI and payment sandboxes, run only by hand.",
+      "exit": "One command produces the full report; integration suite never runs in CI." }
+  ],
+  "acceptanceCriteria": [
+    "P0 cases: 100% automated and passing.",
+    "Security: 100% of permission-matrix cells pass, and S1 is fixed and covered.",
+    "Overall pass rate: at least 98% of catalog cases, with every failure linked to a bug ID.",
+    "Coverage of functionality: every functionality has at least one case, or a written limitation explaining why it cannot be automated.",
+    "Stability: no test is retried to pass; flaky tests are quarantined with a bug ID and fixed within one sprint.",
+    "Open bugs: no Critical bug open, and every High bug has an owner and a date.",
+    "Speed: unit and API suites finish in under 5 minutes in CI; the P0 E2E suite in under 15.",
+    "Safety: zero test runs touch a non-local database, a live payment key or the paid OpenAI API, enforced by the guard."
+  ]
+}
