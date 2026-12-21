@@ -89,11 +89,11 @@ function walk(abs, out) {
   out.push(abs);
 }
 
-function scanFile(abs) {
+function scanFile(abs, { text: given, allFiles = false } = {}) {
   const rel = path.relative(REPO_ROOT, abs).split(path.sep).join('/');
-  if (!isTestAsset(rel)) return [];
+  if (!allFiles && !isTestAsset(rel)) return [];
   if (rel === 'qa/scripts/scan-secrets.js') return []; // contains the patterns themselves
-  const text = fs.readFileSync(abs, 'utf8');
+  const text = given !== undefined ? given : fs.readFileSync(abs, 'utf8');
   const findings = [];
   const lines = text.split('\n');
   lines.forEach((line, i) => {
@@ -123,8 +123,38 @@ function redact(s) {
   return `${s.slice(0, 8)}…(${s.length} chars)`;
 }
 
+/** Scan the staged version (git index) of every staged text file, application code included. */
+function scanStaged() {
+  const { execFileSync } = require('child_process');
+  const git = (...a) => execFileSync('git', a, { cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const names = git('diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z').split('\0').filter(Boolean);
+  const findings = [];
+  let scanned = 0;
+  for (const name of names) {
+    const ext = path.extname(name);
+    if (!TEXT_EXT.has(ext) && !path.basename(name).startsWith('.env') && !['.gitignore', '.dockerignore'].includes(path.basename(name))) continue;
+    if (/(^|\/)\.env(\.|$)/.test(name) && !name.endsWith('.example')) {
+      findings.push({ file: name, line: 0, rule: 'env-file-staged', match: name });
+      continue;
+    }
+    scanned++;
+    findings.push(...scanFile(path.join(REPO_ROOT, name), { text: git('show', `:${name}`), allFiles: true }));
+  }
+  return { findings, scanned };
+}
+
 function main() {
   const args = process.argv.slice(2);
+  if (args[0] === '--staged') {
+    const { findings, scanned } = scanStaged();
+    if (findings.length) {
+      console.error(`[qa:scan --staged] ${findings.length} finding(s) in ${scanned} staged file(s):`);
+      for (const f of findings) console.error(`  ${f.file}:${f.line}  ${f.rule}  ${f.match}`);
+      process.exit(1);
+    }
+    console.log(`[qa:scan --staged] OK: ${scanned} staged file(s) contain no secrets, machine paths, env files or non-reserved emails.`);
+    return;
+  }
   const targets = (args.length ? args : DEFAULT_TARGETS).map((t) => path.resolve(REPO_ROOT, t));
   const files = [];
   for (const t of targets) walk(t, files);

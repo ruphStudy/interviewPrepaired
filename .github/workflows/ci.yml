@@ -4,8 +4,8 @@
 # - Every test runs under the QA safety guard (qa/safety): no backend/.env, inert
 #   provider keys, loopback-only network. Nothing here can reach OpenAI, Razorpay,
 #   Resend, S3 or a real database.
-# - Lint runs as a separate, reported job that does not block merges until the
-#   existing lint baseline is cleared (QA backlog QA-BL-012 and QA-BL-013).
+# - Lint: existing debt is recorded in qa/lint-baseline.json and does not block;
+#   any new lint error does (QA backlog QA-BL-012 and QA-BL-013).
 name: CI
 
 on:
@@ -97,12 +97,12 @@ jobs:
         run: npm run build
 
   lint:
-    name: Lint (reported, not yet blocking)
+    name: Lint (no new errors)
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Non-blocking until the pre-existing baseline is fixed (QA-BL-012, QA-BL-013).
-    # Errors are still printed in full; no rule is disabled to hide them.
-    continue-on-error: true
+    # Blocking: fails when any file gains a lint error compared with qa/lint-baseline.json.
+    # The pre-existing debt in that baseline (QA-BL-012, QA-BL-013) stays non-blocking
+    # until it is fixed; no rule is disabled to hide it.
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -112,8 +112,5 @@ jobs:
         working-directory: backend
       - run: npm ci
         working-directory: frontend
-      - name: Backend lint
-        run: npm run lint:backend
-      - name: Frontend lint
-        if: always()
-        run: npm run lint:frontend
+      - name: No new lint errors (ratchet)
+        run: npm run lint:ratchet

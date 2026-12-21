@@ -19,8 +19,8 @@
     "typecheck": "tsc --noEmit",
     "test:watch": "jest --watch",
     "qa:db": "node -r ../qa/safety/register.js -r ts-node/register/transpile-only test/qa-db/qaDb.ts",
-    "lint": "eslint \"src/**/*.ts\"",
-    "lint:fix": "eslint \"src/**/*.ts\" --fix",
+    "lint": "eslint \"src/**/*.ts\" \"test/**/*.ts\"",
+    "lint:fix": "eslint \"src/**/*.ts\" \"test/**/*.ts\" --fix",
     "format": "prettier --write \"src/**/*.ts\""
   },
   "keywords": [
