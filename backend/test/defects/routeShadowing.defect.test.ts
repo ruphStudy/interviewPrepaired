@@ -9,7 +9,8 @@
  * so ".../trainers/invitations" is handled as membershipId="invitations" and answered 400 "Validation Error" for every
  * caller — including the organization owner — while the frontend's trainer-invitation list (instituteApi.ts) calls it.
  *
- * These tests assert the correct behaviour and FAIL until the route order is fixed. Do not weaken them.
+ * These tests assert the correct behaviour. They failed until Phase 1B moved the literal routes first; they now
+ * guard against any route in the app being shadowed again. Do not weaken them.
  */
 jest.mock('express-rate-limit', () => require('../api/helpers/rateLimitPassthrough'));
 

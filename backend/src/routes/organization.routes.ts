@@ -5159,27 +5159,9 @@ router.get(
   instituteTrainerController.getTrainers
 );
 
-router.get(
-  '/:organizationId/trainers/:membershipId',
-  protect,
-  ...organizationIdValidation,
-  ...trainerMembershipIdValidation,
-  validate,
-  requireOrganizationPermission(OrganizationPermission.MEMBERS_VIEW),
-  instituteTrainerController.getTrainer
-);
-
-router.put(
-  '/:organizationId/trainers/:membershipId/profile',
-  protect,
-  ...organizationIdValidation,
-  ...trainerMembershipIdValidation,
-  ...updateTrainerProfileValidation,
-  validate,
-  requireOrganizationPermission(OrganizationPermission.MEMBERS_MANAGE),
-  instituteTrainerController.updateTrainerProfile
-);
-
+// QA-BL-045: the literal /trainers/invite and /trainers/invitations routes MUST be declared before
+// /trainers/:membershipId — Express runs the first match, and that route would otherwise take "invitations" as a
+// membershipId and answer 400. test/defects/routeShadowing.defect.test.ts checks the whole app for this.
 // PR-PEOPLE-1 §2 — onboards a Trainer whose email may not have a User yet
 // (see InstituteTrainerService.inviteTrainer / OrganizationInvitationService.
 // createInvitation's auto-create-if-missing). An EXISTING user + EXISTING
@@ -5203,6 +5185,27 @@ router.get(
   validate,
   requireOrganizationPermission(OrganizationPermission.MEMBERS_VIEW),
   instituteTrainerController.getTrainerInvitations
+);
+
+router.get(
+  '/:organizationId/trainers/:membershipId',
+  protect,
+  ...organizationIdValidation,
+  ...trainerMembershipIdValidation,
+  validate,
+  requireOrganizationPermission(OrganizationPermission.MEMBERS_VIEW),
+  instituteTrainerController.getTrainer
+);
+
+router.put(
+  '/:organizationId/trainers/:membershipId/profile',
+  protect,
+  ...organizationIdValidation,
+  ...trainerMembershipIdValidation,
+  ...updateTrainerProfileValidation,
+  validate,
+  requireOrganizationPermission(OrganizationPermission.MEMBERS_MANAGE),
+  instituteTrainerController.updateTrainerProfile
 );
 
 // ---- Institute People bulk import (PR-PEOPLE-1) — CSV/XLSX file, Trainer
