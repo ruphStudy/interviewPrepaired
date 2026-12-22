@@ -57,16 +57,11 @@ const SERVICE_AUTHORIZED_ORG_ROUTES: Record<string, string> = {
 
 /**
  * Routes whose service re-checks a STRICTER permission than the route guard. Not a security hole (it denies
- * more, never less) but the route and service disagree; logged as a backlog item for a product decision.
- * The listed roles must get exactly this denial, so any change in behaviour is caught.
+ * more, never less) but the route and service disagree, so each entry needs a backlog item. The listed roles
+ * must get exactly this denial, so any change in behaviour is caught. Empty since QA-BL-038 aligned the
+ * recruiter and trainer invitation-list routes with their service (members:manage).
  */
-const SERVICE_STRICTER_THAN_ROUTE: Record<string, { target: string; roles: OrganizationMemberRole[]; reason: string }> = {
-  'GET /api/v1/organizations/:organizationId/recruiters/invitations': {
-    target: 'company', // an institute gets 400 from the service's company-only check first
-    roles: [OrganizationMemberRole.TRAINER, OrganizationMemberRole.RECRUITER],
-    reason: 'Route requires members:view; OrganizationInvitationService.getInvitations requires members:manage (QA-BL-038).',
-  },
-};
+const SERVICE_STRICTER_THAN_ROUTE: Record<string, { target: string; roles: OrganizationMemberRole[]; reason: string }> = {};
 
 /** Public path patterns that are intentionally unauthenticated. Anything else without `auth` fails. */
 const PUBLIC_ALLOWED: RegExp[] = [
@@ -429,5 +424,8 @@ describe('Matrix results', () => {
   it('[TC-SEC-MATRIX-005] no identity was granted or denied differently from the guard chain', () => {
     expect(findings.checked).toBeGreaterThan(1000);
     expect(findings.violations).toEqual([]);
+    // Phase 1B: every check is conclusive (the guard itself answered) and no request produced a server error.
+    expect(findings.maskedByValidation).toEqual([]);
+    expect(findings.serverErrors).toEqual([]);
   });
 });

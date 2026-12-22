@@ -2126,7 +2126,9 @@ router.get(
   ...organizationIdValidation,
   ...listRecruiterInvitationsValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.MEMBERS_VIEW),
+  // QA-BL-038: invitation lists hold the email addresses of people who are not members yet — administrative
+  // (members:manage), matching OrganizationInvitationService.getInvitations and the generic /invitations route.
+  requireOrganizationPermission(OrganizationPermission.MEMBERS_MANAGE),
   employerRecruiterController.getRecruiterInvitations
 );
 
@@ -5183,7 +5185,9 @@ router.get(
   ...organizationIdValidation,
   ...listTrainerInvitationsValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.MEMBERS_VIEW),
+  // QA-BL-038: invitation lists hold the email addresses of people who are not members yet — administrative
+  // (members:manage), matching OrganizationInvitationService.getInvitations and the generic /invitations route.
+  requireOrganizationPermission(OrganizationPermission.MEMBERS_MANAGE),
   instituteTrainerController.getTrainerInvitations
 );
 

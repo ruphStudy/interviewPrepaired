@@ -1900,7 +1900,7 @@
     {
       "method": "GET",
       "path": "/api/v1/organizations/:organizationId/recruiters/invitations",
-      "guards": "auth + org:members:view"
+      "guards": "auth + org:members:manage"
     },
     {
       "method": "POST",
@@ -2045,7 +2045,7 @@
     {
       "method": "GET",
       "path": "/api/v1/organizations/:organizationId/trainers/invitations",
-      "guards": "auth + org:members:view"
+      "guards": "auth + org:members:manage"
     },
     {
       "method": "POST",
