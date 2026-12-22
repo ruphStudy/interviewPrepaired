@@ -7,6 +7,7 @@
  * router, exactly as Express applies them.
  */
 import { GuardTag, readTag } from './taggedGuards';
+import { isValidatorChain, ValidatorChain } from './payloadSynth';
 
 export type ChainStep = GuardTag | { kind: 'validate' };
 
@@ -17,6 +18,8 @@ export interface RouteEntry {
   guards: GuardTag[];
   /** Guards plus the request-validation step, in execution order (validation can answer 400 before a later guard runs). */
   chain: ChainStep[];
+  /** The route's own express-validator chains, in order (used to synthesize valid inputs — QA-BL-043). */
+  validators: ValidatorChain[];
 }
 
 interface Layer {
@@ -56,6 +59,7 @@ function walk(stack: Layer[], prefix: string, inherited: GuardTag[], out: RouteE
             path: `${prefix}${p === '/' && prefix ? '' : p}`,
             guards: [...guards, ...ownGuards],
             chain: [...guards, ...own],
+            validators: layer.route.stack.map((l) => l.handle).filter(isValidatorChain),
           });
         }
       }
@@ -68,11 +72,17 @@ function walk(stack: Layer[], prefix: string, inherited: GuardTag[], out: RouteE
   }
 }
 
-export function buildRouteInventory(app: any): RouteEntry[] {
+/** Routes in the order Express tries them (declaration order) — what route-shadowing analysis needs. */
+export function buildRouteInventoryInOrder(app: any): RouteEntry[] {
   // Express 4 builds the router lazily.
   const stack: Layer[] = app._router.stack;
   const out: RouteEntry[] = [];
   walk(stack, '', [], out);
+  return out;
+}
+
+export function buildRouteInventory(app: any): RouteEntry[] {
+  const out = buildRouteInventoryInOrder(app);
   return out.sort((a, b) => (a.path === b.path ? a.method.localeCompare(b.method) : a.path.localeCompare(b.path)));
 }
 

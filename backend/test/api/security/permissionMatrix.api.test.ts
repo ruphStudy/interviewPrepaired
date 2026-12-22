@@ -11,7 +11,14 @@
  *    catalogued role matrix equals the source matrix.
  * 3. Live requests: every route is called as every identity below. Denials are
  *    checked on every method; "allowed" is checked on GET only, so the suite
- *    never depends on mutating anything.
+ *    never depends on mutating anything. A suspended and an ARCHIVED
+ *    organization are targets too: both must refuse every mutating
+ *    organization route with 409 and keep reads open (D6, QA-BL-007).
+ * 4. Validation-first routes (QA-BL-043): when validation answers 400 before
+ *    the guard could run, the request is repeated with inputs synthesized from
+ *    the route's own validation chains (helpers/payloadSynth.ts), so the GUARD
+ *    answers. Only checks whose inputs cannot be synthesized stay
+ *    "inconclusive", and those are listed by name.
  *
  * Route limiters are a pass-through in THIS file only (one request per route
  * per identity would otherwise trip them); the real limiters are tested in
@@ -31,6 +38,7 @@ import { Types } from 'mongoose';
 import { api, app } from '../helpers/app';
 import { buildRouteInventory, describeGuards, RouteEntry, ChainStep } from '../helpers/routeInventory';
 import { GuardTag } from '../helpers/taggedGuards';
+import { synthesizeInput, SynthesizedInput } from '../helpers/payloadSynth';
 import { createUser, tokenFor, createOrganization, addMember, authHeader } from '../helpers/factories';
 import { captureEmails, EmailSink } from '../helpers/emailSink';
 import { ORGANIZATION_ROLE_PERMISSIONS } from '../../../src/constants/organizationPermissions';
@@ -85,6 +93,7 @@ interface Identity {
   /** Active membership role in the target organization, if any. */
   orgRole?: OrganizationMemberRole;
   orgSuspended?: boolean;
+  orgArchived?: boolean;
 }
 
 interface Target {
@@ -99,6 +108,7 @@ let routes: RouteEntry[] = [];
 let company: Target;
 let institute: Target;
 let suspended: Target;
+let archived: Target;
 let mail: EmailSink;
 
 beforeAll(async () => {
@@ -152,6 +162,19 @@ beforeAll(async () => {
     orgId: suspendedOrg._id.toString(),
     identities: [{ key: 'suspended:owner', token: await tokenFor(suspendedOwner), userRole: 'user', verified: true, orgRole: OrganizationMemberRole.OWNER, orgSuspended: true }],
   };
+
+  const archivedOwner = await createUser({ label: 'archived-owner' });
+  const { organization: archivedOrg } = await createOrganization({ owner: archivedOwner, status: OrganizationStatus.ARCHIVED });
+  const archivedAdmin = await createUser({ label: 'archived-admin' });
+  await addMember(archivedOrg, archivedAdmin, OrganizationMemberRole.ADMIN);
+  archived = {
+    key: 'archived',
+    orgId: archivedOrg._id.toString(),
+    identities: [
+      { key: 'archived:owner', token: await tokenFor(archivedOwner), userRole: 'user', verified: true, orgRole: OrganizationMemberRole.OWNER, orgArchived: true },
+      { key: 'archived:admin', token: await tokenFor(archivedAdmin), userRole: 'user', verified: true, orgRole: OrganizationMemberRole.ADMIN, orgArchived: true },
+    ],
+  };
 }, 120000);
 
 afterAll(() => mail.restore());
@@ -170,6 +193,7 @@ const DENY = {
   noPermission: { status: 403, message: /^You do not have permission to perform this action$/ },
   notOwner: { status: 403, message: /^Only the organization owner may perform this action$/ },
   suspended: { status: 409, message: /^Organization is suspended$/ },
+  archived: { status: 409, message: /^Organization is archived$/ },
 };
 
 function expectationFor(route: RouteEntry, who: Identity): Expectation {
@@ -190,6 +214,7 @@ function expectationFor(route: RouteEntry, who: Identity): Expectation {
         if (!who.orgRole) return deny(DENY.noAccess);
         if (!ORGANIZATION_ROLE_PERMISSIONS[who.orgRole].includes(g.permission as never)) return deny(DENY.noPermission);
         if (who.orgSuspended && !g.permission.endsWith(':view')) return deny(DENY.suspended);
+        if (who.orgArchived && !g.permission.endsWith(':view')) return deny(DENY.archived);
         break;
       case 'orgContext':
         if (!who.orgRole) return deny(DENY.noAccess);
@@ -198,6 +223,7 @@ function expectationFor(route: RouteEntry, who: Identity): Expectation {
         if (!who.orgRole) return deny(DENY.noAccess);
         if (who.orgRole !== OrganizationMemberRole.OWNER) return deny(DENY.notOwner);
         if (who.orgSuspended) return deny(DENY.suspended);
+        if (who.orgArchived) return deny(DENY.archived);
         break;
       default:
         break;
@@ -213,7 +239,7 @@ function isGateDenial(res: { status: number; body: any }, route: RouteEntry): bo
   const msg = String(res.body?.message ?? '');
   return (
     (res.status === 403 && [DENY.role, DENY.noAccess, DENY.noPermission, DENY.notOwner].some((d) => d.message!.test(msg))) ||
-    (res.status === 409 && DENY.suspended.message!.test(msg)) ||
+    (res.status === 409 && (DENY.suspended.message!.test(msg) || DENY.archived.message!.test(msg))) ||
     (res.status === 404 && msg === 'Organization not found' && !!orgParamOf(route))
   );
 }
@@ -230,22 +256,47 @@ function orgParamOf(route: RouteEntry): string | undefined {
   return g?.param;
 }
 
-function concreteUrl(route: RouteEntry, orgId: string): string {
+function concreteParams(route: RouteEntry, orgId: string): Record<string, string> {
   const orgParam = orgParamOf(route);
-  return route.path.replace(/:([A-Za-z0-9_]+)/g, (_m, name: string) => {
-    if (name === orgParam) return orgId;
-    if (/token/i.test(name)) return 'ab'.repeat(32);
-    return new Types.ObjectId().toString();
-  });
+  const params: Record<string, string> = {};
+  for (const [, name] of route.path.matchAll(/:([A-Za-z0-9_]+)/g)) {
+    params[name] = name === orgParam ? orgId : /token/i.test(name) ? 'ab'.repeat(32) : new Types.ObjectId().toString();
+  }
+  return params;
 }
 
-async function call(route: RouteEntry, url: string, who: Identity) {
+function urlFor(route: RouteEntry, params: Record<string, string>, query: Record<string, unknown> = {}): string {
+  const path = route.path.replace(/:([A-Za-z0-9_]+)/g, (_m, name: string) => encodeURIComponent(params[name]));
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(query)) qs.append(k, typeof v === 'string' ? v : JSON.stringify(v));
+  const q = qs.toString();
+  return q ? `${path}?${q}` : path;
+}
+
+function concreteUrl(route: RouteEntry, orgId: string): string {
+  return urlFor(route, concreteParams(route, orgId));
+}
+
+async function call(route: RouteEntry, url: string, who: Identity, body: Record<string, unknown> = {}) {
   const method = route.method.toLowerCase() as 'get' | 'post' | 'put' | 'patch' | 'delete';
   let req = api()[method](url);
   if (who.token) req = req.set(authHeader(who.token));
-  if (method !== 'get' && method !== 'delete') req = req.send({});
+  if (method !== 'get' && method !== 'delete') req = req.send(body);
   return req;
 }
+
+/** Inputs that pass the route's own validation, per (route, target) — computed once (QA-BL-043). */
+const synthCache = new Map<string, Promise<SynthesizedInput>>();
+function synthesizedFor(route: RouteEntry, orgId: string): Promise<SynthesizedInput> {
+  const k = `${key(route)}@${orgId}`;
+  if (!synthCache.has(k)) {
+    const orgParam = orgParamOf(route);
+    synthCache.set(k, synthesizeInput(route.validators, concreteParams(route, orgId), orgParam ? [orgParam] : []));
+  }
+  return synthCache.get(k)!;
+}
+
+const isValidationError = (res: { status: number; body: any }) => res.status === 400 && res.body?.message === 'Validation Error';
 
 const key = (r: RouteEntry) => `${r.method} ${r.path}`;
 
@@ -256,6 +307,9 @@ const findings = {
   checked: 0,
   deniedOk: 0,
   allowedOk: 0,
+  /** Denials first hidden by validation, then confirmed against the guard with synthesized valid inputs (QA-BL-043). */
+  deniedViaSynthesizedInput: 0,
+  /** Still inconclusive: no valid input could be synthesized, so validation answered again. Listed with the unsolved fields. */
   maskedByValidation: [] as string[],
   serviceStricter: [] as string[],
   serverErrors: [] as string[],
@@ -314,7 +368,7 @@ describe('Live authorization of every route', () => {
   it.each(routeList.map((r) => [key(r), r] as const))('[TC-SEC-MATRIX-004] %s', async (_k, r) => {
     const targets: Target[] = [company];
     if (r.method === 'GET') targets.push(institute);
-    if (r.guards.some((g) => g.kind === 'orgPermission' || g.kind === 'orgOwner')) targets.push(suspended);
+    if (r.guards.some((g) => g.kind === 'orgPermission' || g.kind === 'orgOwner')) targets.push(suspended, archived);
 
     for (const target of targets) {
       for (const who of target.identities) {
@@ -346,7 +400,18 @@ describe('Live authorization of every route', () => {
         }
         const validationFirst = r.chain.slice(0, expected.stepIndex).some((s) => s.kind === 'validate');
         if (res.status === 400 && validationFirst) {
-          findings.maskedByValidation.push(label);
+          // QA-BL-043: validation answered before the guard. Retry with inputs the route's validation accepts.
+          const synth = await synthesizedFor(r, target.orgId);
+          const retry = await call(r, urlFor(r, synth.params, synth.query), who, synth.body);
+          findings.checked += 1;
+          if (retry.status >= 500) findings.serverErrors.push(`${label} (synthesized input) -> ${retry.status} ${retry.body?.message ?? retry.body?.error ?? ''}`);
+          if (matchesDenial(retry, expected.denial)) {
+            findings.deniedViaSynthesizedInput += 1;
+          } else if (isValidationError(retry)) {
+            findings.maskedByValidation.push(`${label} [unsolved: ${synth.unsolved.join(', ') || 'cross-field rule'}]`);
+          } else {
+            findings.violations.push(`${label} (synthesized valid input): expected ${expected.denial.status}${expected.denial.code ? ` ${expected.denial.code}` : ''}, got ${retry.status} ${retry.body?.message ?? ''}`);
+          }
           continue;
         }
         findings.violations.push(`${label}: expected ${expected.denial.status}${expected.denial.code ? ` ${expected.denial.code}` : ''}, got ${res.status} ${res.body?.message ?? ''}`);
