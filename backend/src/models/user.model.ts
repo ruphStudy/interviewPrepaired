@@ -1,3 +1,4 @@
+import { USER_PRIVATE_FIELDS } from '../constants/userPrivateFields';
 import mongoose, { Schema, Document } from 'mongoose';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
@@ -54,6 +55,11 @@ export interface IUser extends Document {
   /** Account deletion (PR-PRIVACY-3). Once true, the account is permanently disabled — login/session-validation both reject it, and `email`/`name` are irreversibly anonymized. Never set back to false. */
   isDeleted: boolean;
   deletedAt?: Date;
+  /**
+   * QA-BL-040: any JWT issued before this instant is rejected by `protect`, including a pre-PR-AUTH-3 token that has no
+   * sessionId (and so cannot be revoked through AuthSession). Set on password change, password reset and sign-out-everywhere.
+   */
+  tokensInvalidBefore?: Date;
   createdAt: Date;
   updatedAt: Date;
   comparePassword(enteredPassword: string): Promise<boolean>;
@@ -171,10 +177,19 @@ const userSchema = new Schema<IUser>(
       index: true,
     },
     deletedAt: { type: Date },
+    tokensInvalidBefore: { type: Date, select: false },
   },
   {
     timestamps: true,
     collection: 'users',
+    toJSON: {
+      // QA-BL-041: internal security state never leaves the server in an API response, whichever query loaded the
+      // document (login selects some of these explicitly). Only serialization is affected; the document keeps them.
+      transform: (_doc, ret: Record<string, unknown>) => {
+        for (const field of USER_PRIVATE_FIELDS) delete ret[field];
+        return ret;
+      },
+    },
   }
 );
 

@@ -27,14 +27,14 @@ export const protect = catchAsync(
       throw new ApiError(401, 'Not authorized to access this route');
     }
 
-    let decoded: { id: string; role: string; sessionId?: string };
+    let decoded: { id: string; role: string; sessionId?: string; iat?: number };
     try {
-      decoded = jwt.verify(token, env.jwtSecret) as { id: string; role: string; sessionId?: string };
+      decoded = jwt.verify(token, env.jwtSecret) as { id: string; role: string; sessionId?: string; iat?: number };
     } catch (error) {
       throw new ApiError(401, 'Your session has expired. Please sign in again.', undefined, 'AUTH_SESSION_EXPIRED');
     }
 
-    const user = await User.findById(decoded.id).select('-password');
+    const user = await User.findById(decoded.id).select('-password +tokensInvalidBefore');
 
     if (!user) {
       throw new ApiError(401, 'Not authorized to access this route');
@@ -59,7 +59,18 @@ export const protect = catchAsync(
 
     // A token minted before PR-AUTH-3 carries no sessionId — let it through
     // on signature/expiry alone (it will stop working once it naturally
-    // expires) rather than logging out every existing user at deploy time.
+    // expires) rather than logging out every existing user at deploy time,
+    // UNLESS the account has since invalidated older credentials (password
+    // change/reset, sign out everywhere). Such a token has no AuthSession to
+    // revoke, so `tokensInvalidBefore` is its only kill switch (QA-BL-040).
+    // A token without `iat` cannot be placed in time and is refused then too.
+    if (!decoded.sessionId && user.tokensInvalidBefore) {
+      const issuedAtMs = typeof decoded.iat === 'number' ? decoded.iat * 1000 : 0;
+      if (issuedAtMs < user.tokensInvalidBefore.getTime()) {
+        throw new ApiError(401, 'Your session has expired or was signed out. Please sign in again.', undefined, 'AUTH_SESSION_REVOKED');
+      }
+    }
+
     if (decoded.sessionId) {
       const valid = await authSessionService.isSessionValid(decoded.sessionId, user._id.toString());
       if (!valid) {

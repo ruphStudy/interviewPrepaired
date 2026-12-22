@@ -102,6 +102,20 @@ function isReadOnlyPermission(permission: OrganizationPermission): boolean {
 }
 
 /**
+ * D6 + QA-BL-007: SUSPENDED and ARCHIVED (soft-deleted) organizations are both read-only — the same treatment the
+ * service layer already applies (OrganizationService/OrganizationInvitationService `assertOrganizationMutable`), now
+ * enforced at the single route choke point so no mutating organization route can skip it. Reads stay allowed.
+ */
+function assertOrganizationWritable(status: OrganizationStatus): void {
+  if (status === OrganizationStatus.SUSPENDED) {
+    throw new ApiError(409, 'Organization is suspended');
+  }
+  if (status === OrganizationStatus.ARCHIVED) {
+    throw new ApiError(409, 'Organization is archived');
+  }
+}
+
+/**
  * Primary export: loads trusted organization context AND verifies the
  * resolved role has `permission`, using only the centralized 8C matrix
  * (never a hardcoded role check). Fails closed — an unknown/stale role or a
@@ -126,8 +140,8 @@ export function requireOrganizationPermission(permission: OrganizationPermission
       throw new ApiError(403, 'You do not have permission to perform this action');
     }
 
-    if (req.organizationContext.organization.status === OrganizationStatus.SUSPENDED && !isReadOnlyPermission(permission)) {
-      throw new ApiError(409, 'Organization is suspended');
+    if (!isReadOnlyPermission(permission)) {
+      assertOrganizationWritable(req.organizationContext.organization.status);
     }
 
     next();
@@ -171,9 +185,7 @@ export function requireOrganizationOwner(options: OrganizationAccessOptions = {}
     // Owner-only routes are mutations by nature (see D6 doc on
     // requireOrganizationPermission above) — a SUSPENDED organization blocks
     // them identically.
-    if (context!.organization.status === OrganizationStatus.SUSPENDED) {
-      throw new ApiError(409, 'Organization is suspended');
-    }
+    assertOrganizationWritable(context!.organization.status);
 
     next();
   });

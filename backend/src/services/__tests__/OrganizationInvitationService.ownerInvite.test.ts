@@ -201,7 +201,7 @@ describe('OrganizationInvitationService.activateOwnerAccount (D2 — public, new
       isVerified: false,
       pendingPasswordActivation: true,
       save: jest.fn().mockResolvedValue(undefined),
-      toObject: jest.fn().mockReturnValue({
+      toJSON: jest.fn().mockReturnValue({
         _id: NEW_OWNER_ID,
         email: 'newowner@example.com',
         password: 'hashed',
@@ -226,6 +226,8 @@ describe('OrganizationInvitationService.activateOwnerAccount (D2 — public, new
     expect(result.user).not.toHaveProperty('password');
     expect(result.user).not.toHaveProperty('resetPasswordToken');
     expect(result.user).not.toHaveProperty('emailVerificationTokenHash');
+    // QA-BL-041: serialized through toJSON (the schema's private-field transform), not toObject.
+    expect(userDoc.toJSON).toHaveBeenCalled();
   });
 
   // PR-LIFECYCLE-1: activateOwnerAccount was generalized in the Institute
@@ -257,7 +259,7 @@ describe('OrganizationInvitationService.activateOwnerAccount (D2 — public, new
       isVerified: false,
       pendingPasswordActivation: true,
       save: jest.fn().mockResolvedValue(undefined),
-      toObject: jest.fn().mockReturnValue({ _id: NEW_TRAINER_ID, email: 'newtrainer@example.com' }),
+      toJSON: jest.fn().mockReturnValue({ _id: NEW_TRAINER_ID, email: 'newtrainer@example.com' }),
     };
     mockUserFindOne.mockResolvedValue(userDoc);
     // Non-owner branch of applyAcceptance: no existing membership yet (1st

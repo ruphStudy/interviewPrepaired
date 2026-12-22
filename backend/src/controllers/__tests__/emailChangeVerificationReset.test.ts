@@ -11,7 +11,8 @@
 
 jest.mock('../../models/user.model', () => ({
   __esModule: true,
-  User: { findById: jest.fn() },
+  // `exists` backs the QA-BL-004 email-in-use pre-check; null = the new address is free.
+  User: { findById: jest.fn(), exists: jest.fn().mockResolvedValue(null) },
 }));
 jest.mock('../../services/EmailVerificationService', () => ({
   __esModule: true,

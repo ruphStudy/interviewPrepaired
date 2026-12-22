@@ -47,6 +47,20 @@ export const errorHandler = (
     return;
   }
 
+  // QA-BL-004: a MongoDB duplicate-key error (E11000) is a conflict with an existing record — typically two concurrent
+  // requests racing past a service-level pre-check — never a server fault. 409 with a generic message: the raw driver
+  // text names the index and the duplicated value, so it is logged server-side only and never sent to the client.
+  if (isDuplicateKeyError(err)) {
+    logWarn('Duplicate key conflict', { requestId, route: req.originalUrl, errorName: err.name, message: err.message });
+    res.status(409).json({
+      success: false,
+      message: 'A record with the same details already exists',
+      code: 'DUPLICATE_RECORD',
+      ...(requestId ? { requestId } : {}),
+    });
+    return;
+  }
+
   // Unexpected error — full stack logged server-side only, never in the
   // production JSON response.
   logError('Unhandled error', { requestId, route: req.originalUrl, message: err.message, stack: err.stack });
@@ -59,3 +73,9 @@ export const errorHandler = (
     ...(requestId ? { requestId } : {}),
   });
 };
+
+/** MongoDB duplicate-key error (code 11000; 11001 on very old servers), as thrown by the driver or wrapped by Mongoose. */
+export function isDuplicateKeyError(err: unknown): boolean {
+  const code = (err as { code?: unknown } | null)?.code;
+  return code === 11000 || code === 11001;
+}

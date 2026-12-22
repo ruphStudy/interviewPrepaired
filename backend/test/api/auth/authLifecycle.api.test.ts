@@ -63,18 +63,21 @@ describe('Registration', () => {
     expect((await me(res.body.data.token)).status).toBe(200);
   });
 
-  it('[TC-AUTH-REG-002] rejects a duplicate email with 400 and sends no email', async () => {
+  it('[TC-AUTH-REG-002] rejects a duplicate email with 409 Conflict and sends no email', async () => {
     const user = await createUser({ label: 'dup' });
     const res = await api().post('/api/v1/auth/register').send(registerBody(user.email));
-    expect(res.status).toBe(400);
+    // Phase 1A (QA-BL-004): a duplicate record is a conflict — 409, was 400 — identical for the concurrent race.
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('EMAIL_ALREADY_REGISTERED');
     expect(res.body.message).toBe('User already exists with this email');
     expect(mail.messages).toHaveLength(0);
   });
 
-  it('[TC-AUTH-REG-003] treats a differently-cased duplicate email as the same account (400, never 201 or 500)', async () => {
+  it('[TC-AUTH-REG-003] treats a differently-cased duplicate email as the same account (409, never 201 or 500)', async () => {
     const user = await createUser({ label: 'case' });
     const res = await api().post('/api/v1/auth/register').send(registerBody(user.email.toUpperCase()));
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(409); // Phase 1A (QA-BL-004): duplicate = 409 Conflict, was 400
+    expect(res.body.code).toBe('EMAIL_ALREADY_REGISTERED');
     expect(await User.countDocuments({ email: user.email })).toBe(1);
   });
 

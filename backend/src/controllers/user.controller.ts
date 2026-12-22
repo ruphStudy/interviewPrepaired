@@ -7,6 +7,7 @@ import { catchAsync } from '../utils/catchAsync';
 import { AuthRequest } from '../middleware/auth';
 import { accountDeletionService } from '../services/AccountDeletionService';
 import { emailVerificationService } from '../services/EmailVerificationService';
+import { assertEmailAvailable, saveUserMappingDuplicateEmail } from '../utils/userEmailConflict';
 
 export const getUsers = catchAsync(async (req: AuthRequest, res: Response) => {
   const page = parseInt(req.query.page as string) || 1;
@@ -29,14 +30,16 @@ export const getUsers = catchAsync(async (req: AuthRequest, res: Response) => {
 });
 
 export const getUser = catchAsync(async (req: AuthRequest, res: Response) => {
+  // QA-BL-039: authorize BEFORE looking the id up, so a non-admin gets the same 403 for another user's id and for an
+  // id that does not exist — the response never reveals whether an account exists.
+  if (req.user!.role !== 'admin' && req.user!.id !== req.params.id) {
+    throw new ApiError(403, 'Not authorized to access this user');
+  }
+
   const user = await User.findById(req.params.id).select('-password');
 
   if (!user) {
     throw new ApiError(404, 'User not found');
-  }
-
-  if (req.user!.role !== 'admin' && req.user!.id !== req.params.id) {
-    throw new ApiError(403, 'Not authorized to access this user');
   }
 
   res.status(200).json(successResponse('User retrieved successfully', user));
@@ -77,7 +80,10 @@ export const updateUser = catchAsync(async (req: AuthRequest, res: Response) => 
     if (typeof req.body.isActive !== 'undefined') user.isActive = req.body.isActive;
   }
 
-  await user.save();
+  if (emailChanged) {
+    await assertEmailAvailable(nextEmail as string, user._id);
+  }
+  await saveUserMappingDuplicateEmail(user);
 
   if (emailChanged) {
     await emailVerificationService.sendVerificationEmail(user);

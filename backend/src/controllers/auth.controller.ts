@@ -2,6 +2,8 @@ import { Response } from 'express';
 import crypto from 'crypto';
 import { User } from '../models/user.model';
 import { ApiError } from '../utils/ApiError';
+import { isDuplicateKeyError } from '../middleware/errorHandler';
+import { assertEmailAvailable, saveUserMappingDuplicateEmail } from '../utils/userEmailConflict';
 import { successResponse, createdResponse } from '../utils/ApiResponse';
 import { catchAsync } from '../utils/catchAsync';
 import { AuthRequest } from '../middleware/auth';
@@ -36,14 +38,24 @@ export const register = catchAsync(async (req: AuthRequest, res: Response) => {
 
   const existingUser = await User.findOne({ email });
   if (existingUser) {
-    throw new ApiError(400, 'User already exists with this email');
+    throw new ApiError(409, 'User already exists with this email', undefined, 'EMAIL_ALREADY_REGISTERED');
   }
 
-  const user = await User.create({
-    name,
-    email,
-    password,
-  });
+  // QA-BL-004: two concurrent registrations can both pass the check above; the unique index decides, and the loser
+  // gets the same 409 as a sequential duplicate instead of a 500.
+  let user;
+  try {
+    user = await User.create({
+      name,
+      email,
+      password,
+    });
+  } catch (error) {
+    if (isDuplicateKeyError(error)) {
+      throw new ApiError(409, 'User already exists with this email', undefined, 'EMAIL_ALREADY_REGISTERED');
+    }
+    throw error;
+  }
 
   // Registration succeeds on core user creation alone — a FREE subscription
   // failure must never block account creation, only be logged clearly.
@@ -152,6 +164,8 @@ export const logout = catchAsync(async (req: AuthRequest, res: Response) => {
 /** POST /auth/logout-all — revokes every active session for the current user, including this one. */
 export const logoutAll = catchAsync(async (req: AuthRequest, res: Response) => {
   const userId = req.user!._id.toString();
+  // QA-BL-040: "every device" includes a token that has no AuthSession to revoke.
+  await User.updateOne({ _id: req.user!._id }, { $set: { tokensInvalidBefore: new Date() } });
   await authSessionService.revokeAllSessions(userId, 'logout_all');
   await authSecurityEventService.record('logout_all', { userId: req.user!._id, sessionId: req.sessionId });
   res.status(200).json(successResponse('Signed out of all devices successfully'));
@@ -193,7 +207,10 @@ export const updateProfile = catchAsync(async (req: AuthRequest, res: Response) 
     user.emailVerificationCodeAttempts = 0;
   }
 
-  await user.save();
+  if (emailChanged) {
+    await assertEmailAvailable(nextEmail as string, user._id);
+  }
+  await saveUserMappingDuplicateEmail(user);
 
   if (emailChanged) {
     await emailVerificationService.sendVerificationEmail(user);
@@ -224,6 +241,7 @@ export const updatePassword = catchAsync(
     }
 
     user.password = req.body.newPassword;
+    user.tokensInvalidBefore = new Date(); // QA-BL-040: also kills tokens that have no AuthSession
     await user.save();
 
     await authSessionService.revokeAllSessions(user._id.toString(), 'password_changed');
@@ -320,6 +338,7 @@ export const resetPassword = catchAsync(
     user.resetPasswordToken = undefined;
     user.resetPasswordExpire = undefined;
     user.pendingPasswordActivation = false;
+    user.tokensInvalidBefore = new Date(); // QA-BL-040: also kills tokens that have no AuthSession
     await user.save();
 
     // Mandatory — a reset must invalidate every previously issued session,

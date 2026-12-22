@@ -8,6 +8,7 @@ import { OrganizationInvitationStatus, INVITATION_EXPIRY_MS } from '../constants
 import { OrganizationStatus } from '../constants/organization';
 import { OrganizationPermission, hasOrganizationPermission } from '../constants/organizationPermissions';
 import { User } from '../models/user.model';
+import { USER_PRIVATE_FIELDS } from '../constants/userPrivateFields';
 import { userIdentityService, normalizeEmail } from './UserIdentityService';
 import { organizationMemberService } from './OrganizationMemberService';
 import { authSessionService } from './AuthSessionService';
@@ -366,10 +367,10 @@ export class OrganizationInvitationService {
 
     const acceptance = await this.applyAcceptance(invitation, organization, (user._id as Types.ObjectId).toString());
 
-    const sanitizedUser = user.toObject() as unknown as Record<string, unknown>;
-    delete sanitizedUser.password;
-    delete sanitizedUser.resetPasswordToken;
-    delete sanitizedUser.emailVerificationTokenHash;
+    // toJSON applies the User schema's private-field transform (QA-BL-041) — security counters, hashes and the
+    // password never reach the response.
+    const sanitizedUser = user.toJSON() as unknown as Record<string, unknown>;
+    for (const field of USER_PRIVATE_FIELDS) delete sanitizedUser[field]; // explicit too — never rely on one layer
 
     const { token } = await authSessionService.createSession(user);
 
