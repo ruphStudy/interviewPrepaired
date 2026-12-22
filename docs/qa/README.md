@@ -7,7 +7,7 @@ This folder is the project's QA record: what the product does, what is tested, w
 | [Functionality inventory](functionality-inventory.md) | What the product does: modules, endpoints, screens, roles, permission matrix, account and organization states |
 | [Master test case inventory](test-case-inventory.md) | Which test cases exist or are planned, with permanent IDs, priority, role, layer and automation status |
 | [Coverage matrix](coverage-matrix.md) | How much of each module is covered today, the recorded coverage baseline, and every existing test file by module |
-| [QA backlog](backlog.md) | Confirmed security issues, defects and test-infrastructure work, prioritized. S1 (candidate account linking) is a launch-blocking P0 |
+| [QA backlog](backlog.md) | Confirmed security issues, defects and test-infrastructure work, prioritized, with root cause and fix for each. S1 (candidate account linking) was fixed in Phase 1A; QA-BL-046 and QA-BL-047 need a recorded decision before production |
 | [Implementation roadmap](roadmap.md) | The QA phases, effort, status, exit criteria, what each phase delivered and the remaining gaps |
 | [Test execution](test-execution.md) | The latest run: per project and per case, with steps, expected and actual results, and every failing case (open defects) |
 | [Permission matrix](permission-matrix.md) | Every backend route with its guard chain, and which identity each chain lets through, generated from the live route stack |
@@ -76,10 +76,10 @@ Fixtures are deterministic: fixed IDs, names, `@qa.example.com` emails and times
 | --- | --- |
 | `npm test` | QA safety self-tests, then the backend unit and API tests |
 | `npm run test:backend:api` | Backend API tests only (in-memory MongoDB, OpenAI mock) |
-| `npm run test:backend:defects` | Regression tests for open defects. **Fails until the defects are fixed**, by design |
+| `npm run test:backend:defects` | Regression tests for every confirmed defect. **Fails while any of them is open**, by design; fixed ones must keep passing |
 | `npm run qa:openai-mock` | Starts the deterministic OpenAI mock on 127.0.0.1:4010 (for `qa:backend`) |
-| `npm run qa` | Secret scan, safety self-tests, docs sync check, backend tests, open-defect regressions |
-| `npm run ci` | Everything CI runs: scan, safety, docs check, lint ratchet, typecheck, backend tests with coverage, builds, open-defect regressions |
+| `npm run qa` | Secret scan, safety self-tests, docs sync check, backend tests, defect regressions |
+| `npm run ci` | Everything CI runs: scan, safety, docs check, lint ratchet, typecheck, backend tests with coverage, builds, defect regressions |
 | `npm --prefix backend run test:unit` / `test:api` / `test:defects` / `test:all` | Single Jest projects, or all three |
 | `npm run typecheck` / `lint` / `build` | Backend and frontend together (`:backend` and `:frontend` variants exist) |
 | `npm run qa:scan` | Secret, machine-path and private-email scan of tests, QA files and docs |

@@ -6,34 +6,34 @@ How much of each module is covered today, by existing automated tests and by cat
 
 ## Baseline
 
-Recorded 2026-12-22 on branch `manual-setOfQuestion` at commit `45a895d` (with uncommitted changes: yes).
+Recorded 2026-12-22 on branch `manual-setOfQuestion` at commit `9c30972` (with uncommitted changes: yes).
 
 | Suite | Files | Tests | Passed | Failed |
 | --- | --- | --- | --- | --- |
-| Backend Jest | 108 | 1511 | 1511 | 0 |
+| Backend Jest | 114 | 1565 | 1565 | 0 |
 | QA safety (node:test) | 1 | 9 | 9 | 0 |
 
 ### Backend code coverage (Jest, statement/branch/function/line)
 
 | Scope | Statements | Branches | Functions | Lines |
 | --- | --- | --- | --- | --- |
-| **All backend source** | **45.0%** | **23.8%** | **38.6%** | **46.7%** |
+| **All backend source** | **45.6%** | **24.1%** | **39.4%** | **47.2%** |
 | `src/(root)` | 22.1% | 5.3% | 6.3% | 22.1% |
 | `src/ai` | 52.3% | 30.8% | 17.2% | 51.2% |
-| `src/config` | 40.7% | 71.4% | 28.6% | 39.8% |
+| `src/config` | 41.5% | 71.6% | 28.6% | 40.8% |
 | `src/constants` | 88.6% | 86.0% | 84.0% | 89.0% |
-| `src/controllers` | 60.4% | 29.9% | 62.2% | 60.9% |
-| `src/emails` | 65.9% | 31.7% | 61.9% | 64.7% |
+| `src/controllers` | 61.4% | 30.6% | 63.4% | 61.8% |
+| `src/emails` | 74.0% | 41.7% | 71.4% | 73.1% |
 | `src/execution` | 30.0% | 0.0% | 0.0% | 30.0% |
 | `src/integrations` | 19.2% | 0.0% | 0.0% | 20.0% |
-| `src/middleware` | 81.6% | 72.6% | 82.8% | 81.3% |
-| `src/models` | 78.7% | 12.3% | 20.3% | 80.2% |
+| `src/middleware` | 84.4% | 77.2% | 83.9% | 84.2% |
+| `src/models` | 78.8% | 12.3% | 21.0% | 80.2% |
 | `src/payments` | 57.9% | 10.0% | 44.4% | 58.3% |
-| `src/routes` | 91.1% | 59.0% | 51.7% | 92.4% |
-| `src/services` | 35.4% | 20.0% | 33.4% | 37.0% |
+| `src/routes` | 93.4% | 59.7% | 75.9% | 93.6% |
+| `src/services` | 35.7% | 20.1% | 33.6% | 37.3% |
 | `src/storage` | 81.6% | 80.0% | 68.8% | 82.7% |
 | `src/types` | 0.0% | 0.0% | 0.0% | 0.0% |
-| `src/utils` | 39.5% | 24.5% | 34.7% | 40.8% |
+| `src/utils` | 41.9% | 26.3% | 37.2% | 43.1% |
 | `src/validators` | 0.0% | 100.0% | 100.0% | 0.0% |
 
 ### Change against earlier baselines
@@ -41,7 +41,9 @@ Recorded 2026-12-22 on branch `manual-setOfQuestion` at commit `45a895d` (with u
 | Baseline | Recorded | Commit | Tests | Statements | Branches | Functions | Lines |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Phase 0 (unit tests only) | 2026-12-22 | `149cb7e` | 954 | 32.3% | 16.4% | 18.6% | 33.2% |
-| **Phase 1 (unit + API tests)** | 2026-12-22 | `45a895d` | 1520 | **45.0%** | **23.8%** | **38.6%** | **46.7%** |
+| Phase 1 (unit + API tests) | 2026-12-22 | `45a895d` | 1520 | 45.0% | 23.8% | 38.6% | 46.7% |
+| Phase 1A (defect fixes, unit + api) | 2026-12-22 | `fd814d7` | 1558 | 45.2% | 24.0% | 39.0% | 46.8% |
+| **Phase 1B (security closure, unit + api)** | 2026-12-22 | `9c30972` | 1574 | **45.6%** | **24.1%** | **39.4%** | **47.2%** |
 
 Coverage counts every backend source file, including the many with no tests. It measures code executed by mocked unit tests; it is not evidence that workflows work end to end (see the audit, section 3). The high statement figures for `routes` and `models` come mostly from route and schema definitions running when the modules load, not from requests or queries; their branch and function figures (under 10% and 17%) are the better guide.
 
@@ -49,24 +51,24 @@ Coverage counts every backend source file, including the many with no tests. It 
 
 | Module | Today | Test files | Tests (baseline) | Catalogued cases automated / total | Planned cases | Biggest gaps |
 | --- | --- | --- | --- | --- | --- | --- |
-| M01 Authentication and account | Strong (API) | 11 | 116 | 58 / 63 | 105 | Frontend auth tests (Phase 3); OAuth/social login not present; JWT_EXPIRE per environment unverified (QA-BL-040) |
+| M01 Authentication and account | Strong (API); Phase 1A fixes verified | 12 | 126 | 64 / 69 | 105 | Frontend auth tests (Phase 3); OAuth/social login not present; JWT_EXPIRE per environment unverified |
 | M02 Practice interview (B2C) | Logic (strong) | 28 | 470 | 1 / 3 | 125 | Start to report over HTTP; credit consumption and refund with a real database; voice and typed answering in a browser; PDF export |
 | M03 Personal question sets | None | 0 | 0 | 1 / 1 | 23 | All CRUD and file parsing |
 | M04 Subscription, credits and B2C billing | Partial | 3 | 14 | 1 / 2 | 90 | Checkout, verify, webhook and settlement against a real database; downgrade and cancel; receipts; Razorpay modal in the browser |
 | M05 Privacy and consent | Logic | 6 | 27 | 1 / 2 | 39 | Export download, consent history, delete-account flow end to end |
-| M06 Organizations, members and invitations | Strong (API) | 14 | 568 | 26 / 28 | 105 | Allowed mutations only proven statically; archived-state sweep (QA-BL-007); validation-before-authorization (QA-BL-043) |
-| M07 Institute management | Logic (imports only) | 7 | 45 | 0 / 1 | 230 | Branch, course, batch, template, assignment and trainer-view services have no tests |
+| M06 Organizations, members and invitations | Strong (API); onboarding journeys covered | 17 | 597 | 43 / 45 | 105 | Allowed mutations only proven statically |
+| M07 Institute management | Logic (imports) + trainer invitation API | 7 | 45 | 2 / 3 | 230 | Branch, course, batch, template, assignment and trainer-view services have no tests |
 | M08 Student portal | Minimal | 2 | 7 | 0 / 0 | 43 | Assignment start, resume, result; inactive and unlinked students |
 | M09 Employer jobs and job descriptions | Minimal | 0 | 0 | 1 / 1 | 112 | Jobs and JD analysis services untested |
 | M10 Employer candidates and people import | Minimal | 6 | 43 | 1 / 1 | 102 | Candidate CRUD, screening and resume flows over HTTP |
-| M11 Applications and hiring assessments | Minimal | 2 | 6 | 0 / 0 | 185 | Applications, screening and assessments |
+| M11 Applications and hiring assessments | Minimal | 3 | 9 | 3 / 3 | 185 | Applications, screening and assessments; Assessment-invitation token gate covered over HTTP; candidate opening the assessment needs a blueprint fixture (Phase 2) |
 | M12 Interview intelligence, scenarios, coding, proctoring, calendar | Minimal | 1 | 2 | 0 / 0 | 160 | Scenarios, coding, proctoring, calendar |
 | M13 Knowledge base, workflows, integrations, talent analytics, collaboration | Minimal | 0 | 0 | 0 / 0 | 125 | Knowledge base, workflows, integrations, talent analytics |
 | M14 Organization billing | Logic | 4 | 23 | 0 / 0 | 49 | Checkout and subscription for organizations over HTTP |
 | M15 Public candidate assessment | Minimal | 1 | 3 | 0 / 1 | 82 | The full token flow, expiry, revocation, consent, coding and proctoring |
-| M16 Candidate portal | Strong (API); S1 open | 4 | 23 | 6 / 6 | 24 | S1 unfixed (QA-BL-001); history endpoint only via the shared linking path |
-| M17 Super Admin | Partial (API) | 3 | 21 | 4 / 6 | 140 | Admin billing, contracts, payments and usage endpoints only covered by the generated matrix |
-| M18 Platform and operations | Partial | 17 | 124 | 2 / 2 | 50 | Error handler, validation middleware, duplicate-key errors, readiness endpoint, job polling, webhook dedupe with a real database |
+| M16 Candidate portal | Strong (API); S1 fixed | 4 | 32 | 10 / 10 | 24 | Durable user-ID linking and identity-reuse risks (QA-BL-046/047); frontend portal states untested (Phase 3) |
+| M17 Super Admin | Partial (API) | 3 | 21 | 6 / 8 | 140 | Admin billing, contracts, payments and usage endpoints only covered by the generated matrix |
+| M18 Platform and operations | Partial; duplicate-key handling covered | 19 | 127 | 7 / 7 | 50 | Validation middleware, readiness endpoint, job polling, webhook dedupe with a real database |
 | M19 Shared UI | None | 0 | 0 | 0 / 2 | 85 | Everything: navigation per role, responsive layouts, themes, accessibility |
 | QA QA safety and test infrastructure | Covered | 4 | 28 | 28 / 28 | 0 | Per-module case files moved to Phase 2 |
 
@@ -86,9 +88,10 @@ HTTP API tests against a real (in-memory) MongoDB started in Phase 1 for authent
 | `backend/src/middleware/__tests__/auth.globalRole.test.ts` | jest | mocked unit | 5 |
 | `backend/src/services/__tests__/EmailVerificationService.dualVerification.test.ts` | jest | mocked unit | 27 |
 | `backend/src/services/__tests__/UserIdentityService.test.ts` | jest | mocked unit | 8 |
+| `backend/test/api/auth/authHardening.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 10 |
 | `backend/test/api/auth/authLifecycle.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 38 |
 | `backend/test/api/auth/rateLimits.api.test.ts` | jest api | HTTP, real limiters, faked clock (strong) | 15 |
-| `backend/test/defects/authHardening.defect.test.ts` | jest defects | open-defect regression, fails until fixed | not in baseline |
+| `backend/test/defects/authHardening.defect.test.ts` | jest defects | defect regression (fixed; guards against recurrence) | not in baseline |
 
 ### M02 Practice interview (B2C)
 
@@ -103,10 +106,6 @@ HTTP API tests against a real (in-memory) MongoDB started in Phase 1 for authent
 | `backend/src/services/__tests__/AudioRoutingService.test.ts` | jest | mocked unit | 12 |
 | `backend/src/services/__tests__/ConversationHumanizerService.test.ts` | jest | pure unit (strong) | 29 |
 | `backend/src/services/__tests__/DifficultyManagerService.test.ts` | jest | mocked unit | 8 |
-| `backend/src/services/__tests__/interview.e2e.employerInstitute.test.ts` | jest | mocked unit (named e2e; partly source regex) | 18 |
-| `backend/src/services/__tests__/interview.e2e.practice.test.ts` | jest | mocked unit (named e2e) | 7 |
-| `backend/src/services/__tests__/interview.regression.legacy.test.ts` | jest | mixed (partly source regex) | 21 |
-| `backend/src/services/__tests__/interview.voiceAudioHardening.test.ts` | jest | structural (source regex) | 33 |
 | `backend/src/services/__tests__/InterviewAnswerOrchestratorService.test.ts` | jest | mocked unit | 14 |
 | `backend/src/services/__tests__/InterviewConversationAnalyticsService.test.ts` | jest | mocked unit | 24 |
 | `backend/src/services/__tests__/InterviewMemoryService.test.ts` | jest | mocked unit | 10 |
@@ -119,6 +118,10 @@ HTTP API tests against a real (in-memory) MongoDB started in Phase 1 for authent
 | `backend/src/services/__tests__/InterviewService.warmUp.test.ts` | jest | mocked unit | 11 |
 | `backend/src/services/__tests__/NextQuestionDecisionEngine.personalityIsolation.test.ts` | jest | mocked unit | 4 |
 | `backend/src/services/__tests__/NextQuestionDecisionEngine.test.ts` | jest | pure unit (strong) | 120 |
+| `backend/src/services/__tests__/interview.e2e.employerInstitute.test.ts` | jest | mocked unit (named e2e; partly source regex) | 18 |
+| `backend/src/services/__tests__/interview.e2e.practice.test.ts` | jest | mocked unit (named e2e) | 7 |
+| `backend/src/services/__tests__/interview.regression.legacy.test.ts` | jest | mixed (partly source regex) | 21 |
+| `backend/src/services/__tests__/interview.voiceAudioHardening.test.ts` | jest | structural (source regex) | 33 |
 | `backend/src/utils/__tests__/phraseSelector.multilingual.test.ts` | jest | pure unit | 16 |
 | `backend/src/utils/__tests__/phraseSelector.test.ts` | jest | pure unit | 20 |
 | `backend/src/utils/__tests__/spokenQuestionRewriter.test.ts` | jest | pure unit | 17 |
@@ -128,8 +131,8 @@ HTTP API tests against a real (in-memory) MongoDB started in Phase 1 for authent
 | Test file | Runner | Style | Tests |
 | --- | --- | --- | --- |
 | `backend/src/payments/__tests__/RazorpayPaymentProvider.test.ts` | jest | unit with real signature checks | 7 |
-| `backend/src/services/__tests__/interview.regression.creditUsage.test.ts` | jest | mocked unit | 5 |
 | `backend/src/services/__tests__/RazorpayWebhookService.failureVisibility.test.ts` | jest | mocked unit | 2 |
+| `backend/src/services/__tests__/interview.regression.creditUsage.test.ts` | jest | mocked unit | 5 |
 
 ### M05 Privacy and consent
 
@@ -149,29 +152,32 @@ HTTP API tests against a real (in-memory) MongoDB started in Phase 1 for authent
 | `backend/src/constants/__tests__/organizationFoundation.test.ts` | jest | mocked unit | 11 |
 | `backend/src/middleware/__tests__/organizationAccess.foundation.test.ts` | jest | mocked unit | 6 |
 | `backend/src/middleware/__tests__/organizationAccess.suspended.test.ts` | jest | mocked unit | 6 |
-| `backend/src/services/__tests__/addedAudit.test.ts` | jest | mocked unit | 3 |
 | `backend/src/services/__tests__/OrganizationInvitationService.createInvitation.regression.test.ts` | jest | mocked unit | 6 |
 | `backend/src/services/__tests__/OrganizationInvitationService.ownerInvite.test.ts` | jest | mocked unit | 14 |
 | `backend/src/services/__tests__/OrganizationMemberService.foundation.test.ts` | jest | mocked unit | 5 |
+| `backend/src/services/__tests__/addedAudit.test.ts` | jest | mocked unit | 3 |
 | `backend/src/services/__tests__/organizationMutable.suspended.test.ts` | jest | mocked unit | 4 |
 | `backend/src/services/__tests__/peopleLifecycle.audit.test.ts` | jest | mocked unit | 10 |
 | `backend/src/services/__tests__/peopleLifecycle.multiContext.test.ts` | jest | mocked unit | 4 |
-| `backend/test/api/invitations/organizationInvitations.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 13 |
+| `backend/src/utils/__tests__/invitationTokenExposure.test.ts` | jest | pure unit (strong) | 12 |
+| `backend/test/api/invitations/onboardingJourneys.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 8 |
+| `backend/test/api/invitations/organizationInvitations.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 17 |
+| `backend/test/api/people/staffInvitations.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 5 |
 | `backend/test/api/security/dataIsolation.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 17 |
 | `backend/test/api/security/permissionMatrix.api.test.ts` | jest api | generated route matrix over HTTP (strong) | 469 |
-| `backend/test/defects/organizationLifecycle.defect.test.ts` | jest defects | open-defect regression, fails until fixed | not in baseline |
+| `backend/test/defects/organizationLifecycle.defect.test.ts` | jest defects | defect regression (fixed; guards against recurrence) | not in baseline |
 
 ### M07 Institute management
 
 | Test file | Runner | Style | Tests |
 | --- | --- | --- | --- |
 | `backend/src/routes/__tests__/institutePeople.routes.security.test.ts` | jest | structural (middleware list) | 4 |
-| `backend/src/services/__tests__/assignmentAudit.test.ts` | jest | mocked unit | 2 |
 | `backend/src/services/__tests__/InstitutePeopleImportService.test.ts` | jest | mocked unit | 18 |
 | `backend/src/services/__tests__/InstituteStudentService.createStudentWithAccountLink.test.ts` | jest | mocked unit | 7 |
 | `backend/src/services/__tests__/InstituteStudentService.linkUser.regression.test.ts` | jest | mocked unit | 4 |
 | `backend/src/services/__tests__/InstituteTrainerService.inviteTrainer.test.ts` | jest | mocked unit | 6 |
 | `backend/src/services/__tests__/ReadinessService.test.ts` | jest | pure unit | 4 |
+| `backend/src/services/__tests__/assignmentAudit.test.ts` | jest | mocked unit | 2 |
 
 ### M08 Student portal
 
@@ -197,6 +203,7 @@ HTTP API tests against a real (in-memory) MongoDB started in Phase 1 for authent
 | --- | --- | --- | --- |
 | `backend/src/services/__tests__/EmployerInterviewInvitationService.bulkCreateInvitations.test.ts` | jest | mocked unit | 5 |
 | `backend/src/services/__tests__/EmployerInterviewInvitationService.createInvitation.audit.test.ts` | jest | mocked unit | 1 |
+| `backend/test/api/invitations/assessmentInvitationToken.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 3 |
 
 ### M12 Interview intelligence, scenarios, coding, proctoring, calendar
 
@@ -224,9 +231,9 @@ HTTP API tests against a real (in-memory) MongoDB started in Phase 1 for authent
 | Test file | Runner | Style | Tests |
 | --- | --- | --- | --- |
 | `backend/src/routes/__tests__/candidatePortal.routes.security.test.ts` | jest | structural (middleware list) | 5 |
-| `backend/src/services/__tests__/CandidatePortalService.test.ts` | jest | mocked unit | 15 |
-| `backend/test/api/portal/candidatePortal.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 3 |
-| `backend/test/defects/s1CandidateLinking.defect.test.ts` | jest defects | open-defect regression, fails until fixed | not in baseline |
+| `backend/src/services/__tests__/CandidatePortalService.test.ts` | jest | mocked unit | 19 |
+| `backend/test/api/portal/candidatePortal.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 8 |
+| `backend/test/defects/s1CandidateLinking.defect.test.ts` | jest defects | defect regression (fixed; guards against recurrence) | not in baseline |
 
 ### M17 Super Admin
 
@@ -243,6 +250,7 @@ HTTP API tests against a real (in-memory) MongoDB started in Phase 1 for authent
 | `backend/src/ai/__tests__/errorClassification.test.ts` | jest | mocked unit | 16 |
 | `backend/src/config/__tests__/environment.test.ts` | jest | pure unit | 10 |
 | `backend/src/constants/__tests__/email.test.ts` | jest | mocked unit | 4 |
+| `backend/src/middleware/__tests__/errorHandler.duplicateKey.test.ts` | jest | mocked unit | 3 |
 | `backend/src/middleware/__tests__/rateLimitHandler.test.ts` | jest | real HTTP (throwaway app) | 18 |
 | `backend/src/middleware/__tests__/requestId.test.ts` | jest | unit | 4 |
 | `backend/src/services/__tests__/AIUsageService.test.ts` | jest | mocked unit | 6 |
@@ -256,7 +264,8 @@ HTTP API tests against a real (in-memory) MongoDB started in Phase 1 for authent
 | `backend/src/storage/__tests__/storageFactory.test.ts` | jest | unit | 4 |
 | `backend/src/utils/__tests__/ApiError.test.ts` | jest | pure unit | 3 |
 | `backend/src/utils/__tests__/logRedaction.test.ts` | jest | pure unit (strong) | 5 |
-| `backend/test/defects/duplicateRecords.defect.test.ts` | jest defects | open-defect regression, fails until fixed | not in baseline |
+| `backend/test/defects/duplicateRecords.defect.test.ts` | jest defects | defect regression (fixed; guards against recurrence) | not in baseline |
+| `backend/test/defects/routeShadowing.defect.test.ts` | jest defects | defect regression (fixed; guards against recurrence) | not in baseline |
 
 ### QA QA safety and test infrastructure
 

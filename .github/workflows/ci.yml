@@ -8,9 +8,9 @@
 #   any new lint error does (QA backlog QA-BL-012 and QA-BL-013).
 # - API tests (QA Phase 1) run against an in-memory MongoDB started by the test run
 #   (mongodb-memory-server, pinned to 7.0.21) and a local OpenAI mock on 127.0.0.1.
-# - Open defects: test/defects holds regression tests for confirmed, unfixed
-#   application defects (S1 and others in qa/catalog/backlog.json). They assert the
-#   correct behaviour, so that job FAILS until the defects are fixed. It is not
+# - Defects: test/defects holds a regression test for every confirmed application
+#   defect (qa/catalog/backlog.json). They assert the correct behaviour, so the job
+#   FAILS while any of those defects is still open, and keeps the fixed ones fixed. It is not
 #   allowed to fail silently.
 name: CI
 
@@ -88,7 +88,7 @@ jobs:
           retention-days: 14
 
   defects:
-    name: Open defect regressions (fails until fixed)
+    name: Defect regressions (fails while a confirmed defect is open)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -107,7 +107,7 @@ jobs:
         with:
           path: ~/.cache/mongodb-binaries
           key: mongodb-binaries-7.0.21-${{ runner.os }}
-      - name: Defect regression tests (S1 is a P0 launch blocker)
+      - name: Defect regression tests
         run: npm run test:defects
 
   frontend:

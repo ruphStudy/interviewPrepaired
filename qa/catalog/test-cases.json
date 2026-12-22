@@ -450,14 +450,14 @@
         "status": "automated",
         "file": "backend/test/defects/s1CandidateLinking.defect.test.ts",
         "phase": 1,
-        "note": "Defect regression: fails until QA-BL-001 is fixed. Never weaken."
+        "note": "Regression for a fixed defect (Phase 1A/1B, committed). Never weaken."
       },
       "steps": [
         "Employer has a candidate and live assessment for email V.",
         "Someone registers a new account with email V (unverified) and uses the returned token.",
-        "Read /candidate-portal/dashboard and /assessments."
+        "Read /candidate-portal/dashboard, /assessments, /history and /assessments/<victim invitation id>; call CandidatePortalService directly for the same account."
       ],
-      "expected": "Dashboards empty; no employer name or job title."
+      "expected": "Every portal endpoint answers 403 EMAIL_NOT_VERIFIED; no employer name or job title anywhere; the service on its own returns empty dashboard, list and history and 404 for the detail. (Contract changed in Phase 1A from \"200 with empty lists\" to the approved 403 verification-required response.)"
     },
     {
       "dependency": "Isolated in-memory MongoDB (per test file); emails captured, never sent",
@@ -474,14 +474,14 @@
         "status": "automated",
         "file": "backend/test/defects/s1CandidateLinking.defect.test.ts",
         "phase": 1,
-        "note": "Defect regression: fails until QA-BL-001 is fixed. Never weaken."
+        "note": "Regression for a fixed defect (Phase 1A/1B, committed). Never weaken."
       },
       "steps": [
         "Employer has a candidate and live assessment for email V.",
         "Attacker (verified, different email) sends PUT /auth/profile {email: V}; account becomes unverified.",
-        "Attacker reads /candidate-portal/dashboard and /assessments."
+        "Read /candidate-portal/dashboard, /assessments, /history and /assessments/<victim invitation id>; call CandidatePortalService directly for the same account."
       ],
-      "expected": "Dashboards empty; no employer name or job title."
+      "expected": "Every portal endpoint answers 403 EMAIL_NOT_VERIFIED; no employer name or job title anywhere; the service on its own returns empty dashboard, list and history and 404 for the detail. (Contract changed in Phase 1A from \"200 with empty lists\" to the approved 403 verification-required response.)"
     },
     {
       "dependency": "Isolated in-memory MongoDB (per test file); emails captured, never sent",
@@ -521,13 +521,13 @@
         "status": "automated",
         "file": "backend/test/defects/duplicateRecords.defect.test.ts",
         "phase": 1,
-        "note": "Defect regression: fails until QA-BL-004 is fixed. Never weaken."
+        "note": "Regression for a fixed defect (Phase 1A/1B, committed). Never weaken."
       },
       "steps": [
         "User A exists.",
         "User B sends PUT /auth/profile {email: A's email}."
       ],
-      "expected": "4xx without E11000 text; B's email unchanged."
+      "expected": "409 EMAIL_IN_USE without E11000 text; B's email unchanged."
     },
     {
       "dependency": "OpenAI (mock)",
@@ -868,7 +868,7 @@
       "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
       "bug": null,
       "id": "TC-AUTH-REG-002",
-      "title": "Registering an existing email is refused with 400 and sends no email",
+      "title": "Registering an existing email is refused with 409 Conflict and sends no email",
       "module": "M01",
       "roleCode": "GUEST",
       "category": "Negative",
@@ -879,7 +879,7 @@
         "Create a user.",
         "POST /auth/register with the same email."
       ],
-      "expected": "400 \"User already exists with this email\"; no email captured.",
+      "expected": "409 \"User already exists with this email\", code EMAIL_ALREADY_REGISTERED (was 400 before Phase 1A, QA-BL-004); no email captured.",
       "automation": {
         "status": "automated",
         "file": "backend/test/api/auth/authLifecycle.api.test.ts",
@@ -901,7 +901,7 @@
         "Create a user.",
         "POST /auth/register with the email in upper case."
       ],
-      "expected": "400; still exactly one account with that email (never 201, never 500).",
+      "expected": "409 EMAIL_ALREADY_REGISTERED; still exactly one account with that email (never 201, never 500).",
       "automation": {
         "status": "automated",
         "file": "backend/test/api/auth/authLifecycle.api.test.ts",
@@ -2110,11 +2110,12 @@
       "severity": "Critical",
       "layer": "API and service",
       "steps": [
-        "Create a company and an institute org with owner, admin, trainer, recruiter and member; an outsider; a Super Admin with no membership; an unverified user; another org's owner; an inactive admin member; the owner of a suspended org.",
+        "Create a company and an institute org with owner, admin, trainer, recruiter and member; an outsider; a Super Admin with no membership; an unverified user; another org's owner; an inactive admin member; the owner of a suspended org; the owner and an admin of an ARCHIVED org.",
         "Call every route as every identity (denials on every method; allowed access on GET only).",
+        "When validation answers 400 before the guard could run, repeat the request with inputs synthesized from the route's own express-validator chains (test/api/helpers/payloadSynth.ts) so the guard answers.",
         "Compare each response with the outcome computed from the guard chain."
       ],
-      "expected": "Denied identities get exactly 401 / 403 role / 403 EMAIL_NOT_VERIFIED / 403 no access / 403 no permission / 409 suspended; allowed identities never get a gate denial. A 400 from validation that runs before the guard is reported separately. One Jest test per route.",
+      "expected": "Denied identities get exactly 401 / 403 role / 403 EMAIL_NOT_VERIFIED / 403 no access / 403 no permission / 409 suspended / 409 archived; allowed identities never get a gate denial (reads of archived and suspended orgs stay open). Where validation runs first, a synthesized valid request reaches the same denial. One Jest test per route.",
       "automation": {
         "status": "automated",
         "file": "backend/test/api/security/permissionMatrix.api.test.ts",
@@ -2135,7 +2136,7 @@
       "steps": [
         "Aggregate all TC-SEC-MATRIX-004 results."
       ],
-      "expected": "More than 1,000 checks and zero violations.",
+      "expected": "More than 1,000 checks; zero violations, zero server errors and zero inconclusive (validation-masked) checks.",
       "automation": {
         "status": "automated",
         "file": "backend/test/api/security/permissionMatrix.api.test.ts",
@@ -2963,15 +2964,15 @@
       "layer": "API and service",
       "steps": [
         "Employer has a candidate and live assessment for email V.",
-        "Attacker (verified, different email) sends PUT /users/<own id> {email: V}.",
-        "Attacker reads /candidate-portal/dashboard and /assessments."
+        "Attacker (verified, different email) sends PUT /users/<own id> {email: V}; account becomes unverified.",
+        "Read /candidate-portal/dashboard, /assessments, /history and /assessments/<victim invitation id>; call CandidatePortalService directly for the same account."
       ],
-      "expected": "Dashboards empty; no employer name or job title.",
+      "expected": "Every portal endpoint answers 403 EMAIL_NOT_VERIFIED; no employer name or job title anywhere; the service on its own returns empty dashboard, list and history and 404 for the detail. (Contract changed in Phase 1A from \"200 with empty lists\" to the approved 403 verification-required response.)",
       "automation": {
         "status": "automated",
         "file": "backend/test/defects/s1CandidateLinking.defect.test.ts",
         "phase": 1,
-        "note": "Defect regression: fails until the linked backlog item is fixed. Never weaken."
+        "note": "Regression for a fixed defect (Phase 1A/1B, committed). Never weaken."
       }
     },
     {
@@ -2989,12 +2990,12 @@
         "User A exists.",
         "User B sends PUT /users/<B id> {email: A's email}."
       ],
-      "expected": "4xx without E11000 text.",
+      "expected": "409 EMAIL_IN_USE without E11000 text.",
       "automation": {
         "status": "automated",
         "file": "backend/test/defects/duplicateRecords.defect.test.ts",
         "phase": 1,
-        "note": "Defect regression: fails until the linked backlog item is fixed. Never weaken."
+        "note": "Regression for a fixed defect (Phase 1A/1B, committed). Never weaken."
       }
     },
     {
@@ -3011,12 +3012,12 @@
       "steps": [
         "Send three identical registrations at once."
       ],
-      "expected": "Exactly one 201; the rest 4xx; one account.",
+      "expected": "Exactly one 201; the rest 409 EMAIL_ALREADY_REGISTERED (no E11000 text); one account.",
       "automation": {
         "status": "automated",
         "file": "backend/test/defects/duplicateRecords.defect.test.ts",
         "phase": 1,
-        "note": "Defect regression: fails until the linked backlog item is fixed. Never weaken."
+        "note": "Regression for a fixed defect (Phase 1A/1B, committed). Never weaken."
       }
     },
     {
@@ -3040,7 +3041,7 @@
         "status": "automated",
         "file": "backend/test/defects/authHardening.defect.test.ts",
         "phase": 1,
-        "note": "Defect regression: fails until the linked backlog item is fixed. Never weaken."
+        "note": "Regression for a fixed defect (Phase 1A/1B, committed). Never weaken."
       }
     },
     {
@@ -3062,7 +3063,7 @@
         "status": "automated",
         "file": "backend/test/defects/authHardening.defect.test.ts",
         "phase": 1,
-        "note": "Defect regression: fails until the linked backlog item is fixed. Never weaken."
+        "note": "Regression for a fixed defect (Phase 1A/1B, committed). Never weaken."
       }
     },
     {
@@ -3084,7 +3085,7 @@
         "status": "automated",
         "file": "backend/test/defects/authHardening.defect.test.ts",
         "phase": 1,
-        "note": "Defect regression: fails until the linked backlog item is fixed. Never weaken."
+        "note": "Regression for a fixed defect (Phase 1A/1B, committed). Never weaken."
       }
     },
     {
@@ -3106,7 +3107,867 @@
         "status": "automated",
         "file": "backend/test/defects/organizationLifecycle.defect.test.ts",
         "phase": 1,
-        "note": "Defect regression: fails until the linked backlog item is fixed. Never weaken."
+        "note": "Regression for a fixed defect (Phase 1A/1B, committed). Never weaken."
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-001",
+      "id": "TC-SEC-S1-007",
+      "title": "A stale session cannot carry an old candidate link after an email change",
+      "module": "M16",
+      "roleCode": "CANDIDATE",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Verified candidate (email E1) with an assessment sees 1 dashboard block.",
+        "Same session changes the email to E2 via PUT /auth/profile.",
+        "Read the dashboard with the same token.",
+        "Verify E2 with the code emailed to E2; read the dashboard again."
+      ],
+      "expected": "After the change: 403 EMAIL_NOT_VERIFIED and nothing about E1's employer. After verifying E2: 200 with no blocks (E1's records stay unlinked).",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/portal/candidatePortal.api.test.ts",
+        "phase": "1A"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-001",
+      "id": "TC-SEC-S1-008",
+      "title": "A verification link or code issued for the previous address cannot verify a changed-to address",
+      "module": "M16",
+      "roleCode": "CANDIDATE",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Register with own address A; capture A's verification link and code.",
+        "Change the email to a candidate's address V.",
+        "Use A's link and A's code.",
+        "Read the victim's assessment by id."
+      ],
+      "expected": "Link 400 and code 4xx; account stays unverified; the fresh challenge went to V's inbox only; portal 403 with no victim data.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/portal/candidatePortal.api.test.ts",
+        "phase": "1A"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-001",
+      "id": "TC-SEC-S1-009",
+      "title": "Legitimate path: the real candidate registers, verifies from their inbox and sees exactly their assessment",
+      "module": "M16",
+      "roleCode": "CANDIDATE",
+      "category": "Positive",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Employer has an assessment for email V.",
+        "Owner of V registers with V; portal answers 403 before verification.",
+        "Verify with the emailed code.",
+        "Read dashboard and the assessment detail."
+      ],
+      "expected": "200; exactly the one employer; detail shows the job title.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/portal/candidatePortal.api.test.ts",
+        "phase": "1A"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-042",
+      "id": "TC-SEC-S1-010",
+      "title": "An unverified look-alike account cannot accept an organization invitation sent to that address",
+      "module": "M06",
+      "roleCode": "CANDIDATE",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Unverified account exists for address V.",
+        "Org owner invites V; check the API response.",
+        "Take the token from V's email and accept as the unverified account."
+      ],
+      "expected": "Create response has no token; accept is 403 EMAIL_NOT_VERIFIED; no membership; account still unverified.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/portal/candidatePortal.api.test.ts",
+        "phase": "1A"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": null,
+      "id": "TC-SEC-S1-011",
+      "title": "Cross-tenant: a verified multi-employer candidate sees exactly their employers; another verified user sees none",
+      "module": "M16",
+      "roleCode": "CANDIDATE",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Candidate email has assessments at employer A and B.",
+        "Read dashboard; filter assessments by A.",
+        "Another verified user reads the dashboard and both assessment ids."
+      ],
+      "expected": "Candidate sees A and B; the A filter shows nothing of B; the other user gets an empty dashboard and 404 for both ids.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/portal/candidatePortal.api.test.ts",
+        "phase": "1A"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-042",
+      "id": "TC-INV-014",
+      "title": "By default the invitation token is never returned, in any non-production mode",
+      "module": "M06",
+      "roleCode": "COMPANY_OWNER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Without the opt-in flag, create invitations with NODE_ENV test, development, staging and unset."
+      ],
+      "expected": "201 without a token field each time; the invitee's email still carries the link.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/invitations/organizationInvitations.api.test.ts",
+        "phase": "1A"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-042",
+      "id": "TC-INV-015",
+      "title": "The local-development opt-in needs the flag, a development/test NODE_ENV and a loopback FRONTEND_URL together",
+      "module": "M06",
+      "roleCode": "COMPANY_OWNER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "With DEV_EXPOSE_INVITATION_TOKENS on, create invitations under 7 combinations of NODE_ENV and FRONTEND_URL."
+      ],
+      "expected": "Token returned (and equal to the emailed token) only for development/test + localhost/127.0.0.1; never for staging, production, a shared host, a look-alike host or an unparsable URL.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/invitations/organizationInvitations.api.test.ts",
+        "phase": "1A"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-042",
+      "id": "TC-INV-016",
+      "title": "Production refuses to start with DEV_EXPOSE_INVITATION_TOKENS=true",
+      "module": "M18",
+      "roleCode": "ANY",
+      "category": "Security",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "steps": [
+        "Run the production configuration check with and without the flag."
+      ],
+      "expected": "No problems without it; a DEV_EXPOSE_INVITATION_TOKENS problem with it.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/invitations/organizationInvitations.api.test.ts",
+        "phase": "1A"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-042",
+      "id": "TC-INV-017",
+      "title": "Accepting an invitation requires a verified email; it succeeds once the account verifies",
+      "module": "M06",
+      "roleCode": "ORG_MEMBER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Unverified account with the invited address accepts the emailed token.",
+        "Verify with the emailed code; accept again."
+      ],
+      "expected": "First: 403 EMAIL_NOT_VERIFIED, invitation still pending, no membership. Second: 200 and one active membership.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/invitations/organizationInvitations.api.test.ts",
+        "phase": "1A"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-042",
+      "id": "TC-INV-018",
+      "title": "Token-exposure gate: unit truth table",
+      "module": "M06",
+      "roleCode": "ANY",
+      "category": "Security",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "steps": [
+        "Evaluate canExposeInvitationTokens for 11 flag / NODE_ENV / FRONTEND_URL combinations; confirm the flag is off in the test environment."
+      ],
+      "expected": "True only for flag on + development/test + loopback host (localhost, 127.0.0.1, [::1]).",
+      "automation": {
+        "status": "automated",
+        "file": "backend/src/utils/__tests__/invitationTokenExposure.test.ts",
+        "phase": "1A"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-040",
+      "id": "TC-SEC-SESS-LEGACY-002",
+      "title": "Sign out of all devices also kills a token that has no session",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P2",
+      "severity": "Major",
+      "layer": "API and service",
+      "steps": [
+        "Mint a session-less JWT; confirm /auth/me 200.",
+        "POST /auth/logout-all with a normal session.",
+        "Call /auth/me with the session-less JWT."
+      ],
+      "expected": "401 AUTH_SESSION_REVOKED.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authHardening.api.test.ts",
+        "phase": "1A"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-040",
+      "id": "TC-SEC-SESS-LEGACY-003",
+      "title": "A password reset through the emailed link also kills a token that has no session",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P2",
+      "severity": "Major",
+      "layer": "API and service",
+      "steps": [
+        "Mint a session-less JWT.",
+        "Forgot password; reset with the emailed link.",
+        "Call /auth/me with the session-less JWT."
+      ],
+      "expected": "401.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authHardening.api.test.ts",
+        "phase": "1A"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-040",
+      "id": "TC-SEC-SESS-LEGACY-004",
+      "title": "Backward compatibility: session-less tokens keep working until something invalidates them",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P2",
+      "severity": "Major",
+      "layer": "API and service",
+      "steps": [
+        "Session-less JWT before any password change: /auth/me.",
+        "Change the password; call /auth/me with a session-less JWT that has no issue time (iat)."
+      ],
+      "expected": "200 before; 401 after (a token that cannot be placed in time is refused).",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authHardening.api.test.ts",
+        "phase": "1A"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-040",
+      "id": "TC-SEC-SESS-LEGACY-005",
+      "title": "Signing in right after a password change works immediately",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Positive",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "steps": [
+        "Change the password.",
+        "Log in with the new password and call /auth/me; call /auth/me with the old session."
+      ],
+      "expected": "New session 200; old session 401.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authHardening.api.test.ts",
+        "phase": "1A"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-041",
+      "id": "TC-SEC-LEAK-002",
+      "title": "No user response carries internal security state",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P3",
+      "severity": "Minor",
+      "layer": "API and service",
+      "steps": [
+        "Register; fail one login (counter becomes 1); log in.",
+        "Call /auth/me, PUT /auth/profile, PUT /users/:id and GET /users/:id."
+      ],
+      "expected": "None of the bodies contains any of: password, emailVerificationTokenHash, emailVerificationCodeHash, emailVerificationCodeAttempts, resetPasswordToken, resetPasswordExpire, failedLoginAttempts, loginLockedUntil, tokensInvalidBefore.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authHardening.api.test.ts",
+        "phase": "1A"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-041",
+      "id": "TC-SEC-LEAK-003",
+      "title": "The admin user list carries no internal security state",
+      "module": "M17",
+      "roleCode": "SUPER_ADMIN",
+      "category": "Security",
+      "priority": "P3",
+      "severity": "Minor",
+      "layer": "API and service",
+      "steps": [
+        "Super Admin GET /users."
+      ],
+      "expected": "200 and none of the private field names.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authHardening.api.test.ts",
+        "phase": "1A"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-039",
+      "id": "TC-SEC-ENUM-002",
+      "title": "GET and PUT /users/:id give a non-admin the same 403 for another user, a missing id and a malformed id",
+      "module": "M01",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P3",
+      "severity": "Minor",
+      "layer": "API and service",
+      "steps": [
+        "As a normal user, GET and PUT /users/<other>, /users/<random ObjectId>, /users/not-an-object-id."
+      ],
+      "expected": "403 with an identical message in all six; the other user is unchanged.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authHardening.api.test.ts",
+        "phase": "1A"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-039",
+      "id": "TC-SEC-ENUM-003",
+      "title": "Admins still get 404 for a missing id and 200 for a real one",
+      "module": "M17",
+      "roleCode": "SUPER_ADMIN",
+      "category": "Positive",
+      "priority": "P3",
+      "severity": "Minor",
+      "layer": "API and service",
+      "steps": [
+        "As Super Admin, GET /users/<real> and /users/<random>."
+      ],
+      "expected": "200 and 404.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authHardening.api.test.ts",
+        "phase": "1A"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-004",
+      "id": "TC-PLAT-ERR-004",
+      "title": "Concurrent email claims: exactly one wins, the others get 409",
+      "module": "M18",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Error handling",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "steps": [
+        "Three users send PUT /auth/profile {email: X} at the same moment."
+      ],
+      "expected": "One 200, two 409; no E11000 text; one account with X.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authHardening.api.test.ts",
+        "phase": "1A"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-004",
+      "id": "TC-PLAT-ERR-005",
+      "title": "A differently-cased taken address is a 409; re-submitting your own address is a no-op",
+      "module": "M18",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Error handling",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "steps": [
+        "PUT /auth/profile with another account's email in upper case.",
+        "PUT /auth/profile with your own current email."
+      ],
+      "expected": "409 EMAIL_IN_USE; then 200, still verified, no email sent.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/auth/authHardening.api.test.ts",
+        "phase": "1A"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-004",
+      "id": "TC-PLAT-ERR-006",
+      "title": "The global error handler maps duplicate-key errors to 409 without driver detail",
+      "module": "M18",
+      "roleCode": "ANY",
+      "category": "Error handling",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "steps": [
+        "Pass MongoDB errors with code 11000 and 11001 (message naming the index and value) to errorHandler; pass an unrelated coded error."
+      ],
+      "expected": "409 {code: DUPLICATE_RECORD} with no E11000/index/value text and no error report; the unrelated error stays 500.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/src/middleware/__tests__/errorHandler.duplicateKey.test.ts",
+        "phase": "1A"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-045",
+      "id": "TC-SEC-ROUTE-001",
+      "title": "No route is shadowed by an earlier route of the same method",
+      "module": "M18",
+      "roleCode": "ANY",
+      "category": "Functional",
+      "priority": "P2",
+      "severity": "Major",
+      "layer": "API and service",
+      "steps": [
+        "Read the live route stack in declaration order.",
+        "For each route, look for an earlier same-method route whose parameters match all of its URLs."
+      ],
+      "expected": "No shadowed routes.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/defects/routeShadowing.defect.test.ts",
+        "phase": "1A",
+        "note": "Regression for a fixed defect (Phase 1A/1B, committed). Never weaken."
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-045",
+      "id": "TC-INST-TRN-INV-001",
+      "title": "The institute owner can list trainer invitations",
+      "module": "M07",
+      "roleCode": "INSTITUTE_OWNER",
+      "category": "Functional",
+      "priority": "P2",
+      "severity": "Major",
+      "layer": "API and service",
+      "steps": [
+        "Owner of an institute calls GET /organizations/<id>/trainers/invitations."
+      ],
+      "expected": "200 with the invitation list.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/defects/routeShadowing.defect.test.ts",
+        "phase": "1A",
+        "note": "Regression for a fixed defect (Phase 1A/1B, committed). Never weaken."
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-045",
+      "id": "TC-INST-TRN-INV-002",
+      "title": "Trainer invite, invitation list and trainer detail all work on the shared /trainers prefix",
+      "module": "M07",
+      "roleCode": "INSTITUTE_OWNER",
+      "category": "Functional",
+      "priority": "P2",
+      "severity": "Major",
+      "layer": "API and service",
+      "steps": [
+        "Owner invites a trainer (POST /trainers/invite).",
+        "Owner lists /trainers/invitations.",
+        "Owner opens /trainers/<real membership id>, /trainers/not-an-id and /trainers/<unknown id>."
+      ],
+      "expected": "201; 200 listing the invitee without any token; detail 200, malformed 400, unknown 404.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/people/staffInvitations.api.test.ts",
+        "phase": "1B"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-038",
+      "id": "TC-PEOPLE-INV-ACL-001",
+      "title": "Only owner and admin can list trainers invitations (institute)",
+      "module": "M06",
+      "roleCode": "INSTITUTE_OWNER",
+      "category": "Permission",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "steps": [
+        "A institute has a pending trainer invitation and members of every role.",
+        "Each role, an outsider and a guest call GET /trainers/invitations."
+      ],
+      "expected": "Owner and admin 200 with the invitee; trainer, recruiter and member 403 \"You do not have permission to perform this action\"; outsider 403; guest 401; no invitee email in any refused body.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/people/staffInvitations.api.test.ts",
+        "phase": "1B"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-038",
+      "id": "TC-PEOPLE-INV-ACL-002",
+      "title": "Only owner and admin can list recruiters invitations (company)",
+      "module": "M06",
+      "roleCode": "COMPANY_OWNER",
+      "category": "Permission",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "steps": [
+        "A company has a pending recruiter invitation and members of every role.",
+        "Each role, an outsider and a guest call GET /recruiters/invitations."
+      ],
+      "expected": "Owner and admin 200 with the invitee; trainer, recruiter and member 403 \"You do not have permission to perform this action\"; outsider 403; guest 401; no invitee email in any refused body.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/people/staffInvitations.api.test.ts",
+        "phase": "1B"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-038",
+      "id": "TC-PEOPLE-INV-ACL-003",
+      "title": "No permission broadened: trainer, recruiter and member still cannot invite trainers or read the generic invitation list (institute)",
+      "module": "M06",
+      "roleCode": "ORG_MEMBER",
+      "category": "Permission",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "steps": [
+        "As trainer, recruiter and member: POST /trainers/invite and GET /invitations."
+      ],
+      "expected": "403 for both, for every one of the three roles.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/people/staffInvitations.api.test.ts",
+        "phase": "1B"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-038",
+      "id": "TC-PEOPLE-INV-ACL-004",
+      "title": "No permission broadened: trainer, recruiter and member still cannot invite recruiters or read the generic invitation list (company)",
+      "module": "M06",
+      "roleCode": "ORG_MEMBER",
+      "category": "Permission",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "steps": [
+        "As trainer, recruiter and member: POST /recruiters/invite and GET /invitations."
+      ],
+      "expected": "403 for both, for every one of the three roles.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/people/staffInvitations.api.test.ts",
+        "phase": "1B"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-042",
+      "id": "TC-INV-019",
+      "title": "Candidate assessment invitation: no token in the create response by default; the emailed token is the live credential",
+      "module": "M11",
+      "roleCode": "COMPANY_OWNER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Shortlisted application (blueprint and rubric lookups stubbed).",
+        "Create the invitation with NODE_ENV test, development and staging, no opt-in.",
+        "Hash the token from the candidate's email and look it up."
+      ],
+      "expected": "201 without a token field each time; the emailed token's SHA-256 matches the ACTIVE invitation.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/invitations/assessmentInvitationToken.api.test.ts",
+        "phase": "1B"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-042",
+      "id": "TC-INV-020",
+      "title": "Candidate assessment invitation: the token is returned only under the local-development opt-in",
+      "module": "M11",
+      "roleCode": "COMPANY_OWNER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Create invitations with the opt-in under development+localhost, staging, production and a shared host."
+      ],
+      "expected": "Token (equal to the emailed one) only for development+localhost.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/invitations/assessmentInvitationToken.api.test.ts",
+        "phase": "1B"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-042",
+      "id": "TC-INV-021",
+      "title": "Candidate assessment invitation: regenerate never returns the token by default and retires the old one",
+      "module": "M11",
+      "roleCode": "COMPANY_OWNER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Create, revoke, regenerate."
+      ],
+      "expected": "Regenerate 200 without a token; the new emailed token is live; the old token matches nothing.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/invitations/assessmentInvitationToken.api.test.ts",
+        "phase": "1B"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-042",
+      "id": "TC-ONB-001",
+      "title": "A new person invited as member activates from the emailed link and is a working, verified member",
+      "module": "M06",
+      "roleCode": "ORG_MEMBER",
+      "category": "Positive",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Owner invites a new address via /invitations; the response has no token.",
+        "Preview and activate with the token from the email.",
+        "Call /auth/me, log in, open the candidate portal."
+      ],
+      "expected": "Activation 200, user verified, active member membership; /auth/me, login and portal all 200.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/invitations/onboardingJourneys.api.test.ts",
+        "phase": "1B"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-042",
+      "id": "TC-ONB-002",
+      "title": "A new person invited as trainer activates from the emailed link and is a working, verified member",
+      "module": "M06",
+      "roleCode": "ORG_MEMBER",
+      "category": "Positive",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Owner invites a new address via /trainers/invite; the response has no token.",
+        "Preview and activate with the token from the email.",
+        "Call /auth/me, log in, open the candidate portal."
+      ],
+      "expected": "Activation 200, user verified, active trainer membership; /auth/me, login and portal all 200.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/invitations/onboardingJourneys.api.test.ts",
+        "phase": "1B"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-042",
+      "id": "TC-ONB-003",
+      "title": "A new person invited as recruiter activates from the emailed link and is a working, verified member",
+      "module": "M06",
+      "roleCode": "ORG_MEMBER",
+      "category": "Positive",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Owner invites a new address via /recruiters/invite; the response has no token.",
+        "Preview and activate with the token from the email.",
+        "Call /auth/me, log in, open the candidate portal."
+      ],
+      "expected": "Activation 200, user verified, active recruiter membership; /auth/me, login and portal all 200.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/invitations/onboardingJourneys.api.test.ts",
+        "phase": "1B"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-042",
+      "id": "TC-ONB-004",
+      "title": "An existing verified user accepts an invitation directly",
+      "module": "M06",
+      "roleCode": "ORG_MEMBER",
+      "category": "Positive",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Invite an existing verified user; accept while signed in."
+      ],
+      "expected": "200 and an active membership.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/invitations/onboardingJourneys.api.test.ts",
+        "phase": "1B"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-042",
+      "id": "TC-ONB-005",
+      "title": "An existing unverified user verifies by link, then accepts (no deadlock)",
+      "module": "M06",
+      "roleCode": "ORG_MEMBER",
+      "category": "Positive",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Invite an existing unverified user; accept.",
+        "Resend verification; open the emailed link; accept again."
+      ],
+      "expected": "403 EMAIL_NOT_VERIFIED, then resend 200, verify 200, accept 200 with membership.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/invitations/onboardingJourneys.api.test.ts",
+        "phase": "1B"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-042",
+      "id": "TC-ONB-006",
+      "title": "An invitee who set a password through forgot-password verifies, then accepts",
+      "module": "M06",
+      "roleCode": "ORG_MEMBER",
+      "category": "Positive",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "steps": [
+        "Invite a new address; set the password via forgot/reset; log in.",
+        "Try activate; accept; resend verification; verify by code; accept."
+      ],
+      "expected": "Activate 400 (account has a password); accept 403 EMAIL_NOT_VERIFIED (reset does not verify); after verifying, accept 200.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/invitations/onboardingJourneys.api.test.ts",
+        "phase": "1B"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-042",
+      "id": "TC-ONB-007",
+      "title": "Invited by two organizations: activating one verifies the person, and the other can then be accepted",
+      "module": "M06",
+      "roleCode": "ORG_MEMBER",
+      "category": "Positive",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "steps": [
+        "Two orgs invite the same new address.",
+        "Activate org B's invitation; accept org A's with the new session."
+      ],
+      "expected": "Both 200; member in A, admin in B.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/invitations/onboardingJourneys.api.test.ts",
+        "phase": "1B"
+      }
+    },
+    {
+      "dependency": "Isolated in-memory MongoDB (per test file); local OpenAI mock; emails captured, never sent",
+      "bug": "QA-BL-001",
+      "id": "TC-ONB-008",
+      "title": "S1 stays closed during onboarding",
+      "module": "M06",
+      "roleCode": "CANDIDATE",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "steps": [
+        "Invite a new address; try to log in.",
+        "Invite an existing unverified account; try to activate it."
+      ],
+      "expected": "Pending account is unverified and cannot log in (401); activation of an existing account 400 and it stays unverified.",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/invitations/onboardingJourneys.api.test.ts",
+        "phase": "1B"
       }
     }
   ]

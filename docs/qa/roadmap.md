@@ -7,7 +7,9 @@ About 39 engineer-days for one engineer working in sequence. Phases 0 to 4 cover
 | Phase | Scope | Effort | Complexity | Launch gate | Status | Exit criteria |
 | --- | --- | --- | --- | --- | --- | --- |
 | **0. Hygiene and CI** | Track test files in git after a secret scan; remove compiled tests from dist and the production build; fix lint configuration; root commands; CI for build and test; QA safety guard; isolated QA database, fixtures and cleanup; QA backlog; catalog and generated docs. Lint ratchet: no new lint errors. | 2d | Low | Yes | Complete | CI is green on every push; the guard blocks a production URI in a test run. |
-| **1. Harness and security** | Supertest and in-memory MongoDB setup; factories; OpenAI mock server; per-module case files and functionality IDs; generated permission matrix; protect, session-revocation and organization-isolation tests; tests that reproduce S1 and the duplicate-key 500. | 5d | Medium | Yes | Complete (pending review) | Matrix covers every mounted route for every role; S1 and the 11000 tests fail until fixed, then pass. |
+| **1. Harness and security** | Supertest and in-memory MongoDB setup; factories; OpenAI mock server; per-module case files and functionality IDs; generated permission matrix; protect, session-revocation and organization-isolation tests; tests that reproduce S1 and the duplicate-key 500. | 5d | Medium | Yes | Complete (accepted) | Matrix covers every mounted route for every role; S1 and the 11000 tests fail until fixed, then pass. |
+| **1A. Defect resolution** | Fix the confirmed Phase 1 defects (S1/QA-BL-001 with QA-BL-042, QA-BL-004, 007, 039, 040, 041); investigate QA-BL-038, 043, 044; regression tests for every fix. | 3d | Medium | Yes | Complete (approved; committed in Phase 1B) | All Phase 1 defect regressions pass through genuine fixes; new positive, negative, concurrent and cross-tenant tests pass; no new lint errors; QA safety guard intact. |
+| **1B. Security closure** | Fix QA-BL-045 and QA-BL-038; zero inconclusive permission checks; API tests for the assessment-invitation token gate; invitation onboarding journeys; full regression; commit Phase 1A and 1B. | 1d | Low | Yes | Complete (pending review) | Zero failing tests and zero inconclusive permission checks in the implemented scope; changes committed locally in logical commits; nothing pushed. |
 | **2. Core API coverage** | Auth, consent, profile, subscriptions and credits, interviews and reports (M01 to M08), billing and webhook idempotency, rate-limit contract. | 8d | Medium | Yes | Not started | Every P0 and P1 API case in the catalog for these modules runs and passes. |
 | **3. Frontend components** | Vitest setup; AuthContext race cases from BUG-001; ProtectedRoute; sidebar by permission; key forms; interview presentation reducer and voice hooks with fake browser APIs. | 5d | Medium | Yes | Not started | Auth and routing state covered; the BUG-001 race scenarios run as unit tests. |
 | **4. E2E P0 journeys** | Playwright projects per role; storage-state login; P0 journeys; page-health check on every route; QA backend restarted per role suite so the real rate limits are kept. | 6d | High | Yes | Not started | All P0 journeys pass three times in a row on Chromium with no retries. |
@@ -28,6 +30,26 @@ About 39 engineer-days for one engineer working in sequence. Phases 0 to 4 cover
 - Interview, report and AI flows with real interview records need the end-to-end AI flow against the mock (Phase 2).
 - Public candidate-assessment endpoints (/public/employer-interview-invitations) are not yet tested beyond the route inventory.
 - Frontend and end-to-end coverage are Phases 3 and 4.
+
+## Phase 1A: delivered and remaining gaps
+
+**Delivered:** S1 fixed at route and service level with a frontend verification message (mutation-checked); invitation tokens behind an explicit local-only opt-in and verified-email acceptance; duplicate records 409 (incl. races); archived organizations read-only across all organization routes; session-less tokens invalidated on password change/reset/sign-out-everywhere; private user fields never serialized; no user-existence oracle. 10/10 Phase 1 defect regressions pass; 38 new tests. The permission matrix now covers an archived organization and verifies 624 of 631 validation-masked denials with synthesized valid inputs (QA-BL-043), which exposed one new defect (QA-BL-045, unreachable route).
+
+**Remaining gaps:**
+
+- Resolved in Phase 1B: QA-BL-045, QA-BL-038, the 7 inconclusive matrix checks, and API coverage of the assessment-invitation token gate.
+
+## Phase 1B: delivered and remaining gaps
+
+**Delivered:** Trainer invitation list reachable (route order); recruiter and trainer invitation lists require members:manage; permission matrix 6,823 checks with 0 violations, 0 server errors and 0 inconclusive, now enforced by TC-SEC-MATRIX-005; assessment-invitation token exposure tested over HTTP (mutation-checked); 8 onboarding journeys prove no deadlock; 21 new tests; all suites green.
+
+**Remaining gaps:**
+
+- QA-BL-046 and QA-BL-047 (identity-reuse risks; durable user-ID linking) require a recorded product/security decision before production.
+- QA-BL-044 dependency remediation is planned, not done.
+- Opening a candidate assessment with the emailed token is not exercised end to end (needs a real interview-blueprint fixture; Phase 2).
+- Allowed mutations are still proven statically by the guard chain, not live.
+- Frontend changes (portal verification state, accept-invitation hint) have no component tests (Phase 3).
 
 ## Acceptance criteria
 

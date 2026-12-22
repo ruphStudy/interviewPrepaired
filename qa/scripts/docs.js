@@ -282,10 +282,11 @@ function buildBacklog({ backlog }) {
   );
   const count = (pred) => items.filter(pred).length;
   const statuses = [...new Set(items.map((i) => i.status))];
-  const blocking = items.filter((i) => i.launchBlocking);
+  const blocking = items.filter((i) => i.launchBlocking && i.status !== 'fixed');
+  const review = items.filter((i) => i.reviewRequiredBeforeProduction && i.status !== 'fixed');
   return `${HEADER}# QA backlog
 
-${items.length} items. **Launch-blocking: ${blocking.map((i) => `${i.id} (${i.title})`).join('; ')}.**
+${items.length} items. **Launch-blocking: ${blocking.length ? blocking.map((i) => `${i.id} (${i.title})`).join('; ') : 'none open'}.**${review.length ? `\n\n**Mandatory review before production:** ${review.map((i) => `${i.id} (${i.title})`).join('; ')}.` : ''}
 
 Priority: **P0** launch-blocking, **P1** fix before launch, **P2** schedule, **P3** when convenient. Fixes are approved before code changes, and never made by weakening a test.
 
@@ -358,7 +359,7 @@ Recorded ${results.recordedAt} at commit \`${results.commit}\`${results.dirty ? 
 
 ${table(['Project', 'Suites', 'Tests', 'Passed', 'Failed', 'Skipped'], results.runs.map((r) => [r.project, r.suites, r.tests, r.passed, r.failed, r.skipped]))}
 
-The \`defects\` project holds regression tests for confirmed, unfixed application defects. They assert the correct behaviour, so they fail until the defect is fixed; they are reported here as failures, never skipped or weakened.
+The \`defects\` project holds a regression test for every confirmed application defect. Each asserts the correct behaviour: it fails while the defect is open and passes once it is genuinely fixed. Failures are reported here, never skipped or weakened.
 
 ## Catalogued cases
 
@@ -417,11 +418,11 @@ function buildPermissionMatrix({ routes, roles, results }) {
 
 Generated from the live Express route stack by \`backend/test/api/security/permissionMatrix.api.test.ts\` (snapshot: \`qa/catalog/route-inventory.json\`, ${routes.totalRoutes} routes) and the role matrix in \`qa/catalog/roles.json\`, which the same test checks against \`backend/src/constants/organizationPermissions.ts\`.${matrixResult ? ` Last live run: ${matrixResult.passed} of ${matrixResult.total} routes passed (TC-SEC-MATRIX-004).` : ''}
 
-Each route is called as every identity: denials on every method, allowed access on GET only (so the suite never depends on mutations). Organization roles are exercised in both a company and an institute organization; a suspended organization's owner is checked for 409 on every \`:update\`/\`:manage\` permission. Service-level checks inside handlers can deny further (for example QA-BL-038); those are listed in the test.
+Each route is called as every identity: denials on every method, allowed access on GET only (so the suite never depends on mutations). Organization roles are exercised in both a company and an institute organization; the owner of a suspended organization and the owner and an admin of an archived organization are checked for 409 on every \`:update\`/\`:manage\` permission, with reads still allowed. When validation answers 400 before the guard can run, the request is repeated with inputs synthesized from the route's own validation chains, so the guard itself is verified (QA-BL-043). The test fails if any check stays inconclusive or any request returns a server error. Service-level checks inside handlers can deny further (for example QA-BL-038); those are listed in the test.
 
 ## Who can pass each guard chain
 
-"allow" means the guards let the caller through to the handler (the handler can still answer 404 for a record outside the caller's scope). Organization columns assume an active membership in the organization named in the URL; any other signed-in user gets "403 no access". A suspended organization adds 409 for \`:update\`/\`:manage\` permissions.
+"allow" means the guards let the caller through to the handler (the handler can still answer 404 for a record outside the caller's scope). Organization columns assume an active membership in the organization named in the URL; any other signed-in user gets "403 no access". A suspended or archived organization adds 409 for \`:update\`/\`:manage\` permissions.
 
 ${table(['Guard chain', 'Routes', ...who.map((w) => w.name)], guardRows)}
 

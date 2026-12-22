@@ -16,8 +16,8 @@
       "endpoints": 17,
       "screens": "Login, register, forgot/reset password, verify email, banner, profile, settings security",
       "functionalities": 30,
-      "coverageToday": "Strong (API)",
-      "gaps": "Frontend auth tests (Phase 3); OAuth/social login not present; JWT_EXPIRE per environment unverified (QA-BL-040)",
+      "coverageToday": "Strong (API); Phase 1A fixes verified",
+      "gaps": "Frontend auth tests (Phase 3); OAuth/social login not present; JWT_EXPIRE per environment unverified",
       "plannedCases": {
         "api": 60,
         "component": 25,
@@ -86,8 +86,8 @@
       "endpoints": 22,
       "screens": "Create org, org dashboard, profile, members, settings, accept invite",
       "functionalities": 25,
-      "coverageToday": "Strong (API)",
-      "gaps": "Allowed mutations only proven statically; archived-state sweep (QA-BL-007); validation-before-authorization (QA-BL-043)",
+      "coverageToday": "Strong (API); onboarding journeys covered",
+      "gaps": "Allowed mutations only proven statically",
       "plannedCases": {
         "api": 70,
         "component": 20,
@@ -100,7 +100,7 @@
       "endpoints": 63,
       "screens": "Branches, courses, batches, students, trainers, templates, assignments, readiness, trainer portal, billing",
       "functionalities": 65,
-      "coverageToday": "Logic (imports only)",
+      "coverageToday": "Logic (imports) + trainer invitation API",
       "gaps": "Branch, course, batch, template, assignment and trainer-view services have no tests",
       "plannedCases": {
         "api": 160,
@@ -157,7 +157,7 @@
       "screens": "Application detail",
       "functionalities": 65,
       "coverageToday": "Minimal",
-      "gaps": "Applications, screening and assessments",
+      "gaps": "Applications, screening and assessments; Assessment-invitation token gate covered over HTTP; candidate opening the assessment needs a blueprint fixture (Phase 2)",
       "plannedCases": {
         "api": 140,
         "component": 30,
@@ -226,8 +226,8 @@
       "endpoints": 4,
       "screens": "Candidate portal",
       "functionalities": 5,
-      "coverageToday": "Strong (API); S1 open",
-      "gaps": "S1 unfixed (QA-BL-001); history endpoint only via the shared linking path",
+      "coverageToday": "Strong (API); S1 fixed",
+      "gaps": "Durable user-ID linking and identity-reuse risks (QA-BL-046/047); frontend portal states untested (Phase 3)",
       "plannedCases": {
         "api": 15,
         "component": 5,
@@ -254,8 +254,8 @@
       "endpoints": 6,
       "screens": "Health, readiness, webhooks, dev storage, jobs, email outbox, rate limits, errors",
       "functionalities": 20,
-      "coverageToday": "Partial",
-      "gaps": "Error handler, validation middleware, duplicate-key errors, readiness endpoint, job polling, webhook dedupe with a real database",
+      "coverageToday": "Partial; duplicate-key handling covered",
+      "gaps": "Validation middleware, readiness endpoint, job polling, webhook dedupe with a real database",
       "plannedCases": {
         "api": 45,
         "component": 0,

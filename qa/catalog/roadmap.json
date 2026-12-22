@@ -19,7 +19,7 @@
       "effortDays": 5,
       "complexity": "Medium",
       "launchGate": true,
-      "status": "Complete (pending review)",
+      "status": "Complete (accepted)",
       "scope": "Supertest and in-memory MongoDB setup; factories; OpenAI mock server; per-module case files and functionality IDs; generated permission matrix; protect, session-revocation and organization-isolation tests; tests that reproduce S1 and the duplicate-key 500.",
       "exit": "Matrix covers every mounted route for every role; S1 and the 11000 tests fail until fixed, then pass.",
       "delivered": "Supertest + mongodb-memory-server 7.0.21 harness with per-file databases and a run-marker isolation check; factories and email capture; deterministic OpenAI mock; route inventory and generated permission matrix (464 routes, 5,566 live checks); auth lifecycle, rate-limit, isolation, Super Admin and invitation suites; defect regressions for S1, duplicate-key 500 and four new findings; results recording and generated execution and matrix docs.",
@@ -31,6 +31,38 @@
         "Interview, report and AI flows with real interview records need the end-to-end AI flow against the mock (Phase 2).",
         "Public candidate-assessment endpoints (/public/employer-interview-invitations) are not yet tested beyond the route inventory.",
         "Frontend and end-to-end coverage are Phases 3 and 4."
+      ]
+    },
+    {
+      "phase": "1A",
+      "name": "Defect resolution",
+      "effortDays": 3,
+      "complexity": "Medium",
+      "launchGate": true,
+      "status": "Complete (approved; committed in Phase 1B)",
+      "scope": "Fix the confirmed Phase 1 defects (S1/QA-BL-001 with QA-BL-042, QA-BL-004, 007, 039, 040, 041); investigate QA-BL-038, 043, 044; regression tests for every fix.",
+      "exit": "All Phase 1 defect regressions pass through genuine fixes; new positive, negative, concurrent and cross-tenant tests pass; no new lint errors; QA safety guard intact.",
+      "delivered": "S1 fixed at route and service level with a frontend verification message (mutation-checked); invitation tokens behind an explicit local-only opt-in and verified-email acceptance; duplicate records 409 (incl. races); archived organizations read-only across all organization routes; session-less tokens invalidated on password change/reset/sign-out-everywhere; private user fields never serialized; no user-existence oracle. 10/10 Phase 1 defect regressions pass; 38 new tests. The permission matrix now covers an archived organization and verifies 624 of 631 validation-masked denials with synthesized valid inputs (QA-BL-043), which exposed one new defect (QA-BL-045, unreachable route).",
+      "remainingGaps": [
+        "Resolved in Phase 1B: QA-BL-045, QA-BL-038, the 7 inconclusive matrix checks, and API coverage of the assessment-invitation token gate."
+      ]
+    },
+    {
+      "phase": "1B",
+      "name": "Security closure",
+      "effortDays": 1,
+      "complexity": "Low",
+      "launchGate": true,
+      "status": "Complete (pending review)",
+      "scope": "Fix QA-BL-045 and QA-BL-038; zero inconclusive permission checks; API tests for the assessment-invitation token gate; invitation onboarding journeys; full regression; commit Phase 1A and 1B.",
+      "exit": "Zero failing tests and zero inconclusive permission checks in the implemented scope; changes committed locally in logical commits; nothing pushed.",
+      "delivered": "Trainer invitation list reachable (route order); recruiter and trainer invitation lists require members:manage; permission matrix 6,823 checks with 0 violations, 0 server errors and 0 inconclusive, now enforced by TC-SEC-MATRIX-005; assessment-invitation token exposure tested over HTTP (mutation-checked); 8 onboarding journeys prove no deadlock; 21 new tests; all suites green.",
+      "remainingGaps": [
+        "QA-BL-046 and QA-BL-047 (identity-reuse risks; durable user-ID linking) require a recorded product/security decision before production.",
+        "QA-BL-044 dependency remediation is planned, not done.",
+        "Opening a candidate assessment with the emailed token is not exercised end to end (needs a real interview-blueprint fixture; Phase 2).",
+        "Allowed mutations are still proven statically by the guard chain, not live.",
+        "Frontend changes (portal verification state, accept-invitation hint) have no component tests (Phase 3)."
       ]
     },
     {

@@ -98,6 +98,12 @@
       "style": "mocked unit"
     },
     {
+      "file": "backend/src/middleware/__tests__/errorHandler.duplicateKey.test.ts",
+      "module": "M18",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
       "file": "backend/src/middleware/__tests__/organizationAccess.foundation.test.ts",
       "module": "M06",
       "runner": "jest",
@@ -182,20 +188,14 @@
       "style": "structural (middleware list)"
     },
     {
-      "file": "backend/src/services/__tests__/AccountDeletionService.test.ts",
-      "module": "M05",
-      "runner": "jest",
-      "style": "mocked unit"
-    },
-    {
-      "file": "backend/src/services/__tests__/addedAudit.test.ts",
-      "module": "M06",
-      "runner": "jest",
-      "style": "mocked unit"
-    },
-    {
       "file": "backend/src/services/__tests__/AIUsageService.test.ts",
       "module": "M18",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/AccountDeletionService.test.ts",
+      "module": "M05",
       "runner": "jest",
       "style": "mocked unit"
     },
@@ -210,12 +210,6 @@
       "module": "M02",
       "runner": "jest",
       "style": "pure unit (strong)"
-    },
-    {
-      "file": "backend/src/services/__tests__/assignmentAudit.test.ts",
-      "module": "M07",
-      "runner": "jest",
-      "style": "mocked unit"
     },
     {
       "file": "backend/src/services/__tests__/AudioRoutingService.test.ts",
@@ -338,36 +332,6 @@
       "style": "mocked unit"
     },
     {
-      "file": "backend/src/services/__tests__/interview.e2e.employerInstitute.test.ts",
-      "module": "M02",
-      "runner": "jest",
-      "style": "mocked unit (named e2e; partly source regex)"
-    },
-    {
-      "file": "backend/src/services/__tests__/interview.e2e.practice.test.ts",
-      "module": "M02",
-      "runner": "jest",
-      "style": "mocked unit (named e2e)"
-    },
-    {
-      "file": "backend/src/services/__tests__/interview.regression.creditUsage.test.ts",
-      "module": "M04",
-      "runner": "jest",
-      "style": "mocked unit"
-    },
-    {
-      "file": "backend/src/services/__tests__/interview.regression.legacy.test.ts",
-      "module": "M02",
-      "runner": "jest",
-      "style": "mixed (partly source regex)"
-    },
-    {
-      "file": "backend/src/services/__tests__/interview.voiceAudioHardening.test.ts",
-      "module": "M02",
-      "runner": "jest",
-      "style": "structural (source regex)"
-    },
-    {
       "file": "backend/src/services/__tests__/InterviewAnswerOrchestratorService.test.ts",
       "module": "M02",
       "runner": "jest",
@@ -482,12 +446,6 @@
       "style": "mocked unit"
     },
     {
-      "file": "backend/src/services/__tests__/organizationMutable.suspended.test.ts",
-      "module": "M06",
-      "runner": "jest",
-      "style": "mocked unit"
-    },
-    {
       "file": "backend/src/services/__tests__/OrganizationProvisioningService.test.ts",
       "module": "M17",
       "runner": "jest",
@@ -496,18 +454,6 @@
     {
       "file": "backend/src/services/__tests__/OrganizationSubscriptionService.test.ts",
       "module": "M14",
-      "runner": "jest",
-      "style": "mocked unit"
-    },
-    {
-      "file": "backend/src/services/__tests__/peopleLifecycle.audit.test.ts",
-      "module": "M06",
-      "runner": "jest",
-      "style": "mocked unit"
-    },
-    {
-      "file": "backend/src/services/__tests__/peopleLifecycle.multiContext.test.ts",
-      "module": "M06",
       "runner": "jest",
       "style": "mocked unit"
     },
@@ -554,6 +500,66 @@
       "style": "mocked unit"
     },
     {
+      "file": "backend/src/services/__tests__/addedAudit.test.ts",
+      "module": "M06",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/assignmentAudit.test.ts",
+      "module": "M07",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/interview.e2e.employerInstitute.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "mocked unit (named e2e; partly source regex)"
+    },
+    {
+      "file": "backend/src/services/__tests__/interview.e2e.practice.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "mocked unit (named e2e)"
+    },
+    {
+      "file": "backend/src/services/__tests__/interview.regression.creditUsage.test.ts",
+      "module": "M04",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/interview.regression.legacy.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "mixed (partly source regex)"
+    },
+    {
+      "file": "backend/src/services/__tests__/interview.voiceAudioHardening.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "structural (source regex)"
+    },
+    {
+      "file": "backend/src/services/__tests__/organizationMutable.suspended.test.ts",
+      "module": "M06",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/peopleLifecycle.audit.test.ts",
+      "module": "M06",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/services/__tests__/peopleLifecycle.multiContext.test.ts",
+      "module": "M06",
+      "runner": "jest",
+      "style": "mocked unit"
+    },
+    {
       "file": "backend/src/storage/__tests__/LocalObjectStorageProvider.test.ts",
       "module": "M18",
       "runner": "jest",
@@ -570,6 +576,12 @@
       "module": "M18",
       "runner": "jest",
       "style": "pure unit"
+    },
+    {
+      "file": "backend/src/utils/__tests__/invitationTokenExposure.test.ts",
+      "module": "M06",
+      "runner": "jest",
+      "style": "pure unit (strong)"
     },
     {
       "file": "backend/src/utils/__tests__/logRedaction.test.ts",
@@ -596,6 +608,12 @@
       "style": "pure unit"
     },
     {
+      "file": "backend/test/api/auth/authHardening.api.test.ts",
+      "module": "M01",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
       "file": "backend/test/api/auth/authLifecycle.api.test.ts",
       "module": "M01",
       "runner": "jest api",
@@ -614,6 +632,18 @@
       "style": "HTTP + in-memory MongoDB (strong)"
     },
     {
+      "file": "backend/test/api/invitations/assessmentInvitationToken.api.test.ts",
+      "module": "M11",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/invitations/onboardingJourneys.api.test.ts",
+      "module": "M06",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
       "file": "backend/test/api/invitations/organizationInvitations.api.test.ts",
       "module": "M06",
       "runner": "jest api",
@@ -624,6 +654,12 @@
       "module": "QA",
       "runner": "jest api",
       "style": "official SDK against local mock (strong)"
+    },
+    {
+      "file": "backend/test/api/people/staffInvitations.api.test.ts",
+      "module": "M06",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
     },
     {
       "file": "backend/test/api/portal/candidatePortal.api.test.ts",
@@ -647,25 +683,31 @@
       "file": "backend/test/defects/authHardening.defect.test.ts",
       "module": "M01",
       "runner": "jest defects",
-      "style": "open-defect regression, fails until fixed"
+      "style": "defect regression (fixed; guards against recurrence)"
     },
     {
       "file": "backend/test/defects/duplicateRecords.defect.test.ts",
       "module": "M18",
       "runner": "jest defects",
-      "style": "open-defect regression, fails until fixed"
+      "style": "defect regression (fixed; guards against recurrence)"
     },
     {
       "file": "backend/test/defects/organizationLifecycle.defect.test.ts",
       "module": "M06",
       "runner": "jest defects",
-      "style": "open-defect regression, fails until fixed"
+      "style": "defect regression (fixed; guards against recurrence)"
+    },
+    {
+      "file": "backend/test/defects/routeShadowing.defect.test.ts",
+      "module": "M18",
+      "runner": "jest defects",
+      "style": "defect regression (fixed; guards against recurrence)"
     },
     {
       "file": "backend/test/defects/s1CandidateLinking.defect.test.ts",
       "module": "M16",
       "runner": "jest defects",
-      "style": "open-defect regression, fails until fixed"
+      "style": "defect regression (fixed; guards against recurrence)"
     },
     {
       "file": "backend/test/safety/qaSafetyGuard.test.ts",

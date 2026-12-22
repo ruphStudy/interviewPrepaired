@@ -4,26 +4,26 @@
 
 Generated from the live Express route stack by `backend/test/api/security/permissionMatrix.api.test.ts` (snapshot: `qa/catalog/route-inventory.json`, 465 routes) and the role matrix in `qa/catalog/roles.json`, which the same test checks against `backend/src/constants/organizationPermissions.ts`. Last live run: 465 of 465 routes passed (TC-SEC-MATRIX-004).
 
-Each route is called as every identity: denials on every method, allowed access on GET only (so the suite never depends on mutations). Organization roles are exercised in both a company and an institute organization; a suspended organization's owner is checked for 409 on every `:update`/`:manage` permission. Service-level checks inside handlers can deny further (for example QA-BL-038); those are listed in the test.
+Each route is called as every identity: denials on every method, allowed access on GET only (so the suite never depends on mutations). Organization roles are exercised in both a company and an institute organization; the owner of a suspended organization and the owner and an admin of an archived organization are checked for 409 on every `:update`/`:manage` permission, with reads still allowed. When validation answers 400 before the guard can run, the request is repeated with inputs synthesized from the route's own validation chains, so the guard itself is verified (QA-BL-043). The test fails if any check stays inconclusive or any request returns a server error. Service-level checks inside handlers can deny further (for example QA-BL-038); those are listed in the test.
 
 ## Who can pass each guard chain
 
-"allow" means the guards let the caller through to the handler (the handler can still answer 404 for a record outside the caller's scope). Organization columns assume an active membership in the organization named in the URL; any other signed-in user gets "403 no access". A suspended organization adds 409 for `:update`/`:manage` permissions.
+"allow" means the guards let the caller through to the handler (the handler can still answer 404 for a record outside the caller's scope). Organization columns assume an active membership in the organization named in the URL; any other signed-in user gets "403 no access". A suspended or archived organization adds 409 for `:update`/`:manage` permissions.
 
 | Guard chain | Routes | Guest | User (unverified) | User (no org) | Super Admin (no org) | Org owner | Org admin | Org trainer | Org recruiter | Org member |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `auth + org:organization:view` | 122 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | allow | allow | allow |
 | `auth + org:interviews:manage` | 94 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | allow | allow | 403 permission |
-| `auth` | 57 | 401 | allow | allow | allow | allow | allow | allow | allow | allow |
+| `auth` | 52 | 401 | allow | allow | allow | allow | allow | allow | allow | allow |
 | `auth + role:admin` | 48 | 401 | 403 role | 403 role | allow | 403 role | 403 role | 403 role | 403 role | 403 role |
 | `public` | 36 | allow | allow | allow | allow | allow | allow | allow | allow | allow |
 | `auth + org:organization:update` | 34 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | 403 permission | 403 permission | 403 permission |
-| `auth + org:members:manage` | 15 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | 403 permission | 403 permission | 403 permission |
+| `auth + org:members:manage` | 17 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | 403 permission | 403 permission | 403 permission |
 | `auth + org:question-sets:manage` | 15 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | allow | 403 permission | 403 permission |
 | `auth + org:analytics:view` | 13 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | allow | allow | 403 permission |
 | `auth + org:question-sets:view` | 10 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | allow | allow | 403 permission |
-| `auth + org:members:view` | 9 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | allow | allow | 403 permission |
-| `auth + verified-email` | 4 | 401 | 403 unverified | allow | allow | allow | allow | allow | allow | allow |
+| `auth + verified-email` | 9 | 401 | 403 unverified | allow | allow | allow | allow | allow | allow | allow |
+| `auth + org:members:view` | 7 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | allow | allow | 403 permission |
 | `auth + org:reports:view` | 4 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | allow | allow | allow |
 | `auth + org:interviews:view` | 3 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | allow | allow | allow |
 | `auth + role:admin + org:organization:update` | 1 | 401 | 403 role | 403 role | 403 no access | 403 role | 403 role | 403 role | 403 role | 403 role |
@@ -142,10 +142,10 @@ Each route is called as every identity: denials on every method, allowed access 
 
 | Method | Path | Guards |
 | --- | --- | --- |
-| GET | `/api/v1/candidate-portal/assessments` | auth |
-| GET | `/api/v1/candidate-portal/assessments/:invitationId` | auth |
-| GET | `/api/v1/candidate-portal/dashboard` | auth |
-| GET | `/api/v1/candidate-portal/history` | auth |
+| GET | `/api/v1/candidate-portal/assessments` | auth + verified-email |
+| GET | `/api/v1/candidate-portal/assessments/:invitationId` | auth + verified-email |
+| GET | `/api/v1/candidate-portal/dashboard` | auth + verified-email |
+| GET | `/api/v1/candidate-portal/history` | auth + verified-email |
 
 ### dev-storage (1)
 
@@ -174,7 +174,7 @@ Each route is called as every identity: denials on every method, allowed access 
 | Method | Path | Guards |
 | --- | --- | --- |
 | GET | `/api/v1/organization-invitations/:token` | public |
-| POST | `/api/v1/organization-invitations/:token/accept` | auth |
+| POST | `/api/v1/organization-invitations/:token/accept` | auth + verified-email |
 | POST | `/api/v1/organization-invitations/:token/activate` | public |
 
 ### organizations (5)
@@ -608,7 +608,7 @@ Each route is called as every identity: denials on every method, allowed access 
 | Method | Path | Guards |
 | --- | --- | --- |
 | GET | `/api/v1/organizations/:organizationId/recruiters` | auth + org:members:view |
-| GET | `/api/v1/organizations/:organizationId/recruiters/invitations` | auth + org:members:view |
+| GET | `/api/v1/organizations/:organizationId/recruiters/invitations` | auth + org:members:manage |
 | POST | `/api/v1/organizations/:organizationId/recruiters/invite` | auth + org:members:manage |
 
 ### organizations/settings (2)
@@ -677,7 +677,7 @@ Each route is called as every identity: denials on every method, allowed access 
 | POST | `/api/v1/organizations/:organizationId/trainers/:membershipId/assignments` | auth + org:members:manage |
 | DELETE | `/api/v1/organizations/:organizationId/trainers/:membershipId/assignments/:assignmentId` | auth + org:members:manage |
 | PUT | `/api/v1/organizations/:organizationId/trainers/:membershipId/profile` | auth + org:members:manage |
-| GET | `/api/v1/organizations/:organizationId/trainers/invitations` | auth + org:members:view |
+| GET | `/api/v1/organizations/:organizationId/trainers/invitations` | auth + org:members:manage |
 | POST | `/api/v1/organizations/:organizationId/trainers/invite` | auth + org:members:manage |
 
 ### privacy (6)

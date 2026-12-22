@@ -2,52 +2,43 @@
 
 # Test execution
 
-Recorded 2026-12-22 at commit `45a895d` (with uncommitted changes).
+Recorded 2026-12-22 at commit `9c30972` (with uncommitted changes).
 
 ## Runs
 
 | Project | Suites | Tests | Passed | Failed | Skipped |
 | --- | --- | --- | --- | --- | --- |
-| unit | 100 | 945 | 945 | 0 | 0 |
-| api | 8 | 566 | 566 | 0 | 0 |
-| defects | 4 | 10 | 0 | 10 | 0 |
+| unit | 102 | 964 | 964 | 0 | 0 |
+| api | 12 | 601 | 601 | 0 | 0 |
+| defects | 5 | 12 | 12 | 0 | 0 |
 | node:test (qa/safety) | 1 | 9 | 9 | 0 | 0 |
 
-The `defects` project holds regression tests for confirmed, unfixed application defects. They assert the correct behaviour, so they fail until the defect is fixed; they are reported here as failures, never skipped or weakened.
+The `defects` project holds a regression test for every confirmed application defect. Each asserts the correct behaviour: it fails while the defect is open and passes once it is genuinely fixed. Failures are reported here, never skipped or weakened.
 
 ## Catalogued cases
 
-130 automated cases: **120 passed, 10 failed, 0 skipped, 0 blocked, 0 not run.** One case can be many Jest tests (the permission matrix is one Jest test per route).
+169 automated cases: **169 passed, 0 failed, 0 skipped, 0 blocked, 0 not run.** One case can be many Jest tests (the permission matrix is one Jest test per route).
 
 | Module | Cases | Passed | Failed | Skipped | Not run | Roles exercised |
 | --- | --- | --- | --- | --- | --- | --- |
-| M01 Authentication and account | 58 | 54 | 4 | 0 | 0 | GUEST, INDIVIDUAL_USER, SUPER_ADMIN |
+| M01 Authentication and account | 64 | 64 | 0 | 0 | 0 | GUEST, INDIVIDUAL_USER, SUPER_ADMIN |
 | M02 Practice interview (B2C) | 1 | 1 | 0 | 0 | 0 | INDIVIDUAL_USER |
 | M03 Personal question sets | 1 | 1 | 0 | 0 | 0 | INDIVIDUAL_USER |
 | M04 Subscription, credits and B2C billing | 1 | 1 | 0 | 0 | 0 | INDIVIDUAL_USER |
 | M05 Privacy and consent | 1 | 1 | 0 | 0 | 0 | INDIVIDUAL_USER |
-| M06 Organizations, members and invitations | 26 | 25 | 1 | 0 | 0 | ANY, COMPANY_OWNER, COMPANY_ADMIN, GUEST, ORG_MEMBER |
+| M06 Organizations, members and invitations | 43 | 43 | 0 | 0 | 0 | ANY, COMPANY_OWNER, COMPANY_ADMIN, GUEST, ORG_MEMBER, CANDIDATE, INSTITUTE_OWNER |
+| M07 Institute management | 2 | 2 | 0 | 0 | 0 | INSTITUTE_OWNER |
 | M09 Employer jobs and job descriptions | 1 | 1 | 0 | 0 | 0 | COMPANY_OWNER |
 | M10 Employer candidates and people import | 1 | 1 | 0 | 0 | 0 | COMPANY_OWNER |
-| M16 Candidate portal | 6 | 3 | 3 | 0 | 0 | CANDIDATE |
-| M17 Super Admin | 4 | 4 | 0 | 0 | 0 | INDIVIDUAL_USER, SUPER_ADMIN |
-| M18 Platform and operations | 2 | 0 | 2 | 0 | 0 | INDIVIDUAL_USER |
+| M11 Applications and hiring assessments | 3 | 3 | 0 | 0 | 0 | COMPANY_OWNER |
+| M16 Candidate portal | 10 | 10 | 0 | 0 | 0 | CANDIDATE |
+| M17 Super Admin | 6 | 6 | 0 | 0 | 0 | INDIVIDUAL_USER, SUPER_ADMIN |
+| M18 Platform and operations | 7 | 7 | 0 | 0 | 0 | INDIVIDUAL_USER, ANY |
 | QA QA safety and test infrastructure | 28 | 28 | 0 | 0 | 0 | ANY |
 
 ## Failures (open application defects)
 
-| Case | Bug | Priority | Title | Actual |
-| --- | --- | --- | --- | --- |
-| `TC-SEC-S1-001` | QA-BL-001 | P0 | A user whose unverified email matches an active candidate sees no candidate organizations or assessments | Unexpected: Array [   "QA Victim Employer Ltd", ] |
-| `TC-SEC-S1-002` | QA-BL-001 | P0 | Changing the profile email to a candidate address grants no portal access until the new address is verified | Unexpected: Array [   "QA Victim Employer Ltd", ] |
-| `TC-PLAT-ERR-001` | QA-BL-004 | P1 | A duplicate-key write (email already in use) returns 409 with a field message, not 500 | Expected: < 500; Received:   500 |
-| `TC-SEC-S1-006` | QA-BL-001 | P0 | Changing the email via PUT /users/:id to a candidate address grants no portal access | Unexpected: Array [   "QA Victim Employer Ltd", ] |
-| `TC-PLAT-ERR-002` | QA-BL-004 | P1 | PUT /users/:id with an email already in use returns 4xx, not 500 | Expected: < 500; Received:   500 |
-| `TC-PLAT-ERR-003` | QA-BL-004 | P1 | Concurrent registrations for one email: one 201, others 4xx, never 500 | Expected: < 500; Received:   500 |
-| `TC-SEC-SESS-LEGACY-001` | QA-BL-040 | P2 | A JWT without a session id stops working after a password change | Expected: 401; Received: 200 |
-| `TC-SEC-LEAK-001` | QA-BL-041 | P3 | Login and /auth/me never return internal security counters | Expected substring: not "failedLoginAttempts"; Received string:        "{\"success\":true,\"message\":\"Login successful\",\"data\":{\"token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZ… |
-| `TC-SEC-ENUM-001` | QA-BL-039 | P3 | GET /users/:id answers the same for another existing user and a non-existent id | Expected: 403; Received: 404 |
-| `TC-ORG-ARCH-001` | QA-BL-007 | P1 | Updating an archived organization is refused with 409 | Expected: 409; Received: 200 |
+None.
 
 ## Cases in detail
 
@@ -65,14 +56,14 @@ The `defects` project holds regression tests for confirmed, unfixed application 
 - **Actual:** As expected.
 - **Result:** passed
 
-#### `TC-AUTH-REG-002` Registering an existing email is refused with 400 and sends no email
+#### `TC-AUTH-REG-002` Registering an existing email is refused with 409 Conflict and sends no email
 
 - **Role:** Guest · **Category:** Negative · **Priority / severity:** P0 / Critical
 - **Test file:** `backend/test/api/auth/authLifecycle.api.test.ts`
 - **Steps:**
   1. Create a user.
   2. POST /auth/register with the same email.
-- **Expected:** 400 "User already exists with this email"; no email captured.
+- **Expected:** 409 "User already exists with this email", code EMAIL_ALREADY_REGISTERED (was 400 before Phase 1A, QA-BL-004); no email captured.
 - **Actual:** As expected.
 - **Result:** passed
 
@@ -83,7 +74,7 @@ The `defects` project holds regression tests for confirmed, unfixed application 
 - **Steps:**
   1. Create a user.
   2. POST /auth/register with the email in upper case.
-- **Expected:** 400; still exactly one account with that email (never 201, never 500).
+- **Expected:** 409 EMAIL_ALREADY_REGISTERED; still exactly one account with that email (never 201, never 500).
 - **Actual:** As expected.
 - **Result:** passed
 
@@ -669,9 +660,9 @@ The `defects` project holds regression tests for confirmed, unfixed application 
 - **Test file:** `backend/test/defects/duplicateRecords.defect.test.ts`
 - **Steps:**
   1. Send three identical registrations at once.
-- **Expected:** Exactly one 201; the rest 4xx; one account.
-- **Actual:** Expected: < 500; Received:   500
-- **Result:** failed
+- **Expected:** Exactly one 201; the rest 409 EMAIL_ALREADY_REGISTERED (no E11000 text); one account.
+- **Actual:** As expected.
+- **Result:** passed
 
 #### `TC-SEC-SESS-LEGACY-001` A JWT without a session id stops working after a password change
 
@@ -682,8 +673,8 @@ The `defects` project holds regression tests for confirmed, unfixed application 
   2. Change the password with a normal session.
   3. Call /auth/me with the session-less JWT.
 - **Expected:** 401.
-- **Actual:** Expected: 401; Received: 200
-- **Result:** failed
+- **Actual:** As expected.
+- **Result:** passed
 
 #### `TC-SEC-LEAK-001` Login and /auth/me never return internal security counters
 
@@ -692,8 +683,8 @@ The `defects` project holds regression tests for confirmed, unfixed application 
 - **Steps:**
   1. Log in; GET /auth/me.
 - **Expected:** Neither body contains failedLoginAttempts or emailVerificationCodeAttempts.
-- **Actual:** Expected substring: not "failedLoginAttempts"; Received string:        "{\"success\":true,\"message\":\"Login successful\",\"data\":{\"token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZ…
-- **Result:** failed
+- **Actual:** As expected.
+- **Result:** passed
 
 #### `TC-SEC-ENUM-001` GET /users/:id answers the same for another existing user and a non-existent id
 
@@ -702,8 +693,75 @@ The `defects` project holds regression tests for confirmed, unfixed application 
 - **Steps:**
   1. As a normal user, GET /users/<other existing id> and /users/<random id>.
 - **Expected:** Same status (403) and message for both.
-- **Actual:** Expected: 403; Received: 404
-- **Result:** failed
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-SEC-SESS-LEGACY-002` Sign out of all devices also kills a token that has no session
+
+- **Role:** Individual User / Job Seeker · **Category:** Security · **Priority / severity:** P2 / Major · **Bug:** QA-BL-040
+- **Test file:** `backend/test/api/auth/authHardening.api.test.ts`
+- **Steps:**
+  1. Mint a session-less JWT; confirm /auth/me 200.
+  2. POST /auth/logout-all with a normal session.
+  3. Call /auth/me with the session-less JWT.
+- **Expected:** 401 AUTH_SESSION_REVOKED.
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-SEC-SESS-LEGACY-003` A password reset through the emailed link also kills a token that has no session
+
+- **Role:** Individual User / Job Seeker · **Category:** Security · **Priority / severity:** P2 / Major · **Bug:** QA-BL-040
+- **Test file:** `backend/test/api/auth/authHardening.api.test.ts`
+- **Steps:**
+  1. Mint a session-less JWT.
+  2. Forgot password; reset with the emailed link.
+  3. Call /auth/me with the session-less JWT.
+- **Expected:** 401.
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-SEC-SESS-LEGACY-004` Backward compatibility: session-less tokens keep working until something invalidates them
+
+- **Role:** Individual User / Job Seeker · **Category:** Security · **Priority / severity:** P2 / Major · **Bug:** QA-BL-040
+- **Test file:** `backend/test/api/auth/authHardening.api.test.ts`
+- **Steps:**
+  1. Session-less JWT before any password change: /auth/me.
+  2. Change the password; call /auth/me with a session-less JWT that has no issue time (iat).
+- **Expected:** 200 before; 401 after (a token that cannot be placed in time is refused).
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-SEC-SESS-LEGACY-005` Signing in right after a password change works immediately
+
+- **Role:** Individual User / Job Seeker · **Category:** Positive · **Priority / severity:** P1 / Major · **Bug:** QA-BL-040
+- **Test file:** `backend/test/api/auth/authHardening.api.test.ts`
+- **Steps:**
+  1. Change the password.
+  2. Log in with the new password and call /auth/me; call /auth/me with the old session.
+- **Expected:** New session 200; old session 401.
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-SEC-LEAK-002` No user response carries internal security state
+
+- **Role:** Individual User / Job Seeker · **Category:** Security · **Priority / severity:** P3 / Minor · **Bug:** QA-BL-041
+- **Test file:** `backend/test/api/auth/authHardening.api.test.ts`
+- **Steps:**
+  1. Register; fail one login (counter becomes 1); log in.
+  2. Call /auth/me, PUT /auth/profile, PUT /users/:id and GET /users/:id.
+- **Expected:** None of the bodies contains any of: password, emailVerificationTokenHash, emailVerificationCodeHash, emailVerificationCodeAttempts, resetPasswordToken, resetPasswordExpire, failedLoginAttempts, loginLockedUntil, tokensInvalidBefore.
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-SEC-ENUM-002` GET and PUT /users/:id give a non-admin the same 403 for another user, a missing id and a malformed id
+
+- **Role:** Individual User / Job Seeker · **Category:** Security · **Priority / severity:** P3 / Minor · **Bug:** QA-BL-039
+- **Test file:** `backend/test/api/auth/authHardening.api.test.ts`
+- **Steps:**
+  1. As a normal user, GET and PUT /users/<other>, /users/<random ObjectId>, /users/not-an-object-id.
+- **Expected:** 403 with an identical message in all six; the other user is unchanged.
+- **Actual:** As expected.
+- **Result:** passed
 
 ### M02 Practice interview (B2C)
 
@@ -796,10 +854,11 @@ The `defects` project holds regression tests for confirmed, unfixed application 
 - **Role:** ANY · **Category:** Permission · **Priority / severity:** P0 / Critical
 - **Test file:** `backend/test/api/security/permissionMatrix.api.test.ts`
 - **Steps:**
-  1. Create a company and an institute org with owner, admin, trainer, recruiter and member; an outsider; a Super Admin with no membership; an unverified user; another org's owner; an inactive admin member; the owner of a suspended org.
+  1. Create a company and an institute org with owner, admin, trainer, recruiter and member; an outsider; a Super Admin with no membership; an unverified user; another org's owner; an inactive admin member; the owner of a suspended org; the owner and an admin of an ARCHIVED org.
   2. Call every route as every identity (denials on every method; allowed access on GET only).
-  3. Compare each response with the outcome computed from the guard chain.
-- **Expected:** Denied identities get exactly 401 / 403 role / 403 EMAIL_NOT_VERIFIED / 403 no access / 403 no permission / 409 suspended; allowed identities never get a gate denial. A 400 from validation that runs before the guard is reported separately. One Jest test per route.
+  3. When validation answers 400 before the guard could run, repeat the request with inputs synthesized from the route's own express-validator chains (test/api/helpers/payloadSynth.ts) so the guard answers.
+  4. Compare each response with the outcome computed from the guard chain.
+- **Expected:** Denied identities get exactly 401 / 403 role / 403 EMAIL_NOT_VERIFIED / 403 no access / 403 no permission / 409 suspended / 409 archived; allowed identities never get a gate denial (reads of archived and suspended orgs stay open). Where validation runs first, a synthesized valid request reaches the same denial. One Jest test per route.
 - **Actual:** As expected.
 - **Result:** passed (465 of 465 passed)
 
@@ -809,7 +868,7 @@ The `defects` project holds regression tests for confirmed, unfixed application 
 - **Test file:** `backend/test/api/security/permissionMatrix.api.test.ts`
 - **Steps:**
   1. Aggregate all TC-SEC-MATRIX-004 results.
-- **Expected:** More than 1,000 checks and zero violations.
+- **Expected:** More than 1,000 checks; zero violations, zero server errors and zero inconclusive (validation-masked) checks.
 - **Actual:** As expected.
 - **Result:** passed
 
@@ -1038,8 +1097,217 @@ The `defects` project holds regression tests for confirmed, unfixed application 
 - **Steps:**
   1. Owner of an archived org sends PUT /organizations/<id> {name}.
 - **Expected:** 409; name unchanged.
-- **Actual:** Expected: 409; Received: 200
-- **Result:** failed
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-SEC-S1-010` An unverified look-alike account cannot accept an organization invitation sent to that address
+
+- **Role:** Candidate · **Category:** Security · **Priority / severity:** P0 / Critical · **Bug:** QA-BL-042
+- **Test file:** `backend/test/api/portal/candidatePortal.api.test.ts`
+- **Steps:**
+  1. Unverified account exists for address V.
+  2. Org owner invites V; check the API response.
+  3. Take the token from V's email and accept as the unverified account.
+- **Expected:** Create response has no token; accept is 403 EMAIL_NOT_VERIFIED; no membership; account still unverified.
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-INV-014` By default the invitation token is never returned, in any non-production mode
+
+- **Role:** Company Owner · **Category:** Security · **Priority / severity:** P0 / Critical · **Bug:** QA-BL-042
+- **Test file:** `backend/test/api/invitations/organizationInvitations.api.test.ts`
+- **Steps:**
+  1. Without the opt-in flag, create invitations with NODE_ENV test, development, staging and unset.
+- **Expected:** 201 without a token field each time; the invitee's email still carries the link.
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-INV-015` The local-development opt-in needs the flag, a development/test NODE_ENV and a loopback FRONTEND_URL together
+
+- **Role:** Company Owner · **Category:** Security · **Priority / severity:** P0 / Critical · **Bug:** QA-BL-042
+- **Test file:** `backend/test/api/invitations/organizationInvitations.api.test.ts`
+- **Steps:**
+  1. With DEV_EXPOSE_INVITATION_TOKENS on, create invitations under 7 combinations of NODE_ENV and FRONTEND_URL.
+- **Expected:** Token returned (and equal to the emailed token) only for development/test + localhost/127.0.0.1; never for staging, production, a shared host, a look-alike host or an unparsable URL.
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-INV-017` Accepting an invitation requires a verified email; it succeeds once the account verifies
+
+- **Role:** Organization Member · **Category:** Security · **Priority / severity:** P0 / Critical · **Bug:** QA-BL-042
+- **Test file:** `backend/test/api/invitations/organizationInvitations.api.test.ts`
+- **Steps:**
+  1. Unverified account with the invited address accepts the emailed token.
+  2. Verify with the emailed code; accept again.
+- **Expected:** First: 403 EMAIL_NOT_VERIFIED, invitation still pending, no membership. Second: 200 and one active membership.
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-INV-018` Token-exposure gate: unit truth table
+
+- **Role:** ANY · **Category:** Security · **Priority / severity:** P1 / Major · **Bug:** QA-BL-042
+- **Test file:** `backend/src/utils/__tests__/invitationTokenExposure.test.ts`
+- **Steps:**
+  1. Evaluate canExposeInvitationTokens for 11 flag / NODE_ENV / FRONTEND_URL combinations; confirm the flag is off in the test environment.
+- **Expected:** True only for flag on + development/test + loopback host (localhost, 127.0.0.1, [::1]).
+- **Actual:** As expected.
+- **Result:** passed (11 of 11 passed)
+
+#### `TC-PEOPLE-INV-ACL-001` Only owner and admin can list trainers invitations (institute)
+
+- **Role:** Institute Owner · **Category:** Permission · **Priority / severity:** P1 / Major · **Bug:** QA-BL-038
+- **Test file:** `backend/test/api/people/staffInvitations.api.test.ts`
+- **Steps:**
+  1. A institute has a pending trainer invitation and members of every role.
+  2. Each role, an outsider and a guest call GET /trainers/invitations.
+- **Expected:** Owner and admin 200 with the invitee; trainer, recruiter and member 403 "You do not have permission to perform this action"; outsider 403; guest 401; no invitee email in any refused body.
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-PEOPLE-INV-ACL-002` Only owner and admin can list recruiters invitations (company)
+
+- **Role:** Company Owner · **Category:** Permission · **Priority / severity:** P1 / Major · **Bug:** QA-BL-038
+- **Test file:** `backend/test/api/people/staffInvitations.api.test.ts`
+- **Steps:**
+  1. A company has a pending recruiter invitation and members of every role.
+  2. Each role, an outsider and a guest call GET /recruiters/invitations.
+- **Expected:** Owner and admin 200 with the invitee; trainer, recruiter and member 403 "You do not have permission to perform this action"; outsider 403; guest 401; no invitee email in any refused body.
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-PEOPLE-INV-ACL-003` No permission broadened: trainer, recruiter and member still cannot invite trainers or read the generic invitation list (institute)
+
+- **Role:** Organization Member · **Category:** Permission · **Priority / severity:** P1 / Major · **Bug:** QA-BL-038
+- **Test file:** `backend/test/api/people/staffInvitations.api.test.ts`
+- **Steps:**
+  1. As trainer, recruiter and member: POST /trainers/invite and GET /invitations.
+- **Expected:** 403 for both, for every one of the three roles.
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-PEOPLE-INV-ACL-004` No permission broadened: trainer, recruiter and member still cannot invite recruiters or read the generic invitation list (company)
+
+- **Role:** Organization Member · **Category:** Permission · **Priority / severity:** P1 / Major · **Bug:** QA-BL-038
+- **Test file:** `backend/test/api/people/staffInvitations.api.test.ts`
+- **Steps:**
+  1. As trainer, recruiter and member: POST /recruiters/invite and GET /invitations.
+- **Expected:** 403 for both, for every one of the three roles.
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-ONB-001` A new person invited as member activates from the emailed link and is a working, verified member
+
+- **Role:** Organization Member · **Category:** Positive · **Priority / severity:** P0 / Critical · **Bug:** QA-BL-042
+- **Test file:** `backend/test/api/invitations/onboardingJourneys.api.test.ts`
+- **Steps:**
+  1. Owner invites a new address via /invitations; the response has no token.
+  2. Preview and activate with the token from the email.
+  3. Call /auth/me, log in, open the candidate portal.
+- **Expected:** Activation 200, user verified, active member membership; /auth/me, login and portal all 200.
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-ONB-002` A new person invited as trainer activates from the emailed link and is a working, verified member
+
+- **Role:** Organization Member · **Category:** Positive · **Priority / severity:** P0 / Critical · **Bug:** QA-BL-042
+- **Test file:** `backend/test/api/invitations/onboardingJourneys.api.test.ts`
+- **Steps:**
+  1. Owner invites a new address via /trainers/invite; the response has no token.
+  2. Preview and activate with the token from the email.
+  3. Call /auth/me, log in, open the candidate portal.
+- **Expected:** Activation 200, user verified, active trainer membership; /auth/me, login and portal all 200.
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-ONB-003` A new person invited as recruiter activates from the emailed link and is a working, verified member
+
+- **Role:** Organization Member · **Category:** Positive · **Priority / severity:** P0 / Critical · **Bug:** QA-BL-042
+- **Test file:** `backend/test/api/invitations/onboardingJourneys.api.test.ts`
+- **Steps:**
+  1. Owner invites a new address via /recruiters/invite; the response has no token.
+  2. Preview and activate with the token from the email.
+  3. Call /auth/me, log in, open the candidate portal.
+- **Expected:** Activation 200, user verified, active recruiter membership; /auth/me, login and portal all 200.
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-ONB-004` An existing verified user accepts an invitation directly
+
+- **Role:** Organization Member · **Category:** Positive · **Priority / severity:** P0 / Critical · **Bug:** QA-BL-042
+- **Test file:** `backend/test/api/invitations/onboardingJourneys.api.test.ts`
+- **Steps:**
+  1. Invite an existing verified user; accept while signed in.
+- **Expected:** 200 and an active membership.
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-ONB-005` An existing unverified user verifies by link, then accepts (no deadlock)
+
+- **Role:** Organization Member · **Category:** Positive · **Priority / severity:** P0 / Critical · **Bug:** QA-BL-042
+- **Test file:** `backend/test/api/invitations/onboardingJourneys.api.test.ts`
+- **Steps:**
+  1. Invite an existing unverified user; accept.
+  2. Resend verification; open the emailed link; accept again.
+- **Expected:** 403 EMAIL_NOT_VERIFIED, then resend 200, verify 200, accept 200 with membership.
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-ONB-006` An invitee who set a password through forgot-password verifies, then accepts
+
+- **Role:** Organization Member · **Category:** Positive · **Priority / severity:** P1 / Major · **Bug:** QA-BL-042
+- **Test file:** `backend/test/api/invitations/onboardingJourneys.api.test.ts`
+- **Steps:**
+  1. Invite a new address; set the password via forgot/reset; log in.
+  2. Try activate; accept; resend verification; verify by code; accept.
+- **Expected:** Activate 400 (account has a password); accept 403 EMAIL_NOT_VERIFIED (reset does not verify); after verifying, accept 200.
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-ONB-007` Invited by two organizations: activating one verifies the person, and the other can then be accepted
+
+- **Role:** Organization Member · **Category:** Positive · **Priority / severity:** P1 / Major · **Bug:** QA-BL-042
+- **Test file:** `backend/test/api/invitations/onboardingJourneys.api.test.ts`
+- **Steps:**
+  1. Two orgs invite the same new address.
+  2. Activate org B's invitation; accept org A's with the new session.
+- **Expected:** Both 200; member in A, admin in B.
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-ONB-008` S1 stays closed during onboarding
+
+- **Role:** Candidate · **Category:** Security · **Priority / severity:** P0 / Critical · **Bug:** QA-BL-001
+- **Test file:** `backend/test/api/invitations/onboardingJourneys.api.test.ts`
+- **Steps:**
+  1. Invite a new address; try to log in.
+  2. Invite an existing unverified account; try to activate it.
+- **Expected:** Pending account is unverified and cannot log in (401); activation of an existing account 400 and it stays unverified.
+- **Actual:** As expected.
+- **Result:** passed
+
+### M07 Institute management
+
+#### `TC-INST-TRN-INV-001` The institute owner can list trainer invitations
+
+- **Role:** Institute Owner · **Category:** Functional · **Priority / severity:** P2 / Major · **Bug:** QA-BL-045
+- **Test file:** `backend/test/defects/routeShadowing.defect.test.ts`
+- **Steps:**
+  1. Owner of an institute calls GET /organizations/<id>/trainers/invitations.
+- **Expected:** 200 with the invitation list.
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-INST-TRN-INV-002` Trainer invite, invitation list and trainer detail all work on the shared /trainers prefix
+
+- **Role:** Institute Owner · **Category:** Functional · **Priority / severity:** P2 / Major · **Bug:** QA-BL-045
+- **Test file:** `backend/test/api/people/staffInvitations.api.test.ts`
+- **Steps:**
+  1. Owner invites a trainer (POST /trainers/invite).
+  2. Owner lists /trainers/invitations.
+  3. Owner opens /trainers/<real membership id>, /trainers/not-an-id and /trainers/<unknown id>.
+- **Expected:** 201; 200 listing the invitee without any token; detail 200, malformed 400, unknown 404.
+- **Actual:** As expected.
+- **Result:** passed
 
 ### M09 Employer jobs and job descriptions
 
@@ -1065,6 +1333,40 @@ The `defects` project holds regression tests for confirmed, unfixed application 
 - **Actual:** As expected.
 - **Result:** passed
 
+### M11 Applications and hiring assessments
+
+#### `TC-INV-019` Candidate assessment invitation: no token in the create response by default; the emailed token is the live credential
+
+- **Role:** Company Owner · **Category:** Security · **Priority / severity:** P0 / Critical · **Bug:** QA-BL-042
+- **Test file:** `backend/test/api/invitations/assessmentInvitationToken.api.test.ts`
+- **Steps:**
+  1. Shortlisted application (blueprint and rubric lookups stubbed).
+  2. Create the invitation with NODE_ENV test, development and staging, no opt-in.
+  3. Hash the token from the candidate's email and look it up.
+- **Expected:** 201 without a token field each time; the emailed token's SHA-256 matches the ACTIVE invitation.
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-INV-020` Candidate assessment invitation: the token is returned only under the local-development opt-in
+
+- **Role:** Company Owner · **Category:** Security · **Priority / severity:** P0 / Critical · **Bug:** QA-BL-042
+- **Test file:** `backend/test/api/invitations/assessmentInvitationToken.api.test.ts`
+- **Steps:**
+  1. Create invitations with the opt-in under development+localhost, staging, production and a shared host.
+- **Expected:** Token (equal to the emailed one) only for development+localhost.
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-INV-021` Candidate assessment invitation: regenerate never returns the token by default and retires the old one
+
+- **Role:** Company Owner · **Category:** Security · **Priority / severity:** P0 / Critical · **Bug:** QA-BL-042
+- **Test file:** `backend/test/api/invitations/assessmentInvitationToken.api.test.ts`
+- **Steps:**
+  1. Create, revoke, regenerate.
+- **Expected:** Regenerate 200 without a token; the new emailed token is live; the old token matches nothing.
+- **Actual:** As expected.
+- **Result:** passed
+
 ### M16 Candidate portal
 
 #### `TC-SEC-S1-001` A user whose unverified email matches an active candidate sees no candidate organizations or assessments
@@ -1074,10 +1376,10 @@ The `defects` project holds regression tests for confirmed, unfixed application 
 - **Steps:**
   1. Employer has a candidate and live assessment for email V.
   2. Someone registers a new account with email V (unverified) and uses the returned token.
-  3. Read /candidate-portal/dashboard and /assessments.
-- **Expected:** Dashboards empty; no employer name or job title.
-- **Actual:** Unexpected: Array [   "QA Victim Employer Ltd", ]
-- **Result:** failed
+  3. Read /candidate-portal/dashboard, /assessments, /history and /assessments/<victim invitation id>; call CandidatePortalService directly for the same account.
+- **Expected:** Every portal endpoint answers 403 EMAIL_NOT_VERIFIED; no employer name or job title anywhere; the service on its own returns empty dashboard, list and history and 404 for the detail. (Contract changed in Phase 1A from "200 with empty lists" to the approved 403 verification-required response.)
+- **Actual:** As expected.
+- **Result:** passed
 
 #### `TC-SEC-S1-002` Changing the profile email to a candidate address grants no portal access until the new address is verified
 
@@ -1086,10 +1388,10 @@ The `defects` project holds regression tests for confirmed, unfixed application 
 - **Steps:**
   1. Employer has a candidate and live assessment for email V.
   2. Attacker (verified, different email) sends PUT /auth/profile {email: V}; account becomes unverified.
-  3. Attacker reads /candidate-portal/dashboard and /assessments.
-- **Expected:** Dashboards empty; no employer name or job title.
-- **Actual:** Unexpected: Array [   "QA Victim Employer Ltd", ]
-- **Result:** failed
+  3. Read /candidate-portal/dashboard, /assessments, /history and /assessments/<victim invitation id>; call CandidatePortalService directly for the same account.
+- **Expected:** Every portal endpoint answers 403 EMAIL_NOT_VERIFIED; no employer name or job title anywhere; the service on its own returns empty dashboard, list and history and 404 for the detail. (Contract changed in Phase 1A from "200 with empty lists" to the approved 403 verification-required response.)
+- **Actual:** As expected.
+- **Result:** passed
 
 #### `TC-SEC-S1-003` A verified user sees only candidate records linked to their own verified email
 
@@ -1130,11 +1432,62 @@ The `defects` project holds regression tests for confirmed, unfixed application 
 - **Test file:** `backend/test/defects/s1CandidateLinking.defect.test.ts`
 - **Steps:**
   1. Employer has a candidate and live assessment for email V.
-  2. Attacker (verified, different email) sends PUT /users/<own id> {email: V}.
-  3. Attacker reads /candidate-portal/dashboard and /assessments.
-- **Expected:** Dashboards empty; no employer name or job title.
-- **Actual:** Unexpected: Array [   "QA Victim Employer Ltd", ]
-- **Result:** failed
+  2. Attacker (verified, different email) sends PUT /users/<own id> {email: V}; account becomes unverified.
+  3. Read /candidate-portal/dashboard, /assessments, /history and /assessments/<victim invitation id>; call CandidatePortalService directly for the same account.
+- **Expected:** Every portal endpoint answers 403 EMAIL_NOT_VERIFIED; no employer name or job title anywhere; the service on its own returns empty dashboard, list and history and 404 for the detail. (Contract changed in Phase 1A from "200 with empty lists" to the approved 403 verification-required response.)
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-SEC-S1-007` A stale session cannot carry an old candidate link after an email change
+
+- **Role:** Candidate · **Category:** Security · **Priority / severity:** P0 / Critical · **Bug:** QA-BL-001
+- **Test file:** `backend/test/api/portal/candidatePortal.api.test.ts`
+- **Steps:**
+  1. Verified candidate (email E1) with an assessment sees 1 dashboard block.
+  2. Same session changes the email to E2 via PUT /auth/profile.
+  3. Read the dashboard with the same token.
+  4. Verify E2 with the code emailed to E2; read the dashboard again.
+- **Expected:** After the change: 403 EMAIL_NOT_VERIFIED and nothing about E1's employer. After verifying E2: 200 with no blocks (E1's records stay unlinked).
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-SEC-S1-008` A verification link or code issued for the previous address cannot verify a changed-to address
+
+- **Role:** Candidate · **Category:** Security · **Priority / severity:** P0 / Critical · **Bug:** QA-BL-001
+- **Test file:** `backend/test/api/portal/candidatePortal.api.test.ts`
+- **Steps:**
+  1. Register with own address A; capture A's verification link and code.
+  2. Change the email to a candidate's address V.
+  3. Use A's link and A's code.
+  4. Read the victim's assessment by id.
+- **Expected:** Link 400 and code 4xx; account stays unverified; the fresh challenge went to V's inbox only; portal 403 with no victim data.
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-SEC-S1-009` Legitimate path: the real candidate registers, verifies from their inbox and sees exactly their assessment
+
+- **Role:** Candidate · **Category:** Positive · **Priority / severity:** P0 / Critical · **Bug:** QA-BL-001
+- **Test file:** `backend/test/api/portal/candidatePortal.api.test.ts`
+- **Steps:**
+  1. Employer has an assessment for email V.
+  2. Owner of V registers with V; portal answers 403 before verification.
+  3. Verify with the emailed code.
+  4. Read dashboard and the assessment detail.
+- **Expected:** 200; exactly the one employer; detail shows the job title.
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-SEC-S1-011` Cross-tenant: a verified multi-employer candidate sees exactly their employers; another verified user sees none
+
+- **Role:** Candidate · **Category:** Security · **Priority / severity:** P0 / Critical
+- **Test file:** `backend/test/api/portal/candidatePortal.api.test.ts`
+- **Steps:**
+  1. Candidate email has assessments at employer A and B.
+  2. Read dashboard; filter assessments by A.
+  3. Another verified user reads the dashboard and both assessment ids.
+- **Expected:** Candidate sees A and B; the A filter shows nothing of B; the other user gets an empty dashboard and 404 for both ids.
+- **Actual:** As expected.
+- **Result:** passed
 
 ### M17 Super Admin
 
@@ -1181,6 +1534,26 @@ The `defects` project holds regression tests for confirmed, unfixed application 
 - **Actual:** As expected.
 - **Result:** passed
 
+#### `TC-SEC-LEAK-003` The admin user list carries no internal security state
+
+- **Role:** Super Admin · **Category:** Security · **Priority / severity:** P3 / Minor · **Bug:** QA-BL-041
+- **Test file:** `backend/test/api/auth/authHardening.api.test.ts`
+- **Steps:**
+  1. Super Admin GET /users.
+- **Expected:** 200 and none of the private field names.
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-SEC-ENUM-003` Admins still get 404 for a missing id and 200 for a real one
+
+- **Role:** Super Admin · **Category:** Positive · **Priority / severity:** P3 / Minor · **Bug:** QA-BL-039
+- **Test file:** `backend/test/api/auth/authHardening.api.test.ts`
+- **Steps:**
+  1. As Super Admin, GET /users/<real> and /users/<random>.
+- **Expected:** 200 and 404.
+- **Actual:** As expected.
+- **Result:** passed
+
 ### M18 Platform and operations
 
 #### `TC-PLAT-ERR-001` A duplicate-key write (email already in use) returns 409 with a field message, not 500
@@ -1190,9 +1563,9 @@ The `defects` project holds regression tests for confirmed, unfixed application 
 - **Steps:**
   1. User A exists.
   2. User B sends PUT /auth/profile {email: A's email}.
-- **Expected:** 4xx without E11000 text; B's email unchanged.
-- **Actual:** Expected: < 500; Received:   500
-- **Result:** failed
+- **Expected:** 409 EMAIL_IN_USE without E11000 text; B's email unchanged.
+- **Actual:** As expected.
+- **Result:** passed
 
 #### `TC-PLAT-ERR-002` PUT /users/:id with an email already in use returns 4xx, not 500
 
@@ -1201,9 +1574,61 @@ The `defects` project holds regression tests for confirmed, unfixed application 
 - **Steps:**
   1. User A exists.
   2. User B sends PUT /users/<B id> {email: A's email}.
-- **Expected:** 4xx without E11000 text.
-- **Actual:** Expected: < 500; Received:   500
-- **Result:** failed
+- **Expected:** 409 EMAIL_IN_USE without E11000 text.
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-INV-016` Production refuses to start with DEV_EXPOSE_INVITATION_TOKENS=true
+
+- **Role:** ANY · **Category:** Security · **Priority / severity:** P1 / Major · **Bug:** QA-BL-042
+- **Test file:** `backend/test/api/invitations/organizationInvitations.api.test.ts`
+- **Steps:**
+  1. Run the production configuration check with and without the flag.
+- **Expected:** No problems without it; a DEV_EXPOSE_INVITATION_TOKENS problem with it.
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-PLAT-ERR-004` Concurrent email claims: exactly one wins, the others get 409
+
+- **Role:** Individual User / Job Seeker · **Category:** Error handling · **Priority / severity:** P1 / Major · **Bug:** QA-BL-004
+- **Test file:** `backend/test/api/auth/authHardening.api.test.ts`
+- **Steps:**
+  1. Three users send PUT /auth/profile {email: X} at the same moment.
+- **Expected:** One 200, two 409; no E11000 text; one account with X.
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-PLAT-ERR-005` A differently-cased taken address is a 409; re-submitting your own address is a no-op
+
+- **Role:** Individual User / Job Seeker · **Category:** Error handling · **Priority / severity:** P1 / Major · **Bug:** QA-BL-004
+- **Test file:** `backend/test/api/auth/authHardening.api.test.ts`
+- **Steps:**
+  1. PUT /auth/profile with another account's email in upper case.
+  2. PUT /auth/profile with your own current email.
+- **Expected:** 409 EMAIL_IN_USE; then 200, still verified, no email sent.
+- **Actual:** As expected.
+- **Result:** passed
+
+#### `TC-PLAT-ERR-006` The global error handler maps duplicate-key errors to 409 without driver detail
+
+- **Role:** ANY · **Category:** Error handling · **Priority / severity:** P1 / Major · **Bug:** QA-BL-004
+- **Test file:** `backend/src/middleware/__tests__/errorHandler.duplicateKey.test.ts`
+- **Steps:**
+  1. Pass MongoDB errors with code 11000 and 11001 (message naming the index and value) to errorHandler; pass an unrelated coded error.
+- **Expected:** 409 {code: DUPLICATE_RECORD} with no E11000/index/value text and no error report; the unrelated error stays 500.
+- **Actual:** As expected.
+- **Result:** passed (2 of 2 passed)
+
+#### `TC-SEC-ROUTE-001` No route is shadowed by an earlier route of the same method
+
+- **Role:** ANY · **Category:** Functional · **Priority / severity:** P2 / Major · **Bug:** QA-BL-045
+- **Test file:** `backend/test/defects/routeShadowing.defect.test.ts`
+- **Steps:**
+  1. Read the live route stack in declaration order.
+  2. For each route, look for an earlier same-method route whose parameters match all of its URLs.
+- **Expected:** No shadowed routes.
+- **Actual:** As expected.
+- **Result:** passed
 
 ### QA QA safety and test infrastructure
 

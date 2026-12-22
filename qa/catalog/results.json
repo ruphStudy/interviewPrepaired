@@ -1,31 +1,31 @@
 {
   "$comment": "Latest recorded result per test case ID. Regenerate with `node qa/scripts/docs.js results --jest <file> [--jest <file>...]` from Jest --json runs, then `npm run qa:docs`.",
   "recordedAt": "2026-12-22",
-  "commit": "45a895d",
+  "commit": "9c30972",
   "dirty": true,
   "runs": [
     {
       "project": "unit",
-      "suites": 100,
-      "tests": 945,
-      "passed": 945,
+      "suites": 102,
+      "tests": 964,
+      "passed": 964,
       "failed": 0,
       "skipped": 0
     },
     {
       "project": "api",
-      "suites": 8,
-      "tests": 566,
-      "passed": 566,
+      "suites": 12,
+      "tests": 601,
+      "passed": 601,
       "failed": 0,
       "skipped": 0
     },
     {
       "project": "defects",
-      "suites": 4,
-      "tests": 10,
-      "passed": 0,
-      "failed": 10,
+      "suites": 5,
+      "tests": 12,
+      "passed": 12,
+      "failed": 0,
       "skipped": 0
     },
     {
@@ -527,6 +527,22 @@
       "skipped": 0,
       "file": "backend/test/api/auth/authLifecycle.api.test.ts"
     },
+    "TC-INST-TRN-INV-001": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/defects/routeShadowing.defect.test.ts"
+    },
+    "TC-INST-TRN-INV-002": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/people/staffInvitations.api.test.ts"
+    },
     "TC-INV-001": {
       "status": "passed",
       "total": 1,
@@ -631,41 +647,221 @@
       "skipped": 0,
       "file": "backend/test/api/invitations/organizationInvitations.api.test.ts"
     },
-    "TC-ORG-ARCH-001": {
-      "status": "failed",
+    "TC-INV-014": {
+      "status": "passed",
       "total": 1,
-      "passed": 0,
-      "failed": 1,
+      "passed": 1,
+      "failed": 0,
       "skipped": 0,
-      "file": "backend/test/defects/organizationLifecycle.defect.test.ts",
-      "failure": "Expected: 409; Received: 200"
+      "file": "backend/test/api/invitations/organizationInvitations.api.test.ts"
+    },
+    "TC-INV-015": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/invitations/organizationInvitations.api.test.ts"
+    },
+    "TC-INV-016": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/invitations/organizationInvitations.api.test.ts"
+    },
+    "TC-INV-017": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/invitations/organizationInvitations.api.test.ts"
+    },
+    "TC-INV-018": {
+      "status": "passed",
+      "total": 11,
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/src/utils/__tests__/invitationTokenExposure.test.ts"
+    },
+    "TC-INV-019": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/invitations/assessmentInvitationToken.api.test.ts"
+    },
+    "TC-INV-020": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/invitations/assessmentInvitationToken.api.test.ts"
+    },
+    "TC-INV-021": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/invitations/assessmentInvitationToken.api.test.ts"
+    },
+    "TC-ONB-001": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/invitations/onboardingJourneys.api.test.ts"
+    },
+    "TC-ONB-002": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/invitations/onboardingJourneys.api.test.ts"
+    },
+    "TC-ONB-003": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/invitations/onboardingJourneys.api.test.ts"
+    },
+    "TC-ONB-004": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/invitations/onboardingJourneys.api.test.ts"
+    },
+    "TC-ONB-005": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/invitations/onboardingJourneys.api.test.ts"
+    },
+    "TC-ONB-006": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/invitations/onboardingJourneys.api.test.ts"
+    },
+    "TC-ONB-007": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/invitations/onboardingJourneys.api.test.ts"
+    },
+    "TC-ONB-008": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/invitations/onboardingJourneys.api.test.ts"
+    },
+    "TC-ORG-ARCH-001": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/defects/organizationLifecycle.defect.test.ts"
+    },
+    "TC-PEOPLE-INV-ACL-001": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/people/staffInvitations.api.test.ts"
+    },
+    "TC-PEOPLE-INV-ACL-002": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/people/staffInvitations.api.test.ts"
+    },
+    "TC-PEOPLE-INV-ACL-003": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/people/staffInvitations.api.test.ts"
+    },
+    "TC-PEOPLE-INV-ACL-004": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/people/staffInvitations.api.test.ts"
     },
     "TC-PLAT-ERR-001": {
-      "status": "failed",
+      "status": "passed",
       "total": 1,
-      "passed": 0,
-      "failed": 1,
+      "passed": 1,
+      "failed": 0,
       "skipped": 0,
-      "file": "backend/test/defects/duplicateRecords.defect.test.ts",
-      "failure": "Expected: < 500; Received:   500"
+      "file": "backend/test/defects/duplicateRecords.defect.test.ts"
     },
     "TC-PLAT-ERR-002": {
-      "status": "failed",
+      "status": "passed",
       "total": 1,
-      "passed": 0,
-      "failed": 1,
+      "passed": 1,
+      "failed": 0,
       "skipped": 0,
-      "file": "backend/test/defects/duplicateRecords.defect.test.ts",
-      "failure": "Expected: < 500; Received:   500"
+      "file": "backend/test/defects/duplicateRecords.defect.test.ts"
     },
     "TC-PLAT-ERR-003": {
-      "status": "failed",
+      "status": "passed",
       "total": 1,
-      "passed": 0,
-      "failed": 1,
+      "passed": 1,
+      "failed": 0,
       "skipped": 0,
-      "file": "backend/test/defects/duplicateRecords.defect.test.ts",
-      "failure": "Expected: < 500; Received:   500"
+      "file": "backend/test/defects/duplicateRecords.defect.test.ts"
+    },
+    "TC-PLAT-ERR-004": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authHardening.api.test.ts"
+    },
+    "TC-PLAT-ERR-005": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authHardening.api.test.ts"
+    },
+    "TC-PLAT-ERR-006": {
+      "status": "passed",
+      "total": 2,
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/src/middleware/__tests__/errorHandler.duplicateKey.test.ts"
     },
     "TC-QA-HARNESS-001": {
       "status": "passed",
@@ -868,13 +1064,28 @@
       "file": "backend/test/api/security/dataIsolation.api.test.ts"
     },
     "TC-SEC-ENUM-001": {
-      "status": "failed",
+      "status": "passed",
       "total": 1,
-      "passed": 0,
-      "failed": 1,
+      "passed": 1,
+      "failed": 0,
       "skipped": 0,
-      "file": "backend/test/defects/authHardening.defect.test.ts",
-      "failure": "Expected: 403; Received: 404"
+      "file": "backend/test/defects/authHardening.defect.test.ts"
+    },
+    "TC-SEC-ENUM-002": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authHardening.api.test.ts"
+    },
+    "TC-SEC-ENUM-003": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authHardening.api.test.ts"
     },
     "TC-SEC-ISO-001": {
       "status": "passed",
@@ -957,13 +1168,28 @@
       "file": "backend/test/api/security/dataIsolation.api.test.ts"
     },
     "TC-SEC-LEAK-001": {
-      "status": "failed",
+      "status": "passed",
       "total": 1,
-      "passed": 0,
-      "failed": 1,
+      "passed": 1,
+      "failed": 0,
       "skipped": 0,
-      "file": "backend/test/defects/authHardening.defect.test.ts",
-      "failure": "Expected substring: not \"failedLoginAttempts\"; Received string:        \"{\\\"success\\\":true,\\\"message\\\":\\\"Login successful\\\",\\\"data\\\":{\\\"token\\\":\\\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZ…"
+      "file": "backend/test/defects/authHardening.defect.test.ts"
+    },
+    "TC-SEC-LEAK-002": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authHardening.api.test.ts"
+    },
+    "TC-SEC-LEAK-003": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authHardening.api.test.ts"
     },
     "TC-SEC-MATRIX-001": {
       "status": "passed",
@@ -1013,23 +1239,29 @@
       "skipped": 0,
       "file": "backend/test/api/security/dataIsolation.api.test.ts"
     },
-    "TC-SEC-S1-001": {
-      "status": "failed",
+    "TC-SEC-ROUTE-001": {
+      "status": "passed",
       "total": 1,
-      "passed": 0,
-      "failed": 1,
+      "passed": 1,
+      "failed": 0,
       "skipped": 0,
-      "file": "backend/test/defects/s1CandidateLinking.defect.test.ts",
-      "failure": "Unexpected: Array [   \"QA Victim Employer Ltd\", ]"
+      "file": "backend/test/defects/routeShadowing.defect.test.ts"
+    },
+    "TC-SEC-S1-001": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/defects/s1CandidateLinking.defect.test.ts"
     },
     "TC-SEC-S1-002": {
-      "status": "failed",
+      "status": "passed",
       "total": 1,
-      "passed": 0,
-      "failed": 1,
+      "passed": 1,
+      "failed": 0,
       "skipped": 0,
-      "file": "backend/test/defects/s1CandidateLinking.defect.test.ts",
-      "failure": "Unexpected: Array [   \"QA Victim Employer Ltd\", ]"
+      "file": "backend/test/defects/s1CandidateLinking.defect.test.ts"
     },
     "TC-SEC-S1-003": {
       "status": "passed",
@@ -1056,22 +1288,92 @@
       "file": "backend/test/api/portal/candidatePortal.api.test.ts"
     },
     "TC-SEC-S1-006": {
-      "status": "failed",
+      "status": "passed",
       "total": 1,
-      "passed": 0,
-      "failed": 1,
+      "passed": 1,
+      "failed": 0,
       "skipped": 0,
-      "file": "backend/test/defects/s1CandidateLinking.defect.test.ts",
-      "failure": "Unexpected: Array [   \"QA Victim Employer Ltd\", ]"
+      "file": "backend/test/defects/s1CandidateLinking.defect.test.ts"
+    },
+    "TC-SEC-S1-007": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/portal/candidatePortal.api.test.ts"
+    },
+    "TC-SEC-S1-008": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/portal/candidatePortal.api.test.ts"
+    },
+    "TC-SEC-S1-009": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/portal/candidatePortal.api.test.ts"
+    },
+    "TC-SEC-S1-010": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/portal/candidatePortal.api.test.ts"
+    },
+    "TC-SEC-S1-011": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/portal/candidatePortal.api.test.ts"
     },
     "TC-SEC-SESS-LEGACY-001": {
-      "status": "failed",
+      "status": "passed",
       "total": 1,
-      "passed": 0,
-      "failed": 1,
+      "passed": 1,
+      "failed": 0,
       "skipped": 0,
-      "file": "backend/test/defects/authHardening.defect.test.ts",
-      "failure": "Expected: 401; Received: 200"
+      "file": "backend/test/defects/authHardening.defect.test.ts"
+    },
+    "TC-SEC-SESS-LEGACY-002": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authHardening.api.test.ts"
+    },
+    "TC-SEC-SESS-LEGACY-003": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authHardening.api.test.ts"
+    },
+    "TC-SEC-SESS-LEGACY-004": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authHardening.api.test.ts"
+    },
+    "TC-SEC-SESS-LEGACY-005": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "file": "backend/test/api/auth/authHardening.api.test.ts"
     },
     "TC-SEC-STATE-001": {
       "status": "passed",
