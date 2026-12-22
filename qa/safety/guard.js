@@ -161,6 +161,8 @@ function applyQaEnvironment(env = process.env, { storagePath } = {}) {
   env.RESEND_API_KEY = '';
   env.EMAIL_WEBHOOK_SECRET = '';
   env.EMAIL_DEV_MODE = 'true';
+  // QA-BL-042: tests decide token exposure explicitly; a developer's shell setting must never change results.
+  env.DEV_EXPOSE_INVITATION_TOKENS = 'false';
   env.STORAGE_PROVIDER = 'local';
   env.AWS_ACCESS_KEY_ID = '';
   env.AWS_SECRET_ACCESS_KEY = '';

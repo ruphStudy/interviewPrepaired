@@ -1,12 +1,14 @@
 import { Router } from 'express';
 import { param, query } from 'express-validator';
-import { protect } from '../middleware/auth';
+import { protect, requireVerifiedEmail } from '../middleware/auth';
 import { validate } from '../middleware/validation';
 import candidatePortalController from '../controllers/CandidatePortalController';
 
 const router = Router();
 
-router.use(protect);
+// QA-BL-001 (S1): candidate records are linked by email, so the caller must have proved they own their current
+// email address. Unverified callers get 403 EMAIL_NOT_VERIFIED; CandidatePortalService also refuses independently.
+router.use(protect, requireVerifiedEmail);
 
 const CANDIDATE_PORTAL_STATUSES = ['invited', 'in_progress', 'completed', 'expired', 'closed'];
 

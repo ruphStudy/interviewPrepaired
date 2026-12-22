@@ -8,7 +8,7 @@ jest.mock('express-rate-limit', () => require('../helpers/rateLimitPassthrough')
 import { api } from '../helpers/app';
 import { createUser, createUserWithToken, createOrganization, tokenFor, authHeader, testEmail } from '../helpers/factories';
 import { captureEmails, extractLinkToken, EmailSink } from '../helpers/emailSink';
-import { env } from '../../../src/config/environment';
+import { env, getProductionConfigProblems } from '../../../src/config/environment';
 import OrganizationInvitation from '../../../src/models/OrganizationInvitation.model';
 import OrganizationMember from '../../../src/models/OrganizationMember.model';
 import Organization from '../../../src/models/Organization.model';
@@ -171,5 +171,87 @@ describe('Organization invitations', () => {
     await Organization.updateOne({ _id: organization._id }, { $set: { status: OrganizationStatus.SUSPENDED } });
     const res = await accept(token, user.token);
     expect(res.status).toBe(409);
+  });
+
+  /** Runs `fn` with the token-exposure settings overridden, always restoring them. */
+  async function withExposure<T>(settings: { flag: boolean; nodeEnv: string; frontendUrl: string }, fn: () => Promise<T>): Promise<T> {
+    const e = env as { devExposeInvitationTokens: boolean; nodeEnv: string; frontendUrl: string };
+    const saved = { flag: e.devExposeInvitationTokens, nodeEnv: e.nodeEnv, frontendUrl: e.frontendUrl };
+    e.devExposeInvitationTokens = settings.flag;
+    e.nodeEnv = settings.nodeEnv;
+    e.frontendUrl = settings.frontendUrl;
+    try {
+      return await fn();
+    } finally {
+      e.devExposeInvitationTokens = saved.flag;
+      e.nodeEnv = saved.nodeEnv;
+      e.frontendUrl = saved.frontendUrl;
+    }
+  }
+
+  it('[TC-INV-014] by default (no opt-in) the token is never returned — not in test, development, staging or any non-production mode (QA-BL-042)', async () => {
+    const { organization, owner } = await createOrganization();
+    const ownerToken = await tokenFor(owner);
+    for (const nodeEnv of ['test', 'development', 'staging', '']) {
+      const email = testEmail(`no-optin-${nodeEnv || 'unset'}`);
+      const res = await withExposure({ flag: false, nodeEnv, frontendUrl: 'http://localhost:3000' }, () =>
+        api().post(`/api/v1/organizations/${organization._id}/invitations`).set(authHeader(ownerToken)).send({ email, role: 'member' })
+      );
+      expect(res.status).toBe(201);
+      expect(JSON.stringify(res.body)).not.toMatch(/"token"/);
+      expect(extractLinkToken(mail.latestTo(email), 'accept-invite')).toMatch(/^[a-f0-9]{32,}$/); // the invitee still gets it by email
+    }
+  });
+
+  it('[TC-INV-015] the local-development opt-in returns the token only with the flag, a development/test NODE_ENV and a loopback FRONTEND_URL together', async () => {
+    const { organization, owner } = await createOrganization();
+    const ownerToken = await tokenFor(owner);
+    const cases: Array<[string, { flag: boolean; nodeEnv: string; frontendUrl: string }, boolean]> = [
+      ['opt-in, development, localhost', { flag: true, nodeEnv: 'development', frontendUrl: 'http://localhost:3000' }, true],
+      ['opt-in, test, 127.0.0.1', { flag: true, nodeEnv: 'test', frontendUrl: 'http://127.0.0.1:5173' }, true],
+      ['opt-in, staging', { flag: true, nodeEnv: 'staging', frontendUrl: 'http://localhost:3000' }, false],
+      ['opt-in, production', { flag: true, nodeEnv: 'production', frontendUrl: 'http://localhost:3000' }, false],
+      ['opt-in, shared host', { flag: true, nodeEnv: 'development', frontendUrl: 'https://staging.example.com' }, false],
+      ['opt-in, look-alike host', { flag: true, nodeEnv: 'development', frontendUrl: 'http://localhost.example.com' }, false],
+      ['opt-in, unparsable url', { flag: true, nodeEnv: 'development', frontendUrl: 'not a url' }, false],
+    ];
+    for (const [label, settings, exposed] of cases) {
+      const email = testEmail('optin');
+      const res = await withExposure(settings, () =>
+        api().post(`/api/v1/organizations/${organization._id}/invitations`).set(authHeader(ownerToken)).send({ email, role: 'member' })
+      );
+      expect({ label, status: res.status }).toEqual({ label, status: 201 });
+      if (exposed) {
+        expect({ label, token: res.body.data.token }).toEqual({ label, token: extractLinkToken(mail.latestTo(email), 'accept-invite') });
+      } else {
+        expect({ label, token: res.body.data.token }).toEqual({ label, token: undefined });
+      }
+    }
+  });
+
+  it('[TC-INV-016] production refuses to start with DEV_EXPOSE_INVITATION_TOKENS=true', () => {
+    const base = { nodeEnv: 'production', jwtSecret: 'x'.repeat(48), storageProvider: 's3', emailDevMode: false, corsOrigin: 'https://app.example.com' };
+    expect(getProductionConfigProblems(base)).toEqual([]);
+    expect(getProductionConfigProblems({ ...base, devExposeInvitationTokens: true }).join(' ')).toMatch(/DEV_EXPOSE_INVITATION_TOKENS/);
+  });
+
+  it('[TC-INV-017] accepting requires a verified email: an unverified matching account is refused (403 EMAIL_NOT_VERIFIED) and can accept once it verifies', async () => {
+    const email = testEmail('inv-unverified');
+    const invitee = await createUserWithToken({ label: 'unused', email, isVerified: false });
+    const { organization, token } = await invite(email);
+
+    const refused = await accept(token, invitee.token);
+    expect(refused.status).toBe(403);
+    expect(refused.body.code).toBe('EMAIL_NOT_VERIFIED');
+    expect(await OrganizationMember.countDocuments({ organizationId: organization._id, userId: invitee.user._id })).toBe(0);
+    expect((await OrganizationInvitation.findOne({ email }))!.status).toBe('pending');
+
+    await api().post('/api/v1/auth/resend-verification').set(authHeader(invitee.token));
+    const code = /\b(\d{6})\b/.exec(mail.latestTo(email).text)![1];
+    expect((await api().post('/api/v1/auth/verify-email-code').set(authHeader(invitee.token)).send({ code })).status).toBe(200);
+
+    const ok = await accept(token, invitee.token);
+    expect(ok.status).toBe(200);
+    expect(await OrganizationMember.countDocuments({ organizationId: organization._id, userId: invitee.user._id, status: 'active' })).toBe(1);
   });
 });

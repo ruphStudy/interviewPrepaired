@@ -69,6 +69,7 @@ test('[TC-QA-SAFETY-103] applyQaEnvironment overwrites real-looking and producti
     AWS_ACCESS_KEY_ID: AWS_KEY,
     SENTRY_DSN: 'https://abc@sentry.example.com/1',
     JWT_SECRET: 'development-secret',
+    DEV_EXPOSE_INVITATION_TOKENS: 'true',
   };
   guard.applyQaEnvironment(env);
   assert.equal(env.NODE_ENV, 'test');
@@ -84,6 +85,7 @@ test('[TC-QA-SAFETY-103] applyQaEnvironment overwrites real-looking and producti
   assert.equal(env.AWS_ACCESS_KEY_ID, '');
   assert.equal(env.SENTRY_DSN, '');
   assert.notEqual(env.JWT_SECRET, 'development-secret');
+  assert.equal(env.DEV_EXPOSE_INVITATION_TOKENS, 'false');
 });
 
 test('[TC-QA-SAFETY-104] QA_MONGODB_URI override is validated too', () => {

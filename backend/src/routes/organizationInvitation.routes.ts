@@ -3,7 +3,7 @@ import rateLimit from 'express-rate-limit';
 import { createRateLimitHandler } from '../middleware/rateLimitHandler';
 import { param, body } from 'express-validator';
 import organizationInvitationController from '../controllers/OrganizationInvitationController';
-import { protect } from '../middleware/auth';
+import { protect, requireVerifiedEmail } from '../middleware/auth';
 import { validate } from '../middleware/validation';
 import { PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH } from '../constants/authSecurity';
 
@@ -37,7 +37,9 @@ router.get('/:token', ...tokenValidation, validate, organizationInvitationContro
 
 // POST /api/v1/organization-invitations/:token/accept — requires the
 // invitee to be authenticated with the exact email the invite was sent to.
-router.post('/:token/accept', protect, ...tokenValidation, validate, organizationInvitationController.acceptInvitation);
+// QA-BL-042: accepting binds the invitation to the signed-in account by email match, so that account must have proved
+// it owns the address — otherwise an unverified account registered with the invitee's email could accept.
+router.post('/:token/accept', protect, requireVerifiedEmail, ...tokenValidation, validate, organizationInvitationController.acceptInvitation);
 
 // POST /api/v1/organization-invitations/:token/activate — public, no auth
 // (D2). Only for a NEW Super-Admin-provisioned OWNER invitation; see

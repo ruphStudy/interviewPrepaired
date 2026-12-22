@@ -93,6 +93,8 @@ const AcceptInvitationPage: React.FC = () => {
   };
 
   const isWrongAccountError = !!acceptError && /different email address/i.test(acceptError);
+  // QA-BL-042: accepting requires the signed-in account to have verified its email (403 EMAIL_NOT_VERIFIED).
+  const isUnverifiedError = !!acceptError && /verify your email/i.test(acceptError);
 
   const handleActivate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -170,6 +172,12 @@ const AcceptInvitationPage: React.FC = () => {
                 <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
                 <div>
                   <p className="text-sm text-mentor-error">{acceptError}</p>
+                  {isUnverifiedError && (
+                    <p className="text-xs text-mentor-text-muted mt-1">
+                      Open the verification link or enter the code we emailed to {user?.email || 'your address'}, then
+                      come back to this page and accept the invitation.
+                    </p>
+                  )}
                   {isWrongAccountError && (
                     <p className="text-xs text-mentor-text-muted mt-1">
                       {user?.email ? `You're signed in as ${user.email}. ` : ''}

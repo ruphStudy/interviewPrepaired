@@ -90,7 +90,11 @@ class CandidatePortalApiService {
       (error) => {
         if (error.response) {
           const message = error.response.data?.message || 'An error occurred';
-          throw new Error(message);
+          // Keep the server's error code (e.g. EMAIL_NOT_VERIFIED) so the page can show the right state — same as billingApi.ts.
+          const err = new Error(message) as Error & { code?: string; statusCode?: number };
+          if (error.response.data?.code) err.code = error.response.data.code;
+          err.statusCode = error.response.status;
+          throw err;
         } else if (error.request) {
           throw new Error('No response from server. Please check your connection.');
         } else {
@@ -106,7 +110,7 @@ class CandidatePortalApiService {
       const response = await this.api.get<GetCandidateDashboardResponse>('/candidate-portal/dashboard');
       return response.data;
     } catch (error: any) {
-      throw new Error(error.message || 'Failed to load candidate dashboard');
+      throw error instanceof Error ? error : new Error('Failed to load candidate dashboard');
     }
   }
 
@@ -118,7 +122,7 @@ class CandidatePortalApiService {
       const response = await this.api.get<ListCandidateAssessmentsResponse>('/candidate-portal/assessments', { params });
       return response.data;
     } catch (error: any) {
-      throw new Error(error.message || 'Failed to load assessments');
+      throw error instanceof Error ? error : new Error('Failed to load assessments');
     }
   }
 
@@ -127,7 +131,7 @@ class CandidatePortalApiService {
       const response = await this.api.get<GetCandidateAssessmentDetailResponse>(`/candidate-portal/assessments/${invitationId}`);
       return response.data;
     } catch (error: any) {
-      throw new Error(error.message || 'Failed to load assessment');
+      throw error instanceof Error ? error : new Error('Failed to load assessment');
     }
   }
 
@@ -137,7 +141,7 @@ class CandidatePortalApiService {
       const response = await this.api.get<GetCandidateHistoryResponse>('/candidate-portal/history', { params });
       return response.data;
     } catch (error: any) {
-      throw new Error(error.message || 'Failed to load assessment history');
+      throw error instanceof Error ? error : new Error('Failed to load assessment history');
     }
   }
 }

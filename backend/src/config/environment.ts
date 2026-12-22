@@ -33,6 +33,12 @@ export interface Environment {
   emailWebhookSecret: string;
   /** Explicit, non-production-only opt-in for the console/dev email provider — see emails/index.ts. */
   emailDevMode: boolean;
+  /**
+   * QA-BL-042: local-development-only opt-in (DEV_EXPOSE_INVITATION_TOKENS=true) to return raw invitation tokens in API
+   * responses. Honoured only by `canExposeInvitationTokens()` (utils/invitationTokenExposure.ts), which also requires a
+   * development/test NODE_ENV and a loopback FRONTEND_URL. Refused at startup in production.
+   */
+  devExposeInvitationTokens: boolean;
   storageProvider: string;
   storageBucket: string;
   awsRegion: string;
@@ -108,6 +114,7 @@ export const env: Environment = {
   resendApiKey: process.env.RESEND_API_KEY || '',
   emailWebhookSecret: process.env.EMAIL_WEBHOOK_SECRET || '',
   emailDevMode: process.env.EMAIL_DEV_MODE === 'true',
+  devExposeInvitationTokens: process.env.DEV_EXPOSE_INVITATION_TOKENS === 'true',
   // Object storage foundation (PR-STORAGE) — 'local' writes under
   // LOCAL_STORAGE_PATH and is refused outright in production (see
   // storage/index.ts); a real deployment must set STORAGE_PROVIDER=s3 with
@@ -167,6 +174,7 @@ export interface ProductionSafetyCheckInput {
   storageProvider: string;
   emailDevMode: boolean;
   corsOrigin: string;
+  devExposeInvitationTokens?: boolean;
 }
 
 /**
@@ -194,6 +202,10 @@ export function getProductionConfigProblems(input: ProductionSafetyCheckInput): 
 
   if (input.emailDevMode) {
     problems.push('EMAIL_DEV_MODE must not be true in production');
+  }
+
+  if (input.devExposeInvitationTokens) {
+    problems.push('DEV_EXPOSE_INVITATION_TOKENS must not be true in production (raw invitation tokens would be returned by the API)');
   }
 
   const corsOrigins = (input.corsOrigin || '')

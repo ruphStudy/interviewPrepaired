@@ -345,22 +345,22 @@
     {
       "method": "GET",
       "path": "/api/v1/candidate-portal/assessments",
-      "guards": "auth"
+      "guards": "auth + verified-email"
     },
     {
       "method": "GET",
       "path": "/api/v1/candidate-portal/assessments/:invitationId",
-      "guards": "auth"
+      "guards": "auth + verified-email"
     },
     {
       "method": "GET",
       "path": "/api/v1/candidate-portal/dashboard",
-      "guards": "auth"
+      "guards": "auth + verified-email"
     },
     {
       "method": "GET",
       "path": "/api/v1/candidate-portal/history",
-      "guards": "auth"
+      "guards": "auth + verified-email"
     },
     {
       "method": "GET",
@@ -430,7 +430,7 @@
     {
       "method": "POST",
       "path": "/api/v1/organization-invitations/:token/accept",
-      "guards": "auth"
+      "guards": "auth + verified-email"
     },
     {
       "method": "POST",

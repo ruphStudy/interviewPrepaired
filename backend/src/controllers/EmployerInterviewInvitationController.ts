@@ -4,14 +4,14 @@ import { employerInterviewInvitationService } from '../services/EmployerIntervie
 import { ApiError } from '../utils/ApiError';
 import { successResponse } from '../utils/ApiResponse';
 import { catchAsync } from '../utils/catchAsync';
-import { env } from '../config/environment';
+import { canExposeInvitationTokens } from '../utils/invitationTokenExposure';
 
 /** Every method here runs behind `requireOrganizationPermission(...)` (see organization.routes.ts) — `req.organizationContext` is always present by the time these run. */
 export class EmployerInterviewInvitationController {
   /**
    * POST /api/v1/organizations/:organizationId/applications/:applicationId/interview-invitation
    * Requires INTERVIEWS_MANAGE. Sends the candidate email automatically —
-   * the raw token is included in the response ONLY outside production.
+   * the raw token is returned only under the local-development opt-in (QA-BL-042).
    */
   public createInvitation = catchAsync(async (req: OrganizationAuthRequest, res: Response, _next: NextFunction) => {
     const context = req.organizationContext;
@@ -109,9 +109,9 @@ export class EmployerInterviewInvitationController {
     res.status(200).json(successResponse('Interview invitation email retried', { invitation }));
   });
 
-  /** Never exposes the raw token in production — local/dev testing convenience only. */
+  /** QA-BL-042: the raw token goes only to the candidate's email — returned here solely under the explicit local-development opt-in. */
   private hideTokenInProduction(result: { invitation: Record<string, unknown>; token: string }): Record<string, unknown> {
-    if (env.nodeEnv === 'production') {
+    if (!canExposeInvitationTokens()) {
       return { invitation: result.invitation };
     }
     return result;

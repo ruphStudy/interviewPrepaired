@@ -8,16 +8,16 @@ import { OrganizationMemberRole } from '../constants/organizationMember';
 import { ApiError } from '../utils/ApiError';
 import { successResponse, createdResponse } from '../utils/ApiResponse';
 import { catchAsync } from '../utils/catchAsync';
-import { env } from '../config/environment';
+import { canExposeInvitationTokens } from '../utils/invitationTokenExposure';
 
 /** Org-scoped methods run behind `requireOrganizationPermission(MEMBERS_MANAGE)` (see organization.routes.ts) — `req.organizationContext` is always present by the time those run. */
 export class OrganizationInvitationController {
   /**
    * POST /api/v1/organizations/:organizationId/invitations
-   * Requires MEMBERS_MANAGE. Sends the invitation email — the raw token is
-   * included in the response ONLY outside production (local/dev testing
-   * convenience); a production deployment never exposes it, so the
-   * invitee's own email is the only path to the acceptance link.
+   * Requires MEMBERS_MANAGE. Sends the invitation email — the invitee's own
+   * email is the only path to the acceptance link. The raw token is returned
+   * only under the explicit local-development opt-in (see
+   * utils/invitationTokenExposure.ts, QA-BL-042).
    */
   public createInvitation = catchAsync(async (req: OrganizationAuthRequest, res: Response, _next: NextFunction) => {
     const context = req.organizationContext;
@@ -34,7 +34,8 @@ export class OrganizationInvitationController {
     );
 
     const payload: Record<string, unknown> = { invitation };
-    if (env.nodeEnv !== 'production') {
+    // QA-BL-042: never in a normal response — only behind the explicit local-development opt-in.
+    if (canExposeInvitationTokens()) {
       payload.token = token;
     }
 

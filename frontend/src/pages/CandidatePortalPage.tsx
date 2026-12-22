@@ -37,10 +37,14 @@ const formatDate = (value?: string) => (value ? new Date(value).toLocaleDateStri
  * design exactly.
  */
 const CandidatePortalPage: React.FC = () => {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const [dashboards, setDashboards] = useState<CandidateDashboardBlock[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // QA-BL-001 (S1): assessments are matched by email, so the server only shows them once the current email is
+  // verified (403 EMAIL_NOT_VERIFIED otherwise). Skip the request while the account is known to be unverified.
+  const [verificationRequired, setVerificationRequired] = useState(false);
+  const isUnverified = !!user && user.isVerified === false;
 
   const [showHistory, setShowHistory] = useState(false);
   const [history, setHistory] = useState<CandidateAssessmentRow[]>([]);
@@ -50,15 +54,29 @@ const CandidatePortalPage: React.FC = () => {
   const fetchDashboard = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setVerificationRequired(false);
+    if (isUnverified) {
+      setDashboards([]);
+      setVerificationRequired(true);
+      setLoading(false);
+      return;
+    }
     try {
       const response = await candidatePortalApi.getDashboard();
       setDashboards(response.data.dashboards);
     } catch (err: any) {
-      setError(err.message || 'Failed to load candidate dashboard');
+      if (err?.code === 'EMAIL_NOT_VERIFIED') {
+        // The account changed since it was loaded (e.g. email changed in another tab) — pick up the new state.
+        setDashboards([]);
+        setVerificationRequired(true);
+        refreshUser().catch(() => undefined);
+      } else {
+        setError(err.message || 'Failed to load candidate dashboard');
+      }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isUnverified, refreshUser]);
 
   useEffect(() => {
     fetchDashboard();
@@ -103,6 +121,18 @@ const CandidatePortalPage: React.FC = () => {
           <div className="card p-16 text-center">
             <Loader2 className="w-8 h-8 text-primary-600 animate-spin mx-auto mb-3" />
             <p className="text-mentor-text-muted text-sm">Loading your assessments...</p>
+          </div>
+        ) : verificationRequired ? (
+          <div className="card p-16 text-center">
+            <div className="w-12 h-12 rounded-full bg-mentor-aqua flex items-center justify-center mx-auto mb-4">
+              <Mail size={22} className="text-primary-600" />
+            </div>
+            <h3 className="section-title mb-1.5">Verify your email to see your assessments</h3>
+            <p className="text-sm text-mentor-text-secondary">
+              Hiring assessments are matched to your email address, so we only show them once you've confirmed you own
+              it. Use the verification link or code we emailed to {user?.email || 'you'} — you can resend it from the
+              banner at the top of the page.
+            </p>
           </div>
         ) : error ? (
           <div className="card p-16 text-center">

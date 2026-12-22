@@ -65,8 +65,11 @@ const JOB_B = '507f1f77bcf86cd799439088';
 const INVITATION_A = '507f1f77bcf86cd799439099';
 const INVITATION_B = '507f1f77bcf86cd7994390aa';
 
-function setupUser(email = 'jane@example.com') {
-  mockUserFindById.mockReturnValue({ select: jest.fn().mockResolvedValue({ _id: CANDIDATE_USER, email }) });
+/** A legitimate candidate account: email proven (isVerified), active, not deleted — QA-BL-001 requires all three. */
+function setupUser(email = 'jane@example.com', overrides: Record<string, unknown> = {}) {
+  mockUserFindById.mockReturnValue({
+    select: jest.fn().mockResolvedValue({ _id: CANDIDATE_USER, email, isVerified: true, isActive: true, isDeleted: false, ...overrides }),
+  });
 }
 
 describe('CandidatePortalService — identity resolution', () => {
@@ -83,6 +86,22 @@ describe('CandidatePortalService — identity resolution', () => {
       expect.objectContaining({ email: 'jane@example.com', status: 'active' })
     );
     expect(result).toEqual({ dashboards: [] });
+  });
+
+  it.each([
+    ['unverified email (QA-BL-001 / S1)', { isVerified: false }],
+    ['isVerified missing entirely', { isVerified: undefined }],
+    ['deactivated account', { isActive: false }],
+    ['deleted account', { isDeleted: true }],
+  ])('%s: links NO candidate records and never even queries EmployerCandidate', async (_label, overrides) => {
+    setupUser('jane@example.com', overrides);
+    mockCandidateFind.mockReturnValue(selectLean([{ _id: CANDIDATE_A, organizationId: ORG_A }]));
+
+    expect(await candidatePortalService.getDashboard(CANDIDATE_USER)).toEqual({ dashboards: [] });
+    expect((await candidatePortalService.listAssessments(CANDIDATE_USER, {})).assessments).toEqual([]);
+    expect((await candidatePortalService.getHistory(CANDIDATE_USER, {})).history).toEqual([]);
+    await expect(candidatePortalService.getAssessmentDetail(CANDIDATE_USER, INVITATION_A)).rejects.toMatchObject({ statusCode: 404 });
+    expect(mockCandidateFind).not.toHaveBeenCalled();
   });
 
   it('a nonexistent user resolves to an empty dashboard, never an error', async () => {

@@ -210,10 +210,19 @@ export class CandidatePortalService {
     return match.row;
   }
 
-  /** The sole source of authorized {organizationId, candidateId} pairs for a caller — matched by normalized email, never trusted from the request. */
+  /**
+   * The sole source of authorized {organizationId, candidateId} pairs for a caller — matched by normalized email, never trusted from the request.
+   *
+   * SECURITY (QA-BL-001 / S1): an email address only links candidate records once its owner has PROVED it (isVerified).
+   * Anyone can register with, or change their profile email to, someone else's address; without this check that alone
+   * exposed the other person's employers, job titles and assessment status. Re-read from the database on every call, so
+   * a stale session or an email change made after verification can never carry an old link forward — email changes
+   * reset isVerified (auth.controller updateProfile, user.controller updateUser). The route layer also requires a
+   * verified email (candidatePortal.routes.ts); this is the independent service-level guard.
+   */
   private async getActiveLinkedCandidates(userId: string): Promise<LinkedCandidate[]> {
-    const user = await User.findById(userId).select('email');
-    if (!user) {
+    const user = await User.findById(userId).select('email isVerified isActive isDeleted');
+    if (!user || user.isVerified !== true || user.isActive === false || user.isDeleted === true) {
       return [];
     }
     return EmployerCandidate.find({
