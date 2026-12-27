@@ -234,7 +234,7 @@ const AcceptInvitationPage: React.FC = () => {
 
                 <p className="text-xs text-mentor-text-muted text-center pt-2">
                   Already have an account with this email?{' '}
-                  <Link to="/login" className="text-primary-600 hover:underline">
+                  <Link to="/login" className="text-primary-600 underline underline-offset-2 hover:text-primary-700">
                     Log in
                   </Link>{' '}
                   and return to this link.

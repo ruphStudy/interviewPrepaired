@@ -113,7 +113,11 @@ export class EmployerCollaborationNotificationService {
     }
   }
 
-  /** GET .../collaboration/notifications — requires ORGANIZATION_VIEW. Recipient is always the ACTING membership. */
+  /**
+   * GET .../collaboration/notifications — requires ORGANIZATION_VIEW. Recipient is always the ACTING membership.
+   * QA-BL-135: when the acting role lacks `candidates:view` (plain member, or a recruiter later demoted) the
+   * candidate's identity is withheld — no `candidate` object — and each item carries `candidateDetailsRestricted: true`.
+   */
   async listNotifications(
     organizationId: string,
     actingRole: OrganizationMemberRole,
@@ -134,7 +138,7 @@ export class EmployerCollaborationNotificationService {
 
     const skip = (page - 1) * limit;
     const [rows, total, unreadCount] = await Promise.all([
-      EmployerCollaborationNotification.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+      EmployerCollaborationNotification.find(filter).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit).lean(),
       EmployerCollaborationNotification.countDocuments(filter),
       EmployerCollaborationNotification.countDocuments({
         organizationId: organization._id,
@@ -147,12 +151,15 @@ export class EmployerCollaborationNotificationService {
       return { notifications: [], unreadCount, pagination: { page, limit, total, pages: Math.ceil(total / limit) } };
     }
 
+    const canViewCandidates = hasOrganizationPermission(actingRole, OrganizationPermission.CANDIDATES_VIEW);
     const candidateIds = [...new Set(rows.map((r) => r.candidateId.toString()))].map((id) => new Types.ObjectId(id));
     const actorMembershipIds = rows.map((r) => r.actorMembershipId.toString());
     const collaboratorSourceIds = rows.filter((r) => r.type === 'collaborator_assigned').map((r) => r.sourceId);
 
     const [candidates, displayNames, collaboratorRows] = await Promise.all([
-      EmployerCandidate.find({ organizationId: organization._id, _id: { $in: candidateIds } }).select('firstName lastName').lean(),
+      canViewCandidates
+        ? EmployerCandidate.find({ organizationId: organization._id, _id: { $in: candidateIds } }).select('firstName lastName').lean()
+        : Promise.resolve([]),
       this.resolveDisplayNames(organization._id, actorMembershipIds),
       collaboratorSourceIds.length > 0
         ? EmployerJobApplicationCollaborator.find({ organizationId: organization._id, _id: { $in: collaboratorSourceIds } })
@@ -172,7 +179,7 @@ export class EmployerCollaborationNotificationService {
             ? { noteId: r.sourceId.toString() }
             : { collaborationRole: collaborationRoleBySourceId.get(r.sourceId.toString()) };
 
-        return {
+        const base = {
           id: r._id.toString(),
           type: r.type,
           read: Boolean(r.readAt),
@@ -180,10 +187,16 @@ export class EmployerCollaborationNotificationService {
           actor: { membershipId: actorId, displayName: displayNames.get(actorId) },
           applicationId: r.applicationId.toString(),
           jobId: r.jobId.toString(),
+          context,
+        };
+        if (!canViewCandidates) {
+          return { ...base, candidateDetailsRestricted: true };
+        }
+        return {
+          ...base,
           candidate: candidate
             ? { id: candidate._id.toString(), firstName: candidate.firstName, lastName: candidate.lastName }
             : { id: r.candidateId.toString() },
-          context,
         };
       }),
       unreadCount,

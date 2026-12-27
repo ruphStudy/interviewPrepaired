@@ -21,7 +21,15 @@ export interface IUserSubscription extends Document {
   /** A scheduled plan change (PR-BILL-4 downgrade) — never applied immediately, only at pendingPlanEffectiveAt (the current billing boundary). */
   pendingPlanCode?: string;
   pendingPlanEffectiveAt?: Date;
+  /**
+   * QA-BL-117: the confirmed payment for a scheduled downgrade to a cheaper
+   * PAID plan. Without it the scheduled plan is never activated (the period
+   * simply expires to FREE); with it the paid plan starts at the boundary.
+   */
+  pendingPlanPaymentOrderId?: Types.ObjectId;
   source: UserSubscriptionSource;
+  /** The payment order that activated this subscription (source 'payment'): makes a retried payment fulfillment find it instead of creating another. */
+  paymentOrderId?: Types.ObjectId;
   metadata?: Record<string, unknown>;
   createdAt: Date;
   updatedAt: Date;
@@ -83,10 +91,18 @@ const userSubscriptionSchema = new Schema<IUserSubscription>(
     pendingPlanEffectiveAt: {
       type: Date,
     },
+    pendingPlanPaymentOrderId: {
+      type: Schema.Types.ObjectId,
+      ref: 'PaymentOrder',
+    },
     source: {
       type: String,
       enum: ['system', 'admin', 'payment'],
       required: true,
+    },
+    paymentOrderId: {
+      type: Schema.Types.ObjectId,
+      ref: 'PaymentOrder',
     },
     metadata: {
       type: Schema.Types.Mixed,
@@ -98,10 +114,25 @@ const userSubscriptionSchema = new Schema<IUserSubscription>(
   }
 );
 
-// Only one current (active/trial) subscription is expected per user — this
-// is enforced at the service layer (not a DB-level partial unique index),
-// so this index just makes that lookup efficient.
-userSubscriptionSchema.index({ userId: 1 });
+/** Statuses that make a subscription the user's CURRENT one; at most one per user. */
+export const CURRENT_SUBSCRIPTION_STATUSES: UserSubscriptionStatus[] = ['active', 'trial', 'past_due'];
+export const CURRENT_SUBSCRIPTION_INDEX_NAME = 'userId_current_subscription_unique';
+
+// At most one current (active/trial/past_due) subscription per user, enforced
+// by the database (QA-BL-056): two simultaneous plan changes can no longer
+// both create one. Existing databases must be checked for duplicates before
+// this index can build — see migrations/userSubscriptionCurrentIndex.ts.
+userSubscriptionSchema.index(
+  { userId: 1 },
+  {
+    unique: true,
+    name: CURRENT_SUBSCRIPTION_INDEX_NAME,
+    partialFilterExpression: { status: { $in: CURRENT_SUBSCRIPTION_STATUSES } },
+  }
+);
+// One subscription per activating payment order.
+userSubscriptionSchema.index({ paymentOrderId: 1 }, { unique: true, partialFilterExpression: { paymentOrderId: { $exists: true } } });
+userSubscriptionSchema.index({ userId: 1, createdAt: -1 });
 userSubscriptionSchema.index({ userId: 1, status: 1 });
 userSubscriptionSchema.index({ planCode: 1 });
 userSubscriptionSchema.index({ status: 1, currentPeriodEnd: 1 });

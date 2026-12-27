@@ -1,4 +1,6 @@
-import { EmailDelivery } from '../models/EmailDelivery.model';
+import crypto from 'crypto';
+import { EmailDelivery, IEmailDelivery } from '../models/EmailDelivery.model';
+import { EMAIL_SEND_LEASE_MS } from '../constants/email';
 import { transactionalEmailService } from './TransactionalEmailService';
 
 const BATCH_SIZE = 20;
@@ -41,7 +43,7 @@ class EmailRetryService {
           });
           await EmailDelivery.updateOne(
             { _id: claimed._id, status: 'sending' },
-            { $set: { status: 'queued', nextAttemptAt: new Date(Date.now() + 60 * 1000) } }
+            { $set: { status: 'queued', nextAttemptAt: new Date(Date.now() + 60 * 1000) }, $unset: { claimToken: 1, leaseExpiresAt: 1 } }
           );
         }
       }
@@ -50,16 +52,60 @@ class EmailRetryService {
     }
   }
 
-  private async claimNext() {
-    const now = new Date();
-    return EmailDelivery.findOneAndUpdate(
-      {
-        status: 'queued',
-        $or: [{ nextAttemptAt: { $lte: now } }, { nextAttemptAt: { $exists: false } }],
-      },
-      { $set: { status: 'sending' } },
-      { new: true, sort: { nextAttemptAt: 1 } }
-    ).select('+pendingContent');
+  /**
+   * Claims one due delivery with a lease (QA-BL-070): a due 'queued' row first, otherwise a 'sending' row whose lease
+   * expired — left behind by a worker (or an inline send) that crashed mid-attempt. Rows marked 'sending' before
+   * leases existed count as expired once untouched for a full lease period. The interrupted attempt is counted; when
+   * that exhausts maxAttempts the delivery is failed (content discarded) instead of being sent again.
+   */
+  private async claimNext(): Promise<IEmailDelivery | null> {
+    for (;;) {
+      const now = new Date();
+      const lease = { claimToken: crypto.randomUUID(), leaseExpiresAt: new Date(now.getTime() + EMAIL_SEND_LEASE_MS) };
+
+      const queued = await EmailDelivery.findOneAndUpdate(
+        {
+          status: 'queued',
+          $or: [{ nextAttemptAt: { $lte: now } }, { nextAttemptAt: { $exists: false } }],
+        },
+        { $set: { status: 'sending', ...lease } },
+        { new: true, sort: { nextAttemptAt: 1 } }
+      ).select('+pendingContent');
+      if (queued) return queued;
+
+      const stale = await EmailDelivery.findOneAndUpdate(
+        {
+          status: 'sending',
+          $or: [
+            { leaseExpiresAt: { $lte: now } },
+            { leaseExpiresAt: { $exists: false }, updatedAt: { $lte: new Date(now.getTime() - EMAIL_SEND_LEASE_MS) } },
+          ],
+        },
+        { $set: lease, $inc: { attemptCount: 1 } },
+        { new: true, sort: { leaseExpiresAt: 1 } }
+      ).select('+pendingContent');
+      if (!stale) return null;
+
+      console.warn('[EmailRetryService] Reclaimed a delivery whose send lease expired', {
+        deliveryId: stale._id.toString(),
+        attemptCount: stale.attemptCount,
+      });
+      if (stale.attemptCount < stale.maxAttempts) return stale;
+
+      await EmailDelivery.updateOne(
+        { _id: stale._id, claimToken: lease.claimToken },
+        {
+          $set: {
+            status: 'failed',
+            failedAt: now,
+            failureCode: 'LEASE_EXPIRED',
+            failureMessage: 'The send attempt was interrupted and no attempts remain',
+          },
+          $unset: { claimToken: 1, leaseExpiresAt: 1, pendingContent: 1, nextAttemptAt: 1 },
+        }
+      );
+      // Look for the next candidate.
+    }
   }
 }
 

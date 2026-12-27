@@ -28,7 +28,9 @@ const DEFAULT_TARGETS = [
   '.github',
 ];
 
-const SKIP_DIRS = new Set(['node_modules', 'dist', 'coverage', 'reports', 'test-results', '.git', 'storage-dev', 'storage-qa']);
+// '.e2e-runs' and '.build' are git-ignored per-run output of the QA Playwright stacks (qa/ui/.gitignore): logs and
+// stack.json with local paths, never committed (QA Phase 5).
+const SKIP_DIRS = new Set(['node_modules', 'dist', 'coverage', 'reports', 'test-results', '.git', 'storage-dev', 'storage-qa', '.e2e-runs', '.build']);
 const TEXT_EXT = new Set(['.ts', '.tsx', '.js', '.cjs', '.mjs', '.json', '.md', '.yml', '.yaml', '.env', '.example', '.txt', '.csv']);
 
 /** Inside application source folders only test assets are in scope. */
@@ -63,6 +65,48 @@ const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)\b/g;
  * Matching is by rule id + exact matched text.
  */
 const ALLOW = [
+  {
+    rule: 'non-reserved-email',
+    text: 'sales@enterskill.com',
+    reason:
+      'QA Phase 3: the product\'s own Contact Sales mailto link on the employer and institute billing pages ' +
+      '(EmployerBillingPage, InstituteBillingPage); frontend tests assert the rendered href. No mail is sent.',
+  },
+  {
+    rule: 'non-reserved-email',
+    text: 'someone@deleted.inv',
+    reason:
+      'QA-BL-129 (Phase 2D): tests that the legacy deletion placeholder domain deleted.inv, used by rows written before ' +
+      'Phase 2D, is still recognised and refused for live accounts; deleted.inv is never a deliverable address.',
+  },
+  {
+    rule: 'non-reserved-email',
+    text: 'deleted.abc@deleted.inv',
+    reason:
+      'QA-BL-129 (Phase 2D): tests that the legacy deletion placeholder domain deleted.inv, used by rows written before ' +
+      'Phase 2D, is still recognised and refused for live accounts; deleted.inv is never a deliverable address.',
+  },
+  {
+    rule: 'non-reserved-email',
+    text: 'a@notdeleted.inv',
+    reason:
+      'QA-BL-129 (Phase 2D): negative case proving that only the exact placeholder domains are reserved (a look-alike ' +
+      'domain is not treated as a deletion placeholder). Not a real address; never sent.',
+  },
+  {
+    rule: 'non-reserved-email',
+    text: 'a@deleted.in',
+    reason:
+      'QA-BL-129 (Phase 2D): negative case proving that only the exact placeholder domains are reserved (a look-alike ' +
+      'domain is not treated as a deletion placeholder). Not a real address; never sent.',
+  },
+  {
+    rule: 'mongodb-uri-with-credentials',
+    text: 'mongodb://qa-fake-user:qa-fake-password@db.example.com:27017/app',
+    reason:
+      'TC-ADM-SETUP-003 proves setup-admin.js redacts credentials before logging a connection string, which needs a URI ' +
+      'with credentials in it; these are labelled fakes on a reserved domain (Phase 2C, QA-BL-003).',
+  },
   {
     rule: 'non-reserved-email',
     text: 'deleted.candidate-1@deleted.inv',

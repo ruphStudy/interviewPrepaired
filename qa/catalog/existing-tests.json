@@ -8,6 +8,12 @@
       "style": "mocked unit"
     },
     {
+      "file": "backend/src/config/__tests__/deploymentFiles.test.ts",
+      "module": "M18",
+      "runner": "jest",
+      "style": "unit"
+    },
+    {
       "file": "backend/src/config/__tests__/environment.test.ts",
       "module": "M18",
       "runner": "jest",
@@ -92,16 +98,40 @@
       "style": "mocked unit"
     },
     {
+      "file": "backend/src/emails/templates/__tests__/templates.escaping.test.ts",
+      "module": "M06",
+      "runner": "jest",
+      "style": "pure unit (strong)"
+    },
+    {
+      "file": "backend/src/middleware/__tests__/abuseRateLimits.test.ts",
+      "module": "M18",
+      "runner": "jest",
+      "style": "Phase 2C fix regression"
+    },
+    {
       "file": "backend/src/middleware/__tests__/auth.globalRole.test.ts",
       "module": "M01",
       "runner": "jest",
       "style": "mocked unit"
     },
     {
+      "file": "backend/src/middleware/__tests__/errorHandler.clientErrors.test.ts",
+      "module": "M18",
+      "runner": "jest",
+      "style": "Phase 2C fix regression"
+    },
+    {
       "file": "backend/src/middleware/__tests__/errorHandler.duplicateKey.test.ts",
       "module": "M18",
       "runner": "jest",
       "style": "mocked unit"
+    },
+    {
+      "file": "backend/src/middleware/__tests__/mockAuth.test.ts",
+      "module": "M01",
+      "runner": "jest",
+      "style": "unit"
     },
     {
       "file": "backend/src/middleware/__tests__/organizationAccess.foundation.test.ts",
@@ -126,6 +156,12 @@
       "module": "M18",
       "runner": "jest",
       "style": "unit"
+    },
+    {
+      "file": "backend/src/middleware/__tests__/validation.noValueEcho.test.ts",
+      "module": "M01",
+      "runner": "jest (unit)",
+      "style": "unit (mocked req/res, captured logger)"
     },
     {
       "file": "backend/src/models/__tests__/employerCandidateStaffIsolation.structural.test.ts",
@@ -536,6 +572,12 @@
       "style": "mixed (partly source regex)"
     },
     {
+      "file": "backend/src/services/__tests__/interview.voiceAudio.behaviour.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "Phase 2D fix regression"
+    },
+    {
       "file": "backend/src/services/__tests__/interview.voiceAudioHardening.test.ts",
       "module": "M02",
       "runner": "jest",
@@ -560,6 +602,12 @@
       "style": "mocked unit"
     },
     {
+      "file": "backend/src/services/__tests__/phase2cInterviewHelpers.test.ts",
+      "module": "M02",
+      "runner": "jest",
+      "style": "Phase 2C fix regression"
+    },
+    {
       "file": "backend/src/storage/__tests__/LocalObjectStorageProvider.test.ts",
       "module": "M18",
       "runner": "jest",
@@ -578,10 +626,34 @@
       "style": "pure unit"
     },
     {
+      "file": "backend/src/utils/__tests__/aiProviderHttpError.test.ts",
+      "module": "M12",
+      "runner": "jest",
+      "style": "Phase 2C fix regression"
+    },
+    {
+      "file": "backend/src/utils/__tests__/deletionPlaceholder.test.ts",
+      "module": "M05",
+      "runner": "jest",
+      "style": "Phase 2D fix regression"
+    },
+    {
+      "file": "backend/src/utils/__tests__/escapeRegExp.test.ts",
+      "module": "M17",
+      "runner": "jest",
+      "style": "Phase 2C fix regression"
+    },
+    {
       "file": "backend/src/utils/__tests__/invitationTokenExposure.test.ts",
       "module": "M06",
       "runner": "jest",
       "style": "pure unit (strong)"
+    },
+    {
+      "file": "backend/src/utils/__tests__/listPaging.test.ts",
+      "module": "M13",
+      "runner": "jest",
+      "style": "Phase 2C fix regression"
     },
     {
       "file": "backend/src/utils/__tests__/logRedaction.test.ts",
@@ -602,10 +674,178 @@
       "style": "pure unit"
     },
     {
+      "file": "backend/src/utils/__tests__/setupAdminScript.test.ts",
+      "module": "M17",
+      "runner": "jest",
+      "style": "Phase 2C fix regression"
+    },
+    {
       "file": "backend/src/utils/__tests__/spokenQuestionRewriter.test.ts",
       "module": "M02",
       "runner": "jest",
       "style": "pure unit"
+    },
+    {
+      "file": "backend/test/api/account/emailWebhook.api.test.ts",
+      "module": "M01",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/account/phase2dPrivacy.api.test.ts",
+      "module": "M05",
+      "runner": "jest api",
+      "style": "Phase 2D fix regression"
+    },
+    {
+      "file": "backend/test/api/account/privacy.api.test.ts",
+      "module": "M05",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/account/profile.api.test.ts",
+      "module": "M01",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/account/qa6bPolicyFollowups.api.test.ts",
+      "module": "QA",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/account/qa6cEmailSuppression.api.test.ts",
+      "module": "M19",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/admin/adminAccessControl.api.test.ts",
+      "module": "M17",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/admin/adminContracts.api.test.ts",
+      "module": "M17",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/admin/adminDashboardAnalytics.api.test.ts",
+      "module": "M17",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/admin/adminEmailPrivacyStorage.api.test.ts",
+      "module": "M17",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/admin/adminOrganizations.api.test.ts",
+      "module": "M17",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/admin/adminPaymentOrders.api.test.ts",
+      "module": "M17",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/admin/adminUserBilling.api.test.ts",
+      "module": "M17",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/admin/adminUsers.api.test.ts",
+      "module": "M17",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/admin/lastSuperAdmin.api.test.ts",
+      "module": "M17",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/admin/qa5CreditAdjustmentAudit.api.test.ts",
+      "module": "M05",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/admin/qa5bCreditAdjustmentRules.api.test.ts",
+      "module": "M05",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/admin/qa5cAdminEmailChange.api.test.ts",
+      "module": "M17",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/admin/qa6cReportRetry.api.test.ts",
+      "module": "M17",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/assessments/applicationPipeline.api.test.ts",
+      "module": "M11",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/assessments/assessmentInvitations.api.test.ts",
+      "module": "M11",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/assessments/assessmentReports.api.test.ts",
+      "module": "M11",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/assessments/candidatePortalAssessments.api.test.ts",
+      "module": "M11",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/assessments/hiringCompletion.api.test.ts",
+      "module": "M15",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/assessments/phase2dSuspendedOrg.api.test.ts",
+      "module": "M15",
+      "runner": "jest api",
+      "style": "Phase 2D policy"
+    },
+    {
+      "file": "backend/test/api/assessments/publicAssessment.api.test.ts",
+      "module": "M11",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/assessments/screeningAndBlueprint.api.test.ts",
+      "module": "M11",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
     },
     {
       "file": "backend/test/api/auth/authHardening.api.test.ts",
@@ -620,14 +860,404 @@
       "style": "HTTP + in-memory MongoDB (strong)"
     },
     {
+      "file": "backend/test/api/auth/qa5bAccountSecurity.api.test.ts",
+      "module": "QA",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/auth/qa5cOwnerDeletionAndVerification.api.test.ts",
+      "module": "QA",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
       "file": "backend/test/api/auth/rateLimits.api.test.ts",
       "module": "M01",
       "runner": "jest api",
       "style": "HTTP, real limiters, faked clock (strong)"
     },
     {
+      "file": "backend/test/api/billing/checkout.api.test.ts",
+      "module": "M04",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/billing/creditIdempotency.api.test.ts",
+      "module": "M04",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/billing/financialIntegrity.api.test.ts",
+      "module": "M04",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/billing/indexMigrations.api.test.ts",
+      "module": "M04",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/billing/payments.api.test.ts",
+      "module": "M04",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/billing/phase2cFinancial.api.test.ts",
+      "module": "M04",
+      "runner": "jest api",
+      "style": "Phase 2C fix regression"
+    },
+    {
+      "file": "backend/test/api/billing/phase2dFinancial.api.test.ts",
+      "module": "M04",
+      "runner": "jest api",
+      "style": "Phase 2D policy"
+    },
+    {
+      "file": "backend/test/api/billing/phase2dReviewFixes.api.test.ts",
+      "module": "M04",
+      "runner": "jest api",
+      "style": "Phase 2D review fix"
+    },
+    {
+      "file": "backend/test/api/billing/qa5PlanNames.api.test.ts",
+      "module": "M05",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/billing/qa6c2AutomatedGrantAudit.api.test.ts",
+      "module": "M05",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/billing/settlementRecovery.api.test.ts",
+      "module": "M04",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/billing/subscription.api.test.ts",
+      "module": "M04",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/employer/candidateAnonymization.api.test.ts",
+      "module": "M10",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/employer/candidates.api.test.ts",
+      "module": "M09",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/employer/companyProfile.api.test.ts",
+      "module": "M09",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/employer/jobDescriptions.api.test.ts",
+      "module": "M09",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/employer/jobs.api.test.ts",
+      "module": "M09",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/employer/peopleImport.api.test.ts",
+      "module": "M09",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/employer/phase2dCandidatePermissions.api.test.ts",
+      "module": "M10",
+      "runner": "jest api",
+      "style": "Phase 2D policy"
+    },
+    {
+      "file": "backend/test/api/employer/phase2dJobsIntegrations.api.test.ts",
+      "module": "M09",
+      "runner": "jest api",
+      "style": "Phase 2D policy"
+    },
+    {
+      "file": "backend/test/api/employer/phase2dReviewFixes.api.test.ts",
+      "module": "M13",
+      "runner": "jest api",
+      "style": "Phase 2D review fix"
+    },
+    {
+      "file": "backend/test/api/employer/qa3aMultipartUpload.api.test.ts",
+      "module": "M10",
+      "runner": "jest (api)",
+      "style": "HTTP API against in-memory MongoDB (browser-encoded multipart)"
+    },
+    {
+      "file": "backend/test/api/employer/qa3aOptionalFieldClear.api.test.ts",
+      "module": "M06",
+      "runner": "jest (api)",
+      "style": "HTTP API against in-memory MongoDB"
+    },
+    {
+      "file": "backend/test/api/employer/qa5EmployerImprovements.api.test.ts",
+      "module": "M09",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/employer/qa5cAnonymizedCandidateWrites.api.test.ts",
+      "module": "M10",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/employer/qa6bEmployerPagination.api.test.ts",
+      "module": "M09",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/employer/qa6bJobReopen.api.test.ts",
+      "module": "M09",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/employer/qa6bWorkflowRulesArchivedJob.api.test.ts",
+      "module": "M09",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/employer/qa6c2IntegrationDisconnect.api.test.ts",
+      "module": "M14",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/employer/recruiters.api.test.ts",
+      "module": "M09",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/employer/resumes.api.test.ts",
+      "module": "M09",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/employer/talent.api.test.ts",
+      "module": "M09",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
       "file": "backend/test/api/harness/harness.api.test.ts",
       "module": "QA",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/institute/instituteStructure.api.test.ts",
+      "module": "M07",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/institute/instituteStudents.api.test.ts",
+      "module": "M07",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/institute/instituteTrainers.api.test.ts",
+      "module": "M07",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/institute/phase2C-instituteFixes.api.test.ts",
+      "module": "M07",
+      "runner": "jest api",
+      "style": "Phase 2C fix regression"
+    },
+    {
+      "file": "backend/test/api/institute/phase2dSuspendedInstitute.api.test.ts",
+      "module": "M08",
+      "runner": "jest api",
+      "style": "Phase 2D review fix"
+    },
+    {
+      "file": "backend/test/api/institute/qa3aInstituteAssignmentsAndImport.api.test.ts",
+      "module": "M07",
+      "runner": "jest (api)",
+      "style": "HTTP API against in-memory MongoDB"
+    },
+    {
+      "file": "backend/test/api/institute/qa3aPlacementEmailClear.api.test.ts",
+      "module": "M07",
+      "runner": "jest (api)",
+      "style": "HTTP API against in-memory MongoDB"
+    },
+    {
+      "file": "backend/test/api/institute/qa5-branchContactEmail.api.test.ts",
+      "module": "QA",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/institute/qa5aOptionalNumberSelectClear.api.test.ts",
+      "module": "M07",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/institute/qa5cAssignmentPagination.api.test.ts",
+      "module": "M07",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/institute/qa6bStudentLinkInvitation.api.test.ts",
+      "module": "QA",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/institute/qa6bSuspendedEvaluationHold.api.test.ts",
+      "module": "QA",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/institute/qa6cStudentRecordAccess.api.test.ts",
+      "module": "M07",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/institute/studentPortal.api.test.ts",
+      "module": "M07",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/intelligence/collaboration.api.test.ts",
+      "module": "M12",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/intelligence/integrationTenantIsolation.api.test.ts",
+      "module": "M13",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/intelligence/integrations.api.test.ts",
+      "module": "M12",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/intelligence/interviewAssignments.api.test.ts",
+      "module": "M12",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/intelligence/interviewFollowUpKnowledge.api.test.ts",
+      "module": "M12",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/intelligence/interviewGraph.api.test.ts",
+      "module": "M12",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/intelligence/interviewSignals.api.test.ts",
+      "module": "M12",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/intelligence/outcomeQuality.api.test.ts",
+      "module": "M12",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/intelligence/proctoringCalendar.api.test.ts",
+      "module": "M12",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/intelligence/scenarioExecution.api.test.ts",
+      "module": "M12",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/intelligence/scenarios.api.test.ts",
+      "module": "M12",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/interview/phase2cInterview.api.test.ts",
+      "module": "M02",
+      "runner": "jest api",
+      "style": "Phase 2C fix regression"
+    },
+    {
+      "file": "backend/test/api/interview/phase2dInterview.api.test.ts",
+      "module": "M02",
+      "runner": "jest api",
+      "style": "Phase 2D policy"
+    },
+    {
+      "file": "backend/test/api/interview/practiceAnswers.api.test.ts",
+      "module": "M02",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/interview/practiceReports.api.test.ts",
+      "module": "M02",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/interview/practiceSessionIsolation.api.test.ts",
+      "module": "M02",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/interview/practiceStart.api.test.ts",
+      "module": "M02",
       "runner": "jest api",
       "style": "HTTP + in-memory MongoDB (strong)"
     },
@@ -650,10 +1280,148 @@
       "style": "HTTP + in-memory MongoDB (strong)"
     },
     {
+      "file": "backend/test/api/knowledge/knowledgeBases.api.test.ts",
+      "module": "M13",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/knowledge/knowledgeIndexRetrieval.api.test.ts",
+      "module": "M13",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/knowledge/storage.api.test.ts",
+      "module": "M13",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/notifications/transactionalEmail.api.test.ts",
+      "module": "M18",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
       "file": "backend/test/api/openai/openaiMock.api.test.ts",
       "module": "QA",
       "runner": "jest api",
       "style": "official SDK against local mock (strong)"
+    },
+    {
+      "file": "backend/test/api/ops/aiUsage.api.test.ts",
+      "module": "M18",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/ops/emailRetry.api.test.ts",
+      "module": "M18",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/ops/healthReadiness.api.test.ts",
+      "module": "M18",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/ops/migrationReadiness.api.test.ts",
+      "module": "M18",
+      "runner": "jest api",
+      "style": "Phase 2D coverage"
+    },
+    {
+      "file": "backend/test/api/ops/operationalJobs.api.test.ts",
+      "module": "M18",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/ops/phase2cPlatformAccounts.api.test.ts",
+      "module": "M18",
+      "runner": "jest api",
+      "style": "Phase 2C fix regression"
+    },
+    {
+      "file": "backend/test/api/ops/qa6bCandidateLinkBackfill.api.test.ts",
+      "module": "M18",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/ops/qa6cHeldEvaluationRecovery.api.test.ts",
+      "module": "M18",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/ops/qa6cMigrationValidation.api.test.ts",
+      "module": "M18",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/ops/qa6cRateLimitStore.api.test.ts",
+      "module": "M18",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/organizations/orgBillingCheckout.api.test.ts",
+      "module": "M06",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/organizations/orgBillingSettlement.api.test.ts",
+      "module": "M06",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/organizations/orgInterviewCredits.api.test.ts",
+      "module": "M06",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/organizations/orgInvitationsManagement.api.test.ts",
+      "module": "M06",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/organizations/orgLifecycle.api.test.ts",
+      "module": "M06",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/organizations/orgMembers.api.test.ts",
+      "module": "M06",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/organizations/orgSubscription.api.test.ts",
+      "module": "M06",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/organizations/phase2C-organizationFixes.api.test.ts",
+      "module": "M06",
+      "runner": "jest api",
+      "style": "Phase 2C fix regression"
+    },
+    {
+      "file": "backend/test/api/organizations/qa5cMembershipRoles.api.test.ts",
+      "module": "QA",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
     },
     {
       "file": "backend/test/api/people/staffInvitations.api.test.ts",
@@ -668,8 +1436,98 @@
       "style": "HTTP + in-memory MongoDB (strong)"
     },
     {
+      "file": "backend/test/api/portal/qa6bCandidateIdentityLinking.api.test.ts",
+      "module": "M16",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/portal/qa6c2ReissuedInvitationClaim.api.test.ts",
+      "module": "M16",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/questions/codingEvaluationReport.api.test.ts",
+      "module": "M03",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/questions/codingExecution.api.test.ts",
+      "module": "M03",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/questions/codingQuestions.api.test.ts",
+      "module": "M03",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/questions/codingSession.api.test.ts",
+      "module": "M03",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/questions/interviewTemplates.api.test.ts",
+      "module": "M03",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/questions/orgQuestionSets.api.test.ts",
+      "module": "M03",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/questions/personalQuestionSets.api.test.ts",
+      "module": "M03",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/questions/phase2cQuestionSets.api.test.ts",
+      "module": "M03",
+      "runner": "jest api",
+      "style": "Phase 2C fix regression"
+    },
+    {
+      "file": "backend/test/api/questions/phase2dQuestionSets.api.test.ts",
+      "module": "M03",
+      "runner": "jest api",
+      "style": "Phase 2D fix regression"
+    },
+    {
+      "file": "backend/test/api/questions/questionFileImport.api.test.ts",
+      "module": "M03",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/questions/questionSetInterviewStart.api.test.ts",
+      "module": "M03",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/routeCoverage/phase2dRouteCoverage.api.test.ts",
+      "module": "M12",
+      "runner": "jest api",
+      "style": "Phase 2D coverage"
+    },
+    {
       "file": "backend/test/api/security/dataIsolation.api.test.ts",
       "module": "M06",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/security/pdfRendering.api.test.ts",
+      "module": "M02",
       "runner": "jest api",
       "style": "HTTP + in-memory MongoDB (strong)"
     },
@@ -678,6 +1536,30 @@
       "module": "M06",
       "runner": "jest api",
       "style": "generated route matrix over HTTP (strong)"
+    },
+    {
+      "file": "backend/test/api/security/phase2cRateLimits.api.test.ts",
+      "module": "M15",
+      "runner": "jest api",
+      "style": "Phase 2C fix regression"
+    },
+    {
+      "file": "backend/test/api/security/phase2dBehaviouralGuards.api.test.ts",
+      "module": "M18",
+      "runner": "jest api",
+      "style": "Phase 2D fix regression"
+    },
+    {
+      "file": "backend/test/api/security/phase2dRateLimitLogging.api.test.ts",
+      "module": "M18",
+      "runner": "jest api",
+      "style": "Phase 2D fix regression"
+    },
+    {
+      "file": "backend/test/api/security/qa6bListPagination.api.test.ts",
+      "module": "QA",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
     },
     {
       "file": "backend/test/defects/authHardening.defect.test.ts",
@@ -692,10 +1574,94 @@
       "style": "defect regression (fixed; guards against recurrence)"
     },
     {
+      "file": "backend/test/defects/helpers/raceBarrier.ts",
+      "module": "M18",
+      "runner": "jest defects (helper)",
+      "style": "deterministic race barrier (Mongoose boundary)"
+    },
+    {
+      "file": "backend/test/defects/knowledgeIndexRace.defect.test.ts",
+      "module": "M13",
+      "runner": "jest defects",
+      "style": "defect regression (open; fails until fixed)"
+    },
+    {
       "file": "backend/test/defects/organizationLifecycle.defect.test.ts",
       "module": "M06",
       "runner": "jest defects",
       "style": "defect regression (fixed; guards against recurrence)"
+    },
+    {
+      "file": "backend/test/defects/phase2-A.defect.test.ts",
+      "module": "M17",
+      "runner": "jest defects",
+      "style": "defect regression (open; fails until fixed)"
+    },
+    {
+      "file": "backend/test/defects/phase2-B.defect.test.ts",
+      "module": "M04",
+      "runner": "jest defects",
+      "style": "defect regression (open; fails until fixed)"
+    },
+    {
+      "file": "backend/test/defects/phase2-C.defect.test.ts",
+      "module": "M02",
+      "runner": "jest defects",
+      "style": "defect regression (open; fails until fixed)"
+    },
+    {
+      "file": "backend/test/defects/phase2-D.defect.test.ts",
+      "module": "M03",
+      "runner": "jest defects",
+      "style": "defect regression (open; fails until fixed)"
+    },
+    {
+      "file": "backend/test/defects/phase2-E.defect.test.ts",
+      "module": "M06",
+      "runner": "jest defects",
+      "style": "defect regression (open; fails until fixed)"
+    },
+    {
+      "file": "backend/test/defects/phase2-F.defect.test.ts",
+      "module": "M09",
+      "runner": "jest defects",
+      "style": "defect regression (open; fails until fixed)"
+    },
+    {
+      "file": "backend/test/defects/phase2-G.defect.test.ts",
+      "module": "M11",
+      "runner": "jest defects",
+      "style": "defect regression (open; fails until fixed)"
+    },
+    {
+      "file": "backend/test/defects/phase2-H.defect.test.ts",
+      "module": "M13",
+      "runner": "jest defects",
+      "style": "defect regression (open; fails until fixed)"
+    },
+    {
+      "file": "backend/test/defects/phase2-I.defect.test.ts",
+      "module": "M07",
+      "runner": "jest defects",
+      "style": "defect regression (open; fails until fixed)"
+    },
+    {
+      "file": "backend/test/defects/phase2B-financialAudit.defect.test.ts",
+      "module": "M04",
+      "runner": "jest defects",
+      "style": "defect regression (open; fails until fixed)"
+    },
+    {
+      "file": "backend/test/defects/phase2C-E-concurrency.defect.test.ts",
+      "module": "M11",
+      "runner": "jest defects",
+      "style": "defect regression (fixed in Phase 2C; passes)"
+    },
+    {
+      "file": "backend/test/defects/phase2C-E-integrity.defect.test.ts",
+      "module": "M13",
+      "runner": "jest defects",
+      "style": "defect regression (fixed in Phase 2C; passes)"
     },
     {
       "file": "backend/test/defects/routeShadowing.defect.test.ts",
@@ -710,16 +1676,976 @@
       "style": "defect regression (fixed; guards against recurrence)"
     },
     {
+      "file": "backend/test/defects/validationValueEcho.defect.test.ts",
+      "module": "M01",
+      "runner": "jest",
+      "style": "defect regression (HTTP API, in-memory MongoDB)"
+    },
+    {
       "file": "backend/test/safety/qaSafetyGuard.test.ts",
       "module": "QA",
       "runner": "jest",
       "style": "real modules + guard (strong)"
     },
     {
+      "file": "frontend/src/__tests__/defects/ws1-active-org-not-restored.test.tsx",
+      "module": "M06",
+      "runner": "vitest",
+      "style": "defect regression (jsdom + MSW)"
+    },
+    {
+      "file": "frontend/src/__tests__/defects/ws1-auth-validation-error-detail.test.tsx",
+      "module": "M01",
+      "runner": "vitest",
+      "style": "defect regression (jsdom + MSW)"
+    },
+    {
+      "file": "frontend/src/__tests__/defects/ws1-login-with-token-refetch.test.tsx",
+      "module": "M01",
+      "runner": "vitest",
+      "style": "defect regression (jsdom + MSW)"
+    },
+    {
+      "file": "frontend/src/__tests__/defects/ws1-verification-banner-messages.test.tsx",
+      "module": "M01",
+      "runner": "vitest",
+      "style": "defect regression (jsdom + MSW)"
+    },
+    {
+      "file": "frontend/src/__tests__/defects/ws1-verify-email-stale-user.test.tsx",
+      "module": "M01",
+      "runner": "vitest",
+      "style": "defect regression (jsdom + MSW)"
+    },
+    {
+      "file": "frontend/src/__tests__/defects/ws2-report-zero-duration.test.tsx",
+      "module": "M02",
+      "runner": "vitest",
+      "style": "defect regression (jsdom + MSW)"
+    },
+    {
+      "file": "frontend/src/__tests__/defects/ws3-admin-email-filter-encoding.test.tsx",
+      "module": "M17",
+      "runner": "vitest",
+      "style": "defect regression (jsdom + MSW)"
+    },
+    {
+      "file": "frontend/src/__tests__/defects/ws3-admin-search-typing.test.tsx",
+      "module": "M17",
+      "runner": "vitest",
+      "style": "defect regression (jsdom + MSW)"
+    },
+    {
+      "file": "frontend/src/__tests__/defects/ws3-admin-stale-error.test.tsx",
+      "module": "M17",
+      "runner": "vitest",
+      "style": "defect regression (jsdom + MSW)"
+    },
+    {
+      "file": "frontend/src/__tests__/defects/ws3-admin-users-search-page.test.tsx",
+      "module": "M17",
+      "runner": "vitest",
+      "style": "defect regression (jsdom + MSW)"
+    },
+    {
+      "file": "frontend/src/__tests__/defects/ws3-contract-value-paise.test.tsx",
+      "module": "M14",
+      "runner": "vitest",
+      "style": "defect regression (jsdom + MSW)"
+    },
+    {
+      "file": "frontend/src/__tests__/defects/ws3-org-panel-stale-detail.test.tsx",
+      "module": "M06",
+      "runner": "vitest",
+      "style": "defect regression (jsdom + MSW)"
+    },
+    {
+      "file": "frontend/src/__tests__/defects/ws3-org-search-stale.test.tsx",
+      "module": "M06",
+      "runner": "vitest",
+      "style": "defect regression (jsdom + MSW)"
+    },
+    {
+      "file": "frontend/src/__tests__/defects/ws3-pricing-concurrent-checkout.test.tsx",
+      "module": "M04",
+      "runner": "vitest",
+      "style": "defect regression (jsdom + MSW)"
+    },
+    {
+      "file": "frontend/src/__tests__/defects/ws3-settings-labels.test.tsx",
+      "module": "M01",
+      "runner": "vitest",
+      "style": "defect regression (jsdom + MSW)"
+    },
+    {
+      "file": "frontend/src/__tests__/defects/ws4-employer-multipart-upload.test.tsx",
+      "module": "M10",
+      "runner": "vitest",
+      "style": "defect regression (jsdom + MSW)"
+    },
+    {
+      "file": "frontend/src/__tests__/defects/ws4-employer-ui-feedback-a11y.test.tsx",
+      "module": "M06",
+      "runner": "vitest",
+      "style": "defect regression (jsdom + MSW)"
+    },
+    {
+      "file": "frontend/src/__tests__/defects/ws4-inaccessible-org-members.test.tsx",
+      "module": "M06",
+      "runner": "vitest",
+      "style": "defect regression (jsdom + MSW)"
+    },
+    {
+      "file": "frontend/src/__tests__/defects/ws4-optional-field-clear.test.tsx",
+      "module": "M06",
+      "runner": "vitest",
+      "style": "defect regression (jsdom + MSW)"
+    },
+    {
+      "file": "frontend/src/__tests__/defects/ws4-public-invite-consent-and-copy.test.tsx",
+      "module": "M15",
+      "runner": "vitest",
+      "style": "defect regression (jsdom + MSW)"
+    },
+    {
+      "file": "frontend/src/__tests__/defects/ws5-archived-assessment-generation.test.tsx",
+      "module": "M11",
+      "runner": "vitest",
+      "style": "defect regression (jsdom + MSW)"
+    },
+    {
+      "file": "frontend/src/__tests__/defects/ws5-coding-question-member-edit.test.tsx",
+      "module": "M12",
+      "runner": "vitest",
+      "style": "defect regression (jsdom + MSW)"
+    },
+    {
+      "file": "frontend/src/__tests__/defects/ws5-finalization-checklist-stale.test.tsx",
+      "module": "M11",
+      "runner": "vitest",
+      "style": "defect regression (jsdom + MSW)"
+    },
+    {
+      "file": "frontend/src/__tests__/defects/ws5-inaccessible-org-spinner.test.tsx",
+      "module": "M13",
+      "runner": "vitest",
+      "style": "defect regression (jsdom + MSW)"
+    },
+    {
+      "file": "frontend/src/__tests__/defects/ws5-notifications-restricted-crash.test.tsx",
+      "module": "M13",
+      "runner": "vitest",
+      "style": "defect regression (jsdom + MSW)"
+    },
+    {
+      "file": "frontend/src/__tests__/defects/ws6-deactivate-confirm-text.test.tsx",
+      "module": "M07",
+      "runner": "vitest",
+      "style": "defect regression (jsdom + MSW)"
+    },
+    {
+      "file": "frontend/src/__tests__/defects/ws6-detail-pages-company-guard.test.tsx",
+      "module": "M07",
+      "runner": "vitest",
+      "style": "defect regression (jsdom + MSW)"
+    },
+    {
+      "file": "frontend/src/__tests__/defects/ws6-people-import-multipart.test.tsx",
+      "module": "M07",
+      "runner": "vitest",
+      "style": "defect regression (jsdom + MSW)"
+    },
+    {
+      "file": "frontend/src/__tests__/defects/ws6-stale-responses.test.tsx",
+      "module": "M07",
+      "runner": "vitest",
+      "style": "defect regression (jsdom + MSW)"
+    },
+    {
+      "file": "frontend/src/__tests__/defects/ws6-trainer-invitation-actions-errors.test.tsx",
+      "module": "M07",
+      "runner": "vitest",
+      "style": "defect regression (jsdom + MSW)"
+    },
+    {
+      "file": "frontend/src/__tests__/defects/ws6-trainer-profile-clear.test.tsx",
+      "module": "M07",
+      "runner": "vitest",
+      "style": "defect regression (jsdom + MSW)"
+    },
+    {
+      "file": "frontend/src/__tests__/harness/harness.test.tsx",
+      "module": "QA",
+      "runner": "vitest",
+      "style": "harness self-test"
+    },
+    {
+      "file": "frontend/src/__tests__/ws1/AuthContext.test.tsx",
+      "module": "M01",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws1/CommonComponents.test.tsx",
+      "module": "M19",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws1/HeaderAndShell.test.tsx",
+      "module": "M19",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws1/LegalPages.test.tsx",
+      "module": "M05",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws1/LoginPage.test.tsx",
+      "module": "M01",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws1/Modal.test.tsx",
+      "module": "QA",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws1/NavigationByRole.test.tsx",
+      "module": "M19",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws1/OrganizationContext.test.tsx",
+      "module": "M06",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws1/PasswordRecovery.test.tsx",
+      "module": "M01",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws1/RegisterPage.test.tsx",
+      "module": "M01",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws1/RouteGuards.test.tsx",
+      "module": "M01",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws1/SessionRaces.test.tsx",
+      "module": "M01",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws1/Theme.test.tsx",
+      "module": "M19",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws1/UnverifiedEmailBanner.test.tsx",
+      "module": "M01",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws1/VerifyEmailPage.test.tsx",
+      "module": "M01",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws1/authExpiry.test.ts",
+      "module": "M01",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws1/rateLimit.test.ts",
+      "module": "M01",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws2/DashboardPage.test.tsx",
+      "module": "M02",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws2/HistoryPage.test.tsx",
+      "module": "M02",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws2/InterviewReload.qa5.test.tsx",
+      "module": "M02",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws2/InterviewScreen.test.tsx",
+      "module": "M02",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws2/InterviewSetupPage.test.tsx",
+      "module": "M02",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws2/InterviewerAvatar.test.tsx",
+      "module": "M02",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws2/ReportDashboard.test.tsx",
+      "module": "M02",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws2/audioPlan.test.ts",
+      "module": "M02",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws2/avatarBehaviour.test.tsx",
+      "module": "M02",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws2/conceptsAndTelemetry.test.tsx",
+      "module": "M02",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws2/configLanguageChart.test.ts",
+      "module": "M19",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws2/presentationState.test.ts",
+      "module": "M02",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws2/useSpeechInterview.test.tsx",
+      "module": "M02",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws2/voiceService.test.ts",
+      "module": "M02",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws3/AccountPage.test.tsx",
+      "module": "M04",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws3/AdminCreditAdjustment.test.tsx",
+      "module": "M17",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws3/AdminDashboard.test.tsx",
+      "module": "M17",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws3/BillingHistory.test.tsx",
+      "module": "M04",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws3/OrganizationCreditAdjustment.test.tsx",
+      "module": "M05",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws3/OrganizationsAdminPage.test.tsx",
+      "module": "M06",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws3/PricingPage.test.tsx",
+      "module": "M04",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws3/SettingsProfile.test.tsx",
+      "module": "M01",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws3/billingClients.test.ts",
+      "module": "M04",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws3/qa5c-profile-name-edit.test.tsx",
+      "module": "M01",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws3/razorpayCheckout.test.ts",
+      "module": "M04",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws4/AcceptInvitation.test.tsx",
+      "module": "M06",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws4/CandidatePortal.test.tsx",
+      "module": "M16",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws4/CreateOrganization.test.tsx",
+      "module": "M06",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws4/EmployerBilling.test.tsx",
+      "module": "M14",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws4/EmployerCandidateDetail.test.tsx",
+      "module": "M10",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws4/EmployerCandidates.test.tsx",
+      "module": "M10",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws4/EmployerInterviewInvite.test.tsx",
+      "module": "M15",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws4/EmployerJobDescription.test.tsx",
+      "module": "M09",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws4/EmployerJobDetail.test.tsx",
+      "module": "M09",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws4/EmployerJobs.test.tsx",
+      "module": "M09",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws4/EmployerProfileRecruiters.test.tsx",
+      "module": "M06",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws4/OrganizationMembers.test.tsx",
+      "module": "M06",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws4/OrganizationPages.test.tsx",
+      "module": "M06",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws4/qa5-archived-readonly.test.tsx",
+      "module": "M06",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws4/qa5-e6-forbidden-lookups.test.tsx",
+      "module": "M09",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws4/qa5-employer-improvements.test.tsx",
+      "module": "M05",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws5/ApplicationDetail.assessment.test.tsx",
+      "module": "M11",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws5/ApplicationDetail.core.test.tsx",
+      "module": "M11",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws5/CodingQuestions.test.tsx",
+      "module": "M12",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws5/CollaborationMentions.test.tsx",
+      "module": "M13",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws5/CollaborationNotifications.test.tsx",
+      "module": "M13",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws5/Integrations.test.tsx",
+      "module": "M13",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws5/KnowledgeBases.test.tsx",
+      "module": "M13",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws5/TalentIntelligence.test.tsx",
+      "module": "M13",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws6/InstituteBatches.test.tsx",
+      "module": "M07",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws6/InstituteBilling.test.tsx",
+      "module": "M14",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws6/InstituteBranches.test.tsx",
+      "module": "M07",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws6/InstituteCourses.test.tsx",
+      "module": "M07",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws6/InstituteInterviewAssignments.test.tsx",
+      "module": "M07",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws6/InstituteInterviewAssignmentsNames.test.tsx",
+      "module": "M07",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws6/InstituteProfile.test.tsx",
+      "module": "M07",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws6/InstituteReadiness.test.tsx",
+      "module": "M07",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws6/InstituteStudentDetail.test.tsx",
+      "module": "M07",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws6/InstituteStudents.test.tsx",
+      "module": "M07",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws6/InstituteTemplates.test.tsx",
+      "module": "M07",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws6/InstituteTrainerDetail.test.tsx",
+      "module": "M07",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws6/InstituteTrainers.test.tsx",
+      "module": "M07",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws6/ReadinessSummary.test.tsx",
+      "module": "M07",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws6/StudentPortal.test.tsx",
+      "module": "M08",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws6/TrainerPortal.test.tsx",
+      "module": "M07",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws6/qa5-institute-archived-readonly.test.tsx",
+      "module": "M07",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws6/qa5-institute-optional-clear.test.tsx",
+      "module": "M07",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws6/qa5-student-filter-combobox.test.tsx",
+      "module": "M07",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws6/qa6bResultsPending.test.tsx",
+      "module": "QA",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws6/qa6bStudentLinkInvitation.test.tsx",
+      "module": "QA",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
       "file": "qa/safety/guard.test.js",
       "module": "QA",
       "runner": "node:test",
       "style": "unit + subprocess (strong)"
+    },
+    {
+      "file": "qa/ui/e2e/specs/account.e2e.spec.ts",
+      "module": "QA",
+      "runner": "playwright e2e",
+      "style": "full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email)"
+    },
+    {
+      "file": "qa/ui/e2e/specs/admin.e2e.spec.ts",
+      "module": "M17",
+      "runner": "playwright e2e",
+      "style": "full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email)"
+    },
+    {
+      "file": "qa/ui/e2e/specs/auth-session.e2e.spec.ts",
+      "module": "QA",
+      "runner": "playwright e2e",
+      "style": "full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email)"
+    },
+    {
+      "file": "qa/ui/e2e/specs/auth.e2e.spec.ts",
+      "module": "QA",
+      "runner": "playwright e2e",
+      "style": "full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email)"
+    },
+    {
+      "file": "qa/ui/e2e/specs/billing-org.e2e.spec.ts",
+      "module": "QA",
+      "runner": "playwright e2e",
+      "style": "full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email)"
+    },
+    {
+      "file": "qa/ui/e2e/specs/billing.e2e.spec.ts",
+      "module": "QA",
+      "runner": "playwright e2e",
+      "style": "full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email)"
+    },
+    {
+      "file": "qa/ui/e2e/specs/candidate-claim.e2e.spec.ts",
+      "module": "M16",
+      "runner": "playwright e2e",
+      "style": "full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email)"
+    },
+    {
+      "file": "qa/ui/e2e/specs/candidate.e2e.spec.ts",
+      "module": "M16",
+      "runner": "playwright e2e",
+      "style": "full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email)"
+    },
+    {
+      "file": "qa/ui/e2e/specs/employer-candidates.e2e.spec.ts",
+      "module": "M10",
+      "runner": "playwright e2e",
+      "style": "full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email)"
+    },
+    {
+      "file": "qa/ui/e2e/specs/employer-hiring.e2e.spec.ts",
+      "module": "QA",
+      "runner": "playwright e2e",
+      "style": "full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email)"
+    },
+    {
+      "file": "qa/ui/e2e/specs/employer-jobs.e2e.spec.ts",
+      "module": "M09",
+      "runner": "playwright e2e",
+      "style": "full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email)"
+    },
+    {
+      "file": "qa/ui/e2e/specs/employer-org.e2e.spec.ts",
+      "module": "M06",
+      "runner": "playwright e2e",
+      "style": "full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email)"
+    },
+    {
+      "file": "qa/ui/e2e/specs/harness.e2e.spec.ts",
+      "module": "QA",
+      "runner": "playwright e2e",
+      "style": "full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email)"
+    },
+    {
+      "file": "qa/ui/e2e/specs/individual-media.e2e.spec.ts",
+      "module": "M02",
+      "runner": "playwright e2e",
+      "style": "full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email)"
+    },
+    {
+      "file": "qa/ui/e2e/specs/individual-practice.e2e.spec.ts",
+      "module": "QA",
+      "runner": "playwright e2e",
+      "style": "full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email)"
+    },
+    {
+      "file": "qa/ui/e2e/specs/individual-questions.e2e.spec.ts",
+      "module": "M03",
+      "runner": "playwright e2e",
+      "style": "full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email)"
+    },
+    {
+      "file": "qa/ui/e2e/specs/institute-journey.e2e.spec.ts",
+      "module": "QA",
+      "runner": "playwright e2e",
+      "style": "full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email)"
+    },
+    {
+      "file": "qa/ui/e2e/specs/institute-management.e2e.spec.ts",
+      "module": "QA",
+      "runner": "playwright e2e",
+      "style": "full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email)"
+    },
+    {
+      "file": "qa/ui/e2e/specs/roles-smoke.e2e.spec.ts",
+      "module": "QA",
+      "runner": "playwright e2e",
+      "style": "full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email)"
+    },
+    {
+      "file": "qa/ui/e2e/specs/roles.e2e.spec.ts",
+      "module": "M06",
+      "runner": "playwright e2e",
+      "style": "full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email)"
+    },
+    {
+      "file": "qa/ui/e2e/specs/security-isolation.e2e.spec.ts",
+      "module": "M06",
+      "runner": "playwright e2e",
+      "style": "full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email)"
+    },
+    {
+      "file": "qa/ui/e2e/specs/security-readonly.e2e.spec.ts",
+      "module": "M07",
+      "runner": "playwright e2e",
+      "style": "full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email)"
+    },
+    {
+      "file": "qa/ui/e2e/specs/student-link-invitation.e2e.spec.ts",
+      "module": "QA",
+      "runner": "playwright e2e",
+      "style": "full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email)"
+    },
+    {
+      "file": "qa/ui/e2e/specs/student-portal.e2e.spec.ts",
+      "module": "QA",
+      "runner": "playwright e2e",
+      "style": "full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email)"
+    },
+    {
+      "file": "qa/ui/specs/admin.spec.ts",
+      "module": "M17",
+      "runner": "playwright",
+      "style": "browser visual, responsive and accessibility regression (production build + fake API)"
+    },
+    {
+      "file": "qa/ui/specs/candidatePortal.spec.ts",
+      "module": "M16",
+      "runner": "playwright",
+      "style": "browser visual, responsive and accessibility regression (production build + fake API)"
+    },
+    {
+      "file": "qa/ui/specs/employer-admin.spec.ts",
+      "module": "M09",
+      "runner": "playwright",
+      "style": "browser visual, responsive and accessibility regression (production build + fake API)"
+    },
+    {
+      "file": "qa/ui/specs/employer-hiring.spec.ts",
+      "module": "M09",
+      "runner": "playwright",
+      "style": "browser visual, responsive and accessibility regression (production build + fake API)"
+    },
+    {
+      "file": "qa/ui/specs/employer-intelligence.spec.ts",
+      "module": "M13",
+      "runner": "playwright",
+      "style": "browser visual, responsive and accessibility regression (production build + fake API)"
+    },
+    {
+      "file": "qa/ui/specs/individual.spec.ts",
+      "module": "M02",
+      "runner": "playwright",
+      "style": "browser visual, responsive and accessibility regression (production build + fake API)"
+    },
+    {
+      "file": "qa/ui/specs/individualAccount.spec.ts",
+      "module": "M01",
+      "runner": "playwright",
+      "style": "browser visual, responsive and accessibility regression (production build + fake API)"
+    },
+    {
+      "file": "qa/ui/specs/individualBilling.spec.ts",
+      "module": "M04",
+      "runner": "playwright",
+      "style": "browser visual, responsive and accessibility regression (production build + fake API)"
+    },
+    {
+      "file": "qa/ui/specs/institute.spec.ts",
+      "module": "M07",
+      "runner": "playwright",
+      "style": "browser visual, responsive and accessibility regression (production build + fake API)"
+    },
+    {
+      "file": "qa/ui/specs/interviewRoom.spec.ts",
+      "module": "M02",
+      "runner": "playwright",
+      "style": "browser visual, responsive and accessibility regression (production build + fake API)"
+    },
+    {
+      "file": "qa/ui/specs/organization.spec.ts",
+      "module": "M06",
+      "runner": "playwright",
+      "style": "browser visual, responsive and accessibility regression (production build + fake API)"
+    },
+    {
+      "file": "qa/ui/specs/public.spec.ts",
+      "module": "M01",
+      "runner": "playwright",
+      "style": "browser visual, responsive and accessibility regression (production build + fake API)"
+    },
+    {
+      "file": "qa/ui/specs/shell.spec.ts",
+      "module": "M01",
+      "runner": "playwright",
+      "style": "browser visual, responsive and accessibility regression (production build + fake API)"
+    },
+    {
+      "file": "qa/ui/specs/student.spec.ts",
+      "module": "M08",
+      "runner": "playwright",
+      "style": "browser visual, responsive and accessibility regression (production build + fake API)"
+    },
+    {
+      "file": "qa/ui/specs/tokenPages.spec.ts",
+      "module": "M01",
+      "runner": "playwright",
+      "style": "browser visual, responsive and accessibility regression (production build + fake API)"
+    },
+    {
+      "file": "qa/ui/specs/trainer.spec.ts",
+      "module": "M07",
+      "runner": "playwright",
+      "style": "browser visual, responsive and accessibility regression (production build + fake API)"
     }
   ]
 }

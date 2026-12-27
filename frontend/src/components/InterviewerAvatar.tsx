@@ -3,11 +3,14 @@ import type { AvatarClip } from '../features/interview/avatar/avatarVideoConfig'
 import { getAllConfiguredClips, isPreloadClip } from '../features/interview/avatar/avatarVideoConfig';
 import type { AvatarReactionOutput } from '../features/interview/avatar/avatarReactionManager';
 import { prefersReducedMotion } from '../utils/reducedMotion';
+import { Mic } from 'lucide-react';
+// QA-BL-011: imported through Vite so the built bundle gets a hashed URL (a /src/... path only exists on the dev server).
+import interviewerIdleImage from '../assets/media/interviewer-idle.png';
 
 // Same static fallback already used by the pre-existing InterviewAvatar —
 // reused as-is so "no reusable-video asset available/loaded" degrades to
 // the EXACT same known-good visual, never a new fallback asset.
-const INTERVIEWER_IMAGE = '/src/assets/media/interviewer-idle.png';
+const INTERVIEWER_IMAGE = interviewerIdleImage;
 
 const CROSSFADE_MS = 220;
 // If the incoming clip hasn't reached `loadeddata` within this long, show it
@@ -269,10 +272,12 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({ video, cla
           />
         </>
       ) : (
-        <div className="absolute inset-0 flex items-center justify-center text-white text-center p-8">
-          <div>
-            <div className="text-6xl mb-4">🎤</div>
-            <div className="text-sm opacity-75">Interviewer avatar unavailable</div>
+        <div className="absolute inset-0 flex items-center justify-center text-center p-8 bg-gradient-to-b from-primary-800 to-future-bg">
+          <div className="flex flex-col items-center">
+            <span className="w-20 h-20 rounded-full bg-white/10 ring-1 ring-white/20 flex items-center justify-center mb-4" aria-hidden="true">
+              <Mic className="w-9 h-9 text-future-cyan" />
+            </span>
+            <div className="text-sm text-white/80">Interviewer avatar unavailable</div>
           </div>
         </div>
       )}

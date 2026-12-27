@@ -2,8 +2,13 @@ import { Router } from 'express';
 import { param, body } from 'express-validator';
 import publicEmployerInterviewInvitationController from '../controllers/PublicEmployerInterviewInvitationController';
 import { validate } from '../middleware/validation';
+import { publicAssessmentActionLimiter, publicInvitationTokenGuessLimiter } from '../middleware/abuseRateLimits';
 
 const router = Router();
+
+// QA-BL-005: every route here is reachable with nothing but a link token — limit token guessing per IP (only rejected
+// token lookups count, so a candidate with a valid link is never throttled by it).
+router.use(publicInvitationTokenGuessLimiter);
 
 // Raw token, base64url-encoded (crypto.randomBytes(32).toString('base64url'))
 // — not a Mongo ID. Mirrors the existing organization-invitation token
@@ -46,7 +51,7 @@ router.post('/:token/consent', ...tokenValidation, validate, publicEmployerInter
 // — creates exactly ONE hiring-assessment interview session for an
 // ACCEPTED invitation. Fully public, no auth, no organization RBAC.
 // Requires consent (PR-PRIVACY-4) to already be recorded — CONSENT_REQUIRED otherwise.
-router.post('/:token/session', ...tokenValidation, validate, publicEmployerInterviewInvitationController.createSession);
+router.post('/:token/session', ...tokenValidation, validate, publicAssessmentActionLimiter, publicEmployerInterviewInvitationController.createSession);
 
 // GET /api/v1/public/employer-interview-invitations/:token/session (20E)
 // — returns the existing session summary, or null. Fully public.
@@ -59,6 +64,7 @@ router.post(
   '/:token/session/questions',
   ...tokenValidation,
   validate,
+  publicAssessmentActionLimiter,
   publicEmployerInterviewInvitationController.createSessionQuestions
 );
 
@@ -87,6 +93,7 @@ router.post(
   ...tokenValidation,
   ...submitAnswerValidation,
   validate,
+  publicAssessmentActionLimiter,
   publicEmployerInterviewInvitationController.submitAnswer
 );
 
@@ -133,6 +140,7 @@ router.post(
   ...scenarioIdValidation,
   ...submitScenarioResponseValidation,
   validate,
+  publicAssessmentActionLimiter,
   publicEmployerInterviewInvitationController.submitScenarioResponse
 );
 
@@ -168,6 +176,7 @@ router.post(
   ...codingQuestionIdValidation,
   ...codingSourceValidation,
   validate,
+  publicAssessmentActionLimiter,
   publicEmployerInterviewInvitationController.submitCodingSubmission
 );
 
@@ -181,6 +190,7 @@ router.post(
   ...codingQuestionIdValidation,
   ...submissionIdValidation,
   validate,
+  publicAssessmentActionLimiter,
   publicEmployerInterviewInvitationController.runCodingSubmission
 );
 

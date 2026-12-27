@@ -1,5 +1,5 @@
 import { renderEmailLayout, renderPlainTextFooter } from './layout';
-import { escapeHtml } from './escapeHtml';
+import { escapeHtml, singleLine } from './escapeHtml';
 import { EMAIL_FROM_NAME } from './brand';
 import { RenderedEmail } from './passwordReset';
 
@@ -25,7 +25,7 @@ export function renderOrganizationInvitationEmail(params: OrganizationInvitation
   const inviterLine = params.inviterName ? `<strong>${escapeHtml(params.inviterName)}</strong> has invited you` : "You've been invited";
   const expiryDate = params.expiresAt.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 
-  const subject = `You're invited to join ${params.organizationName} on ${EMAIL_FROM_NAME}`;
+  const subject = `You're invited to join ${singleLine(params.organizationName)} on ${EMAIL_FROM_NAME}`;
 
   const bodyHtml = `
     <p style="margin:0 0 12px;">${inviterLine} to join <strong>${orgName}</strong> on ${EMAIL_FROM_NAME} as <strong>${roleLabel}</strong>.</p>

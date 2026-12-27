@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document, Types } from 'mongoose';
+import { MAX_QUESTION_SET_QUESTION_TEXT_LENGTH, MAX_QUESTION_SET_REFERENCE_ANSWER_LENGTH } from '../constants/interview';
 
 export interface IQuestionSetQuestion {
   questionText: string;
@@ -20,8 +21,22 @@ export interface IQuestionSet extends Document {
 
 const questionSetQuestionSchema = new Schema<IQuestionSetQuestion>(
   {
-    questionText: { type: String, required: true, trim: true },
-    referenceAnswer: { type: String, trim: true },
+    // QA-BL-108 — schema-level ceilings (defense in depth behind the route
+    // validators and the services' own checks).
+    questionText: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: [MAX_QUESTION_SET_QUESTION_TEXT_LENGTH, `Question text cannot exceed ${MAX_QUESTION_SET_QUESTION_TEXT_LENGTH} characters`],
+    },
+    referenceAnswer: {
+      type: String,
+      trim: true,
+      maxlength: [
+        MAX_QUESTION_SET_REFERENCE_ANSWER_LENGTH,
+        `Reference answer cannot exceed ${MAX_QUESTION_SET_REFERENCE_ANSWER_LENGTH} characters`,
+      ],
+    },
   },
   { _id: false }
 );

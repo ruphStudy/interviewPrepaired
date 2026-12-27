@@ -11,6 +11,13 @@ import mongoose, { Schema, Document, Types } from 'mongoose';
 export interface IInterviewCreditBalance extends Document {
   userId: Types.ObjectId;
   balance: number;
+  /**
+   * QA-BL-120: ids of keyed credit operations whose balance change is applied
+   * but whose ledger row is not yet written. Set in the same atomic update as
+   * the balance change and removed once the ledger row exists, so a claim left
+   * PENDING by a crashed process can be recovered deterministically.
+   */
+  pendingOps?: string[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -30,6 +37,7 @@ const interviewCreditBalanceSchema = new Schema<IInterviewCreditBalance>(
       min: 0,
       validate: { validator: Number.isInteger, message: '{PATH} must be an integer' },
     },
+    pendingOps: { type: [String], default: undefined },
   },
   {
     timestamps: true,

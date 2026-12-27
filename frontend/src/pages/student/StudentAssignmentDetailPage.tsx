@@ -111,9 +111,9 @@ const StudentAssignmentDetailPage: React.FC = () => {
             </div>
 
             {actionError && (
-              <div className="flex items-start gap-2 bg-red-50 dark:bg-future-error/10 border border-red-200 dark:border-future-error/20 rounded-lg p-3 mb-5">
-                <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
-                <p className="text-sm text-mentor-error">{actionError}</p>
+              <div className="alert alert-danger mb-5" role="alert">
+                <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                <p>{actionError}</p>
               </div>
             )}
 

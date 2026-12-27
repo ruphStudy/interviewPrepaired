@@ -33,8 +33,9 @@ export function mapExperienceYearsToLevel(years: number): ExperienceLevel {
 /**
  * Infer interview style from topic
  */
-export function inferInterviewStyle(topic: string): InterviewStyle {
-  const topicLower = topic.toLowerCase();
+export function inferInterviewStyle(topic: string | undefined | null): InterviewStyle {
+  // QA-BL-107: uploaded-mode starts may omit the topic — never dereference undefined.
+  const topicLower = typeof topic === 'string' ? topic.toLowerCase() : '';
   
   if (topicLower.includes('lead') || topicLower.includes('manager') || topicLower.includes('director')) {
     return InterviewStyle.LEADERSHIP;

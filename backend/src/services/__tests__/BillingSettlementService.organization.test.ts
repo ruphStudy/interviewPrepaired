@@ -8,7 +8,7 @@
 
 jest.mock('../../models/PaymentOrder.model', () => ({
   __esModule: true,
-  PaymentOrder: { findOneAndUpdate: jest.fn(), findById: jest.fn() },
+  PaymentOrder: { findOneAndUpdate: jest.fn(), findById: jest.fn(), updateOne: jest.fn().mockResolvedValue({ modifiedCount: 1 }) },
 }));
 jest.mock('../UserSubscriptionService', () => ({
   __esModule: true,
@@ -89,6 +89,19 @@ describe('BillingSettlementService — organization (B2B) settlement', () => {
     expect(mockAddCredits).not.toHaveBeenCalled();
   });
 
+  it('[TC-QA5A-EMP-065] QA-BL-284: the organization credit ledger line names the plan from the catalog, never the internal code', async () => {
+    mockFindOneAndUpdate.mockResolvedValue(orgCreditOrder({ planCode: 'STARTER' }));
+    await billingSettlementService.settleSuccessfulPayment('order1', { providerPaymentId: 'pay_1', source: 'verify' });
+    expect(mockGrantCredits).toHaveBeenCalledWith(expect.objectContaining({ description: '100 interview credit(s) — Starter plan' }));
+
+    mockGrantCredits.mockClear();
+    mockFindOneAndUpdate.mockResolvedValue(orgCreditOrder({ planCode: 'LEGACY_X' }));
+    await billingSettlementService.settleSuccessfulPayment('order1', { providerPaymentId: 'pay_1', source: 'verify' });
+    const description = mockGrantCredits.mock.calls[0][0].description as string;
+    expect(description).toBe('100 interview credit(s) — credit plan');
+    expect(description).not.toContain('LEGACY_X');
+  });
+
   it('activates a company subscription for an organization_subscription order', async () => {
     mockFindOneAndUpdate.mockResolvedValue(
       orgCreditOrder({ purchaseType: 'organization_subscription', planCode: 'COMPANY_STARTER', metadata: undefined })
@@ -97,7 +110,7 @@ describe('BillingSettlementService — organization (B2B) settlement', () => {
 
     await billingSettlementService.settleSuccessfulPayment('order1', { providerPaymentId: 'pay_1', source: 'verify' });
 
-    expect(mockActivateFromPayment).toHaveBeenCalledWith('org1', 'COMPANY_STARTER', 'pay_1');
+    expect(mockActivateFromPayment).toHaveBeenCalledWith('org1', 'COMPANY_STARTER', 'pay_1', 'order1');
     expect(mockGrantCredits).not.toHaveBeenCalled();
   });
 
@@ -119,11 +132,15 @@ describe('BillingSettlementService — organization (B2B) settlement', () => {
   it('fails closed for an unrecognized buyerType — never falls through to any grant path', async () => {
     mockFindOneAndUpdate.mockResolvedValue(orgCreditOrder({ buyerType: 'bogus' }));
 
-    // grantEntitlement's failure is caught/logged internally by
-    // settleSuccessfulPayment (a grant failure must not imply the payment
-    // itself failed), so this call itself does not throw — but none of the
-    // grant paths should ever have been invoked.
-    await billingSettlementService.settleSuccessfulPayment('order1', { providerPaymentId: 'pay_1', source: 'verify' });
+    // The payment stays recorded as paid, but the failed grant is no longer swallowed (QA-BL-048 audit):
+    // the order's fulfillment is recorded as failed for retry and the caller gets a retryable error.
+    await expect(
+      billingSettlementService.settleSuccessfulPayment('order1', { providerPaymentId: 'pay_1', source: 'verify' })
+    ).rejects.toMatchObject({ statusCode: 503, code: 'PAYMENT_FULFILLMENT_PENDING' });
+    expect(PaymentOrder.updateOne).toHaveBeenCalledWith(
+      expect.objectContaining({ _id: 'order1', fulfillmentStatus: 'in_progress' }),
+      { $set: expect.objectContaining({ fulfillmentStatus: 'failed' }) }
+    );
 
     expect(mockGrantCredits).not.toHaveBeenCalled();
     expect(mockActivateFromPayment).not.toHaveBeenCalled();

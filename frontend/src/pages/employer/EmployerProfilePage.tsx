@@ -2,10 +2,47 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import AuthenticatedLayout from '../../components/AuthenticatedLayout';
 import { useOrganization } from '../../contexts/OrganizationContext';
-import employerApi, { CompanyProfile, COMPANY_SIZES } from '../../api/employerApi';
+import { useRouteOrganization } from '../../hooks/useRouteOrganization';
+import employerApi, { CompanyProfile, CompanyProfileUpdatePayload, COMPANY_SIZES } from '../../api/employerApi';
 import { AlertCircle, Loader2, Archive, CheckCircle2, Pencil } from 'lucide-react';
+import { isOrganizationReadOnly, organizationReadOnlyLabel } from '../../utils/organizationReadOnly';
 
 const EMPTY_PROFILE: CompanyProfile = {};
+
+const TEXT_FIELDS = [
+  'industry',
+  'officialName',
+  'companyCode',
+  'description',
+  'website',
+  'careersUrl',
+  'headquarters',
+  'linkedinUrl',
+  'hiringEmail',
+  'hiringPhone',
+] as const;
+
+/**
+ * Edit payload (QA-5). The PUT only changes the fields it names, so a field the user CLEARED (it had a value in the
+ * loaded profile and is now blank) is sent with an explicit clear value: '' for text, URL and email fields
+ * (QA-BL-159 / QA-BL-280) and `null` for the optional Company Size selection and Established Year number. The
+ * backend stores both as unset. Fields with a value are sent as before; fields that were and still are blank are
+ * left out.
+ */
+function companyProfileToUpdatePayload(form: CompanyProfile, original: CompanyProfile): CompanyProfileUpdatePayload {
+  const payload: CompanyProfileUpdatePayload = {};
+  for (const key of TEXT_FIELDS) {
+    const value = (form[key] ?? '').trim();
+    if (value !== '') payload[key] = value;
+    else if (original[key]) payload[key] = '';
+  }
+  if (form.companySize) payload.companySize = form.companySize;
+  else if (original.companySize) payload.companySize = null;
+  const year = form.establishedYear;
+  if (typeof year === 'number' && !Number.isNaN(year)) payload.establishedYear = year;
+  else if (original.establishedYear != null) payload.establishedYear = null;
+  return payload;
+}
 
 /**
  * Employer Profile (16A) — company/hiring-specific metadata, distinct from
@@ -17,11 +54,8 @@ const EmployerProfilePage: React.FC = () => {
   const { organizationId } = useParams<{ organizationId: string }>();
   const navigate = useNavigate();
   const {
-    activeOrganizationId,
     activeOrganization,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -34,14 +68,9 @@ const EmployerProfilePage: React.FC = () => {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
-
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
-  const canEdit = hasPermission('organization:update') && activeOrganization?.status !== 'archived';
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
+  const canEdit = hasPermission('organization:update') && !isOrganizationReadOnly(activeOrganization?.status);
 
   const fetchProfile = useCallback(async () => {
     if (!organizationId) return;
@@ -68,7 +97,7 @@ const EmployerProfilePage: React.FC = () => {
     setSaveError(null);
     setSaved(false);
     try {
-      const response = await employerApi.updateCompanyProfile(organizationId, form);
+      const response = await employerApi.updateCompanyProfile(organizationId, companyProfileToUpdatePayload(form, profile));
       setProfile(response.data.profile);
       setForm(response.data.profile);
       setIsEditing(false);
@@ -95,7 +124,7 @@ const EmployerProfilePage: React.FC = () => {
     setForm((prev) => ({ ...prev, [key]: value === '' ? undefined : Number(value) }));
   };
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -108,7 +137,7 @@ const EmployerProfilePage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -159,11 +188,11 @@ const EmployerProfilePage: React.FC = () => {
           )}
         </div>
 
-        {activeOrganization.status === 'archived' && (
+        {isOrganizationReadOnly(activeOrganization.status) && (
           <div className="flex items-start gap-2.5 bg-amber-50 dark:bg-future-warning/10 border border-amber-200 dark:border-future-warning/20 rounded-lg p-4 mb-6">
             <Archive size={18} className="text-mentor-warning mt-0.5 shrink-0" />
             <p className="text-sm text-amber-800 dark:text-future-warning">
-              This organization is archived. Its employer profile is read-only.
+              This organization is {organizationReadOnlyLabel(activeOrganization.status)}. Its employer profile is read-only.
             </p>
           </div>
         )}
@@ -202,8 +231,8 @@ const EmployerProfilePage: React.FC = () => {
                 <div className="space-y-5">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="label">Official Name</label>
-                      <input
+                      <label htmlFor="employer-profile-official-name" className="label">Official Name</label>
+                      <input id="employer-profile-official-name"
                         type="text"
                         value={form.officialName || ''}
                         onChange={(e) => field('officialName', e.target.value)}
@@ -212,8 +241,8 @@ const EmployerProfilePage: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="label">Company Code</label>
-                      <input
+                      <label htmlFor="employer-profile-company-code" className="label">Company Code</label>
+                      <input id="employer-profile-company-code"
                         type="text"
                         value={form.companyCode || ''}
                         onChange={(e) => field('companyCode', e.target.value)}
@@ -225,8 +254,8 @@ const EmployerProfilePage: React.FC = () => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="label">Industry</label>
-                      <input
+                      <label htmlFor="employer-profile-industry" className="label">Industry</label>
+                      <input id="employer-profile-industry"
                         type="text"
                         value={form.industry || ''}
                         onChange={(e) => field('industry', e.target.value)}
@@ -235,8 +264,8 @@ const EmployerProfilePage: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="label">Company Size</label>
-                      <select value={form.companySize || ''} onChange={(e) => field('companySize', e.target.value)} className="input">
+                      <label htmlFor="employer-profile-company-size" className="label">Company Size</label>
+                      <select id="employer-profile-company-size" value={form.companySize || ''} onChange={(e) => field('companySize', e.target.value)} className="input">
                         <option value="">Select size</option>
                         {COMPANY_SIZES.map((s) => (
                           <option key={s.value} value={s.value}>
@@ -249,8 +278,8 @@ const EmployerProfilePage: React.FC = () => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="label">Established Year</label>
-                      <input
+                      <label htmlFor="employer-profile-established-year" className="label">Established Year</label>
+                      <input id="employer-profile-established-year"
                         type="number"
                         value={form.establishedYear ?? ''}
                         onChange={(e) => numberField('establishedYear', e.target.value)}
@@ -258,8 +287,8 @@ const EmployerProfilePage: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="label">Headquarters</label>
-                      <input
+                      <label htmlFor="employer-profile-headquarters" className="label">Headquarters</label>
+                      <input id="employer-profile-headquarters"
                         type="text"
                         value={form.headquarters || ''}
                         onChange={(e) => field('headquarters', e.target.value)}
@@ -271,8 +300,8 @@ const EmployerProfilePage: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="label">Description</label>
-                    <textarea
+                    <label htmlFor="employer-profile-description" className="label">Description</label>
+                    <textarea id="employer-profile-description"
                       value={form.description || ''}
                       onChange={(e) => field('description', e.target.value)}
                       className="input"
@@ -283,8 +312,8 @@ const EmployerProfilePage: React.FC = () => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="label">Website</label>
-                      <input
+                      <label htmlFor="employer-profile-website" className="label">Website</label>
+                      <input id="employer-profile-website"
                         type="text"
                         value={form.website || ''}
                         onChange={(e) => field('website', e.target.value)}
@@ -294,8 +323,8 @@ const EmployerProfilePage: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="label">Careers Page</label>
-                      <input
+                      <label htmlFor="employer-profile-careers-url" className="label">Careers Page</label>
+                      <input id="employer-profile-careers-url"
                         type="text"
                         value={form.careersUrl || ''}
                         onChange={(e) => field('careersUrl', e.target.value)}
@@ -307,8 +336,8 @@ const EmployerProfilePage: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="label">LinkedIn URL</label>
-                    <input
+                    <label htmlFor="employer-profile-linkedin-url" className="label">LinkedIn URL</label>
+                    <input id="employer-profile-linkedin-url"
                       type="text"
                       value={form.linkedinUrl || ''}
                       onChange={(e) => field('linkedinUrl', e.target.value)}
@@ -320,8 +349,8 @@ const EmployerProfilePage: React.FC = () => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="label">Hiring Email</label>
-                      <input
+                      <label htmlFor="employer-profile-hiring-email" className="label">Hiring Email</label>
+                      <input id="employer-profile-hiring-email"
                         type="email"
                         value={form.hiringEmail || ''}
                         onChange={(e) => field('hiringEmail', e.target.value)}
@@ -330,8 +359,8 @@ const EmployerProfilePage: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="label">Hiring Phone</label>
-                      <input
+                      <label htmlFor="employer-profile-hiring-phone" className="label">Hiring Phone</label>
+                      <input id="employer-profile-hiring-phone"
                         type="text"
                         value={form.hiringPhone || ''}
                         onChange={(e) => field('hiringPhone', e.target.value)}

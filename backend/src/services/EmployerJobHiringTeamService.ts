@@ -9,6 +9,7 @@ import { OrganizationType, OrganizationStatus } from '../constants/organization'
 import { OrganizationMemberRole, OrganizationMemberStatus } from '../constants/organizationMember';
 import { OrganizationPermission, hasOrganizationPermission } from '../constants/organizationPermissions';
 import { ApiError } from '../utils/ApiError';
+import { assertJobNotClosed } from './EmployerJobService';
 
 interface JobRef {
   _id: Types.ObjectId;
@@ -216,6 +217,8 @@ export class EmployerJobHiringTeamService {
     if (job.status === EmployerJobStatus.ARCHIVED) {
       throw new ApiError(409, 'Job is archived and its hiring team cannot be modified');
     }
+    // QA-BL-136: a CLOSED job is frozen too (409 JOB_CLOSED) — checked before any AI provider call or write.
+    assertJobNotClosed(job.status, 'Job is closed and its hiring team cannot be modified');
   }
 
   private async populateRow(id: Types.ObjectId): Promise<any> {

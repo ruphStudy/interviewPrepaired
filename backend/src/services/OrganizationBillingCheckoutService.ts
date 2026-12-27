@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { Types } from 'mongoose';
-import { PaymentOrder, IPaymentOrder, PaymentOrderStatus, PaymentPurchaseType } from '../models/PaymentOrder.model';
+import { PaymentOrder, IPaymentOrder, PaymentPurchaseType } from '../models/PaymentOrder.model';
 import Organization from '../models/Organization.model';
 import { OrganizationType, OrganizationStatus } from '../constants/organization';
 import { getInstitutePlan, InstitutePlanCode } from '../constants/institutePlan';
@@ -8,10 +8,9 @@ import { getCompanyPlan, CompanyPlanCode } from '../constants/organizationBillin
 import { organizationSubscriptionService } from './OrganizationSubscriptionService';
 import { getPaymentProvider } from '../payments';
 import { ApiError } from '../utils/ApiError';
+import { assertNotSettled, ensureProviderOrderOnce, resetForRetryIfNeeded } from './checkoutProviderOrder';
 import { BillingErrorCode } from '../constants/billing';
 
-const USABLE_STATUSES: PaymentOrderStatus[] = ['created', 'provider_created', 'payment_pending'];
-const RETRYABLE_STATUSES: PaymentOrderStatus[] = ['failed', 'cancelled', 'expired'];
 
 export interface OrganizationCheckoutPayload {
   paymentOrderId: string;
@@ -197,7 +196,8 @@ class OrganizationBillingCheckoutService {
   }
 
   /** Same key + same product => return the existing usable order (or a fresh retry if it previously failed). Same key + different product => 409 conflict. */
-  private async resolveExisting(existing: IPaymentOrder, input: CreateOrgOrderInput): Promise<OrganizationCheckoutPayload> {
+  private async resolveExisting(existingOrder: IPaymentOrder, input: CreateOrgOrderInput): Promise<OrganizationCheckoutPayload> {
+    let existing = existingOrder;
     const sameProduct =
       existing.purchaseType === input.purchaseType &&
       existing.planCode === input.planCode &&
@@ -212,49 +212,21 @@ class OrganizationBillingCheckoutService {
       );
     }
 
-    if (existing.status === 'paid') {
-      throw new ApiError(400, 'This purchase has already been completed', undefined, BillingErrorCode.PAYMENT_ALREADY_SETTLED);
-    }
+    // Paid, refunded or partially refunded: this key's purchase is finished
+    // and is never reopened with a new provider order (audit finding 12).
+    assertNotSettled(existing);
 
-    if (RETRYABLE_STATUSES.includes(existing.status)) {
-      existing.status = 'created';
-      existing.providerOrderId = undefined;
-      existing.providerPaymentId = undefined;
-      existing.failureCode = undefined;
-      existing.failureMessage = undefined;
-      existing.receiptReference = `orcpt_${crypto.randomBytes(10).toString('hex')}`;
-      await existing.save();
-    }
+    // Failed/cancelled/expired: a conditional reset that keeps the old
+    // provider order id for late captures (audit finding 11).
+    existing = await resetForRetryIfNeeded(existing, 'orcpt');
 
     return this.ensureProviderOrder(existing);
   }
 
   private async ensureProviderOrder(order: IPaymentOrder): Promise<OrganizationCheckoutPayload> {
-    if (order.providerOrderId && USABLE_STATUSES.includes(order.status)) {
-      return this.toCheckoutPayload(order);
-    }
-
-    const provider = getPaymentProvider();
-    if (!provider) {
-      throw new ApiError(503, 'Payment provider is not configured', undefined, BillingErrorCode.PAYMENT_PROVIDER_UNAVAILABLE);
-    }
-
-    const providerOrder = await provider.createOrder({
-      amountPaise: order.amountPaise,
-      currency: order.currency,
-      receipt: order.receiptReference,
-      notes: {
-        paymentOrderId: (order._id as Types.ObjectId).toString(),
-        purchaseType: order.purchaseType,
-        organizationId: order.organizationId ? order.organizationId.toString() : '',
-      },
-    });
-
-    order.providerOrderId = providerOrder.id;
-    order.status = 'provider_created';
-    await order.save();
-
-    return this.toCheckoutPayload(order);
+    // Exactly one provider order per attempt, even for simultaneous requests (QA-BL-060).
+    const ready = await ensureProviderOrderOnce(order, { purchaseType: order.purchaseType, organizationId: order.organizationId ? order.organizationId.toString() : '' });
+    return this.toCheckoutPayload(ready);
   }
 
   private toCheckoutPayload(order: IPaymentOrder): OrganizationCheckoutPayload {

@@ -77,14 +77,15 @@ interface UpdateSettingsFields {
 }
 
 interface UpdateInstituteProfileFields {
-  instituteKind?: InstituteKind;
+  // null = clear (QA-5): the optional number and enum fields use null as their explicit clear value.
+  instituteKind?: InstituteKind | null;
   officialName?: string;
   instituteCode?: string;
   affiliation?: string;
   accreditation?: string;
   universityName?: string;
-  establishedYear?: number;
-  studentCount?: number;
+  establishedYear?: number | null;
+  studentCount?: number | null;
   description?: string;
   website?: string;
   placementEmail?: string;
@@ -93,8 +94,9 @@ interface UpdateInstituteProfileFields {
 
 interface UpdateCompanyProfileFields {
   industry?: string;
-  companySize?: CompanySize;
-  establishedYear?: number;
+  // QA-5: `null` clears the optional enum/numeric profile field (the update validator accepts null only for these).
+  companySize?: CompanySize | null;
+  establishedYear?: number | null;
   officialName?: string;
   companyCode?: string;
   description?: string;
@@ -179,7 +181,7 @@ export class OrganizationService {
     const skip = (page - 1) * limit;
 
     const [organizations, total] = await Promise.all([
-      Organization.find(filter).sort({ updatedAt: -1 }).skip(skip).limit(limit).lean(),
+      Organization.find(filter).sort({ updatedAt: -1, _id: -1 }).skip(skip).limit(limit).lean(),
       Organization.countDocuments(filter),
     ]);
 
@@ -240,9 +242,10 @@ export class OrganizationService {
     if (logoUrl !== undefined) organization.logoUrl = logoUrl.trim() || undefined;
     if (contactEmail !== undefined) organization.contactEmail = contactEmail.trim().toLowerCase() || undefined;
     if (contactPhone !== undefined) organization.contactPhone = contactPhone.trim() || undefined;
-    // Only the known `timezone` setting exists — whole-object replacement,
-    // never an arbitrary/unbounded settings bag.
-    if (settings !== undefined) organization.settings = { timezone: settings.timezone };
+    // QA-BL-091: this route only ever accepted `settings.timezone` (the full settings live behind PUT /:id/settings).
+    // Merge it into the stored settings — replacing the whole object used to reset locale/dateFormat/timeFormat/
+    // defaultInterviewLanguage to their defaults, and `{settings:{}}` cleared the timezone. Unknown keys stay ignored.
+    if (settings !== undefined && settings.timezone !== undefined) organization.set('settings.timezone', settings.timezone);
     // Whole-object replacement for supplied profiles, not a per-field merge.
     if (instituteProfile !== undefined) organization.instituteProfile = instituteProfile;
     if (companyProfile !== undefined) organization.companyProfile = companyProfile;
@@ -356,7 +359,7 @@ export class OrganizationService {
 
     const current = organization.instituteProfile ?? {};
     organization.instituteProfile = {
-      instituteKind: fields.instituteKind !== undefined ? fields.instituteKind : current.instituteKind,
+      instituteKind: fields.instituteKind !== undefined ? fields.instituteKind ?? undefined : current.instituteKind,
       officialName: fields.officialName !== undefined ? fields.officialName.trim() || undefined : current.officialName,
       instituteCode:
         fields.instituteCode !== undefined ? fields.instituteCode.trim().toUpperCase() || undefined : current.instituteCode,
@@ -364,8 +367,8 @@ export class OrganizationService {
       accreditation: fields.accreditation !== undefined ? fields.accreditation.trim() || undefined : current.accreditation,
       universityName:
         fields.universityName !== undefined ? fields.universityName.trim() || undefined : current.universityName,
-      establishedYear: fields.establishedYear !== undefined ? fields.establishedYear : current.establishedYear,
-      studentCount: fields.studentCount !== undefined ? fields.studentCount : current.studentCount,
+      establishedYear: fields.establishedYear !== undefined ? fields.establishedYear ?? undefined : current.establishedYear,
+      studentCount: fields.studentCount !== undefined ? fields.studentCount ?? undefined : current.studentCount,
       description: fields.description !== undefined ? fields.description.trim() || undefined : current.description,
       website: fields.website !== undefined ? fields.website.trim() || undefined : current.website,
       placementEmail:
@@ -443,8 +446,8 @@ export class OrganizationService {
     const current = organization.companyProfile ?? {};
     organization.companyProfile = {
       industry: fields.industry !== undefined ? fields.industry.trim() || undefined : current.industry,
-      companySize: fields.companySize !== undefined ? fields.companySize : current.companySize,
-      establishedYear: fields.establishedYear !== undefined ? fields.establishedYear : current.establishedYear,
+      companySize: fields.companySize !== undefined ? fields.companySize ?? undefined : current.companySize,
+      establishedYear: fields.establishedYear !== undefined ? fields.establishedYear ?? undefined : current.establishedYear,
       officialName: fields.officialName !== undefined ? fields.officialName.trim() || undefined : current.officialName,
       companyCode: fields.companyCode !== undefined ? fields.companyCode.trim().toUpperCase() || undefined : current.companyCode,
       description: fields.description !== undefined ? fields.description.trim() || undefined : current.description,

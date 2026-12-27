@@ -149,6 +149,20 @@ export function requireOrganizationPermission(permission: OrganizationPermission
 }
 
 /**
+ * QA-BL-015: for the few WRITE routes that every member may run under a `:view` permission (e.g. marking one's own
+ * collaboration notifications read). Must run AFTER requireOrganizationPermission/loadOrganizationContext; applies the
+ * same SUSPENDED/ARCHIVED read-only rule (D6, QA-BL-007) that a mutating permission gets automatically. Fails closed
+ * when no organization context was loaded.
+ */
+export const requireWritableOrganization = catchAsync(async (req: OrganizationAuthRequest, _res: Response, next: NextFunction) => {
+  if (!req.organizationContext) {
+    throw new ApiError(403, 'You do not have access to this organization');
+  }
+  assertOrganizationWritable(req.organizationContext.organization.status);
+  next();
+});
+
+/**
  * Foundation-only, additive guard: NOT wired onto any existing route yet.
  * OWNER and ADMIN currently share every permission in the 8C matrix, so
  * `requireOrganizationPermission` cannot by itself express "OWNER only" —

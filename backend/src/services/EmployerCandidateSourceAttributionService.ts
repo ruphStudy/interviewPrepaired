@@ -13,6 +13,7 @@ import {
 import { OrganizationType, OrganizationStatus } from '../constants/organization';
 import { OrganizationMemberRole } from '../constants/organizationMember';
 import { OrganizationPermission, hasOrganizationPermission } from '../constants/organizationPermissions';
+import { resolveOrganizationMemberNames, FORMER_MEMBER_LABEL } from './organizationMemberDisplayName';
 import { ApiError } from '../utils/ApiError';
 
 const SIMPLE_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -40,7 +41,7 @@ export interface CreateAttributionFields {
  * Candidate source-attribution / provenance history (18E) — historical
  * evidence only, never a replacement for the candidate's own PRIMARY
  * `source` field (EmployerCandidateService owns that). Append-only: no
- * update/delete method exists here at all. Reads use ORGANIZATION_VIEW
+ * update/delete method exists here at all. Reads use CANDIDATES_VIEW (QA-BL-006)
  * (readable even on an archived organization/candidate); the create
  * mutation uses INTERVIEWS_MANAGE and is blocked on an archived
  * organization or candidate.
@@ -52,7 +53,7 @@ export class EmployerCandidateSourceAttributionService {
     actingRole: OrganizationMemberRole,
     candidateId: string
   ): Promise<{ attributions: Array<Record<string, unknown>> }> {
-    this.assertHasPermission(actingRole, OrganizationPermission.ORGANIZATION_VIEW);
+    this.assertHasPermission(actingRole, OrganizationPermission.CANDIDATES_VIEW);
     const organization = await this.getOrganizationById(organizationId);
     this.assertIsCompany(organization);
     const candidate = await this.getCandidateInOrganization(organization._id, candidateId);
@@ -65,7 +66,11 @@ export class EmployerCandidateSourceAttributionService {
       .limit(MAX_SOURCE_ATTRIBUTION_HISTORY_LIMIT)
       .lean();
 
-    return { attributions: attributions.map((a) => this.toDetail(a)) };
+    const names = await resolveOrganizationMemberNames(
+      organization._id,
+      attributions.map((a) => a.recordedByMembershipId)
+    );
+    return { attributions: attributions.map((a) => this.toDetail(a, names)) };
   }
 
   /** GET .../source-attributions/:attributionId — exact org+candidate scoped; a cross-org/cross-candidate/nonexistent record is always 404. */
@@ -75,7 +80,7 @@ export class EmployerCandidateSourceAttributionService {
     candidateId: string,
     attributionId: string
   ): Promise<Record<string, unknown>> {
-    this.assertHasPermission(actingRole, OrganizationPermission.ORGANIZATION_VIEW);
+    this.assertHasPermission(actingRole, OrganizationPermission.CANDIDATES_VIEW);
     const organization = await this.getOrganizationById(organizationId);
     this.assertIsCompany(organization);
     const candidate = await this.getCandidateInOrganization(organization._id, candidateId);
@@ -88,7 +93,8 @@ export class EmployerCandidateSourceAttributionService {
     if (!attribution) {
       throw new ApiError(404, 'Source attribution not found');
     }
-    return this.toDetail(attribution);
+    const names = await resolveOrganizationMemberNames(organization._id, [attribution.recordedByMembershipId]);
+    return this.toDetail(attribution, names);
   }
 
   /**
@@ -133,7 +139,8 @@ export class EmployerCandidateSourceAttributionService {
       recordedByMembershipId: new Types.ObjectId(recordedByMembershipId),
     });
 
-    return this.toDetail(attribution.toObject());
+    const names = await resolveOrganizationMemberNames(organization._id, [attribution.recordedByMembershipId]);
+    return this.toDetail(attribution.toObject(), names);
   }
 
   private trimCap(value?: string, maxLength = SOURCE_ATTRIBUTION_STRING_MAX_LENGTH): string | undefined {
@@ -206,7 +213,7 @@ export class EmployerCandidateSourceAttributionService {
   }
 
   /** Never exposes auth/security internals — just the attribution fields plus who recorded it and when. */
-  private toDetail(doc: any): Record<string, unknown> {
+  private toDetail(doc: any, actorNames: Map<string, string>): Record<string, unknown> {
     return {
       id: doc._id.toString(),
       candidateId: doc.candidateId.toString(),
@@ -221,6 +228,8 @@ export class EmployerCandidateSourceAttributionService {
       sourceUrl: doc.sourceUrl,
       notes: doc.notes,
       recordedByMembershipId: doc.recordedByMembershipId.toString(),
+      // QA-BL-283: who recorded it, resolved only within this organization; never shown as a raw id.
+      recordedByName: actorNames.get(doc.recordedByMembershipId.toString()) ?? FORMER_MEMBER_LABEL,
       createdAt: doc.createdAt,
     };
   }

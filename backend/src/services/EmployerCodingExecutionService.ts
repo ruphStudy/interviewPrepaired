@@ -20,6 +20,9 @@ const MAX_EXECUTION_ATTEMPTS = 5;
 const MAX_TIME_LIMIT_MS_CAP = 10_000;
 const MAX_MEMORY_LIMIT_MB_CAP = 1024;
 
+/** QA-BL-089: recorded for an expected test case the execution provider returned no result for. */
+export const MISSING_TEST_RESULT_MESSAGE = 'No result was returned for this test case.';
+
 /**
  * Deterministic (NO AI) execution orchestration for one submitted candidate
  * attempt (30C) — claims exactly one `EmployerCodingExecution` row per
@@ -200,12 +203,22 @@ export class EmployerCodingExecutionService {
         return this.finalize(claimed, submission, 'failed', [], { provider: provider.name, ...outcome.environment }, outcome.errorMessage);
       }
 
-      const testCaseById = new Map(testCases.map((t) => [t._id.toString(), t]));
-      const results: IEmployerCodingExecutionResult[] = [];
+      // QA-BL-089: the summary is computed against the question's full test-case set, not just what the provider
+      // returned. One result per expected test case, in test-case order: a provider result for an unknown test case is
+      // ignored, a repeated one counts once, and an expected test case with no result counts as an errored (not
+      // passed) test — so a partial provider response can never report a 100% pass over the sample alone.
+      const providerResultById = new Map<string, NonNullable<typeof outcome.results>[number]>();
       for (const r of outcome.results ?? []) {
-        const testCase = testCaseById.get(r.testCaseId);
-        if (!testCase) continue;
-        results.push({
+        if (r && typeof r.testCaseId === 'string' && !providerResultById.has(r.testCaseId)) {
+          providerResultById.set(r.testCaseId, r);
+        }
+      }
+      const results: IEmployerCodingExecutionResult[] = testCases.map((testCase) => {
+        const r = providerResultById.get(testCase._id.toString());
+        if (!r) {
+          return { testCaseId: testCase._id, type: testCase.type, status: 'runtime_error', errorMessage: MISSING_TEST_RESULT_MESSAGE };
+        }
+        return {
           testCaseId: testCase._id,
           type: testCase.type,
           status: r.status,
@@ -213,8 +226,8 @@ export class EmployerCodingExecutionService {
           memoryMb: r.memoryMb,
           actualOutput: r.actualOutput?.slice(0, 4000),
           errorMessage: r.errorMessage?.slice(0, 500),
-        });
-      }
+        };
+      });
 
       return this.finalize(claimed, submission, 'completed', results, { provider: provider.name, ...outcome.environment });
     } catch (error) {

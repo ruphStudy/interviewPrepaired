@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import AuthenticatedLayout from '../../components/AuthenticatedLayout';
 import { useOrganization } from '../../contexts/OrganizationContext';
+import { useRouteOrganization } from '../../hooks/useRouteOrganization';
 import employerApi, {
   EmployerJobApplication,
   EmployerJobApplicationStatus,
@@ -89,11 +90,13 @@ import employerApi, {
   EmployerHiringOutcomePerformanceBand,
   EmployerHiringOutcomeRetentionStatus,
 } from '../../api/employerApi';
+import { CANDIDATE_ACCESS_ROLES, OrganizationMemberRole } from '../../api/organizationApi';
 import {
   AlertCircle,
   Loader2,
   ChevronLeft,
   CheckCircle2,
+  Circle,
   Target,
   Calculator,
   GitCompareArrows,
@@ -109,6 +112,7 @@ import {
   Network,
   Plus,
 } from 'lucide-react';
+import { isOrganizationReadOnly, organizationReadOnlyLabel } from '../../utils/organizationReadOnly';
 
 const INVITATION_STATUS_LABELS: Record<string, string> = {
   draft: 'Draft',
@@ -801,11 +805,8 @@ const EmployerApplicationDetailPage: React.FC = () => {
   const { organizationId, applicationId } = useParams<{ organizationId: string; applicationId: string }>();
   const navigate = useNavigate();
   const {
-    activeOrganizationId,
     activeOrganization,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -1193,16 +1194,11 @@ const EmployerApplicationDetailPage: React.FC = () => {
   const [resumeAnalyzed, setResumeAnalyzed] = useState<boolean | null>(null);
   const [prereqLoading, setPrereqLoading] = useState(true);
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
-
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
-  const canView = hasPermission('organization:view');
-  const canManage = hasPermission('interviews:manage') && activeOrganization?.status !== 'archived';
-  const canViewCodingReport = hasPermission('reports:view');
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
+  const canView = hasPermission('candidates:view'); // QA-BL-006: candidate data needs an explicit permission
+  const canManage = hasPermission('interviews:manage') && !isOrganizationReadOnly(activeOrganization?.status);
+  const canViewCodingReport = hasPermission('candidates:view'); // backend coding-report GET requires candidates:view
   const canEdit =
     canManage &&
     application?.status !== 'archived' &&
@@ -2901,6 +2897,8 @@ const EmployerApplicationDetailPage: React.FC = () => {
     try {
       const response = await employerApi.upsertHiringReportReview(organizationId, applicationId, reviewNotesDraft);
       setReviewSummary(response.data.reviewSummary);
+      // QA-BL-169: the backend derives currentUserReviewed/canFinalize from this review — re-read the checklist.
+      if (isReportCompleted) await fetchFinalization();
     } catch (err: any) {
       setSaveReviewError(err.message || 'Failed to save review');
     } finally {
@@ -3077,7 +3075,11 @@ const EmployerApplicationDetailPage: React.FC = () => {
     try {
       const response = await employerApi.getEmployerJobApplicationCollaborators(organizationId, applicationId);
       setCollaborators(response.data.collaborators);
-      setAvailableMembers(response.data.availableMembers);
+      // QA-BL-135: the backend refuses mentions/collaborators whose role lacks candidates:view,
+      // so only offer members it would accept.
+      setAvailableMembers(
+        response.data.availableMembers.filter((m) => CANDIDATE_ACCESS_ROLES.includes(m.role as OrganizationMemberRole))
+      );
     } catch (err: any) {
       setCollaboratorsError(err.message || 'Failed to load collaborators');
     } finally {
@@ -3240,9 +3242,18 @@ const EmployerApplicationDetailPage: React.FC = () => {
     }
   };
 
+  /** QA-BL-046 (QA-6B, design 13.1.5): the recruiter confirms the candidate's address before an invitation email is sent. */
+  const confirmInvitationRecipient = (lead: string): boolean => {
+    const email = application?.candidate?.email;
+    return window.confirm(
+      `${lead}\n\nThe invitation link will be emailed to: ${email || 'the candidate\'s address on file'}\n\nCheck this address is correct. Anyone who can read this mailbox can open the assessment.`
+    );
+  };
+
   const handleCreateInvitation = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!organizationId || !applicationId) return;
+    if (!confirmInvitationRecipient('Send the interview invitation?')) return;
     setCreatingInvitation(true);
     setCreateInvitationError(null);
     try {
@@ -3263,7 +3274,7 @@ const EmployerApplicationDetailPage: React.FC = () => {
 
   const handleRegenerateInvitation = async () => {
     if (!organizationId || !applicationId) return;
-    if (!window.confirm('Regenerate the interview invitation? The previous link will no longer work.')) return;
+    if (!confirmInvitationRecipient('Regenerate the interview invitation? The previous link will no longer work.')) return;
     setRegeneratingInvitation(true);
     setRegenerateInvitationError(null);
     try {
@@ -3370,7 +3381,7 @@ const EmployerApplicationDetailPage: React.FC = () => {
     }
   };
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -3383,7 +3394,7 @@ const EmployerApplicationDetailPage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -3467,19 +3478,19 @@ const EmployerApplicationDetailPage: React.FC = () => {
               <p className="page-subtitle">Application to {application.job?.title || 'Unknown job'}</p>
             </div>
 
-            {activeOrganization.status === 'archived' && (
+            {isOrganizationReadOnly(activeOrganization.status) && (
               <div className="flex items-start gap-2.5 bg-amber-50 dark:bg-future-warning/10 border border-amber-200 dark:border-future-warning/20 rounded-lg p-4 mb-6">
                 <AlertCircle size={18} className="text-mentor-warning mt-0.5 shrink-0" />
-                <p className="text-sm text-amber-800 dark:text-future-warning">This organization is archived. This application is read-only.</p>
+                <p className="text-sm text-amber-800 dark:text-future-warning">This organization is {organizationReadOnlyLabel(activeOrganization.status)}. This application is read-only.</p>
               </div>
             )}
-            {activeOrganization.status !== 'archived' && application.status !== 'archived' && application.job?.status === 'archived' && (
+            {!isOrganizationReadOnly(activeOrganization.status) && application.status !== 'archived' && application.job?.status === 'archived' && (
               <div className="flex items-start gap-2.5 bg-amber-50 dark:bg-future-warning/10 border border-amber-200 dark:border-future-warning/20 rounded-lg p-4 mb-6">
                 <AlertCircle size={18} className="text-mentor-warning mt-0.5 shrink-0" />
                 <p className="text-sm text-amber-800 dark:text-future-warning">This application's job is archived — this application is read-only.</p>
               </div>
             )}
-            {activeOrganization.status !== 'archived' &&
+            {!isOrganizationReadOnly(activeOrganization.status) &&
               application.status !== 'archived' &&
               application.job?.status !== 'archived' &&
               application.candidate?.status === 'archived' && (
@@ -3582,8 +3593,8 @@ const EmployerApplicationDetailPage: React.FC = () => {
               {canEdit ? (
                 <div className="space-y-4">
                   <div>
-                    <label className="label">Source</label>
-                    <select value={source} onChange={(e) => setSource(e.target.value)} className="input">
+                    <label htmlFor="f-applicationdetail-source" className="label">Source</label>
+                    <select id="f-applicationdetail-source" value={source} onChange={(e) => setSource(e.target.value)} className="input">
                       {EMPLOYER_JOB_APPLICATION_SOURCES.map((s) => (
                         <option key={s.value} value={s.value}>
                           {s.label}
@@ -3592,8 +3603,8 @@ const EmployerApplicationDetailPage: React.FC = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="label">Notes</label>
-                    <textarea value={notes} onChange={(e) => setNotes(e.target.value)} className="input" rows={5} maxLength={2000} />
+                    <label htmlFor="f-applicationdetail-notes" className="label">Notes</label>
+                    <textarea id="f-applicationdetail-notes" value={notes} onChange={(e) => setNotes(e.target.value)} className="input" rows={5} maxLength={2000} />
                   </div>
                   <button onClick={handleSaveDetails} disabled={saving} className="btn btn-primary">
                     {saving ? 'Saving...' : 'Save Changes'}
@@ -3806,7 +3817,7 @@ const EmployerApplicationDetailPage: React.FC = () => {
                 <p className="text-sm text-mentor-error">{shortlistDecisionError}</p>
               ) : shortlistDecision ? (
                 <p className="text-sm text-mentor-text">
-                  Shortlisted on {formatDateTime(shortlistDecision.decidedAt)} by membership {shortlistDecision.decidedByMembershipId}
+                  Shortlisted on {formatDateTime(shortlistDecision.decidedAt)} by {shortlistDecision.decidedByName || 'Former member'}
                   {' · '}score {shortlistDecision.explainableScore}/100
                 </p>
               ) : (
@@ -3998,8 +4009,8 @@ const EmployerApplicationDetailPage: React.FC = () => {
                         </div>
                       )}
                       <div className="sm:w-1/3">
-                        <label className="label">Expiry (days)</label>
-                        <input
+                        <label htmlFor="f-applicationdetail-expiry-days" className="label">Expiry (days)</label>
+                        <input id="f-applicationdetail-expiry-days"
                           type="number"
                           min={1}
                           max={30}
@@ -4009,8 +4020,8 @@ const EmployerApplicationDetailPage: React.FC = () => {
                         />
                       </div>
                       <div>
-                        <label className="label">Message (optional)</label>
-                        <textarea
+                        <label htmlFor="f-applicationdetail-message-optional" className="label">Message (optional)</label>
+                        <textarea id="f-applicationdetail-message-optional"
                           value={invitationMessageInput}
                           onChange={(e) => setInvitationMessageInput(e.target.value)}
                           className="input"
@@ -4227,8 +4238,8 @@ const EmployerApplicationDetailPage: React.FC = () => {
                             </div>
 
                             <div className="max-w-[220px]">
-                              <label className="label mb-1 block">Max retrieved chunks per generation</label>
-                              <input
+                              <label htmlFor="f-applicationdetail-max-retrieved-chunks-per-generation" className="label mb-1 block">Max retrieved chunks per generation</label>
+                              <input id="f-applicationdetail-max-retrieved-chunks-per-generation"
                                 type="number"
                                 min={1}
                                 max={10}
@@ -4632,7 +4643,7 @@ const EmployerApplicationDetailPage: React.FC = () => {
                                         {entry.summary && <p className="text-xs text-mentor-text-muted">{entry.summary}</p>}
 
                                         {(entry.alignment?.claims.length ?? 0) > 0 && (
-                                          <div className="overflow-x-auto">
+                                          <div tabIndex={0} role="region" aria-label="Scrollable content" className="overflow-x-auto">
                                             <table className="w-full text-xs">
                                               <thead>
                                                 <tr className="text-left text-mentor-text-muted border-b border-mentor-border">
@@ -5229,12 +5240,17 @@ const EmployerApplicationDetailPage: React.FC = () => {
                           )}
                         </div>
                       ) : (
-                        <div>
-                          {generateResultError && <p className="text-sm text-mentor-error mb-2">{generateResultError}</p>}
-                          <button onClick={handleGenerateResult} disabled={generatingResult} className="btn btn-primary">
-                            {generatingResult ? 'Generating...' : 'Generate Assessment Result'}
-                          </button>
-                        </div>
+                        // QA-BL-170: generation is a write the backend refuses without interviews:manage or in an archived organization.
+                        canManage ? (
+                          <div>
+                            {generateResultError && <p className="text-sm text-mentor-error mb-2">{generateResultError}</p>}
+                            <button onClick={handleGenerateResult} disabled={generatingResult} className="btn btn-primary">
+                              {generatingResult ? 'Generating...' : 'Generate Assessment Result'}
+                            </button>
+                          </div>
+                        ) : (
+                          <p className="text-sm text-mentor-text-secondary">Not generated yet.</p>
+                        )
                       )}
                     </div>
                   )}
@@ -5322,12 +5338,17 @@ const EmployerApplicationDetailPage: React.FC = () => {
                           </ul>
                         </div>
                       ) : (
-                        <div>
-                          {generateEvidenceError && <p className="text-sm text-mentor-error mb-2">{generateEvidenceError}</p>}
-                          <button onClick={handleGenerateEvidence} disabled={generatingEvidence} className="btn btn-primary">
-                            {generatingEvidence ? 'Generating...' : 'Generate Evidence Analysis'}
-                          </button>
-                        </div>
+                        // QA-BL-170: generation is a write the backend refuses without interviews:manage or in an archived organization.
+                        canManage ? (
+                          <div>
+                            {generateEvidenceError && <p className="text-sm text-mentor-error mb-2">{generateEvidenceError}</p>}
+                            <button onClick={handleGenerateEvidence} disabled={generatingEvidence} className="btn btn-primary">
+                              {generatingEvidence ? 'Generating...' : 'Generate Evidence Analysis'}
+                            </button>
+                          </div>
+                        ) : (
+                          <p className="text-sm text-mentor-text-secondary">Not generated yet.</p>
+                        )
                       )}
                     </div>
                   )}
@@ -5353,10 +5374,14 @@ const EmployerApplicationDetailPage: React.FC = () => {
                       ) : followUpPlan?.status === 'failed' ? (
                         <div>
                           <p className="text-sm text-mentor-error mb-2">Follow-up generation failed.</p>
-                          {generateFollowUpError && <p className="text-sm text-mentor-error mb-2">{generateFollowUpError}</p>}
-                          <button onClick={handleGenerateFollowUp} disabled={generatingFollowUp} className="btn btn-secondary">
-                            {generatingFollowUp ? 'Retrying...' : 'Retry'}
-                          </button>
+                          {canManage && (
+                            <>
+                              {generateFollowUpError && <p className="text-sm text-mentor-error mb-2">{generateFollowUpError}</p>}
+                              <button onClick={handleGenerateFollowUp} disabled={generatingFollowUp} className="btn btn-secondary">
+                                {generatingFollowUp ? 'Retrying...' : 'Retry'}
+                              </button>
+                            </>
+                          )}
                         </div>
                       ) : followUpPlan?.status === 'completed' && followUpPlan.plan ? (
                         <div className="space-y-3">
@@ -5394,12 +5419,17 @@ const EmployerApplicationDetailPage: React.FC = () => {
                           )}
                         </div>
                       ) : (
-                        <div>
-                          {generateFollowUpError && <p className="text-sm text-mentor-error mb-2">{generateFollowUpError}</p>}
-                          <button onClick={handleGenerateFollowUp} disabled={generatingFollowUp} className="btn btn-primary">
-                            {generatingFollowUp ? 'Generating...' : 'Generate Follow-up Questions'}
-                          </button>
-                        </div>
+                        // QA-BL-170: generation is a write the backend refuses without interviews:manage or in an archived organization.
+                        canManage ? (
+                          <div>
+                            {generateFollowUpError && <p className="text-sm text-mentor-error mb-2">{generateFollowUpError}</p>}
+                            <button onClick={handleGenerateFollowUp} disabled={generatingFollowUp} className="btn btn-primary">
+                              {generatingFollowUp ? 'Generating...' : 'Generate Follow-up Questions'}
+                            </button>
+                          </div>
+                        ) : (
+                          <p className="text-sm text-mentor-text-secondary">Not generated yet.</p>
+                        )
                       )}
                     </div>
                   )}
@@ -5812,10 +5842,14 @@ const EmployerApplicationDetailPage: React.FC = () => {
                       ) : hiringReport?.status === 'failed' ? (
                         <div>
                           <p className="text-sm text-mentor-error mb-2">Report generation failed.</p>
-                          {generateReportError && <p className="text-sm text-mentor-error mb-2">{generateReportError}</p>}
-                          <button onClick={handleGenerateReport} disabled={generatingReport} className="btn btn-secondary">
-                            {generatingReport ? 'Retrying...' : 'Retry'}
-                          </button>
+                          {canManage && (
+                            <>
+                              {generateReportError && <p className="text-sm text-mentor-error mb-2">{generateReportError}</p>}
+                              <button onClick={handleGenerateReport} disabled={generatingReport} className="btn btn-secondary">
+                                {generatingReport ? 'Retrying...' : 'Retry'}
+                              </button>
+                            </>
+                          )}
                         </div>
                       ) : hiringReport?.status === 'completed' && hiringReport.report ? (
                         <div className="space-y-4">
@@ -5878,12 +5912,17 @@ const EmployerApplicationDetailPage: React.FC = () => {
                           )}
                         </div>
                       ) : (
-                        <div>
-                          {generateReportError && <p className="text-sm text-mentor-error mb-2">{generateReportError}</p>}
-                          <button onClick={handleGenerateReport} disabled={generatingReport} className="btn btn-primary">
-                            {generatingReport ? 'Generating...' : 'Generate Hiring Report'}
-                          </button>
-                        </div>
+                        // QA-BL-170: generation is a write the backend refuses without interviews:manage or in an archived organization.
+                        canManage ? (
+                          <div>
+                            {generateReportError && <p className="text-sm text-mentor-error mb-2">{generateReportError}</p>}
+                            <button onClick={handleGenerateReport} disabled={generatingReport} className="btn btn-primary">
+                              {generatingReport ? 'Generating...' : 'Generate Hiring Report'}
+                            </button>
+                          </div>
+                        ) : (
+                          <p className="text-sm text-mentor-text-secondary">Not generated yet.</p>
+                        )
                       )}
                     </div>
                   )}
@@ -5920,8 +5959,8 @@ const EmployerApplicationDetailPage: React.FC = () => {
                           )}
 
                           <div>
-                            <label className="label">Your review notes (internal only)</label>
-                            <textarea
+                            <label htmlFor="f-applicationdetail-your-review-notes-internal-only" className="label">Your review notes (internal only)</label>
+                            <textarea id="f-applicationdetail-your-review-notes-internal-only"
                               value={reviewNotesDraft}
                               onChange={(e) => setReviewNotesDraft(e.target.value)}
                               rows={3}
@@ -5986,13 +6025,13 @@ const EmployerApplicationDetailPage: React.FC = () => {
                         </div>
                       ) : finalizationChecklist ? (
                         <div className="space-y-2">
-                          <ul className="text-sm text-mentor-text-secondary space-y-1">
-                            <li>{finalizationChecklist.assessmentEvaluated ? '✓' : '○'} Assessment evaluated</li>
-                            <li>{finalizationChecklist.assessmentResultReady ? '✓' : '○'} Assessment result generated</li>
-                            <li>{finalizationChecklist.evidenceReady ? '✓' : '○'} Evidence analysis generated</li>
-                            <li>{finalizationChecklist.followUpReadyOrNotRequired ? '✓' : '○'} Follow-up plan ready / not required</li>
-                            <li>{finalizationChecklist.reportReady ? '✓' : '○'} Hiring report generated</li>
-                            <li>{finalizationChecklist.currentUserReviewed ? '✓' : '○'} Your review completed</li>
+                          <ul className="text-sm text-mentor-text-secondary space-y-1.5">
+                            <ChecklistItem done={finalizationChecklist.assessmentEvaluated}>Assessment evaluated</ChecklistItem>
+                            <ChecklistItem done={finalizationChecklist.assessmentResultReady}>Assessment result generated</ChecklistItem>
+                            <ChecklistItem done={finalizationChecklist.evidenceReady}>Evidence analysis generated</ChecklistItem>
+                            <ChecklistItem done={finalizationChecklist.followUpReadyOrNotRequired}>Follow-up plan ready / not required</ChecklistItem>
+                            <ChecklistItem done={finalizationChecklist.reportReady}>Hiring report generated</ChecklistItem>
+                            <ChecklistItem done={finalizationChecklist.currentUserReviewed}>Your review completed</ChecklistItem>
                           </ul>
                           {finalizeError && <p className="text-sm text-mentor-error">{finalizeError}</p>}
                           <button
@@ -6201,8 +6240,8 @@ const EmployerApplicationDetailPage: React.FC = () => {
                   <form onSubmit={handleSaveSchedule} className="space-y-2 max-w-md">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <div>
-                        <label className="label">Start</label>
-                        <input
+                        <label htmlFor="f-applicationdetail-start" className="label">Start</label>
+                        <input id="f-applicationdetail-start"
                           type="datetime-local"
                           value={scheduleStartsAt}
                           onChange={(e) => setScheduleStartsAt(e.target.value)}
@@ -6210,13 +6249,13 @@ const EmployerApplicationDetailPage: React.FC = () => {
                         />
                       </div>
                       <div>
-                        <label className="label">End</label>
-                        <input type="datetime-local" value={scheduleEndsAt} onChange={(e) => setScheduleEndsAt(e.target.value)} className="input" />
+                        <label htmlFor="f-applicationdetail-end" className="label">End</label>
+                        <input id="f-applicationdetail-end" type="datetime-local" value={scheduleEndsAt} onChange={(e) => setScheduleEndsAt(e.target.value)} className="input" />
                       </div>
                     </div>
                     <div>
-                      <label className="label">Timezone</label>
-                      <input value={scheduleTimezone} onChange={(e) => setScheduleTimezone(e.target.value)} className="input" maxLength={100} />
+                      <label htmlFor="f-applicationdetail-timezone" className="label">Timezone</label>
+                      <input id="f-applicationdetail-timezone" value={scheduleTimezone} onChange={(e) => setScheduleTimezone(e.target.value)} className="input" maxLength={100} />
                     </div>
                     {saveScheduleError && <p className="text-sm text-mentor-error">{saveScheduleError}</p>}
                     <div className="flex items-center gap-2">
@@ -6583,7 +6622,7 @@ const EmployerApplicationDetailPage: React.FC = () => {
 
                         <div>
                           <p className="label mb-2">Question Results</p>
-                          <div className="overflow-x-auto">
+                          <div tabIndex={0} role="region" aria-label="Scrollable content" className="overflow-x-auto">
                             <table className="w-full text-xs">
                               <thead>
                                 <tr className="text-left text-mentor-text-muted border-b border-mentor-border">
@@ -6747,8 +6786,8 @@ const EmployerApplicationDetailPage: React.FC = () => {
                           ))}
                         </div>
                         <div className="max-w-[220px]">
-                          <label className="label mb-1 block">Enforcement</label>
-                          <select
+                          <label htmlFor="f-applicationdetail-enforcement" className="label mb-1 block">Enforcement</label>
+                          <select id="f-applicationdetail-enforcement"
                             value={pcEnforcement}
                             disabled={!canManage}
                             onChange={(e) => setPcEnforcement(e.target.value as EmployerAssessmentProctoringConfig['enforcement'])}
@@ -7061,8 +7100,8 @@ const EmployerApplicationDetailPage: React.FC = () => {
                         <div className="surface-muted p-3 space-y-3">
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
-                              <label className="label mb-1 block">Employment Status</label>
-                              <select
+                              <label htmlFor="f-applicationdetail-employment-status" className="label mb-1 block">Employment Status</label>
+                              <select id="f-applicationdetail-employment-status"
                                 value={hoStatus}
                                 onChange={(e) => setHoStatus(e.target.value as EmployerHiringEmploymentStatus)}
                                 className="input w-full"
@@ -7075,8 +7114,8 @@ const EmployerApplicationDetailPage: React.FC = () => {
                               </select>
                             </div>
                             <div>
-                              <label className="label mb-1 block">Review Window</label>
-                              <select
+                              <label htmlFor="f-applicationdetail-review-window" className="label mb-1 block">Review Window</label>
+                              <select id="f-applicationdetail-review-window"
                                 value={hoReviewWindow}
                                 onChange={(e) => setHoReviewWindow(e.target.value as EmployerHiringOutcomeReviewWindow)}
                                 className="input w-full"
@@ -7089,16 +7128,16 @@ const EmployerApplicationDetailPage: React.FC = () => {
                               </select>
                             </div>
                             <div>
-                              <label className="label mb-1 block">Joined Date</label>
-                              <input type="date" value={hoJoinedAt} onChange={(e) => setHoJoinedAt(e.target.value)} className="input w-full" />
+                              <label htmlFor="f-applicationdetail-joined-date" className="label mb-1 block">Joined Date</label>
+                              <input id="f-applicationdetail-joined-date" type="date" value={hoJoinedAt} onChange={(e) => setHoJoinedAt(e.target.value)} className="input w-full" />
                             </div>
                             <div>
-                              <label className="label mb-1 block">Left Date</label>
-                              <input type="date" value={hoLeftAt} onChange={(e) => setHoLeftAt(e.target.value)} className="input w-full" />
+                              <label htmlFor="f-applicationdetail-left-date" className="label mb-1 block">Left Date</label>
+                              <input id="f-applicationdetail-left-date" type="date" value={hoLeftAt} onChange={(e) => setHoLeftAt(e.target.value)} className="input w-full" />
                             </div>
                             <div>
-                              <label className="label mb-1 block">Performance Band</label>
-                              <select
+                              <label htmlFor="f-applicationdetail-performance-band" className="label mb-1 block">Performance Band</label>
+                              <select id="f-applicationdetail-performance-band"
                                 value={hoPerformanceBand}
                                 onChange={(e) => setHoPerformanceBand(e.target.value as EmployerHiringOutcomePerformanceBand | '')}
                                 className="input w-full"
@@ -7113,8 +7152,8 @@ const EmployerApplicationDetailPage: React.FC = () => {
                               </p>
                             </div>
                             <div>
-                              <label className="label mb-1 block">Retention</label>
-                              <select
+                              <label htmlFor="f-applicationdetail-retention" className="label mb-1 block">Retention</label>
+                              <select id="f-applicationdetail-retention"
                                 value={hoRetentionStatus}
                                 onChange={(e) => setHoRetentionStatus(e.target.value as EmployerHiringOutcomeRetentionStatus)}
                                 className="input w-full"
@@ -7126,8 +7165,8 @@ const EmployerApplicationDetailPage: React.FC = () => {
                             </div>
                           </div>
                           <div>
-                            <label className="label mb-1 block">Notes</label>
-                            <textarea
+                            <label htmlFor="f-applicationdetail-notes-2" className="label mb-1 block">Notes</label>
+                            <textarea id="f-applicationdetail-notes-2"
                               value={hoNotes}
                               onChange={(e) => setHoNotes(e.target.value)}
                               rows={3}
@@ -7177,8 +7216,8 @@ const EmployerApplicationDetailPage: React.FC = () => {
                         This records an internal employer decision note. It does not change the candidate's pipeline stage.
                       </p>
                       <div>
-                        <label className="label mb-1 block">Decision</label>
-                        <select
+                        <label htmlFor="f-applicationdetail-decision" className="label mb-1 block">Decision</label>
+                        <select id="f-applicationdetail-decision"
                           value={decisionTypeInput}
                           onChange={(e) => setDecisionTypeInput(e.target.value as EmployerJobApplicationDecisionType)}
                           className="input w-full"
@@ -7191,8 +7230,8 @@ const EmployerApplicationDetailPage: React.FC = () => {
                         </select>
                       </div>
                       <div>
-                        <label className="label mb-1 block">Reason</label>
-                        <select
+                        <label htmlFor="f-applicationdetail-reason" className="label mb-1 block">Reason</label>
+                        <select id="f-applicationdetail-reason"
                           value={reasonCodeInput}
                           onChange={(e) => setReasonCodeInput(e.target.value as EmployerJobApplicationDecisionReasonCode)}
                           className="input w-full"
@@ -7205,8 +7244,8 @@ const EmployerApplicationDetailPage: React.FC = () => {
                         </select>
                       </div>
                       <div>
-                        <label className="label mb-1 block">Internal notes</label>
-                        <textarea
+                        <label htmlFor="f-applicationdetail-internal-notes" className="label mb-1 block">Internal notes</label>
+                        <textarea id="f-applicationdetail-internal-notes"
                           value={decisionNotesInput}
                           onChange={(e) => setDecisionNotesInput(e.target.value)}
                           rows={3}
@@ -7280,8 +7319,8 @@ const EmployerApplicationDetailPage: React.FC = () => {
                   />
                   {availableMembers.length > 0 && (
                     <div>
-                      <label className="label mb-1 block">Mention teammates (max 10)</label>
-                      <select
+                      <label htmlFor="f-applicationdetail-mention-teammates-max-10" className="label mb-1 block">Mention teammates (max 10)</label>
+                      <select id="f-applicationdetail-mention-teammates-max-10"
                         value=""
                         onChange={(e) => {
                           if (e.target.value) toggleNoteMention(e.target.value);
@@ -7365,8 +7404,8 @@ const EmployerApplicationDetailPage: React.FC = () => {
               {canManage && (
                 <form onSubmit={handleAssignCollaborator} className="flex flex-wrap items-end gap-3 mb-4">
                   <div>
-                    <label className="label mb-1 block">Teammate</label>
-                    <select
+                    <label htmlFor="f-applicationdetail-teammate" className="label mb-1 block">Teammate</label>
+                    <select id="f-applicationdetail-teammate"
                       value={newCollaboratorMembershipId}
                       onChange={(e) => setNewCollaboratorMembershipId(e.target.value)}
                       className="input"
@@ -7380,8 +7419,8 @@ const EmployerApplicationDetailPage: React.FC = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="label mb-1 block">Role</label>
-                    <select
+                    <label htmlFor="f-applicationdetail-role" className="label mb-1 block">Role</label>
+                    <select id="f-applicationdetail-role"
                       value={newCollaboratorRole}
                       onChange={(e) => setNewCollaboratorRole(e.target.value as EmployerJobApplicationCollaborationRole)}
                       className="input"
@@ -7458,8 +7497,8 @@ const EmployerApplicationDetailPage: React.FC = () => {
                       </p>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
-                          <label className="label mb-1 block">Direction</label>
-                          <select
+                          <label htmlFor="f-applicationdetail-direction" className="label mb-1 block">Direction</label>
+                          <select id="f-applicationdetail-direction"
                             value={commDirection}
                             onChange={(e) => setCommDirection(e.target.value as EmployerCandidateCommunicationDirection)}
                             className="input w-full"
@@ -7472,8 +7511,8 @@ const EmployerApplicationDetailPage: React.FC = () => {
                           </select>
                         </div>
                         <div>
-                          <label className="label mb-1 block">Channel</label>
-                          <select
+                          <label htmlFor="f-applicationdetail-channel" className="label mb-1 block">Channel</label>
+                          <select id="f-applicationdetail-channel"
                             value={commChannel}
                             onChange={(e) => setCommChannel(e.target.value as EmployerCandidateCommunicationChannel)}
                             className="input w-full"
@@ -7486,8 +7525,8 @@ const EmployerApplicationDetailPage: React.FC = () => {
                           </select>
                         </div>
                         <div>
-                          <label className="label mb-1 block">Type</label>
-                          <select
+                          <label htmlFor="f-applicationdetail-type" className="label mb-1 block">Type</label>
+                          <select id="f-applicationdetail-type"
                             value={commType}
                             onChange={(e) => setCommType(e.target.value as EmployerCandidateCommunicationType)}
                             className="input w-full"
@@ -7501,8 +7540,8 @@ const EmployerApplicationDetailPage: React.FC = () => {
                         </div>
                       </div>
                       <div>
-                        <label className="label mb-1 block">Subject (optional)</label>
-                        <input
+                        <label htmlFor="f-applicationdetail-subject-optional" className="label mb-1 block">Subject (optional)</label>
+                        <input id="f-applicationdetail-subject-optional"
                           type="text"
                           value={commSubject}
                           onChange={(e) => setCommSubject(e.target.value)}
@@ -7512,8 +7551,8 @@ const EmployerApplicationDetailPage: React.FC = () => {
                         />
                       </div>
                       <div>
-                        <label className="label mb-1 block">Summary</label>
-                        <textarea
+                        <label htmlFor="f-applicationdetail-summary" className="label mb-1 block">Summary</label>
+                        <textarea id="f-applicationdetail-summary"
                           value={commSummary}
                           onChange={(e) => setCommSummary(e.target.value)}
                           rows={3}
@@ -7523,8 +7562,8 @@ const EmployerApplicationDetailPage: React.FC = () => {
                         />
                       </div>
                       <div>
-                        <label className="label mb-1 block">Date/time (optional)</label>
-                        <input
+                        <label htmlFor="f-applicationdetail-date-time-optional" className="label mb-1 block">Date/time (optional)</label>
+                        <input id="f-applicationdetail-date-time-optional"
                           type="datetime-local"
                           value={commOccurredAt}
                           onChange={(e) => setCommOccurredAt(e.target.value)}
@@ -7866,12 +7905,12 @@ const EmployerApplicationDetailPage: React.FC = () => {
                     <h3 className="text-sm font-semibold text-mentor-text">{editingScenarioId ? 'Edit Scenario' : 'New Scenario'}</h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="label">Title</label>
-                        <input value={scenarioTitle} onChange={(e) => setScenarioTitle(e.target.value)} className="input" maxLength={200} />
+                        <label htmlFor="f-applicationdetail-title" className="label">Title</label>
+                        <input id="f-applicationdetail-title" value={scenarioTitle} onChange={(e) => setScenarioTitle(e.target.value)} className="input" maxLength={200} />
                       </div>
                       <div>
-                        <label className="label">Category</label>
-                        <select
+                        <label htmlFor="f-applicationdetail-category" className="label">Category</label>
+                        <select id="f-applicationdetail-category"
                           value={scenarioCategory}
                           onChange={(e) => setScenarioCategory(e.target.value as EmployerInterviewScenarioCategory)}
                           className="input"
@@ -7898,8 +7937,8 @@ const EmployerApplicationDetailPage: React.FC = () => {
                     </div>
 
                     <div>
-                      <label className="label">Description</label>
-                      <textarea
+                      <label htmlFor="f-applicationdetail-description" className="label">Description</label>
+                      <textarea id="f-applicationdetail-description"
                         value={scenarioDescription}
                         onChange={(e) => setScenarioDescription(e.target.value)}
                         className="input"
@@ -7909,8 +7948,8 @@ const EmployerApplicationDetailPage: React.FC = () => {
                     </div>
 
                     <div>
-                      <label className="label">Situation</label>
-                      <textarea
+                      <label htmlFor="f-applicationdetail-situation" className="label">Situation</label>
+                      <textarea id="f-applicationdetail-situation"
                         value={scenarioSituation}
                         onChange={(e) => setScenarioSituation(e.target.value)}
                         className="input"
@@ -7921,8 +7960,8 @@ const EmployerApplicationDetailPage: React.FC = () => {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="label">Candidate Role</label>
-                        <input
+                        <label htmlFor="f-applicationdetail-candidate-role" className="label">Candidate Role</label>
+                        <input id="f-applicationdetail-candidate-role"
                           value={scenarioCandidateRole}
                           onChange={(e) => setScenarioCandidateRole(e.target.value)}
                           className="input"
@@ -7930,8 +7969,8 @@ const EmployerApplicationDetailPage: React.FC = () => {
                         />
                       </div>
                       <div>
-                        <label className="label">Difficulty</label>
-                        <select
+                        <label htmlFor="f-applicationdetail-difficulty" className="label">Difficulty</label>
+                        <select id="f-applicationdetail-difficulty"
                           value={scenarioDifficulty}
                           onChange={(e) => setScenarioDifficulty(e.target.value as EmployerInterviewScenarioDifficulty)}
                           className="input"
@@ -7945,12 +7984,12 @@ const EmployerApplicationDetailPage: React.FC = () => {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="label">Constraints (comma-separated)</label>
-                        <input value={scenarioConstraints} onChange={(e) => setScenarioConstraints(e.target.value)} className="input" />
+                        <label htmlFor="f-applicationdetail-constraints-comma-separated" className="label">Constraints (comma-separated)</label>
+                        <input id="f-applicationdetail-constraints-comma-separated" value={scenarioConstraints} onChange={(e) => setScenarioConstraints(e.target.value)} className="input" />
                       </div>
                       <div>
-                        <label className="label">Available Information (comma-separated)</label>
-                        <input
+                        <label htmlFor="f-applicationdetail-available-information-comma-separated" className="label">Available Information (comma-separated)</label>
+                        <input id="f-applicationdetail-available-information-comma-separated"
                           value={scenarioAvailableInformation}
                           onChange={(e) => setScenarioAvailableInformation(e.target.value)}
                           className="input"
@@ -7980,16 +8019,16 @@ const EmployerApplicationDetailPage: React.FC = () => {
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div>
-                        <label className="label">Objectives (comma-separated)</label>
-                        <input value={scenarioObjectives} onChange={(e) => setScenarioObjectives(e.target.value)} className="input" />
+                        <label htmlFor="f-applicationdetail-objectives-comma-separated" className="label">Objectives (comma-separated)</label>
+                        <input id="f-applicationdetail-objectives-comma-separated" value={scenarioObjectives} onChange={(e) => setScenarioObjectives(e.target.value)} className="input" />
                       </div>
                       <div>
-                        <label className="label">Success Evidence (comma-separated)</label>
-                        <input value={scenarioSuccessEvidence} onChange={(e) => setScenarioSuccessEvidence(e.target.value)} className="input" />
+                        <label htmlFor="f-applicationdetail-success-evidence-comma-separated" className="label">Success Evidence (comma-separated)</label>
+                        <input id="f-applicationdetail-success-evidence-comma-separated" value={scenarioSuccessEvidence} onChange={(e) => setScenarioSuccessEvidence(e.target.value)} className="input" />
                       </div>
                       <div>
-                        <label className="label">Failure Signals (comma-separated)</label>
-                        <input value={scenarioFailureSignals} onChange={(e) => setScenarioFailureSignals(e.target.value)} className="input" />
+                        <label htmlFor="f-applicationdetail-failure-signals-comma-separated" className="label">Failure Signals (comma-separated)</label>
+                        <input id="f-applicationdetail-failure-signals-comma-separated" value={scenarioFailureSignals} onChange={(e) => setScenarioFailureSignals(e.target.value)} className="input" />
                       </div>
                     </div>
 
@@ -8383,3 +8422,18 @@ const EmployerApplicationDetailPage: React.FC = () => {
 };
 
 export default EmployerApplicationDetailPage;
+
+/** UI-7: finalization checklist row — a Lucide icon plus words instead of ✓/○ glyphs. */
+function ChecklistItem({ done, children }: { done: boolean; children: React.ReactNode }) {
+  return (
+    <li className="flex items-center gap-2">
+      {done ? (
+        <CheckCircle2 className="w-4 h-4 shrink-0 text-mentor-success dark:text-future-success" aria-hidden="true" />
+      ) : (
+        <Circle className="w-4 h-4 shrink-0 text-mentor-text-muted dark:text-future-muted" aria-hidden="true" />
+      )}
+      <span>{children}</span>
+      <span className="sr-only">{done ? '(done)' : '(not yet)'}</span>
+    </li>
+  );
+}

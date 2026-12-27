@@ -80,6 +80,7 @@ The same matrix applies to company and institute organizations. 404 for an unkno
 | `question-sets:manage` | Yes | Yes | Yes | No | No |
 | `reports:view` | Yes | Yes | Yes | Yes | Yes |
 | `analytics:view` | Yes | Yes | Yes | Yes | No |
+| `candidates:view` | Yes | Yes | Yes | Yes | No |
 
 ## Account and organization states
 
@@ -95,7 +96,7 @@ The same matrix applies to company and institute organizations. 404 for an unkno
 | Archived organization | Writes return 409, checked in each service, not centrally; no un-archive |
 | Inactive membership | 403 |
 | Org invitation pending, accepted, revoked, expired (7 days) | 404, 409, 410, or 403 on email mismatch |
-| Public interview invitation draft, active, accepted, expired, revoked | 404 or 410; suspended org not blocked |
+| Public interview invitation draft, active, accepted, expired, revoked | 404 or 410; a suspended org refuses accepting an invitation and creating a session (409 ASSESSMENT_UNAVAILABLE, reason not disclosed); an assessment already in progress continues (QA-BL-016 decision pending) |
 | Student active, inactive, unlinked | Inactive or unlinked students see nothing |
 | Candidate active, inactive, archived | Only active candidates appear in the portal |
 | User subscription active, trial, past due, cancelled, expired | No credits returns 402 |

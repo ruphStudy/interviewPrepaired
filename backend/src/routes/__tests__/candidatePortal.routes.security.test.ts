@@ -51,9 +51,11 @@ describe('candidatePortal.routes.ts', () => {
     }
   });
 
-  it('there is no mutation route anywhere — the portal is entirely read-only (GET only)', () => {
+  it('the only mutation route is POST /links/claim (QA-BL-046/047 token claim); every other route is read-only (GET only)', () => {
+    const mutations = stack().filter((layer) => layer.route && !layer.route.methods.get);
+    expect(mutations.map((layer) => [layer.route!.path, Object.keys(layer.route!.methods)])).toEqual([['/links/claim', ['post']]]);
     for (const layer of stack()) {
-      if (!layer.route) continue;
+      if (!layer.route || layer.route.path === '/links/claim') continue;
       expect(layer.route.methods.get).toBe(true);
       expect(layer.route.methods.post).toBeUndefined();
       expect(layer.route.methods.put).toBeUndefined();

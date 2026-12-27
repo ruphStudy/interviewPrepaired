@@ -6,21 +6,24 @@
  * model/collaborator, exercise the service's own logic in isolation).
  */
 
-jest.mock('../../models/Organization.model', () => ({
-  __esModule: true,
-  default: { findById: jest.fn(), find: jest.fn(), countDocuments: jest.fn() },
-}));
+// Phase 2C (QA-BL-080/057): the service also builds an unsaved validation probe (`new Organization(...).validate()`)
+// and switches ownership with a conditional findOneAndUpdate; the mock supports both.
+jest.mock('../../models/Organization.model', () => {
+  const Organization: any = jest.fn().mockImplementation(() => ({ validate: jest.fn().mockResolvedValue(undefined) }));
+  Object.assign(Organization, { findById: jest.fn(), find: jest.fn(), countDocuments: jest.fn(), findOneAndUpdate: jest.fn(), exists: jest.fn() });
+  return { __esModule: true, default: Organization };
+});
 jest.mock('../../models/OrganizationMember.model', () => ({
   __esModule: true,
-  default: { findOneAndUpdate: jest.fn() },
+  default: { findOneAndUpdate: jest.fn(), exists: jest.fn() },
 }));
 jest.mock('../../models/user.model', () => ({
   __esModule: true,
-  User: { findOne: jest.fn(), findById: jest.fn(), create: jest.fn() },
+  User: { findOne: jest.fn(), findById: jest.fn(), create: jest.fn(), deleteOne: jest.fn() },
 }));
 jest.mock('../../models/OrganizationProvisioningAudit.model', () => ({
   __esModule: true,
-  OrganizationProvisioningAudit: { create: jest.fn(), findOne: jest.fn() },
+  OrganizationProvisioningAudit: { create: jest.fn(), findOne: jest.fn(), findOneAndUpdate: jest.fn(), updateOne: jest.fn().mockResolvedValue({}) },
 }));
 jest.mock('../OrganizationService', () => ({
   __esModule: true,
@@ -37,6 +40,12 @@ jest.mock('../OrganizationInvitationService', () => ({
     getLatestOwnerInvitation: jest.fn(),
     revokeOwnerInvitation: jest.fn(),
   },
+}));
+// QA-BL-130: reactivation queues the release of held evaluations (dynamic import of InterviewService).
+const mockEnqueueHeldEvaluationReleases = jest.fn().mockResolvedValue(undefined);
+jest.mock('../InterviewService', () => ({
+  __esModule: true,
+  default: { enqueueHeldEvaluationReleases: (...args: unknown[]) => mockEnqueueHeldEvaluationReleases(...args) },
 }));
 jest.mock('../OrganizationSubscriptionService', () => ({
   __esModule: true,
@@ -190,7 +199,8 @@ describe('OrganizationProvisioningService.createOrganizationWithOwner', () => {
       )
     ).rejects.toThrow('boom');
 
-    expect(auditRow.status).toBe('failed');
+    // Phase 2C (QA-BL-080): the failure is recorded with an atomic update of the claim row (so a retry can reclaim it).
+    expect(OrganizationProvisioningAudit.updateOne).toHaveBeenCalledWith({ _id: (auditRow as { _id?: unknown })._id }, { $set: { status: 'failed' } });
   });
 });
 
@@ -203,6 +213,7 @@ describe('OrganizationProvisioningService.suspendOrganization / reactivateOrgani
       status,
       ownerUserId: { toString: () => OWNER_ID },
       save: jest.fn().mockResolvedValue(undefined),
+      set: jest.fn(),
       toObject: jest.fn(function (this: any) {
         return { _id: this._id, status: this.status, ownerUserId: this.ownerUserId };
       }),
@@ -243,6 +254,9 @@ describe('OrganizationProvisioningService.suspendOrganization / reactivateOrgani
 
     expect(org.status).toBe(OrganizationStatus.ACTIVE);
     expect(org.save).toHaveBeenCalled();
+    // QA-BL-130: work held while suspended is queued for release exactly once.
+    expect(mockEnqueueHeldEvaluationReleases).toHaveBeenCalledTimes(1);
+    expect(mockEnqueueHeldEvaluationReleases).toHaveBeenCalledWith(ORG_ID);
   });
 
   it('rejects reactivating an ARCHIVED organization', async () => {
@@ -262,6 +276,7 @@ describe('OrganizationProvisioningService.changeOwner (D4)', () => {
       status,
       ownerUserId: { toString: () => ownerUserId },
       save: jest.fn().mockResolvedValue(undefined),
+      set: jest.fn(),
       toObject: jest.fn(function (this: any) {
         return { _id: this._id, status: this.status, ownerUserId: this.ownerUserId };
       }),
@@ -287,11 +302,17 @@ describe('OrganizationProvisioningService.changeOwner (D4)', () => {
     const NEW_OWNER_ID = '507f1f77bcf86cd799439ccc';
     mockUserCreate.mockResolvedValue({ _id: { toString: () => NEW_OWNER_ID }, email: 'newowner@example.com' });
     mockCreateOwnerInvitation.mockResolvedValue({ invitation: { id: 'inv1' }, token: 'raw' });
+    (Organization.findOneAndUpdate as jest.Mock).mockResolvedValue({ updatedAt: new Date() });
 
     await organizationProvisioningService.changeOwner(ORG_ID, ADMIN_ID, { newOwnerEmail: 'newowner@example.com' });
 
     expect(org.ownerUserId.toString()).toBe(NEW_OWNER_ID);
-    expect(org.save).toHaveBeenCalled();
+    // Phase 2C (QA-BL-057): the switch is one conditional update (still active, still the same owner), not a save.
+    expect(Organization.findOneAndUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ _id: ORG_ID, status: OrganizationStatus.ACTIVE }),
+      { $set: { ownerUserId: expect.anything() } },
+      { new: true }
+    );
     expect(organizationMemberService.ensureOwnerMembership).toHaveBeenCalledWith(ORG_ID, NEW_OWNER_ID);
     expect(mockMemberFindOneAndUpdate).toHaveBeenCalledWith(
       expect.objectContaining({ organizationId: ORG_ID, role: OrganizationMemberRole.OWNER }),

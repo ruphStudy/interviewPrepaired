@@ -21,6 +21,7 @@ import AuthenticatedLayout from '../components/AuthenticatedLayout';
 import { interviewApi, InterviewReport, InterviewHistoryItem as ApiInterviewHistoryItem } from '../api/interviewApi';
 import { API_BASE_URL } from '../config/api.config';
 import { getLanguageByCode } from '../config/languages';
+import { useChartTheme } from '../config/chartTheme';
 import {
   Download,
   Table2,
@@ -38,17 +39,10 @@ import {
   Languages,
   Sparkles,
   History as HistoryIcon,
+  ArrowLeft,
+  Clock,
 } from 'lucide-react';
 
-// Shared white/mentor-border tooltip so all three chart types (radar/bar/line) render consistently.
-const chartTooltipStyle = {
-  backgroundColor: '#FFFFFF',
-  border: '1px solid #DDEBE7',
-  borderRadius: 8,
-  fontSize: 12,
-  color: '#172A32',
-  boxShadow: '0 4px 18px rgba(25, 70, 65, 0.06)',
-};
 
 /** Never render the literal text "undefined"/"null"/placeholder or an empty value as an expected answer. */
 function hasValidModelAnswer(modelAnswer: unknown): modelAnswer is string {
@@ -133,6 +127,7 @@ export function mapScoredHistory(items: ApiInterviewHistoryItem[]): InterviewHis
 const ReportDashboard: React.FC = () => {
   const { interviewId } = useParams<{ interviewId: string }>();
   const navigate = useNavigate();
+  const chart = useChartTheme();
 
   // State
   const [report, setReport] = useState<InterviewReport | null>(null);
@@ -143,6 +138,8 @@ const ReportDashboard: React.FC = () => {
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'overview' | 'details' | 'history'>('overview');
   const [exportLoading, setExportLoading] = useState<'pdf' | 'csv' | 'json' | null>(null);
+  // QA-BL-027: export failures show inline next to the export buttons, not in a browser alert().
+  const [exportError, setExportError] = useState<string | null>(null);
 
   // Fetch Report Data
   useEffect(() => {
@@ -209,7 +206,7 @@ const ReportDashboard: React.FC = () => {
         }
       });
 
-      return Array.from(dimensionMap.entries()).map(([_name, data]) => ({
+      return Array.from(dimensionMap.entries()).map(([, data]) => ({
         subject: data.label,
         score: data.count > 0 ? data.sum / data.count : 0,
         fullMark: 10,
@@ -283,6 +280,7 @@ const ReportDashboard: React.FC = () => {
   // Export Functions
   const exportToPDF = async () => {
     setExportLoading('pdf');
+    setExportError(null);
     try {
       const token = localStorage.getItem('authToken');
       if (!token) throw new Error('Not authenticated');
@@ -314,7 +312,7 @@ const ReportDashboard: React.FC = () => {
       window.URL.revokeObjectURL(url);
     } catch (err) {
       console.error('PDF export failed:', err);
-      alert('Failed to export PDF. Please try again.');
+      setExportError('Failed to export PDF. Please try again.');
     } finally {
       setExportLoading(null);
     }
@@ -322,6 +320,7 @@ const ReportDashboard: React.FC = () => {
 
   const exportToCSV = () => {
     setExportLoading('csv');
+    setExportError(null);
     try {
       if (!report) throw new Error('No report data');
 
@@ -394,7 +393,7 @@ const ReportDashboard: React.FC = () => {
       URL.revokeObjectURL(url);
     } catch (err) {
       console.error('CSV export failed:', err);
-      alert('Failed to export CSV');
+      setExportError('Failed to export CSV. Please try again.');
     } finally {
       setExportLoading(null);
     }
@@ -402,6 +401,7 @@ const ReportDashboard: React.FC = () => {
 
   const exportToJSON = () => {
     setExportLoading('json');
+    setExportError(null);
     try {
       if (!report) throw new Error('No report data');
 
@@ -436,7 +436,7 @@ const ReportDashboard: React.FC = () => {
       URL.revokeObjectURL(url);
     } catch (err) {
       console.error('JSON export failed:', err);
-      alert('Failed to export JSON');
+      setExportError('Failed to export JSON. Please try again.');
     } finally {
       setExportLoading(null);
     }
@@ -489,6 +489,27 @@ const ReportDashboard: React.FC = () => {
     );
   }
 
+  // QA-BL-130: the owning organization is suspended — answers are saved, results are pending (not an error).
+  if (report.reportStatus === 'held') {
+    return (
+      <AuthenticatedLayout>
+        <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
+          <div className="card max-w-md w-full text-center" role="status">
+            <Clock className="w-12 h-12 text-primary-600 mx-auto mb-4" aria-hidden="true" />
+            <h2 className="section-title text-lg mb-2">Results pending</h2>
+            <p className="text-sm text-mentor-text-secondary mb-6">
+              Your answers have been saved. Your results will be available once your organization&apos;s account is active
+              again. Please check back later.
+            </p>
+            <button onClick={() => navigate('/history')} className="btn btn-secondary">
+              All interviews
+            </button>
+          </div>
+        </div>
+      </AuthenticatedLayout>
+    );
+  }
+
   const radarData = getRadarChartData();
   const barData = getBarChartData();
   const historyData = getHistoryChartData();
@@ -504,10 +525,19 @@ const ReportDashboard: React.FC = () => {
     <AuthenticatedLayout>
       <div className="page-container py-8">
         {/* Header */}
-        <div className="card mb-6">
-          <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-            <div>
-              <h1 className="page-title text-2xl mb-2">Interview Performance Report</h1>
+        <div className="mb-6">
+          <button
+            type="button"
+            onClick={() => navigate('/history')}
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-600 hover:text-primary-700 mb-3"
+          >
+            <ArrowLeft size={15} aria-hidden="true" />
+            All interviews
+          </button>
+          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-xs font-bold uppercase tracking-[0.08em] text-mentor-text-muted mb-1">Interview Performance Report</p>
+              <h1 className="text-[28px] md:text-[34px] leading-tight font-extrabold tracking-[-0.02em] text-mentor-text mb-2 break-words">{report.interview.topic}</h1>
               <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-mentor-text-secondary">
                 <span>
                   <span className="font-medium text-mentor-text mr-1">Topic:</span> {report.interview.topic}
@@ -563,6 +593,13 @@ const ReportDashboard: React.FC = () => {
           </div>
         </div>
 
+        {exportError && (
+          <div className="alert alert-danger mb-6" role="alert">
+            <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
+            <span>{exportError}</span>
+          </div>
+        )}
+
         {/* Tabs */}
         <div className="tabs mb-6">
               <button
@@ -589,57 +626,53 @@ const ReportDashboard: React.FC = () => {
           {/* Overview Tab */}
           {activeTab === 'overview' && (
             <div className="space-y-6">
-              {/* Overall Score + Snapshot */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div className="card lg:col-span-1 flex flex-col items-center justify-center text-center">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-mentor-text-muted mb-2">
-                    Overall Score
-                  </p>
-                  <div className="text-6xl font-bold text-primary-600 tracking-tight">{overallScore.toFixed(1)}</div>
-                  <div className="text-sm text-mentor-text-muted mb-4">out of 10.0</div>
-                  <div className="w-full h-2 rounded-full bg-mentor-surface overflow-hidden mb-4">
-                    <div
-                      className="h-full rounded-full bg-primary-600 transition-all"
-                      style={{ width: `${Math.min(100, Math.max(0, (overallScore / 10) * 100))}%` }}
-                    />
-                  </div>
-                  <span className={`badge ${getScoreBgColor(overallScore)} ${getScoreColor(overallScore)}`}>
+              {/* Overall score + scores by skill */}
+              <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-6">
+                <div className="card flex flex-col items-center justify-center text-center">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-mentor-text-muted mb-3">Overall Score</p>
+                  <ScoreRing score={overallScore} />
+                  <span className={`badge mt-4 ${getScoreBgColor(overallScore)} ${getScoreColor(overallScore)}`}>
                     {overallScore >= 8 ? 'Excellent Performance' : overallScore >= 6 ? 'Good Performance' : 'Needs Improvement'}
                   </span>
                 </div>
 
-                <div className="card lg:col-span-2">
-                  <h2 className="section-title text-lg mb-3">Your interview snapshot</h2>
-                  {finalReport?.summary ? (
-                    <p className="text-sm text-mentor-text-secondary leading-relaxed">{finalReport.summary}</p>
-                  ) : (
-                    <p className="text-sm text-mentor-text-muted italic">No summary available for this interview.</p>
-                  )}
-                </div>
+                {radarData.length > 0 ? (
+                  <div className="card">
+                    <h2 className="section-title text-lg mb-5">Scores by skill</h2>
+                    <div className="space-y-4">
+                      {radarData.map((data, index) => (
+                        <SkillScoreRow key={index} title={data.subject} score={data.score} />
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <SnapshotCard summary={finalReport?.summary} />
+                )}
               </div>
 
-              {/* Key Dimension Cards */}
-              {radarData.length > 0 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-                  {radarData.map((data, index) => (
-                    <ScoreCard key={index} title={data.subject} score={data.score} />
-                  ))}
-                </div>
-              )}
+              {radarData.length > 0 && <SnapshotCard summary={finalReport?.summary} />}
 
               {/* Radar + Strengths/Improve */}
               <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-6">
                 <div className="card">
                   <h3 className="section-title text-lg mb-4">Performance Radar</h3>
-                  <ResponsiveContainer width="100%" height={360}>
-                    <RadarChart data={radarData}>
-                      <PolarGrid stroke="#DDEBE7" />
-                      <PolarAngleAxis dataKey="subject" tick={{ fill: '#50636A', fontSize: 12 }} />
-                      <PolarRadiusAxis angle={90} domain={[0, 10]} tick={{ fill: '#829399' }} />
-                      <Radar name="Score" dataKey="score" stroke="#0D9488" fill="#0D9488" fillOpacity={0.25} />
-                      <Tooltip contentStyle={chartTooltipStyle} />
-                    </RadarChart>
-                  </ResponsiveContainer>
+                  {radarData.length >= 3 ? (
+                    <ResponsiveContainer width="100%" height={360}>
+                      {/* Margins keep the axis labels inside the card on phones; the SVG may draw labels into the card padding. */}
+                      <RadarChart data={radarData} margin={{ top: 16, right: 56, bottom: 16, left: 56 }} className="[&_svg]:overflow-visible">
+                        <PolarGrid stroke={chart.grid} />
+                        <PolarAngleAxis dataKey="subject" tick={{ fill: chart.axis, fontSize: 12 }} />
+                        {/* QA-BL-178: the scale sits midway between the first two skill axes (not along the top one), so its numbers never land on a skill label or a plotted point; its line is hidden because it would run past the grid. */}
+                        <PolarRadiusAxis angle={90 - 180 / radarData.length} axisLine={false} domain={[0, 10]} tick={{ fill: chart.axisMuted, fontSize: 11 }} stroke={chart.grid} />
+                        <Radar name="Score" dataKey="score" stroke={chart.primary} fill={chart.primaryFill} fillOpacity={0.25} />
+                        <Tooltip contentStyle={chart.tooltip} labelStyle={chart.tooltipLabel} itemStyle={{ color: chart.tooltip.color }} />
+                      </RadarChart>
+                    </ResponsiveContainer>
+                  ) : (
+                    <p className="text-sm text-mentor-text-muted py-10 text-center">
+                      The radar appears when an interview has at least three skill scores{radarData.length > 0 ? `; this one has ${radarData.length}.` : '.'}
+                    </p>
+                  )}
                 </div>
 
                 <div className="flex flex-col gap-6">
@@ -705,15 +738,15 @@ const ReportDashboard: React.FC = () => {
 
               {/* Next Steps (ordered action plan) */}
               {finalReport?.nextSteps && finalReport.nextSteps.length > 0 && (
-                <div className="card">
-                  <h3 className="section-title text-lg mb-4">Next Steps</h3>
-                  <ol className="space-y-3">
+                <div className="rounded-3xl bg-primary-600 dark:bg-future-cyan-soft text-white p-6 sm:p-7">
+                  <h3 className="text-lg font-bold mb-4">
+                    {finalReport.nextSteps.length === 1 ? 'Your next step' : `Your next ${finalReport.nextSteps.length} steps`}
+                  </h3>
+                  <ol className="m-0 p-0 list-none grid grid-cols-1 md:grid-cols-3 gap-3">
                     {finalReport.nextSteps.map((step, index) => (
-                      <li key={index} className="flex items-start">
-                        <span className="flex-shrink-0 w-6 h-6 bg-primary-600 text-white rounded-full flex items-center justify-center text-sm font-semibold mr-3">
-                          {index + 1}
-                        </span>
-                        <span className="text-mentor-text-secondary pt-0.5">{step}</span>
+                      <li key={index} className="rounded-2xl bg-white/10 p-4">
+                        <span className="block text-xs font-bold text-accent-soft mb-1.5">Step {index + 1}</span>
+                        <span className="text-[15px] font-semibold leading-snug">{step}</span>
                       </li>
                     ))}
                   </ol>
@@ -733,9 +766,9 @@ const ReportDashboard: React.FC = () => {
                       INR is an approximate reference conversion (1 USD ≈ ₹{USD_TO_INR_RATE}), not a second actual figure — USD is the real billed currency.
                     </p>
                     {!aiCost.pricingComplete && (
-                      <div className="mb-4 flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-lg p-3">
-                        <AlertCircle size={16} className="text-mentor-warning mt-0.5 shrink-0" />
-                        <p className="text-sm text-amber-800">
+                      <div className="alert alert-warning mb-4" role="status">
+                        <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                        <p className="m-0">
                           Partial cost — pricing unavailable for one or more model calls. The total below excludes those calls.
                         </p>
                       </div>
@@ -784,18 +817,21 @@ const ReportDashboard: React.FC = () => {
               {/* Per Question Bar Chart */}
               <div className="card">
                 <h3 className="section-title text-lg mb-4">Scores by Question</h3>
+                {barData.length === 0 ? (
+                  <p className="text-sm text-mentor-text-muted py-10 text-center">No question scores are available for this interview.</p>
+                ) : (
                 <ResponsiveContainer width="100%" height={400}>
                   <BarChart data={barData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#DDEBE7" />
-                    <XAxis dataKey="question" tick={{ fill: '#50636A' }} />
-                    <YAxis domain={[0, 10]} tick={{ fill: '#50636A' }} />
-                    <Tooltip contentStyle={chartTooltipStyle} />
-                    <Legend />
+                    <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
+                    <XAxis dataKey="question" tick={{ fill: chart.axis }} stroke={chart.grid} />
+                    <YAxis domain={[0, 10]} tick={{ fill: chart.axis }} stroke={chart.grid} />
+                    <Tooltip contentStyle={chart.tooltip} labelStyle={chart.tooltipLabel} cursor={{ fill: chart.grid, opacity: 0.4 }} />
+                    <Legend wrapperStyle={chart.legend} />
                     {/* Dynamic bars based on available dimensions */}
                     {(() => {
                       const firstQuestion = report.questions.find(q => q.evaluation);
-                      // Restrained teal-family palette — related tones instead of a rainbow.
-                      const colors = ['#0D9488', '#5EEAD4', '#0F766E', '#2DD4BF', '#134E4A', '#99F6E4', '#14B8A6'];
+                      // Series colours come from the shared chart theme (light/dark aware).
+                      const colors = chart.series;
                       if (firstQuestion?.evaluation?.dimensions) {
                         // New format - render bars for each dimension
                         return firstQuestion.evaluation.dimensions.map((dim: any, index: number) => (
@@ -821,6 +857,7 @@ const ReportDashboard: React.FC = () => {
                     })()}
                   </BarChart>
                 </ResponsiveContainer>
+                )}
               </div>
 
               {/* Question Details */}
@@ -879,7 +916,7 @@ const ReportDashboard: React.FC = () => {
                           <CheckCircle2 size={14} />
                           Key Points Expected
                         </p>
-                        <div className="bg-emerald-50/60 border border-emerald-100 p-4 rounded-lg">
+                        <div className="bg-emerald-50/60 border border-emerald-100 dark:bg-future-success/10 dark:border-future-success/30 p-4 rounded-lg">
                           <ul className="space-y-1.5">
                             {question.expectedPoints.map((point, i) => (
                               <li key={i} className="flex items-start gap-2 text-sm text-mentor-text-secondary">
@@ -895,7 +932,7 @@ const ReportDashboard: React.FC = () => {
                     {question.evaluation?.pointComparison && question.evaluation.pointComparison.length > 0 && (
                       <div className="mb-4">
                         <p className="font-semibold text-sm text-mentor-text mb-3">How You Performed on Key Points:</p>
-                        <div className="overflow-x-auto">
+                        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`Key point comparison, question ${index + 1}`}>
                           <table className="min-w-full border border-mentor-border rounded-lg">
                             <thead className="bg-mentor-surface">
                               <tr>
@@ -942,7 +979,7 @@ const ReportDashboard: React.FC = () => {
                                 <div className="text-xs text-mentor-text-muted mb-1.5">{dim.label}</div>
                                 <div className="h-1.5 rounded-full bg-mentor-surface overflow-hidden">
                                   <div
-                                    className="h-full rounded-full bg-primary-600"
+                                    className="h-full rounded-full bg-primary-600 dark:bg-future-violet"
                                     style={{ width: `${Math.min(100, Math.max(0, (dim.score / 10) * 100))}%` }}
                                   />
                                 </div>
@@ -963,7 +1000,7 @@ const ReportDashboard: React.FC = () => {
                                   <div className="text-xs text-mentor-text-muted mb-1.5">{label}</div>
                                   <div className="h-1.5 rounded-full bg-mentor-surface overflow-hidden">
                                     <div
-                                      className="h-full rounded-full bg-primary-600"
+                                      className="h-full rounded-full bg-primary-600 dark:bg-future-violet"
                                       style={{ width: `${Math.min(100, Math.max(0, ((value ?? 0) / 10) * 100))}%` }}
                                     />
                                   </div>
@@ -1019,7 +1056,7 @@ const ReportDashboard: React.FC = () => {
                       </>
                     )}
 
-                    {question.duration && (
+                    {typeof question.duration === 'number' && question.duration > 0 && (
                       <div className="mt-4 text-sm text-mentor-text-secondary">
                         <span className="font-semibold text-mentor-text">Duration:</span>{' '}
                         {Math.floor(question.duration / 60)}:{(question.duration % 60).toString().padStart(2, '0')}
@@ -1041,7 +1078,7 @@ const ReportDashboard: React.FC = () => {
                     <p className="helper-text mb-4">
                       INR is an approximate reference conversion (1 USD ≈ ₹{USD_TO_INR_RATE}), not a second actual figure — USD is the real billed currency.
                     </p>
-                    <div className="overflow-x-auto">
+                    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="AI usage and cost">
                       <table className="min-w-full text-sm">
                         <thead>
                           <tr className="border-b border-mentor-border text-left text-xs font-semibold uppercase tracking-wide text-mentor-text-muted">
@@ -1117,17 +1154,18 @@ const ReportDashboard: React.FC = () => {
                     <h3 className="section-title text-lg mb-4">Score Progression</h3>
                     <ResponsiveContainer width="100%" height={300}>
                       <LineChart data={historyData}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#DDEBE7" />
-                        <XAxis dataKey="date" tick={{ fill: '#50636A' }} />
-                        <YAxis domain={[0, 10]} tick={{ fill: '#50636A' }} />
-                        <Tooltip contentStyle={chartTooltipStyle} />
-                        <Legend />
+                        <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
+                        {/* QA-BL-179: the margin keeps the first date clear of the y-axis "0". */}
+                        <XAxis dataKey="date" tick={{ fill: chart.axis }} tickMargin={12} stroke={chart.grid} />
+                        <YAxis domain={[0, 10]} tick={{ fill: chart.axis }} stroke={chart.grid} />
+                        <Tooltip contentStyle={chart.tooltip} labelStyle={chart.tooltipLabel} />
+                        <Legend wrapperStyle={chart.legend} />
                         <Line
                           type="monotone"
                           dataKey="score"
-                          stroke="#0D9488"
+                          stroke={chart.primary}
                           strokeWidth={2}
-                          dot={{ fill: '#0D9488', r: 4 }}
+                          dot={{ fill: chart.primary, r: 4 }}
                           name="Overall Score"
                         />
                       </LineChart>
@@ -1197,33 +1235,71 @@ const ReportDashboard: React.FC = () => {
   );
 };
 
-// Score Card Component — dimension label + score/10 + progress line, no icon/emoji
-interface ScoreCardProps {
-  title: string;
-  score: number;
-}
+/** Display-only score tiers, matching the existing report colour tiers (does not affect the score itself). */
+const scoreTextClass = (score: number) => {
+  if (score >= 8) return 'text-mentor-success';
+  if (score >= 6) return 'text-primary-600';
+  if (score >= 4) return 'text-mentor-warning';
+  return 'text-mentor-error';
+};
+const scoreBarClass = (score: number) => {
+  if (score >= 6) return 'bg-primary-600 dark:bg-future-violet';
+  if (score >= 4) return 'bg-accent';
+  return 'bg-mentor-error';
+};
 
-const ScoreCard: React.FC<ScoreCardProps> = ({ title, score }) => {
-  const getColorClasses = (score: number) => {
-    if (score >= 8) return 'text-mentor-success';
-    if (score >= 6) return 'text-primary-600';
-    if (score >= 4) return 'text-mentor-warning';
-    return 'text-mentor-error';
-  };
-
+/** Overall score as a ring (score out of 10). */
+const ScoreRing: React.FC<{ score: number }> = ({ score }) => {
+  const radius = 64;
+  const circumference = 2 * Math.PI * radius;
+  const fraction = Math.min(1, Math.max(0, score / 10));
   return (
-    <div className="card-flat text-center">
-      <div className="text-xs font-medium text-mentor-text-muted mb-1.5">{title}</div>
-      <div className={`text-3xl font-bold ${getColorClasses(score)}`}>{score.toFixed(1)}</div>
-      <div className="text-xs text-mentor-text-muted mt-0.5 mb-2">out of 10</div>
-      <div className="h-1.5 rounded-full bg-mentor-surface overflow-hidden">
-        <div
-          className="h-full rounded-full bg-primary-600"
-          style={{ width: `${Math.min(100, Math.max(0, (score / 10) * 100))}%` }}
+    <div className="relative w-[164px] h-[164px]">
+      <svg viewBox="0 0 160 160" className="w-full h-full -rotate-90" aria-hidden="true">
+        <circle cx="80" cy="80" r={radius} fill="none" strokeWidth="16" className="stroke-mentor-surface" />
+        {fraction > 0 && (
+        <circle
+          cx="80"
+          cy="80"
+          r={radius}
+          fill="none"
+          strokeWidth="16"
+          strokeLinecap="round"
+          strokeDasharray={`${circumference * fraction} ${circumference}`}
+          className="stroke-primary-600 dark:stroke-future-violet transition-all"
         />
+        )}
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className="text-[44px] leading-none font-extrabold tracking-tight text-mentor-text">{score.toFixed(1)}</span>
+        <span className="text-xs text-mentor-text-muted mt-1">out of 10.0</span>
       </div>
     </div>
   );
 };
+
+/** One skill dimension: label, score/10 and a bar coloured by the same tiers. */
+const SkillScoreRow: React.FC<{ title: string; score: number }> = ({ title, score }) => (
+  <div>
+    <div className="flex items-baseline justify-between gap-3 mb-1.5">
+      <span className="text-sm font-medium text-mentor-text">{title}</span>
+      <span className={`text-sm font-bold ${scoreTextClass(score)}`}>{score.toFixed(1)} / 10</span>
+    </div>
+    <div className="h-2.5 rounded-full bg-mentor-surface overflow-hidden">
+      <div className={`h-full rounded-full ${scoreBarClass(score)}`} style={{ width: `${Math.min(100, Math.max(0, (score / 10) * 100))}%` }} />
+    </div>
+  </div>
+);
+
+const SnapshotCard: React.FC<{ summary?: string }> = ({ summary }) => (
+  <div className="card">
+    <h2 className="section-title text-lg mb-3">Your interview snapshot</h2>
+    {summary ? (
+      <p className="text-[15px] text-mentor-text-secondary leading-relaxed">{summary}</p>
+    ) : (
+      <p className="text-sm text-mentor-text-muted italic">No summary available for this interview.</p>
+    )}
+  </div>
+);
 
 export default ReportDashboard;

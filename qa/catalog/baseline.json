@@ -1,17 +1,17 @@
 {
   "$comment": "Coverage baseline snapshot. Regenerate with `node qa/scripts/docs.js baseline --jest <results.json> --label <text>` after a full `jest --ci --coverage --json` run. Earlier baselines are kept in history.",
-  "label": "Phase 1B (security closure, unit + api)",
-  "recordedAt": "2026-12-22",
+  "label": "QA-3A (defect fixes QA-BL-140, 142-176)",
+  "recordedAt": "2026-12-23",
   "branch": "manual-setOfQuestion",
-  "commit": "9c30972",
+  "commit": "32fccc9",
   "dirty": true,
   "suites": [
     {
       "name": "Backend Jest",
-      "files": 114,
-      "tests": 1565,
-      "passed": 1565,
-      "failed": 0
+      "files": 229,
+      "tests": 3125,
+      "passed": 3123,
+      "failed": 2
     },
     {
       "name": "QA safety (node:test)",
@@ -23,95 +23,101 @@
   ],
   "coverage": {
     "total": {
-      "statements": 45.61,
-      "branches": 24.15,
-      "functions": 39.37,
-      "lines": 47.21
+      "statements": 84.58,
+      "branches": 65,
+      "functions": 86.89,
+      "lines": 85.87
     },
     "byFolder": {
       "(root)": {
-        "statements": 22.1,
+        "statements": 22.2,
         "branches": 5.3,
-        "functions": 6.3,
-        "lines": 22.1
+        "functions": 8.8,
+        "lines": 22.2
       },
       "ai": {
-        "statements": 52.3,
-        "branches": 30.8,
-        "functions": 17.2,
-        "lines": 51.2
+        "statements": 93.9,
+        "branches": 70.1,
+        "functions": 86.2,
+        "lines": 93.8
       },
       "config": {
-        "statements": 41.5,
-        "branches": 71.6,
-        "functions": 28.6,
-        "lines": 40.8
+        "statements": 44.4,
+        "branches": 76.6,
+        "functions": 42.9,
+        "lines": 43.8
       },
       "constants": {
-        "statements": 88.6,
-        "branches": 86,
-        "functions": 84,
-        "lines": 89
+        "statements": 92.3,
+        "branches": 92.8,
+        "functions": 90.7,
+        "lines": 92.5
       },
       "controllers": {
-        "statements": 61.4,
-        "branches": 30.6,
-        "functions": 63.4,
-        "lines": 61.8
+        "statements": 91,
+        "branches": 53.8,
+        "functions": 99.5,
+        "lines": 91.5
       },
       "emails": {
-        "statements": 74,
-        "branches": 41.7,
-        "functions": 71.4,
-        "lines": 73.1
+        "statements": 83.4,
+        "branches": 61.6,
+        "functions": 87,
+        "lines": 82.7
       },
       "execution": {
-        "statements": 30,
-        "branches": 0,
-        "functions": 0,
-        "lines": 30
+        "statements": 80,
+        "branches": 100,
+        "functions": 60,
+        "lines": 80
       },
       "integrations": {
-        "statements": 19.2,
+        "statements": 46.2,
         "branches": 0,
-        "functions": 0,
-        "lines": 20
+        "functions": 35.3,
+        "lines": 48
       },
       "middleware": {
-        "statements": 84.4,
-        "branches": 77.2,
-        "functions": 83.9,
-        "lines": 84.2
+        "statements": 89,
+        "branches": 75.7,
+        "functions": 87.8,
+        "lines": 89.3
+      },
+      "migrations": {
+        "statements": 95.4,
+        "branches": 76.8,
+        "functions": 91.4,
+        "lines": 97.2
       },
       "models": {
-        "statements": 78.8,
-        "branches": 12.3,
-        "functions": 21,
-        "lines": 80.2
+        "statements": 88,
+        "branches": 55.3,
+        "functions": 60.4,
+        "lines": 89
       },
       "payments": {
-        "statements": 57.9,
-        "branches": 10,
-        "functions": 44.4,
-        "lines": 58.3
+        "statements": 75.6,
+        "branches": 57.1,
+        "functions": 63.6,
+        "lines": 73
       },
       "routes": {
-        "statements": 93.4,
-        "branches": 59.7,
-        "functions": 75.9,
-        "lines": 93.6
+        "statements": 97.8,
+        "branches": 82.1,
+        "functions": 100,
+        "lines": 97.7
       },
       "services": {
-        "statements": 35.7,
-        "branches": 20.1,
-        "functions": 33.6,
-        "lines": 37.3
+        "statements": 83.6,
+        "branches": 65.4,
+        "functions": 88.2,
+        "lines": 85.1
       },
       "storage": {
-        "statements": 81.6,
+        "statements": 82.9,
         "branches": 80,
-        "functions": 68.8,
-        "lines": 82.7
+        "functions": 75,
+        "lines": 84
       },
       "types": {
         "statements": 0,
@@ -120,10 +126,10 @@
         "lines": 0
       },
       "utils": {
-        "statements": 41.9,
-        "branches": 26.3,
-        "functions": 37.2,
-        "lines": 43.1
+        "statements": 71.5,
+        "branches": 58.8,
+        "functions": 72,
+        "lines": 73.9
       },
       "validators": {
         "statements": 0,
@@ -210,9 +216,24 @@
       "passed": 7
     },
     {
+      "file": "backend/src/emails/templates/__tests__/templates.escaping.test.ts",
+      "tests": 7,
+      "passed": 7
+    },
+    {
+      "file": "backend/src/middleware/__tests__/abuseRateLimits.test.ts",
+      "tests": 3,
+      "passed": 3
+    },
+    {
       "file": "backend/src/middleware/__tests__/auth.globalRole.test.ts",
       "tests": 5,
       "passed": 5
+    },
+    {
+      "file": "backend/src/middleware/__tests__/errorHandler.clientErrors.test.ts",
+      "tests": 6,
+      "passed": 6
     },
     {
       "file": "backend/src/middleware/__tests__/errorHandler.duplicateKey.test.ts",
@@ -236,6 +257,11 @@
     },
     {
       "file": "backend/src/middleware/__tests__/requestId.test.ts",
+      "tests": 4,
+      "passed": 4
+    },
+    {
+      "file": "backend/src/middleware/__tests__/validation.noValueEcho.test.ts",
       "tests": 4,
       "passed": 4
     },
@@ -397,7 +423,7 @@
     {
       "file": "backend/src/services/__tests__/FileStorageService.test.ts",
       "tests": 3,
-      "passed": 3
+      "passed": 1
     },
     {
       "file": "backend/src/services/__tests__/InstitutePeopleImportService.test.ts",
@@ -440,14 +466,19 @@
       "passed": 21
     },
     {
+      "file": "backend/src/services/__tests__/interview.voiceAudio.behaviour.test.ts",
+      "tests": 10,
+      "passed": 10
+    },
+    {
       "file": "backend/src/services/__tests__/interview.voiceAudioHardening.test.ts",
       "tests": 33,
       "passed": 33
     },
     {
       "file": "backend/src/services/__tests__/InterviewAnswerOrchestratorService.test.ts",
-      "tests": 14,
-      "passed": 14
+      "tests": 16,
+      "passed": 16
     },
     {
       "file": "backend/src/services/__tests__/InterviewConversationAnalyticsService.test.ts",
@@ -565,6 +596,11 @@
       "passed": 4
     },
     {
+      "file": "backend/src/services/__tests__/phase2cInterviewHelpers.test.ts",
+      "tests": 5,
+      "passed": 5
+    },
+    {
       "file": "backend/src/services/__tests__/PrivacyExportService.test.ts",
       "tests": 5,
       "passed": 5
@@ -610,14 +646,34 @@
       "passed": 4
     },
     {
+      "file": "backend/src/utils/__tests__/aiProviderHttpError.test.ts",
+      "tests": 2,
+      "passed": 2
+    },
+    {
       "file": "backend/src/utils/__tests__/ApiError.test.ts",
       "tests": 3,
       "passed": 3
     },
     {
+      "file": "backend/src/utils/__tests__/deletionPlaceholder.test.ts",
+      "tests": 2,
+      "passed": 2
+    },
+    {
+      "file": "backend/src/utils/__tests__/escapeRegExp.test.ts",
+      "tests": 1,
+      "passed": 1
+    },
+    {
       "file": "backend/src/utils/__tests__/invitationTokenExposure.test.ts",
       "tests": 12,
       "passed": 12
+    },
+    {
+      "file": "backend/src/utils/__tests__/listPaging.test.ts",
+      "tests": 9,
+      "passed": 9
     },
     {
       "file": "backend/src/utils/__tests__/logRedaction.test.ts",
@@ -635,9 +691,119 @@
       "passed": 20
     },
     {
+      "file": "backend/src/utils/__tests__/setupAdminScript.test.ts",
+      "tests": 9,
+      "passed": 9
+    },
+    {
       "file": "backend/src/utils/__tests__/spokenQuestionRewriter.test.ts",
       "tests": 17,
       "passed": 17
+    },
+    {
+      "file": "backend/test/api/account/emailWebhook.api.test.ts",
+      "tests": 5,
+      "passed": 5
+    },
+    {
+      "file": "backend/test/api/account/phase2dPrivacy.api.test.ts",
+      "tests": 20,
+      "passed": 20
+    },
+    {
+      "file": "backend/test/api/account/privacy.api.test.ts",
+      "tests": 12,
+      "passed": 12
+    },
+    {
+      "file": "backend/test/api/account/profile.api.test.ts",
+      "tests": 9,
+      "passed": 9
+    },
+    {
+      "file": "backend/test/api/admin/adminAccessControl.api.test.ts",
+      "tests": 4,
+      "passed": 4
+    },
+    {
+      "file": "backend/test/api/admin/adminContracts.api.test.ts",
+      "tests": 16,
+      "passed": 16
+    },
+    {
+      "file": "backend/test/api/admin/adminDashboardAnalytics.api.test.ts",
+      "tests": 7,
+      "passed": 7
+    },
+    {
+      "file": "backend/test/api/admin/adminEmailPrivacyStorage.api.test.ts",
+      "tests": 5,
+      "passed": 5
+    },
+    {
+      "file": "backend/test/api/admin/adminOrganizations.api.test.ts",
+      "tests": 20,
+      "passed": 20
+    },
+    {
+      "file": "backend/test/api/admin/adminPaymentOrders.api.test.ts",
+      "tests": 11,
+      "passed": 11
+    },
+    {
+      "file": "backend/test/api/admin/adminUserBilling.api.test.ts",
+      "tests": 16,
+      "passed": 16
+    },
+    {
+      "file": "backend/test/api/admin/adminUsers.api.test.ts",
+      "tests": 24,
+      "passed": 24
+    },
+    {
+      "file": "backend/test/api/admin/lastSuperAdmin.api.test.ts",
+      "tests": 6,
+      "passed": 6
+    },
+    {
+      "file": "backend/test/api/assessments/applicationPipeline.api.test.ts",
+      "tests": 25,
+      "passed": 25
+    },
+    {
+      "file": "backend/test/api/assessments/assessmentInvitations.api.test.ts",
+      "tests": 15,
+      "passed": 15
+    },
+    {
+      "file": "backend/test/api/assessments/assessmentReports.api.test.ts",
+      "tests": 12,
+      "passed": 12
+    },
+    {
+      "file": "backend/test/api/assessments/candidatePortalAssessments.api.test.ts",
+      "tests": 6,
+      "passed": 6
+    },
+    {
+      "file": "backend/test/api/assessments/hiringCompletion.api.test.ts",
+      "tests": 6,
+      "passed": 6
+    },
+    {
+      "file": "backend/test/api/assessments/phase2dSuspendedOrg.api.test.ts",
+      "tests": 4,
+      "passed": 4
+    },
+    {
+      "file": "backend/test/api/assessments/publicAssessment.api.test.ts",
+      "tests": 17,
+      "passed": 17
+    },
+    {
+      "file": "backend/test/api/assessments/screeningAndBlueprint.api.test.ts",
+      "tests": 13,
+      "passed": 13
     },
     {
       "file": "backend/test/api/auth/authHardening.api.test.ts",
@@ -655,9 +821,254 @@
       "passed": 15
     },
     {
+      "file": "backend/test/api/billing/checkout.api.test.ts",
+      "tests": 16,
+      "passed": 16
+    },
+    {
+      "file": "backend/test/api/billing/creditIdempotency.api.test.ts",
+      "tests": 8,
+      "passed": 8
+    },
+    {
+      "file": "backend/test/api/billing/financialIntegrity.api.test.ts",
+      "tests": 25,
+      "passed": 25
+    },
+    {
+      "file": "backend/test/api/billing/indexMigrations.api.test.ts",
+      "tests": 11,
+      "passed": 11
+    },
+    {
+      "file": "backend/test/api/billing/payments.api.test.ts",
+      "tests": 21,
+      "passed": 21
+    },
+    {
+      "file": "backend/test/api/billing/phase2cFinancial.api.test.ts",
+      "tests": 29,
+      "passed": 29
+    },
+    {
+      "file": "backend/test/api/billing/phase2dFinancial.api.test.ts",
+      "tests": 11,
+      "passed": 11
+    },
+    {
+      "file": "backend/test/api/billing/phase2dReviewFixes.api.test.ts",
+      "tests": 9,
+      "passed": 9
+    },
+    {
+      "file": "backend/test/api/billing/settlementRecovery.api.test.ts",
+      "tests": 8,
+      "passed": 8
+    },
+    {
+      "file": "backend/test/api/billing/subscription.api.test.ts",
+      "tests": 14,
+      "passed": 14
+    },
+    {
+      "file": "backend/test/api/employer/candidateAnonymization.api.test.ts",
+      "tests": 9,
+      "passed": 9
+    },
+    {
+      "file": "backend/test/api/employer/candidates.api.test.ts",
+      "tests": 28,
+      "passed": 28
+    },
+    {
+      "file": "backend/test/api/employer/companyProfile.api.test.ts",
+      "tests": 15,
+      "passed": 15
+    },
+    {
+      "file": "backend/test/api/employer/jobDescriptions.api.test.ts",
+      "tests": 20,
+      "passed": 20
+    },
+    {
+      "file": "backend/test/api/employer/jobs.api.test.ts",
+      "tests": 56,
+      "passed": 56
+    },
+    {
+      "file": "backend/test/api/employer/peopleImport.api.test.ts",
+      "tests": 12,
+      "passed": 12
+    },
+    {
+      "file": "backend/test/api/employer/phase2dCandidatePermissions.api.test.ts",
+      "tests": 9,
+      "passed": 9
+    },
+    {
+      "file": "backend/test/api/employer/phase2dJobsIntegrations.api.test.ts",
+      "tests": 12,
+      "passed": 12
+    },
+    {
+      "file": "backend/test/api/employer/phase2dReviewFixes.api.test.ts",
+      "tests": 8,
+      "passed": 8
+    },
+    {
+      "file": "backend/test/api/employer/qa3aMultipartUpload.api.test.ts",
+      "tests": 4,
+      "passed": 4
+    },
+    {
+      "file": "backend/test/api/employer/qa3aOptionalFieldClear.api.test.ts",
+      "tests": 4,
+      "passed": 4
+    },
+    {
+      "file": "backend/test/api/employer/recruiters.api.test.ts",
+      "tests": 10,
+      "passed": 10
+    },
+    {
+      "file": "backend/test/api/employer/resumes.api.test.ts",
+      "tests": 15,
+      "passed": 15
+    },
+    {
+      "file": "backend/test/api/employer/talent.api.test.ts",
+      "tests": 10,
+      "passed": 10
+    },
+    {
       "file": "backend/test/api/harness/harness.api.test.ts",
       "tests": 5,
       "passed": 5
+    },
+    {
+      "file": "backend/test/api/institute/instituteStructure.api.test.ts",
+      "tests": 28,
+      "passed": 28
+    },
+    {
+      "file": "backend/test/api/institute/instituteStudents.api.test.ts",
+      "tests": 20,
+      "passed": 20
+    },
+    {
+      "file": "backend/test/api/institute/instituteTrainers.api.test.ts",
+      "tests": 17,
+      "passed": 17
+    },
+    {
+      "file": "backend/test/api/institute/phase2C-instituteFixes.api.test.ts",
+      "tests": 15,
+      "passed": 15
+    },
+    {
+      "file": "backend/test/api/institute/phase2dSuspendedInstitute.api.test.ts",
+      "tests": 6,
+      "passed": 6
+    },
+    {
+      "file": "backend/test/api/institute/qa3aInstituteAssignmentsAndImport.api.test.ts",
+      "tests": 6,
+      "passed": 6
+    },
+    {
+      "file": "backend/test/api/institute/qa3aPlacementEmailClear.api.test.ts",
+      "tests": 4,
+      "passed": 4
+    },
+    {
+      "file": "backend/test/api/institute/studentPortal.api.test.ts",
+      "tests": 16,
+      "passed": 16
+    },
+    {
+      "file": "backend/test/api/intelligence/collaboration.api.test.ts",
+      "tests": 11,
+      "passed": 11
+    },
+    {
+      "file": "backend/test/api/intelligence/integrations.api.test.ts",
+      "tests": 17,
+      "passed": 17
+    },
+    {
+      "file": "backend/test/api/intelligence/integrationTenantIsolation.api.test.ts",
+      "tests": 6,
+      "passed": 6
+    },
+    {
+      "file": "backend/test/api/intelligence/interviewAssignments.api.test.ts",
+      "tests": 12,
+      "passed": 12
+    },
+    {
+      "file": "backend/test/api/intelligence/interviewFollowUpKnowledge.api.test.ts",
+      "tests": 9,
+      "passed": 9
+    },
+    {
+      "file": "backend/test/api/intelligence/interviewGraph.api.test.ts",
+      "tests": 20,
+      "passed": 20
+    },
+    {
+      "file": "backend/test/api/intelligence/interviewSignals.api.test.ts",
+      "tests": 18,
+      "passed": 18
+    },
+    {
+      "file": "backend/test/api/intelligence/outcomeQuality.api.test.ts",
+      "tests": 8,
+      "passed": 8
+    },
+    {
+      "file": "backend/test/api/intelligence/proctoringCalendar.api.test.ts",
+      "tests": 26,
+      "passed": 26
+    },
+    {
+      "file": "backend/test/api/intelligence/scenarioExecution.api.test.ts",
+      "tests": 10,
+      "passed": 10
+    },
+    {
+      "file": "backend/test/api/intelligence/scenarios.api.test.ts",
+      "tests": 18,
+      "passed": 18
+    },
+    {
+      "file": "backend/test/api/interview/phase2cInterview.api.test.ts",
+      "tests": 20,
+      "passed": 20
+    },
+    {
+      "file": "backend/test/api/interview/phase2dInterview.api.test.ts",
+      "tests": 19,
+      "passed": 19
+    },
+    {
+      "file": "backend/test/api/interview/practiceAnswers.api.test.ts",
+      "tests": 31,
+      "passed": 31
+    },
+    {
+      "file": "backend/test/api/interview/practiceReports.api.test.ts",
+      "tests": 19,
+      "passed": 19
+    },
+    {
+      "file": "backend/test/api/interview/practiceSessionIsolation.api.test.ts",
+      "tests": 19,
+      "passed": 19
+    },
+    {
+      "file": "backend/test/api/interview/practiceStart.api.test.ts",
+      "tests": 26,
+      "passed": 26
     },
     {
       "file": "backend/test/api/invitations/assessmentInvitationToken.api.test.ts",
@@ -675,9 +1086,99 @@
       "passed": 17
     },
     {
+      "file": "backend/test/api/knowledge/knowledgeBases.api.test.ts",
+      "tests": 22,
+      "passed": 22
+    },
+    {
+      "file": "backend/test/api/knowledge/knowledgeIndexRetrieval.api.test.ts",
+      "tests": 13,
+      "passed": 13
+    },
+    {
+      "file": "backend/test/api/knowledge/storage.api.test.ts",
+      "tests": 7,
+      "passed": 7
+    },
+    {
+      "file": "backend/test/api/notifications/transactionalEmail.api.test.ts",
+      "tests": 13,
+      "passed": 13
+    },
+    {
       "file": "backend/test/api/openai/openaiMock.api.test.ts",
       "tests": 6,
       "passed": 6
+    },
+    {
+      "file": "backend/test/api/ops/aiUsage.api.test.ts",
+      "tests": 7,
+      "passed": 7
+    },
+    {
+      "file": "backend/test/api/ops/emailRetry.api.test.ts",
+      "tests": 6,
+      "passed": 6
+    },
+    {
+      "file": "backend/test/api/ops/healthReadiness.api.test.ts",
+      "tests": 8,
+      "passed": 8
+    },
+    {
+      "file": "backend/test/api/ops/migrationReadiness.api.test.ts",
+      "tests": 37,
+      "passed": 37
+    },
+    {
+      "file": "backend/test/api/ops/operationalJobs.api.test.ts",
+      "tests": 11,
+      "passed": 11
+    },
+    {
+      "file": "backend/test/api/ops/phase2cPlatformAccounts.api.test.ts",
+      "tests": 25,
+      "passed": 25
+    },
+    {
+      "file": "backend/test/api/organizations/orgBillingCheckout.api.test.ts",
+      "tests": 12,
+      "passed": 12
+    },
+    {
+      "file": "backend/test/api/organizations/orgBillingSettlement.api.test.ts",
+      "tests": 11,
+      "passed": 11
+    },
+    {
+      "file": "backend/test/api/organizations/orgInterviewCredits.api.test.ts",
+      "tests": 13,
+      "passed": 13
+    },
+    {
+      "file": "backend/test/api/organizations/orgInvitationsManagement.api.test.ts",
+      "tests": 6,
+      "passed": 6
+    },
+    {
+      "file": "backend/test/api/organizations/orgLifecycle.api.test.ts",
+      "tests": 17,
+      "passed": 17
+    },
+    {
+      "file": "backend/test/api/organizations/orgMembers.api.test.ts",
+      "tests": 13,
+      "passed": 13
+    },
+    {
+      "file": "backend/test/api/organizations/orgSubscription.api.test.ts",
+      "tests": 8,
+      "passed": 8
+    },
+    {
+      "file": "backend/test/api/organizations/phase2C-organizationFixes.api.test.ts",
+      "tests": 14,
+      "passed": 14
     },
     {
       "file": "backend/test/api/people/staffInvitations.api.test.ts",
@@ -690,14 +1191,94 @@
       "passed": 8
     },
     {
+      "file": "backend/test/api/questions/codingEvaluationReport.api.test.ts",
+      "tests": 8,
+      "passed": 8
+    },
+    {
+      "file": "backend/test/api/questions/codingExecution.api.test.ts",
+      "tests": 13,
+      "passed": 13
+    },
+    {
+      "file": "backend/test/api/questions/codingQuestions.api.test.ts",
+      "tests": 31,
+      "passed": 31
+    },
+    {
+      "file": "backend/test/api/questions/codingSession.api.test.ts",
+      "tests": 16,
+      "passed": 16
+    },
+    {
+      "file": "backend/test/api/questions/interviewTemplates.api.test.ts",
+      "tests": 23,
+      "passed": 23
+    },
+    {
+      "file": "backend/test/api/questions/orgQuestionSets.api.test.ts",
+      "tests": 20,
+      "passed": 20
+    },
+    {
+      "file": "backend/test/api/questions/personalQuestionSets.api.test.ts",
+      "tests": 32,
+      "passed": 32
+    },
+    {
+      "file": "backend/test/api/questions/phase2cQuestionSets.api.test.ts",
+      "tests": 12,
+      "passed": 12
+    },
+    {
+      "file": "backend/test/api/questions/phase2dQuestionSets.api.test.ts",
+      "tests": 14,
+      "passed": 14
+    },
+    {
+      "file": "backend/test/api/questions/questionFileImport.api.test.ts",
+      "tests": 19,
+      "passed": 19
+    },
+    {
+      "file": "backend/test/api/questions/questionSetInterviewStart.api.test.ts",
+      "tests": 15,
+      "passed": 15
+    },
+    {
+      "file": "backend/test/api/routeCoverage/phase2dRouteCoverage.api.test.ts",
+      "tests": 12,
+      "passed": 12
+    },
+    {
       "file": "backend/test/api/security/dataIsolation.api.test.ts",
       "tests": 17,
       "passed": 17
     },
     {
+      "file": "backend/test/api/security/pdfRendering.api.test.ts",
+      "tests": 8,
+      "passed": 8
+    },
+    {
       "file": "backend/test/api/security/permissionMatrix.api.test.ts",
-      "tests": 469,
-      "passed": 469
+      "tests": 474,
+      "passed": 474
+    },
+    {
+      "file": "backend/test/api/security/phase2cRateLimits.api.test.ts",
+      "tests": 1,
+      "passed": 1
+    },
+    {
+      "file": "backend/test/api/security/phase2dBehaviouralGuards.api.test.ts",
+      "tests": 9,
+      "passed": 9
+    },
+    {
+      "file": "backend/test/api/security/phase2dRateLimitLogging.api.test.ts",
+      "tests": 1,
+      "passed": 1
     },
     {
       "file": "backend/test/safety/qaSafetyGuard.test.ts",
@@ -710,6 +1291,1076 @@
       "passed": 9
     }
   ],
+  "frontend": {
+    "label": "QA-5B: frontend regression after the approved closure fixes",
+    "recordedAt": "2026-12-26",
+    "commit": "32fccc9",
+    "dirty": true,
+    "suites": [
+      {
+        "name": "Frontend Vitest",
+        "files": 85,
+        "tests": 1489,
+        "passed": 1489,
+        "failed": 0,
+        "skipped": 0,
+        "durationSec": 81
+      },
+      {
+        "name": "Frontend defect regressions",
+        "files": 31,
+        "tests": 54,
+        "passed": 54,
+        "failed": 0,
+        "skipped": 0,
+        "durationSec": 12
+      }
+    ],
+    "coverage": {
+      "total": {
+        "statements": 77.08,
+        "branches": 83.34,
+        "functions": 73.33,
+        "lines": 77.08
+      },
+      "byFolder": {
+        "(root)": {
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "lines": 100
+        },
+        "api": {
+          "statements": 73,
+          "branches": 69.2,
+          "functions": 77.9,
+          "lines": 73
+        },
+        "components": {
+          "statements": 47.7,
+          "branches": 94.1,
+          "functions": 86.2,
+          "lines": 47.7
+        },
+        "config": {
+          "statements": 96.3,
+          "branches": 96,
+          "functions": 66.7,
+          "lines": 96.3
+        },
+        "contexts": {
+          "statements": 97,
+          "branches": 88.5,
+          "functions": 100,
+          "lines": 97
+        },
+        "features": {
+          "statements": 99.5,
+          "branches": 94.7,
+          "functions": 100,
+          "lines": 99.5
+        },
+        "hooks": {
+          "statements": 97.6,
+          "branches": 93.1,
+          "functions": 100,
+          "lines": 97.6
+        },
+        "pages": {
+          "statements": 92.3,
+          "branches": 86.9,
+          "functions": 86.1,
+          "lines": 92.3
+        },
+        "pages/employer": {
+          "statements": 66.9,
+          "branches": 78.5,
+          "functions": 56.2,
+          "lines": 66.9
+        },
+        "pages/institute": {
+          "statements": 92.2,
+          "branches": 84.4,
+          "functions": 72.9,
+          "lines": 92.2
+        },
+        "pages/student": {
+          "statements": 99.4,
+          "branches": 90.2,
+          "functions": 90.7,
+          "lines": 99.4
+        },
+        "services": {
+          "statements": 55.9,
+          "branches": 93.2,
+          "functions": 72.2,
+          "lines": 55.9
+        },
+        "store": {
+          "statements": 70.2,
+          "branches": 92.9,
+          "functions": 23.5,
+          "lines": 70.2
+        },
+        "types": {
+          "statements": 0,
+          "branches": 0,
+          "functions": 0,
+          "lines": 0
+        },
+        "utils": {
+          "statements": 95.7,
+          "branches": 95.8,
+          "functions": 96.3,
+          "lines": 95.7
+        }
+      },
+      "files": {
+        "frontend/src/api/adminUserCreditsApi.ts": {
+          "statements": 98.57,
+          "branches": 84.21,
+          "functions": 100,
+          "lines": 98.57
+        },
+        "frontend/src/api/billingApi.ts": {
+          "statements": 97.11,
+          "branches": 79.48,
+          "functions": 100,
+          "lines": 97.11
+        },
+        "frontend/src/api/candidatePortalApi.ts": {
+          "statements": 73.68,
+          "branches": 73.33,
+          "functions": 71.42,
+          "lines": 73.68
+        },
+        "frontend/src/api/employerApi.ts": {
+          "statements": 62.68,
+          "branches": 63.14,
+          "functions": 67.1,
+          "lines": 62.68
+        },
+        "frontend/src/api/instituteApi.ts": {
+          "statements": 86.38,
+          "branches": 69.47,
+          "functions": 91.04,
+          "lines": 86.38
+        },
+        "frontend/src/api/interviewApi.ts": {
+          "statements": 94.8,
+          "branches": 89.47,
+          "functions": 92.3,
+          "lines": 94.8
+        },
+        "frontend/src/api/multipart.ts": {
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/api/organizationApi.ts": {
+          "statements": 93.22,
+          "branches": 74.28,
+          "functions": 95.23,
+          "lines": 93.22
+        },
+        "frontend/src/api/organizationBillingApi.ts": {
+          "statements": 78.76,
+          "branches": 90.47,
+          "functions": 68.75,
+          "lines": 78.76
+        },
+        "frontend/src/api/publicEmployerInterviewInvitationApi.ts": {
+          "statements": 81.74,
+          "branches": 64.91,
+          "functions": 91.3,
+          "lines": 81.74
+        },
+        "frontend/src/api/studentPortalApi.ts": {
+          "statements": 96.46,
+          "branches": 74.35,
+          "functions": 100,
+          "lines": 96.46
+        },
+        "frontend/src/api/subscriptionApi.ts": {
+          "statements": 93.25,
+          "branches": 74.19,
+          "functions": 100,
+          "lines": 93.25
+        },
+        "frontend/src/App.tsx": {
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/components/admin/AdminCreditAdjustmentDialog.tsx": {
+          "statements": 99.73,
+          "branches": 94.7,
+          "functions": 92.85,
+          "lines": 99.73
+        },
+        "frontend/src/components/AppShell.tsx": {
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/components/AuthenticatedLayout.tsx": {
+          "statements": 100,
+          "branches": 86.66,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/components/AuthLayout.tsx": {
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/components/BrandMark.tsx": {
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/components/GuestRoute.tsx": {
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/components/Header.tsx": {
+          "statements": 100,
+          "branches": 99.63,
+          "functions": 88.88,
+          "lines": 100
+        },
+        "frontend/src/components/Interview/examples.tsx": {
+          "statements": 0,
+          "branches": 0,
+          "functions": 0,
+          "lines": 0
+        },
+        "frontend/src/components/Interview/hooks/useSpeechRecognition.ts": {
+          "statements": 0,
+          "branches": 0,
+          "functions": 0,
+          "lines": 0
+        },
+        "frontend/src/components/Interview/index.ts": {
+          "statements": 0,
+          "branches": 0,
+          "functions": 0,
+          "lines": 0
+        },
+        "frontend/src/components/Interview/SpeechControls.tsx": {
+          "statements": 0,
+          "branches": 0,
+          "functions": 0,
+          "lines": 0
+        },
+        "frontend/src/components/Interview/TranscriptViewer.tsx": {
+          "statements": 0,
+          "branches": 0,
+          "functions": 0,
+          "lines": 0
+        },
+        "frontend/src/components/Interview/VoiceRecorder.tsx": {
+          "statements": 0,
+          "branches": 0,
+          "functions": 0,
+          "lines": 0
+        },
+        "frontend/src/components/InterviewAvatar/AvatarState.ts": {
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/components/InterviewAvatar/index.ts": {
+          "statements": 0,
+          "branches": 0,
+          "functions": 0,
+          "lines": 0
+        },
+        "frontend/src/components/InterviewAvatar/InterviewAvatar.tsx": {
+          "statements": 0,
+          "branches": 0,
+          "functions": 0,
+          "lines": 0
+        },
+        "frontend/src/components/InterviewAvatar/useAvatarState.ts": {
+          "statements": 0,
+          "branches": 0,
+          "functions": 0,
+          "lines": 0
+        },
+        "frontend/src/components/InterviewerAvatar.tsx": {
+          "statements": 100,
+          "branches": 93.9,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/components/Layout.tsx": {
+          "statements": 0,
+          "branches": 0,
+          "functions": 0,
+          "lines": 0
+        },
+        "frontend/src/components/Modal.tsx": {
+          "statements": 97.18,
+          "branches": 92.42,
+          "functions": 100,
+          "lines": 97.18
+        },
+        "frontend/src/components/OrganizationReadOnlyNotice.tsx": {
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/components/OrganizationSwitcher.tsx": {
+          "statements": 100,
+          "branches": 90.32,
+          "functions": 88.88,
+          "lines": 100
+        },
+        "frontend/src/components/ProtectedRoute.tsx": {
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/components/ReadinessSummary.tsx": {
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/components/Sidebar.tsx": {
+          "statements": 98.77,
+          "branches": 95.83,
+          "functions": 100,
+          "lines": 98.77
+        },
+        "frontend/src/components/StudentSearchCombobox.tsx": {
+          "statements": 93.39,
+          "branches": 87.23,
+          "functions": 100,
+          "lines": 93.39
+        },
+        "frontend/src/components/UnverifiedEmailBanner.tsx": {
+          "statements": 97.57,
+          "branches": 91.83,
+          "functions": 100,
+          "lines": 97.57
+        },
+        "frontend/src/config/api.config.ts": {
+          "statements": 46.15,
+          "branches": 0,
+          "functions": 0,
+          "lines": 46.15
+        },
+        "frontend/src/config/brand.ts": {
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/config/chartTheme.ts": {
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/config/interviewPhrases.ts": {
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/config/languages.ts": {
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/config/latencyTiers.ts": {
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/config/voiceDynamics.ts": {
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/contexts/AuthContext.tsx": {
+          "statements": 96.46,
+          "branches": 87.5,
+          "functions": 100,
+          "lines": 96.46
+        },
+        "frontend/src/contexts/OrganizationContext.tsx": {
+          "statements": 97.56,
+          "branches": 89.79,
+          "functions": 100,
+          "lines": 97.56
+        },
+        "frontend/src/features/interview/avatar/avatarReactionManager.ts": {
+          "statements": 99.22,
+          "branches": 95.45,
+          "functions": 100,
+          "lines": 99.22
+        },
+        "frontend/src/features/interview/avatar/avatarVideoConfig.ts": {
+          "statements": 100,
+          "branches": 88.88,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/hooks/useAudioPlaybackQueue.ts": {
+          "statements": 83.58,
+          "branches": 74.28,
+          "functions": 100,
+          "lines": 83.58
+        },
+        "frontend/src/hooks/useAvatarPresentationController.ts": {
+          "statements": 100,
+          "branches": 92.3,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/hooks/useClientTelemetry.ts": {
+          "statements": 94.73,
+          "branches": 92.85,
+          "functions": 100,
+          "lines": 94.73
+        },
+        "frontend/src/hooks/useDebouncedValue.ts": {
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/hooks/useInterviewPresentationState.ts": {
+          "statements": 99.67,
+          "branches": 99.18,
+          "functions": 100,
+          "lines": 99.67
+        },
+        "frontend/src/hooks/useRouteOrganization.ts": {
+          "statements": 100,
+          "branches": 88.88,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/hooks/useSpeechInterview.ts": {
+          "statements": 98.81,
+          "branches": 92.45,
+          "functions": 100,
+          "lines": 98.81
+        },
+        "frontend/src/pages/AcceptInvitationPage.tsx": {
+          "statements": 100,
+          "branches": 84,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/pages/AccountPage.tsx": {
+          "statements": 98.9,
+          "branches": 88.31,
+          "functions": 90,
+          "lines": 98.9
+        },
+        "frontend/src/pages/AdminDashboard.tsx": {
+          "statements": 100,
+          "branches": 94.73,
+          "functions": 82.14,
+          "lines": 100
+        },
+        "frontend/src/pages/BillingHistoryPage.tsx": {
+          "statements": 100,
+          "branches": 87.87,
+          "functions": 77.77,
+          "lines": 100
+        },
+        "frontend/src/pages/CandidatePortalPage.tsx": {
+          "statements": 99.55,
+          "branches": 89.58,
+          "functions": 100,
+          "lines": 99.55
+        },
+        "frontend/src/pages/CreateOrganizationPage.tsx": {
+          "statements": 100,
+          "branches": 86.79,
+          "functions": 66.66,
+          "lines": 100
+        },
+        "frontend/src/pages/CreditHistoryPage.tsx": {
+          "statements": 100,
+          "branches": 96.66,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/pages/Dashboard.tsx": {
+          "statements": 0,
+          "branches": 0,
+          "functions": 0,
+          "lines": 0
+        },
+        "frontend/src/pages/DashboardPage.tsx": {
+          "statements": 99.67,
+          "branches": 97.82,
+          "functions": 82.35,
+          "lines": 99.67
+        },
+        "frontend/src/pages/employer/candidateFormUtils.ts": {
+          "statements": 100,
+          "branches": 78.37,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/pages/employer/EmployerApplicationDetailPage.tsx": {
+          "statements": 50.46,
+          "branches": 74.2,
+          "functions": 36.02,
+          "lines": 50.46
+        },
+        "frontend/src/pages/employer/EmployerBillingPage.tsx": {
+          "statements": 93.39,
+          "branches": 85.41,
+          "functions": 85.71,
+          "lines": 93.39
+        },
+        "frontend/src/pages/employer/EmployerCandidateDetailPage.tsx": {
+          "statements": 54.32,
+          "branches": 71.77,
+          "functions": 28.35,
+          "lines": 54.32
+        },
+        "frontend/src/pages/employer/EmployerCandidateFormPage.tsx": {
+          "statements": 90.33,
+          "branches": 89.18,
+          "functions": 41.66,
+          "lines": 90.33
+        },
+        "frontend/src/pages/employer/EmployerCandidatesPage.tsx": {
+          "statements": 96.55,
+          "branches": 86.53,
+          "functions": 85.71,
+          "lines": 96.55
+        },
+        "frontend/src/pages/employer/EmployerCodingQuestionDetailPage.tsx": {
+          "statements": 94.79,
+          "branches": 82.03,
+          "functions": 48.64,
+          "lines": 94.79
+        },
+        "frontend/src/pages/employer/EmployerCodingQuestionsPage.tsx": {
+          "statements": 93.97,
+          "branches": 89.55,
+          "functions": 86.66,
+          "lines": 93.97
+        },
+        "frontend/src/pages/employer/EmployerIntegrationsPage.tsx": {
+          "statements": 96.28,
+          "branches": 83.84,
+          "functions": 91.3,
+          "lines": 96.28
+        },
+        "frontend/src/pages/employer/EmployerJobDescriptionPage.tsx": {
+          "statements": 63.41,
+          "branches": 70.43,
+          "functions": 68,
+          "lines": 63.41
+        },
+        "frontend/src/pages/employer/EmployerJobDetailPage.tsx": {
+          "statements": 59.16,
+          "branches": 74.04,
+          "functions": 43.18,
+          "lines": 59.16
+        },
+        "frontend/src/pages/employer/EmployerJobFormPage.tsx": {
+          "statements": 94.62,
+          "branches": 92.68,
+          "functions": 68.18,
+          "lines": 94.62
+        },
+        "frontend/src/pages/employer/EmployerJobsPage.tsx": {
+          "statements": 90.4,
+          "branches": 93.75,
+          "functions": 75,
+          "lines": 90.4
+        },
+        "frontend/src/pages/employer/EmployerKnowledgeBaseDetailPage.tsx": {
+          "statements": 95.85,
+          "branches": 79.47,
+          "functions": 87.5,
+          "lines": 95.85
+        },
+        "frontend/src/pages/employer/EmployerKnowledgeBasesPage.tsx": {
+          "statements": 92.85,
+          "branches": 87.67,
+          "functions": 84.61,
+          "lines": 92.85
+        },
+        "frontend/src/pages/employer/EmployerMentionsPage.tsx": {
+          "statements": 83.85,
+          "branches": 90,
+          "functions": 80,
+          "lines": 83.85
+        },
+        "frontend/src/pages/employer/EmployerNotificationsPage.tsx": {
+          "statements": 86.24,
+          "branches": 85.48,
+          "functions": 80,
+          "lines": 86.24
+        },
+        "frontend/src/pages/employer/EmployerProfilePage.tsx": {
+          "statements": 94.04,
+          "branches": 89.61,
+          "functions": 55,
+          "lines": 94.04
+        },
+        "frontend/src/pages/employer/EmployerRecruitersPage.tsx": {
+          "statements": 95.8,
+          "branches": 89.69,
+          "functions": 88.88,
+          "lines": 95.8
+        },
+        "frontend/src/pages/employer/EmployerTalentIntelligenceDashboardPage.tsx": {
+          "statements": 99.82,
+          "branches": 86.48,
+          "functions": 100,
+          "lines": 99.82
+        },
+        "frontend/src/pages/employer/EmployerTalentSkillsPage.tsx": {
+          "statements": 92.83,
+          "branches": 82.71,
+          "functions": 85.71,
+          "lines": 92.83
+        },
+        "frontend/src/pages/employer/jobFormUtils.ts": {
+          "statements": 100,
+          "branches": 83.33,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/pages/EmployerInterviewInvitePage.tsx": {
+          "statements": 86.73,
+          "branches": 73.2,
+          "functions": 62.5,
+          "lines": 86.73
+        },
+        "frontend/src/pages/ForgotPasswordPage.tsx": {
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/pages/HistoryPage.tsx": {
+          "statements": 100,
+          "branches": 95.65,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/pages/institute/InstituteBatchesPage.tsx": {
+          "statements": 91.07,
+          "branches": 88.37,
+          "functions": 73.07,
+          "lines": 91.07
+        },
+        "frontend/src/pages/institute/InstituteBillingPage.tsx": {
+          "statements": 90.45,
+          "branches": 85.1,
+          "functions": 72.22,
+          "lines": 90.45
+        },
+        "frontend/src/pages/institute/InstituteBranchesPage.tsx": {
+          "statements": 96.47,
+          "branches": 87.5,
+          "functions": 63.63,
+          "lines": 96.47
+        },
+        "frontend/src/pages/institute/InstituteCoursesPage.tsx": {
+          "statements": 93.81,
+          "branches": 84.04,
+          "functions": 73.68,
+          "lines": 93.81
+        },
+        "frontend/src/pages/institute/InstituteInterviewAssignmentsPage.tsx": {
+          "statements": 94.29,
+          "branches": 87.05,
+          "functions": 85.71,
+          "lines": 94.29
+        },
+        "frontend/src/pages/institute/InstituteProfilePage.tsx": {
+          "statements": 95.96,
+          "branches": 92,
+          "functions": 60,
+          "lines": 95.96
+        },
+        "frontend/src/pages/institute/InstituteReadinessPage.tsx": {
+          "statements": 93.82,
+          "branches": 88.13,
+          "functions": 75,
+          "lines": 93.82
+        },
+        "frontend/src/pages/institute/InstituteStudentDetailPage.tsx": {
+          "statements": 92.8,
+          "branches": 80.67,
+          "functions": 73.68,
+          "lines": 92.8
+        },
+        "frontend/src/pages/institute/InstituteStudentsPage.tsx": {
+          "statements": 97.66,
+          "branches": 83.93,
+          "functions": 75.47,
+          "lines": 97.66
+        },
+        "frontend/src/pages/institute/InstituteTemplatesPage.tsx": {
+          "statements": 96.65,
+          "branches": 89.5,
+          "functions": 75.67,
+          "lines": 96.65
+        },
+        "frontend/src/pages/institute/InstituteTrainerDetailPage.tsx": {
+          "statements": 92.05,
+          "branches": 71.55,
+          "functions": 70,
+          "lines": 92.05
+        },
+        "frontend/src/pages/institute/InstituteTrainersPage.tsx": {
+          "statements": 94.05,
+          "branches": 86.73,
+          "functions": 85,
+          "lines": 94.05
+        },
+        "frontend/src/pages/institute/TrainerBatchAnalyticsPage.tsx": {
+          "statements": 83.87,
+          "branches": 82.97,
+          "functions": 50,
+          "lines": 83.87
+        },
+        "frontend/src/pages/institute/TrainerBatchReadinessPage.tsx": {
+          "statements": 81.22,
+          "branches": 72.5,
+          "functions": 33.33,
+          "lines": 81.22
+        },
+        "frontend/src/pages/institute/TrainerBatchSkillGapsPage.tsx": {
+          "statements": 84.43,
+          "branches": 80.7,
+          "functions": 50,
+          "lines": 84.43
+        },
+        "frontend/src/pages/institute/TrainerDashboardPage.tsx": {
+          "statements": 89.19,
+          "branches": 84.12,
+          "functions": 57.14,
+          "lines": 89.19
+        },
+        "frontend/src/pages/institute/TrainerStudentReportDetailPage.tsx": {
+          "statements": 80.45,
+          "branches": 74,
+          "functions": 80,
+          "lines": 80.45
+        },
+        "frontend/src/pages/institute/TrainerStudentReportsPage.tsx": {
+          "statements": 79.69,
+          "branches": 84.44,
+          "functions": 75,
+          "lines": 79.69
+        },
+        "frontend/src/pages/InterviewHistory.tsx": {
+          "statements": 0,
+          "branches": 0,
+          "functions": 0,
+          "lines": 0
+        },
+        "frontend/src/pages/InterviewScreen_BACKUP.tsx": {
+          "statements": 0,
+          "branches": 0,
+          "functions": 0,
+          "lines": 0
+        },
+        "frontend/src/pages/InterviewScreen.tsx": {
+          "statements": 96.63,
+          "branches": 80.93,
+          "functions": 95,
+          "lines": 96.63
+        },
+        "frontend/src/pages/InterviewSetup.tsx": {
+          "statements": 0,
+          "branches": 0,
+          "functions": 0,
+          "lines": 0
+        },
+        "frontend/src/pages/InterviewSetupPage.tsx": {
+          "statements": 95.76,
+          "branches": 77.69,
+          "functions": 90,
+          "lines": 95.76
+        },
+        "frontend/src/pages/LoginPage.tsx": {
+          "statements": 100,
+          "branches": 92.3,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/pages/NotFoundPage.tsx": {
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/pages/OrganizationDashboardPage.tsx": {
+          "statements": 98.41,
+          "branches": 77.27,
+          "functions": 88.88,
+          "lines": 98.41
+        },
+        "frontend/src/pages/OrganizationMembersPage.tsx": {
+          "statements": 96.14,
+          "branches": 83.09,
+          "functions": 73.33,
+          "lines": 96.14
+        },
+        "frontend/src/pages/OrganizationProfilePage.tsx": {
+          "statements": 93.72,
+          "branches": 87.09,
+          "functions": 75,
+          "lines": 93.72
+        },
+        "frontend/src/pages/OrganizationsAdminPage.tsx": {
+          "statements": 99.58,
+          "branches": 92.88,
+          "functions": 92.59,
+          "lines": 99.58
+        },
+        "frontend/src/pages/OrganizationSettingsPage.tsx": {
+          "statements": 94.5,
+          "branches": 93.75,
+          "functions": 91.66,
+          "lines": 94.5
+        },
+        "frontend/src/pages/PricingPage.tsx": {
+          "statements": 99.37,
+          "branches": 87.12,
+          "functions": 100,
+          "lines": 99.37
+        },
+        "frontend/src/pages/PrivacyPolicyPage.tsx": {
+          "statements": 100,
+          "branches": 83.33,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/pages/ProfilePage.tsx": {
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/pages/ReceiptPage.tsx": {
+          "statements": 100,
+          "branches": 86.95,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/pages/RegisterPage.tsx": {
+          "statements": 98.22,
+          "branches": 93.33,
+          "functions": 100,
+          "lines": 98.22
+        },
+        "frontend/src/pages/ReportDashboard.tsx": {
+          "statements": 97.26,
+          "branches": 87.5,
+          "functions": 93.1,
+          "lines": 97.26
+        },
+        "frontend/src/pages/ResetPasswordPage.tsx": {
+          "statements": 97,
+          "branches": 96.29,
+          "functions": 100,
+          "lines": 97
+        },
+        "frontend/src/pages/SettingsPage.tsx": {
+          "statements": 99.35,
+          "branches": 92.5,
+          "functions": 100,
+          "lines": 99.35
+        },
+        "frontend/src/pages/student/StudentAssignmentDetailPage.tsx": {
+          "statements": 100,
+          "branches": 85.1,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/pages/student/StudentAssignmentResultPage.tsx": {
+          "statements": 100,
+          "branches": 78.57,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/pages/student/StudentAssignmentsPage.tsx": {
+          "statements": 100,
+          "branches": 96.61,
+          "functions": 92.3,
+          "lines": 100
+        },
+        "frontend/src/pages/student/StudentDashboardPage.tsx": {
+          "statements": 98.73,
+          "branches": 95.45,
+          "functions": 81.81,
+          "lines": 98.73
+        },
+        "frontend/src/pages/student/StudentHistoryPage.tsx": {
+          "statements": 97.97,
+          "branches": 87.17,
+          "functions": 87.5,
+          "lines": 97.97
+        },
+        "frontend/src/pages/student/StudentReadinessPage.tsx": {
+          "statements": 100,
+          "branches": 88.46,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/pages/TermsOfServicePage.tsx": {
+          "statements": 100,
+          "branches": 83.33,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/pages/VerifyEmailPage.tsx": {
+          "statements": 96.66,
+          "branches": 88.46,
+          "functions": 100,
+          "lines": 96.66
+        },
+        "frontend/src/services/api.ts": {
+          "statements": 0,
+          "branches": 0,
+          "functions": 0,
+          "lines": 0
+        },
+        "frontend/src/services/voice.service.ts": {
+          "statements": 74.38,
+          "branches": 94.25,
+          "functions": 76.47,
+          "lines": 74.38
+        },
+        "frontend/src/store/index.ts": {
+          "statements": 70.23,
+          "branches": 92.85,
+          "functions": 23.52,
+          "lines": 70.23
+        },
+        "frontend/src/types/index.ts": {
+          "statements": 0,
+          "branches": 0,
+          "functions": 0,
+          "lines": 0
+        },
+        "frontend/src/utils/apiErrorMessage.ts": {
+          "statements": 68.96,
+          "branches": 81.81,
+          "functions": 100,
+          "lines": 68.96
+        },
+        "frontend/src/utils/audioPlanBuilder.ts": {
+          "statements": 97.56,
+          "branches": 97.61,
+          "functions": 100,
+          "lines": 97.56
+        },
+        "frontend/src/utils/authExpiry.ts": {
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/utils/avatarSemanticState.ts": {
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/utils/clientTelemetry.ts": {
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/utils/conceptRegistry.ts": {
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/utils/listVoices.ts": {
+          "statements": 65.21,
+          "branches": 100,
+          "functions": 100,
+          "lines": 65.21
+        },
+        "frontend/src/utils/microBehaviorScheduler.ts": {
+          "statements": 100,
+          "branches": 97.14,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/utils/organizationReadOnly.ts": {
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/utils/planLabel.ts": {
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/utils/predictiveBranches.ts": {
+          "statements": 96.42,
+          "branches": 90.19,
+          "functions": 100,
+          "lines": 96.42
+        },
+        "frontend/src/utils/rateLimit.ts": {
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/utils/razorpayCheckout.ts": {
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "lines": 100
+        },
+        "frontend/src/utils/reducedMotion.ts": {
+          "statements": 75,
+          "branches": 33.33,
+          "functions": 100,
+          "lines": 75
+        },
+        "frontend/src/utils/ttsCache.ts": {
+          "statements": 91.66,
+          "branches": 100,
+          "functions": 50,
+          "lines": 91.66
+        }
+      }
+    }
+  },
   "history": [
     {
       "label": "Phase 0 (unit tests only)",
@@ -746,6 +2397,163 @@
         "functions": 39,
         "lines": 46.83
       }
+    },
+    {
+      "label": "Phase 1B (security closure, unit + api)",
+      "recordedAt": "2026-12-22",
+      "commit": "9c30972",
+      "tests": 1574,
+      "coverage": {
+        "statements": 45.61,
+        "branches": 24.15,
+        "functions": 39.37,
+        "lines": 47.21
+      }
+    },
+    {
+      "label": "Phase 2 (module-wise API coverage)",
+      "recordedAt": "2026-12-22",
+      "commit": "32fccc9",
+      "tests": 2677,
+      "coverage": {
+        "statements": 82.36,
+        "branches": 60.93,
+        "functions": 84.17,
+        "lines": 83.84
+      }
+    },
+    {
+      "label": "Phase 2A (unit + api, after six launch-blocker fixes)",
+      "recordedAt": "2026-12-22",
+      "commit": "32fccc9",
+      "tests": 2718,
+      "coverage": {
+        "statements": 82.62,
+        "branches": 61.36,
+        "functions": 84.55,
+        "lines": 84.08
+      }
+    },
+    {
+      "label": "Phase 2B: financial integrity, webhooks, checkout, tenant isolation, admin protection",
+      "recordedAt": "2026-12-23",
+      "commit": "32fccc9",
+      "tests": 2770,
+      "coverage": {
+        "statements": 82.7,
+        "branches": 61.57,
+        "functions": 84.6,
+        "lines": 84.16
+      }
+    },
+    {
+      "label": "Phase 2C",
+      "recordedAt": "2026-12-23",
+      "commit": "32fccc9",
+      "tests": 2923,
+      "coverage": {
+        "statements": 82.92,
+        "branches": 62.53,
+        "functions": 84.91,
+        "lines": 84.38
+      }
+    },
+    {
+      "label": "Phase 2D: final backend stabilization (policies, review fixes, 470 routes)",
+      "recordedAt": "2026-12-23",
+      "commit": "32fccc9",
+      "tests": 3111,
+      "coverage": {
+        "statements": 84.49,
+        "branches": 64.54,
+        "functions": 86.85,
+        "lines": 85.84
+      }
     }
-  ]
+  ],
+  "ui": {
+    "label": "QA-4 consolidated visual and accessibility regression",
+    "recordedAt": "2026-12-24",
+    "commit": "32fccc9",
+    "dirty": true,
+    "suites": [
+      {
+        "name": "UI visual / responsive / accessibility",
+        "files": 4,
+        "tests": 2210,
+        "passed": 2210,
+        "failed": 0,
+        "skipped": 0,
+        "durationSec": 739
+      }
+    ],
+    "projects": {
+      "mobile-360": {
+        "tests": 274,
+        "passed": 274,
+        "failed": 0,
+        "skipped": 0
+      },
+      "mobile-390": {
+        "tests": 554,
+        "passed": 554,
+        "failed": 0,
+        "skipped": 0
+      },
+      "tablet-768": {
+        "tests": 554,
+        "passed": 554,
+        "failed": 0,
+        "skipped": 0
+      },
+      "desktop-1280": {
+        "tests": 274,
+        "passed": 274,
+        "failed": 0,
+        "skipped": 0
+      },
+      "desktop-1440": {
+        "tests": 554,
+        "passed": 554,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    "screenshots": {
+      "total": 288,
+      "byProject": {
+        "desktop-1440": 96,
+        "mobile-390": 96,
+        "tablet-768": 96
+      }
+    }
+  },
+  "e2e": {
+    "label": "QA-5B: consolidated full-stack E2E after the approved closure fixes (1 worker)",
+    "recordedAt": "2026-12-26",
+    "commit": "32fccc9",
+    "dirty": true,
+    "files": 22,
+    "tests": 90,
+    "passed": 89,
+    "expectedFail": 0,
+    "failed": 0,
+    "skipped": 0,
+    "blocked": 1,
+    "durationSec": 365,
+    "projects": {
+      "e2e-desktop": {
+        "tests": 87,
+        "passed": 86,
+        "failed": 0,
+        "skipped": 1
+      },
+      "e2e-mobile": {
+        "tests": 3,
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0
+      }
+    }
+  }
 }

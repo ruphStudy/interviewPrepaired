@@ -1,6 +1,7 @@
 import { Response, NextFunction } from 'express';
 import { AuthRequest } from '../middleware/auth';
 import { candidatePortalService } from '../services/CandidatePortalService';
+import { candidateIdentityLinkService } from '../services/CandidateIdentityLinkService';
 import { ApiError } from '../utils/ApiError';
 import { successResponse } from '../utils/ApiResponse';
 import { catchAsync } from '../utils/catchAsync';
@@ -56,6 +57,17 @@ export class CandidatePortalController {
 
     const result = await candidatePortalService.getHistory(req.user._id.toString(), { organizationId, page, limit });
     res.status(200).json(successResponse('Assessment history retrieved successfully', result));
+  });
+
+  /** POST /api/v1/candidate-portal/links/claim — QA-BL-046/047 durable link by invitation token (body: { token }). */
+  public claimLink = catchAsync(async (req: AuthRequest, res: Response, _next: NextFunction) => {
+    if (!req.user) {
+      throw new ApiError(401, 'Not authorized to access this route');
+    }
+    const result = await candidateIdentityLinkService.claimByInvitationToken(req.user._id.toString(), String(req.body.token));
+    res
+      .status(200)
+      .json(successResponse(result.alreadyLinked ? 'This assessment is already in your account' : 'Assessment added to your account', result));
   });
 }
 

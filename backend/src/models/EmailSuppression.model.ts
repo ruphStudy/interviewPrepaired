@@ -12,6 +12,13 @@ export interface IEmailSuppression extends Document {
   normalizedEmail: string;
   reason: EmailSuppressionReason;
   provider?: string;
+  /**
+   * QA-BL-058 — what created the suppression. 'account_deletion' marks the suppression added when an account is
+   * deleted: it protects the deleted account's former address. While a NEW, live account holds that address it is
+   * lifted only for essential account email (ESSENTIAL_ACCOUNT_EMAIL_TEMPLATES, Phase 2D policy); every other
+   * template stays suppressed (see TransactionalEmailService). Bounce/complaint suppressions always apply.
+   */
+  source?: 'account_deletion';
   createdAt: Date;
   updatedAt: Date;
 }
@@ -34,6 +41,10 @@ const emailSuppressionSchema = new Schema<IEmailSuppression>(
     provider: {
       type: String,
       trim: true,
+    },
+    source: {
+      type: String,
+      enum: ['account_deletion'],
     },
   },
   {

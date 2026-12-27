@@ -5,11 +5,19 @@
  * consistent without duplicating markup.
  */
 
+import { escapeHtml, safeLinkUrl } from './escapeHtml';
+
 const BRAND_COLOR = '#0D9488';
 const TEXT_COLOR = '#1F2937';
 const MUTED_COLOR = '#6B7280';
 const BORDER_COLOR = '#E5E7EB';
 
+/**
+ * Every field except `bodyHtml` is PLAIN TEXT and is HTML-escaped here (QA-BL-052): templates pass
+ * untrusted values such as organization names straight into `preheader`. `bodyHtml` is markup the
+ * template builds itself, and the template must escape every untrusted value it puts there.
+ * `ctaUrl` must be an absolute http(s) URL.
+ */
 export interface EmailLayoutParams {
   brandName: string;
   preheader?: string;
@@ -21,7 +29,13 @@ export interface EmailLayoutParams {
 }
 
 export function renderEmailLayout(params: EmailLayoutParams): string {
-  const { brandName, preheader, heading, bodyHtml, ctaLabel, ctaUrl, footerNote } = params;
+  const brandName = escapeHtml(params.brandName);
+  const preheader = escapeHtml(params.preheader);
+  const heading = escapeHtml(params.heading);
+  const ctaLabel = escapeHtml(params.ctaLabel);
+  const ctaUrl = params.ctaUrl ? safeLinkUrl(params.ctaUrl) : '';
+  const footerNote = escapeHtml(params.footerNote);
+  const { bodyHtml } = params;
 
   const ctaBlock =
     ctaLabel && ctaUrl

@@ -16,6 +16,17 @@ export enum OrganizationPermission {
   QUESTION_SETS_MANAGE = 'question-sets:manage',
   REPORTS_VIEW = 'reports:view',
   ANALYTICS_VIEW = 'analytics:view',
+  /**
+   * QA-BL-006 (Phase 2D): read access to employer candidate data — candidate profiles, resumes, applications,
+   * notes, screening, rankings, interview sessions/answers/reports and every other candidate-derived read.
+   * Deliberately NOT held by plain MEMBER: organization membership alone never grants candidate access.
+   * Candidate WRITES keep using INTERVIEWS_MANAGE (unchanged), held by the same roles that hold this.
+   * QA-6C approved policies: also required (in addition to the route's own permission) for candidate-related
+   * intelligence/integrity and calendar/ICS reads (QA-BL-421), and — the same restriction applied to institute
+   * learners — for institute student records, student interview-assignment records and student reports
+   * (QA-BL-434: owner, admin and trainers; a plain MEMBER is refused; students keep their own portal access).
+   */
+  CANDIDATES_VIEW = 'candidates:view',
 }
 
 const ALL_PERMISSIONS = Object.values(OrganizationPermission);
@@ -37,6 +48,10 @@ const TRAINER_PERMISSIONS = [
   OrganizationPermission.QUESTION_SETS_MANAGE,
   OrganizationPermission.REPORTS_VIEW,
   OrganizationPermission.ANALYTICS_VIEW,
+  // Employer candidate features are company-only (every employer candidate service asserts a company organization);
+  // kept so a trainer's existing candidate access (it already holds INTERVIEWS_MANAGE for candidate writes) is
+  // unchanged (QA-BL-014). In an institute it is what lets a trainer read student records and reports (QA-BL-434).
+  OrganizationPermission.CANDIDATES_VIEW,
 ] as const;
 
 const RECRUITER_PERMISSIONS = [
@@ -47,8 +62,10 @@ const RECRUITER_PERMISSIONS = [
   OrganizationPermission.QUESTION_SETS_VIEW,
   OrganizationPermission.REPORTS_VIEW,
   OrganizationPermission.ANALYTICS_VIEW,
+  OrganizationPermission.CANDIDATES_VIEW,
 ] as const;
 
+// QA-BL-006: no CANDIDATES_VIEW — a plain member sees organization-level data only, never candidate data.
 const MEMBER_PERMISSIONS = [
   OrganizationPermission.ORGANIZATION_VIEW,
   OrganizationPermission.INTERVIEWS_VIEW,

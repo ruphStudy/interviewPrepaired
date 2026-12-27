@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import AuthenticatedLayout from '../../components/AuthenticatedLayout';
 import { useOrganization } from '../../contexts/OrganizationContext';
+import { useRouteOrganization } from '../../hooks/useRouteOrganization';
 import employerApi, {
   EmployerJob,
   EmployerJobStatus,
@@ -36,7 +37,7 @@ import employerApi, {
   EmployerHiringWorkflowActionType,
   BulkCreateInterviewInvitationsResult,
 } from '../../api/employerApi';
-import { EMPTY_JOB_FORM, JobFormState, jobFormToPayload, jobToFormState } from './jobFormUtils';
+import { EMPTY_JOB_FORM, JobFormState, jobFormToUpdatePayload, jobToFormState } from './jobFormUtils';
 import {
   AlertCircle,
   Loader2,
@@ -62,6 +63,7 @@ import {
   Activity,
   Send,
 } from 'lucide-react';
+import { isOrganizationReadOnly, organizationReadOnlyLabel } from '../../utils/organizationReadOnly';
 
 const APPLICATIONS_PAGE_LIMIT = 20;
 
@@ -173,7 +175,7 @@ const CONFIRM_REQUIRED_STATUSES: EmployerJobStatus[] = ['closed', 'archived'];
 
 /** Label for the button that transitions TO `targetStatus` — "open" reads as "Reopen" only when coming from paused. */
 function actionLabel(currentStatus: EmployerJobStatus, targetStatus: EmployerJobStatus): string {
-  if (targetStatus === 'open') return currentStatus === 'paused' ? 'Reopen' : 'Open';
+  if (targetStatus === 'open') return currentStatus === 'paused' || currentStatus === 'closed' ? 'Reopen' : 'Open';
   if (targetStatus === 'paused') return 'Pause';
   if (targetStatus === 'closed') return 'Close';
   if (targetStatus === 'archived') return 'Archive';
@@ -203,11 +205,8 @@ const EmployerJobDetailPage: React.FC = () => {
   const { organizationId, jobId } = useParams<{ organizationId: string; jobId: string }>();
   const navigate = useNavigate();
   const {
-    activeOrganizationId,
     activeOrganization,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -335,15 +334,16 @@ const EmployerJobDetailPage: React.FC = () => {
   const [addingCandidateId, setAddingCandidateId] = useState<string | null>(null);
   const [addCandidateError, setAddCandidateError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
-
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
   const canView = hasPermission('organization:view');
-  const canManage = hasPermission('interviews:manage') && activeOrganization?.status !== 'archived';
+  const canViewCandidates = hasPermission('candidates:view');
+  // QA-BL-360: collaboration analytics require analytics:view (a plain member gets 403): neither fetch nor show them.
+  const canViewAnalytics = hasPermission('analytics:view');
+  const canManage = hasPermission('interviews:manage') && !isOrganizationReadOnly(activeOrganization?.status);
+  // QA-BL-139 item 8 / QA-BL-136 (QA-6B): the backend refuses creating or editing workflow rules on a closed
+  // (409 JOB_CLOSED) or archived (409 JOB_ARCHIVED) job; archiving a rule stays allowed, so only Create/Edit are hidden.
+  const workflowRulesEditable = job?.status !== 'closed' && job?.status !== 'archived';
 
   const fetchJob = useCallback(async () => {
     if (!organizationId || !jobId) return;
@@ -466,10 +466,10 @@ const EmployerJobDetailPage: React.FC = () => {
   }, [organizationId, jobId, applicationsPage]);
 
   useEffect(() => {
-    if (!isSyncing && activeOrganization?.type === 'company' && canView) {
+    if (!isSyncing && activeOrganization?.type === 'company' && canView && canViewCandidates) {
       fetchApplications();
     }
-  }, [isSyncing, activeOrganization, canView, fetchApplications]);
+  }, [isSyncing, activeOrganization, canView, canViewCandidates, fetchApplications]);
 
   const fetchRanking = useCallback(async () => {
     if (!organizationId || !jobId) return;
@@ -486,10 +486,10 @@ const EmployerJobDetailPage: React.FC = () => {
   }, [organizationId, jobId, appliedRankingFilters]);
 
   useEffect(() => {
-    if (!isSyncing && activeOrganization?.type === 'company' && canView) {
+    if (!isSyncing && activeOrganization?.type === 'company' && canView && canViewCandidates) {
       fetchRanking();
     }
-  }, [isSyncing, activeOrganization, canView, fetchRanking]);
+  }, [isSyncing, activeOrganization, canView, canViewCandidates, fetchRanking]);
 
   const handleApplyRankingFilters = (e: React.FormEvent) => {
     e.preventDefault();
@@ -522,10 +522,10 @@ const EmployerJobDetailPage: React.FC = () => {
   }, [organizationId, jobId, appliedComparisonFilters]);
 
   useEffect(() => {
-    if (!isSyncing && activeOrganization?.type === 'company' && canView) {
+    if (!isSyncing && activeOrganization?.type === 'company' && canView && canViewCandidates) {
       fetchComparison();
     }
-  }, [isSyncing, activeOrganization, canView, fetchComparison]);
+  }, [isSyncing, activeOrganization, canView, canViewCandidates, fetchComparison]);
 
   const handleApplyComparisonFilters = (e: React.FormEvent) => {
     e.preventDefault();
@@ -558,10 +558,10 @@ const EmployerJobDetailPage: React.FC = () => {
   }, [organizationId, jobId]);
 
   useEffect(() => {
-    if (!isSyncing && activeOrganization?.type === 'company' && canView) {
+    if (!isSyncing && activeOrganization?.type === 'company' && canView && canViewCandidates) {
       fetchPipeline();
     }
-  }, [isSyncing, activeOrganization, canView, fetchPipeline]);
+  }, [isSyncing, activeOrganization, canView, canViewCandidates, fetchPipeline]);
 
   const HIGH_IMPACT_STAGE_STATUSES = new Set<EmployerJobApplicationStatus>(['hired', 'rejected', 'withdrawn'] as EmployerJobApplicationStatus[]);
 
@@ -630,10 +630,10 @@ const EmployerJobDetailPage: React.FC = () => {
   }, [organizationId, jobId]);
 
   useEffect(() => {
-    if (!isSyncing && activeOrganization?.type === 'company' && canView) {
+    if (!isSyncing && activeOrganization?.type === 'company' && canView && canViewAnalytics) {
       fetchCollaborationAnalytics();
     }
-  }, [isSyncing, activeOrganization, canView, fetchCollaborationAnalytics]);
+  }, [isSyncing, activeOrganization, canView, canViewAnalytics, fetchCollaborationAnalytics]);
 
   const fetchJobShortlist = useCallback(async () => {
     if (!organizationId || !jobId) return;
@@ -650,10 +650,10 @@ const EmployerJobDetailPage: React.FC = () => {
   }, [organizationId, jobId]);
 
   useEffect(() => {
-    if (!isSyncing && activeOrganization?.type === 'company' && canView) {
+    if (!isSyncing && activeOrganization?.type === 'company' && canView && canViewCandidates) {
       fetchJobShortlist();
     }
-  }, [isSyncing, activeOrganization, canView, fetchJobShortlist]);
+  }, [isSyncing, activeOrganization, canView, canViewCandidates, fetchJobShortlist]);
 
   const fetchWorkflowRules = useCallback(async () => {
     if (!organizationId || !jobId) return;
@@ -789,7 +789,16 @@ const EmployerJobDetailPage: React.FC = () => {
   const handleBulkInvite = async () => {
     if (!organizationId || selectedApplicationIds.size === 0) return;
     const count = selectedApplicationIds.size;
-    if (!window.confirm(`Send an assessment invitation to ${count} selected candidate${count === 1 ? '' : 's'}?`)) return;
+    // QA-BL-046 (QA-6B, design 13.1.5): show every recipient address back to the recruiter before anything is sent.
+    const recipients = applications
+      .filter((a) => selectedApplicationIds.has(a.id))
+      .map((a) => `- ${a.candidate ? `${a.candidate.firstName} ${a.candidate.lastName}: ${a.candidate.email}` : 'Candidate (address on file)'}`);
+    if (
+      !window.confirm(
+        `Send an assessment invitation to ${count} selected candidate${count === 1 ? '' : 's'}?\n\nThe links will be emailed to:\n${recipients.join('\n')}\n\nCheck these addresses are correct. Anyone who can read a mailbox can open that assessment.`
+      )
+    )
+      return;
 
     setBulkInviteError(null);
     setBulkInviteResult(null);
@@ -925,7 +934,7 @@ const EmployerJobDetailPage: React.FC = () => {
     setSaveError(null);
     setSaved(false);
     try {
-      const response = await employerApi.updateJob(organizationId, jobId, jobFormToPayload(form));
+      const response = await employerApi.updateJob(organizationId, jobId, jobFormToUpdatePayload(form));
       setJob(response.data.job);
       setForm(jobToFormState(response.data.job));
       setIsEditing(false);
@@ -976,7 +985,7 @@ const EmployerJobDetailPage: React.FC = () => {
     }
   };
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -989,7 +998,7 @@ const EmployerJobDetailPage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -1079,11 +1088,11 @@ const EmployerJobDetailPage: React.FC = () => {
               )}
             </div>
 
-            {activeOrganization.status === 'archived' && (
+            {isOrganizationReadOnly(activeOrganization.status) && (
               <div className="flex items-start gap-2.5 bg-amber-50 dark:bg-future-warning/10 border border-amber-200 dark:border-future-warning/20 rounded-lg p-4 mb-6">
                 <AlertCircle size={18} className="text-mentor-warning mt-0.5 shrink-0" />
                 <p className="text-sm text-amber-800 dark:text-future-warning">
-                  This organization is archived. This job is read-only.
+                  This organization is {organizationReadOnlyLabel(activeOrganization.status)}. This job is read-only.
                 </p>
               </div>
             )}
@@ -1135,18 +1144,18 @@ const EmployerJobDetailPage: React.FC = () => {
               {isEditing ? (
                 <div className="space-y-5">
                   <div>
-                    <label className="label">Title</label>
-                    <input type="text" value={form.title} onChange={(e) => field('title', e.target.value)} className="input" maxLength={200} />
+                    <label htmlFor="job-detail-title" className="label">Title</label>
+                    <input id="job-detail-title" type="text" value={form.title} onChange={(e) => field('title', e.target.value)} className="input" maxLength={200} />
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="label">Job Code</label>
-                      <input type="text" value={form.jobCode} onChange={(e) => field('jobCode', e.target.value)} className="input" maxLength={50} />
+                      <label htmlFor="job-detail-job-code" className="label">Job Code</label>
+                      <input id="job-detail-job-code" type="text" value={form.jobCode} onChange={(e) => field('jobCode', e.target.value)} className="input" maxLength={50} />
                     </div>
                     <div>
-                      <label className="label">Department</label>
-                      <input
+                      <label htmlFor="job-detail-department" className="label">Department</label>
+                      <input id="job-detail-department"
                         type="text"
                         value={form.department}
                         onChange={(e) => field('department', e.target.value)}
@@ -1158,12 +1167,12 @@ const EmployerJobDetailPage: React.FC = () => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                      <label className="label">Location</label>
-                      <input type="text" value={form.location} onChange={(e) => field('location', e.target.value)} className="input" maxLength={200} />
+                      <label htmlFor="job-detail-location" className="label">Location</label>
+                      <input id="job-detail-location" type="text" value={form.location} onChange={(e) => field('location', e.target.value)} className="input" maxLength={200} />
                     </div>
                     <div>
-                      <label className="label">Workplace Type</label>
-                      <select
+                      <label htmlFor="job-detail-workplace-type" className="label">Workplace Type</label>
+                      <select id="job-detail-workplace-type"
                         value={form.workplaceType}
                         onChange={(e) => field('workplaceType', e.target.value as JobFormState['workplaceType'])}
                         className="input"
@@ -1177,8 +1186,8 @@ const EmployerJobDetailPage: React.FC = () => {
                       </select>
                     </div>
                     <div>
-                      <label className="label">Employment Type</label>
-                      <select
+                      <label htmlFor="job-detail-employment-type" className="label">Employment Type</label>
+                      <select id="job-detail-employment-type"
                         value={form.employmentType}
                         onChange={(e) => field('employmentType', e.target.value as JobFormState['employmentType'])}
                         className="input"
@@ -1195,8 +1204,8 @@ const EmployerJobDetailPage: React.FC = () => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                      <label className="label">Min Experience (years)</label>
-                      <input
+                      <label htmlFor="job-detail-experience-min-years" className="label">Min Experience (years)</label>
+                      <input id="job-detail-experience-min-years"
                         type="number"
                         min={0}
                         value={form.experienceMinYears}
@@ -1205,8 +1214,8 @@ const EmployerJobDetailPage: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="label">Max Experience (years)</label>
-                      <input
+                      <label htmlFor="job-detail-experience-max-years" className="label">Max Experience (years)</label>
+                      <input id="job-detail-experience-max-years"
                         type="number"
                         min={0}
                         value={form.experienceMaxYears}
@@ -1215,14 +1224,14 @@ const EmployerJobDetailPage: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="label">Openings</label>
-                      <input type="number" min={1} value={form.openings} onChange={(e) => field('openings', e.target.value)} className="input" />
+                      <label htmlFor="job-detail-openings" className="label">Openings</label>
+                      <input id="job-detail-openings" type="number" min={1} value={form.openings} onChange={(e) => field('openings', e.target.value)} className="input" />
                     </div>
                   </div>
 
                   <div>
-                    <label className="label">Description</label>
-                    <textarea
+                    <label htmlFor="job-detail-description" className="label">Description</label>
+                    <textarea id="job-detail-description"
                       value={form.description}
                       onChange={(e) => field('description', e.target.value)}
                       className="input"
@@ -1232,8 +1241,8 @@ const EmployerJobDetailPage: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="label">Responsibilities (one per line, or comma-separated)</label>
-                    <textarea
+                    <label htmlFor="job-detail-responsibilities-text" className="label">Responsibilities (one per line, or comma-separated)</label>
+                    <textarea id="job-detail-responsibilities-text"
                       value={form.responsibilitiesText}
                       onChange={(e) => field('responsibilitiesText', e.target.value)}
                       className="input"
@@ -1243,8 +1252,8 @@ const EmployerJobDetailPage: React.FC = () => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="label">Required Skills (one per line, or comma-separated)</label>
-                      <textarea
+                      <label htmlFor="job-detail-required-skills-text" className="label">Required Skills (one per line, or comma-separated)</label>
+                      <textarea id="job-detail-required-skills-text"
                         value={form.requiredSkillsText}
                         onChange={(e) => field('requiredSkillsText', e.target.value)}
                         className="input"
@@ -1252,8 +1261,8 @@ const EmployerJobDetailPage: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="label">Preferred Skills (one per line, or comma-separated)</label>
-                      <textarea
+                      <label htmlFor="job-detail-preferred-skills-text" className="label">Preferred Skills (one per line, or comma-separated)</label>
+                      <textarea id="job-detail-preferred-skills-text"
                         value={form.preferredSkillsText}
                         onChange={(e) => field('preferredSkillsText', e.target.value)}
                         className="input"
@@ -1264,16 +1273,16 @@ const EmployerJobDetailPage: React.FC = () => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                      <label className="label">Salary Min</label>
-                      <input type="number" min={0} value={form.salaryMin} onChange={(e) => field('salaryMin', e.target.value)} className="input" />
+                      <label htmlFor="job-detail-salary-min" className="label">Salary Min</label>
+                      <input id="job-detail-salary-min" type="number" min={0} value={form.salaryMin} onChange={(e) => field('salaryMin', e.target.value)} className="input" />
                     </div>
                     <div>
-                      <label className="label">Salary Max</label>
-                      <input type="number" min={0} value={form.salaryMax} onChange={(e) => field('salaryMax', e.target.value)} className="input" />
+                      <label htmlFor="job-detail-salary-max" className="label">Salary Max</label>
+                      <input id="job-detail-salary-max" type="number" min={0} value={form.salaryMax} onChange={(e) => field('salaryMax', e.target.value)} className="input" />
                     </div>
                     <div>
-                      <label className="label">Currency</label>
-                      <input
+                      <label htmlFor="job-detail-salary-currency" className="label">Currency</label>
+                      <input id="job-detail-salary-currency"
                         type="text"
                         value={form.salaryCurrency}
                         onChange={(e) => field('salaryCurrency', e.target.value)}
@@ -1284,8 +1293,8 @@ const EmployerJobDetailPage: React.FC = () => {
                   </div>
 
                   <div className="sm:w-1/3">
-                    <label className="label">Application Deadline</label>
-                    <input
+                    <label htmlFor="job-detail-application-deadline" className="label">Application Deadline</label>
+                    <input id="job-detail-application-deadline"
                       type="date"
                       value={form.applicationDeadline}
                       onChange={(e) => field('applicationDeadline', e.target.value)}
@@ -1482,7 +1491,7 @@ const EmployerJobDetailPage: React.FC = () => {
                         <span className={`badge ${STATUS_BADGE[row.toStatus]}`}>{STATUS_LABELS[row.toStatus]}</span>
                       </div>
                       <div className="sm:ml-auto text-xs text-mentor-text-muted">
-                        {formatDateTime(row.changedAt)} &middot; by membership {row.changedByMembershipId}
+                        {formatDateTime(row.changedAt)} &middot; by {row.changedByName || 'Former member'}
                       </div>
                     </div>
                   ))}
@@ -1550,8 +1559,8 @@ const EmployerJobDetailPage: React.FC = () => {
                         )}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
-                            <label className="label">Member</label>
-                            <select value={addMembershipId} onChange={(e) => setAddMembershipId(e.target.value)} className="input">
+                            <label htmlFor="job-detail-add-membership-id" className="label">Member</label>
+                            <select id="job-detail-add-membership-id" value={addMembershipId} onChange={(e) => setAddMembershipId(e.target.value)} className="input">
                               <option value="">Select a member</option>
                               {availableMembers.map((m) => (
                                 <option key={m.id} value={m.id}>
@@ -1564,8 +1573,8 @@ const EmployerJobDetailPage: React.FC = () => {
                             )}
                           </div>
                           <div>
-                            <label className="label">Hiring Team Role</label>
-                            <select
+                            <label htmlFor="job-detail-add-role" className="label">Hiring Team Role</label>
+                            <select id="job-detail-add-role"
                               value={addRole}
                               onChange={(e) => setAddRole(e.target.value as EmployerJobHiringTeamRole)}
                               className="input"
@@ -1616,7 +1625,7 @@ const EmployerJobDetailPage: React.FC = () => {
                           <div key={row.id} className="flex flex-col sm:flex-row sm:items-center gap-3 py-3">
                             <div className="flex-1 min-w-0">
                               <p className="text-sm font-medium text-mentor-text truncate">
-                                {row.member?.name || row.member?.email || row.membershipId}
+                                {row.member?.name || row.member?.email || 'Former member'}
                               </p>
                               <p className="text-xs text-mentor-text-muted">
                                 {row.member?.email || '—'} &middot; org role: {row.member?.organizationRole || '—'} &middot; added{' '}
@@ -1629,6 +1638,7 @@ const EmployerJobDetailPage: React.FC = () => {
                                   value={row.role}
                                   onChange={(e) => handleRoleChange(row.id, e.target.value as EmployerJobHiringTeamRole)}
                                   disabled={roleUpdatingId === row.id || removingId === row.id}
+                                  aria-label={`Hiring team role for ${row.member?.name || 'member'}`}
                                   className="input py-1.5 text-xs w-auto"
                                 >
                                   {EMPLOYER_JOB_HIRING_TEAM_ROLES.map((r) => (
@@ -1660,6 +1670,9 @@ const EmployerJobDetailPage: React.FC = () => {
               })()}
             </div>
 
+            {/* QA-BL-006: candidate/application sections need candidates:view — organization membership alone is not enough. */}
+            {canViewCandidates && (
+            <>
             <div className="card mt-6">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="section-title flex items-center gap-2 mb-0">
@@ -1893,8 +1906,8 @@ const EmployerJobDetailPage: React.FC = () => {
 
               <form onSubmit={handleApplyRankingFilters} className="flex flex-wrap items-end gap-3 mb-4">
                 <div>
-                  <label className="label mb-1 block">Status</label>
-                  <select
+                  <label htmlFor="job-detail-ranking-status-input" className="label mb-1 block">Status</label>
+                  <select id="job-detail-ranking-status-input"
                     value={rankingStatusInput}
                     onChange={(e) => setRankingStatusInput(e.target.value as EmployerJobApplicationStatus | '')}
                     className="input"
@@ -1908,8 +1921,8 @@ const EmployerJobDetailPage: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="label mb-1 block">Min. Score</label>
-                  <input
+                  <label htmlFor="job-detail-ranking-min-score-input" className="label mb-1 block">Min. Score</label>
+                  <input id="job-detail-ranking-min-score-input"
                     type="number"
                     min={0}
                     max={100}
@@ -1920,8 +1933,8 @@ const EmployerJobDetailPage: React.FC = () => {
                   />
                 </div>
                 <div className="flex-1 min-w-[180px]">
-                  <label className="label mb-1 block">Search Candidate</label>
-                  <input
+                  <label htmlFor="job-detail-ranking-search-input" className="label mb-1 block">Search Candidate</label>
+                  <input id="job-detail-ranking-search-input"
                     type="text"
                     value={rankingSearchInput}
                     onChange={(e) => setRankingSearchInput(e.target.value)}
@@ -1971,7 +1984,7 @@ const EmployerJobDetailPage: React.FC = () => {
                         : 'No candidates have an explainable score yet.'}
                     </p>
                   ) : (
-                    <div className="overflow-x-auto -mx-2">
+                    <div tabIndex={0} role="region" aria-label="Scrollable content" className="overflow-x-auto -mx-2">
                       <table className="w-full text-sm">
                         <thead>
                           <tr className="text-left text-xs text-mentor-text-muted border-b border-mentor-border">
@@ -2087,8 +2100,8 @@ const EmployerJobDetailPage: React.FC = () => {
 
               <form onSubmit={handleApplyComparisonFilters} className="flex flex-wrap items-end gap-3 mb-4">
                 <div>
-                  <label className="label mb-1 block">Status</label>
-                  <select
+                  <label htmlFor="job-detail-comparison-status-input" className="label mb-1 block">Status</label>
+                  <select id="job-detail-comparison-status-input"
                     value={comparisonStatusInput}
                     onChange={(e) => setComparisonStatusInput(e.target.value as EmployerJobApplicationStatus | '')}
                     className="input"
@@ -2102,8 +2115,8 @@ const EmployerJobDetailPage: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="label mb-1 block">Min. Overall Score</label>
-                  <input
+                  <label htmlFor="job-detail-comparison-min-score-input" className="label mb-1 block">Min. Overall Score</label>
+                  <input id="job-detail-comparison-min-score-input"
                     type="number"
                     min={0}
                     max={100}
@@ -2114,8 +2127,8 @@ const EmployerJobDetailPage: React.FC = () => {
                   />
                 </div>
                 <div className="flex-1 min-w-[180px]">
-                  <label className="label mb-1 block">Search Candidate</label>
-                  <input
+                  <label htmlFor="job-detail-comparison-search-input" className="label mb-1 block">Search Candidate</label>
+                  <input id="job-detail-comparison-search-input"
                     type="text"
                     value={comparisonSearchInput}
                     onChange={(e) => setComparisonSearchInput(e.target.value)}
@@ -2171,7 +2184,7 @@ const EmployerJobDetailPage: React.FC = () => {
                         : 'No candidates have a finalized assessment yet.'}
                     </p>
                   ) : (
-                    <div className="overflow-x-auto -mx-2">
+                    <div tabIndex={0} role="region" aria-label="Scrollable content" className="overflow-x-auto -mx-2">
                       <table className="w-full text-sm">
                         <thead>
                           <tr className="text-left text-xs text-mentor-text-muted border-b border-mentor-border">
@@ -2294,8 +2307,8 @@ const EmployerJobDetailPage: React.FC = () => {
 
               <div className="flex flex-wrap items-end gap-3 mb-4">
                 <div className="flex-1 min-w-[180px]">
-                  <label className="label mb-1 block">Search Candidate</label>
-                  <input
+                  <label htmlFor="job-detail-pipeline-search-input" className="label mb-1 block">Search Candidate</label>
+                  <input id="job-detail-pipeline-search-input"
                     type="text"
                     value={pipelineSearchInput}
                     onChange={(e) => setPipelineSearchInput(e.target.value)}
@@ -2382,6 +2395,7 @@ const EmployerJobDetailPage: React.FC = () => {
                                     <select
                                       value=""
                                       disabled={movingApplicationId === app.applicationId}
+                                      aria-label={`Move ${app.candidate.firstName} ${app.candidate.lastName} to stage`}
                                       onChange={(e) => {
                                         const target = e.target.value as EmployerJobApplicationStatus;
                                         e.target.value = '';
@@ -2447,6 +2461,7 @@ const EmployerJobDetailPage: React.FC = () => {
                                         handleMoveStage(app.applicationId, `${app.candidate.firstName} ${app.candidate.lastName}`, target);
                                       }
                                     }}
+                                    aria-label={`Move ${app.candidate.firstName} ${app.candidate.lastName} to stage`}
                                     className="input w-full mt-2 text-xs"
                                   >
                                     <option value="">Move to...</option>
@@ -2467,6 +2482,8 @@ const EmployerJobDetailPage: React.FC = () => {
                 </>
               )}
             </div>
+            </>
+            )}
 
             <div className="card mt-6">
               <h2 className="section-title flex items-center gap-2 mb-1">
@@ -2514,7 +2531,7 @@ const EmployerJobDetailPage: React.FC = () => {
                           <div key={s.status} className="flex items-center gap-2">
                             <span className="text-xs text-mentor-text-secondary w-24 shrink-0">{APPLICATION_STATUS_LABELS[s.status]}</span>
                             <div className="flex-1 h-2 rounded bg-mentor-surface overflow-hidden">
-                              <div className="h-full bg-primary-500" style={{ width: `${pct}%` }} />
+                              <div className="h-full bg-primary-500 dark:bg-future-violet" style={{ width: `${pct}%` }} />
                             </div>
                             <span className="text-xs text-mentor-text-muted w-8 text-right shrink-0">{s.count}</span>
                           </div>
@@ -2563,7 +2580,7 @@ const EmployerJobDetailPage: React.FC = () => {
 
                   <div>
                     <p className="label mb-2">Stage Transition Timing (observed only)</p>
-                    <div className="overflow-x-auto -mx-2">
+                    <div tabIndex={0} role="region" aria-label="Scrollable content" className="overflow-x-auto -mx-2">
                       <table className="w-full text-sm">
                         <thead>
                           <tr className="text-left text-xs text-mentor-text-muted border-b border-mentor-border">
@@ -2599,6 +2616,7 @@ const EmployerJobDetailPage: React.FC = () => {
               )}
             </div>
 
+            {canViewAnalytics && (
             <div className="card mt-6">
               <h2 className="section-title flex items-center gap-2 mb-1">
                 <Activity size={18} className="text-mentor-text-muted" />
@@ -2663,7 +2681,7 @@ const EmployerJobDetailPage: React.FC = () => {
                             <div key={role} className="flex items-center gap-2">
                               <span className="text-xs text-mentor-text-secondary w-24 shrink-0 capitalize">{role}</span>
                               <div className="flex-1 h-2 rounded bg-mentor-surface overflow-hidden">
-                                <div className="h-full bg-primary-500" style={{ width: `${(count / max) * 100}%` }} />
+                                <div className="h-full bg-primary-500 dark:bg-future-violet" style={{ width: `${(count / max) * 100}%` }} />
                               </div>
                               <span className="text-xs text-mentor-text-muted w-8 text-right shrink-0">{count}</span>
                             </div>
@@ -2681,7 +2699,7 @@ const EmployerJobDetailPage: React.FC = () => {
                             <div key={channel} className="flex items-center gap-2">
                               <span className="text-xs text-mentor-text-secondary w-20 shrink-0 capitalize">{channel.replace('_', ' ')}</span>
                               <div className="flex-1 h-2 rounded bg-mentor-surface overflow-hidden">
-                                <div className="h-full bg-primary-500" style={{ width: `${(count / max) * 100}%` }} />
+                                <div className="h-full bg-primary-500 dark:bg-future-violet" style={{ width: `${(count / max) * 100}%` }} />
                               </div>
                               <span className="text-xs text-mentor-text-muted w-8 text-right shrink-0">{count}</span>
                             </div>
@@ -2726,7 +2744,7 @@ const EmployerJobDetailPage: React.FC = () => {
                             <div key={type} className="flex items-center gap-2">
                               <span className="text-xs text-mentor-text-secondary w-40 shrink-0 capitalize">{type.replace(/_/g, ' ')}</span>
                               <div className="flex-1 h-2 rounded bg-mentor-surface overflow-hidden">
-                                <div className="h-full bg-primary-500" style={{ width: `${(count / max) * 100}%` }} />
+                                <div className="h-full bg-primary-500 dark:bg-future-violet" style={{ width: `${(count / max) * 100}%` }} />
                               </div>
                               <span className="text-xs text-mentor-text-muted w-8 text-right shrink-0">{count}</span>
                             </div>
@@ -2758,7 +2776,9 @@ const EmployerJobDetailPage: React.FC = () => {
                 </div>
               )}
             </div>
+            )}
 
+            {canViewCandidates && (
             <div className="card mt-6">
               <h2 className="section-title flex items-center gap-2 mb-4">
                 <Star size={18} className="text-mentor-text-muted" />
@@ -2815,11 +2835,12 @@ const EmployerJobDetailPage: React.FC = () => {
                 </div>
               )}
             </div>
+            )}
 
             <div className="card mt-6">
               <div className="flex items-center justify-between gap-3 flex-wrap mb-1">
                 <h2 className="section-title">Workflow Automation</h2>
-                {canManage && !showWorkflowForm && (
+                {canManage && workflowRulesEditable && !showWorkflowForm && (
                   <button onClick={handleOpenCreateWorkflowRule} className="btn btn-primary px-3 py-1.5 text-xs">
                     Create Rule
                   </button>
@@ -2829,17 +2850,22 @@ const EmployerJobDetailPage: React.FC = () => {
                 Deterministic (no AI) internal automation only — notes, notifications, and non-terminal pipeline moves. Never an
                 automatic hire/reject decision.
               </p>
+              {canManage && !workflowRulesEditable && (
+                <p className="text-xs text-mentor-text-muted mb-4">
+                  This job is {job.status} — its workflow rules can't be created or edited. You can still archive a rule to switch it off.
+                </p>
+              )}
 
               {showWorkflowForm && (
                 <form onSubmit={handleSaveWorkflowRule} className="surface-muted p-4 space-y-3 mb-4">
                   <p className="text-sm font-medium text-mentor-text">{editingWorkflowRuleId ? 'Edit Rule' : 'Create Rule'}</p>
                   <div>
-                    <label className="label">Name</label>
-                    <input value={workflowName} onChange={(e) => setWorkflowName(e.target.value)} className="input" maxLength={200} />
+                    <label htmlFor="job-detail-workflow-name" className="label">Name</label>
+                    <input id="job-detail-workflow-name" value={workflowName} onChange={(e) => setWorkflowName(e.target.value)} className="input" maxLength={200} />
                   </div>
                   <div>
-                    <label className="label">Trigger</label>
-                    <select
+                    <label htmlFor="job-detail-workflow-trigger" className="label">Trigger</label>
+                    <select id="job-detail-workflow-trigger"
                       value={workflowTrigger}
                       onChange={(e) => setWorkflowTrigger(e.target.value as EmployerHiringWorkflowTrigger)}
                       className="input"
@@ -3011,7 +3037,7 @@ const EmployerJobDetailPage: React.FC = () => {
               ) : workflowRules.length === 0 ? (
                 <p className="text-sm text-mentor-text-secondary text-center py-4">No workflow rules yet.</p>
               ) : (
-                <div className="overflow-x-auto">
+                <div tabIndex={0} role="region" aria-label="Scrollable content" className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="text-left text-xs text-mentor-text-muted border-b border-mentor-border">
@@ -3038,9 +3064,11 @@ const EmployerJobDetailPage: React.FC = () => {
                           <td className="py-2 pr-3">
                             {canManage && rule.status === 'active' && (
                               <div className="flex items-center gap-1.5">
-                                <button onClick={() => handleOpenEditWorkflowRule(rule)} className="btn btn-secondary px-2 py-1 text-xs">
-                                  Edit
-                                </button>
+                                {workflowRulesEditable && (
+                                  <button onClick={() => handleOpenEditWorkflowRule(rule)} className="btn btn-secondary px-2 py-1 text-xs">
+                                    Edit
+                                  </button>
+                                )}
                                 <button
                                   onClick={() => handleArchiveWorkflowRule(rule.id)}
                                   disabled={archivingWorkflowRuleId === rule.id}

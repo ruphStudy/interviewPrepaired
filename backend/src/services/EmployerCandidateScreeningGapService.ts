@@ -122,7 +122,7 @@ export class EmployerCandidateScreeningGapService {
    * historical access.
    */
   async getGaps(organizationId: string, actingRole: OrganizationMemberRole, applicationId: string): Promise<Record<string, unknown> | null> {
-    this.assertHasPermission(actingRole, OrganizationPermission.ORGANIZATION_VIEW);
+    this.assertHasPermission(actingRole, OrganizationPermission.CANDIDATES_VIEW);
 
     const organization = await this.getOrganizationById(organizationId);
     this.assertIsCompany(organization);
@@ -151,7 +151,7 @@ export class EmployerCandidateScreeningGapService {
     actingRole: OrganizationMemberRole,
     screeningId: string
   ): Promise<Record<string, unknown> | null> {
-    this.assertHasPermission(actingRole, OrganizationPermission.ORGANIZATION_VIEW);
+    this.assertHasPermission(actingRole, OrganizationPermission.CANDIDATES_VIEW);
 
     const organization = await this.getOrganizationById(organizationId);
     this.assertIsCompany(organization);
@@ -190,7 +190,7 @@ export class EmployerCandidateScreeningGapService {
     }
 
     const screening = await EmployerCandidateScreening.findOne({
-      _id: currentScreeningDetail.id,
+      _id: currentScreeningDetail.id as string,
       organizationId,
       applicationId,
     });
@@ -220,7 +220,7 @@ export class EmployerCandidateScreeningGapService {
     }
 
     const score = await EmployerCandidateScreeningScore.findOne({
-      _id: currentScoreDetail.id,
+      _id: currentScoreDetail.id as string,
       organizationId,
       screeningId: screening._id,
     });

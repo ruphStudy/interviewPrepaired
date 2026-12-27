@@ -72,9 +72,11 @@ const memoryItemSchema = new Schema<IMemoryItem>(
       type: String,
       trim: true,
     },
+    // QA-BL-062: 0 is the documented "warm-up answer, before question 1"
+    // marker (InterviewService.submitWarmUpAnswer); real questions are 1+.
     questionNumber: {
       type: Number,
-      min: 1,
+      min: 0,
     },
     timestamp: {
       type: Date,

@@ -77,18 +77,57 @@ const StudentDashboardPage: React.FC = () => {
     }
   };
 
+  // Derived only from the assignments already loaded: the first one in progress, otherwise the first not yet started.
+  const upcoming = dashboards.flatMap((block) => block.upcomingAssignments.map((assignment) => ({ assignment, block })));
+  const nextUp =
+    upcoming.find(({ assignment }) => assignment.status === 'in_progress') ||
+    upcoming.find(({ assignment }) => assignment.status === 'assigned');
+  const firstName = dashboards[0]?.student.firstName;
+
   return (
     <AuthenticatedLayout>
       <main className="page-container py-8">
         <div className="page-header">
-          <h1 className="page-title">Student Portal</h1>
+          <h1 className="page-title">{!loading && firstName ? `Hi, ${firstName}` : 'Student Portal'}</h1>
           <p className="page-subtitle">Interviews assigned to you by your institute.</p>
         </div>
 
+        {!loading && !error && nextUp && (
+          <section className="rounded-3xl bg-primary-600 dark:bg-future-cyan-soft text-white p-6 sm:p-8 mb-6 flex flex-col md:flex-row md:items-center gap-5">
+            <div className="flex-1 min-w-0 space-y-2">
+              <p className="m-0 text-sm font-semibold text-white/85">
+                {nextUp.assignment.status === 'in_progress' ? 'Continue where you left off' : 'Next assigned interview'}
+                <span aria-hidden="true"> &middot; </span>
+                {nextUp.block.organization.name}
+              </p>
+              <h2 className="m-0 text-[24px] sm:text-[28px] leading-tight font-extrabold tracking-[-0.02em] break-words">
+                {nextUp.assignment.templateName || 'Interview'}
+              </h2>
+              {nextUp.assignment.dueAt && <p className="m-0 text-sm text-white/85">Due {formatDate(nextUp.assignment.dueAt)}</p>}
+            </div>
+            <div className="flex flex-wrap gap-2.5 shrink-0">
+              <button
+                onClick={() => handleStartOrResume(nextUp.assignment)}
+                disabled={actionLoadingId === nextUp.assignment.assignmentId}
+                className="btn btn-accent min-h-[48px] px-6 text-base w-full sm:w-auto"
+              >
+                <Play size={16} />
+                {nextUp.assignment.status === 'in_progress' ? 'Resume interview' : 'Start interview'}
+              </button>
+              <button
+                onClick={() => navigate(`/student/assignments/${nextUp.assignment.assignmentId}`)}
+                className="btn min-h-[48px] px-4 border border-white/60 text-white hover:bg-white/10 focus-visible:ring-white w-full sm:w-auto"
+              >
+                View details
+              </button>
+            </div>
+          </section>
+        )}
+
         {actionError && (
-          <div className="flex items-start gap-2 bg-red-50 dark:bg-future-error/10 border border-red-200 dark:border-future-error/20 rounded-lg p-3 mb-4">
-            <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
-            <p className="text-sm text-mentor-error">{actionError}</p>
+          <div className="alert alert-danger mb-4" role="alert">
+            <AlertCircle size={16} className="mt-0.5 shrink-0" />
+            <p>{actionError}</p>
           </div>
         )}
 
@@ -191,7 +230,7 @@ const StudentDashboardPage: React.FC = () => {
                           </div>
                           <p className="text-xs text-mentor-text-muted">Due {formatDate(assignment.dueAt)}</p>
                         </div>
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
                           <button
                             onClick={() => navigate(`/student/assignments/${assignment.assignmentId}`)}
                             className="btn btn-secondary px-3 py-1.5 text-xs"

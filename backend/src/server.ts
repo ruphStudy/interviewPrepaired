@@ -3,11 +3,13 @@ import { connectDatabase } from './config/database';
 import { env, validateEnv, assertProductionSafety } from './config/environment';
 import { initMonitoring, captureException } from './config/monitoring';
 import { logInfo, logError } from './middleware/logger';
+import { prepareRateLimitStore } from './middleware/rateLimitStore';
 import { subscriptionPlanService } from './services/SubscriptionPlanService';
 import { creditPackService } from './services/CreditPackService';
 import { emailRetryService } from './services/EmailRetryService';
 import { emailVerificationService } from './services/EmailVerificationService';
 import { operationalJobService } from './services/OperationalJobService';
+import { billingSettlementService } from './services/BillingSettlementService';
 import { recordPollSuccess } from './utils/jobPollerHealth';
 import { createGracefulShutdown } from './utils/shutdown';
 import { JOB_POLL_INTERVAL_MS } from './constants/operationalJob';
@@ -25,6 +27,8 @@ const startServer = async (): Promise<void> => {
   try {
     // Connect to database
     await connectDatabase();
+    // QA-BL-132: shared rate-limit counters — build their TTL index before serving traffic (logged, never fatal).
+    await prepareRateLimitStore();
 
     // Ensure the default B2C subscription plan catalog exists
     try {
@@ -80,6 +84,8 @@ const startServer = async (): Promise<void> => {
           .runOnce()
           .then(() => operationalJobService.scanForExpiredSubscriptions())
           .then(() => operationalJobService.cleanupExpiredPrivacyExports())
+          // Paid orders whose entitlement grant failed or was interrupted (QA-BL-048 audit).
+          .then(() => billingSettlementService.retryStalledFulfillments())
           .then(() => recordPollSuccess())
           .catch((error) => {
             console.error('[OperationalJobService] runOnce failed', error);

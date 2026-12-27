@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import AuthenticatedLayout from '../../components/AuthenticatedLayout';
 import { useOrganization } from '../../contexts/OrganizationContext';
+import { useRouteOrganization } from '../../hooks/useRouteOrganization';
 import employerApi, { EmployerCollaborationMentionItem } from '../../api/employerApi';
 import { AlertCircle, Loader2, ChevronLeft, ChevronRight, AtSign } from 'lucide-react';
 
@@ -17,11 +18,8 @@ const EmployerMentionsPage: React.FC = () => {
   const { organizationId } = useParams<{ organizationId: string }>();
   const navigate = useNavigate();
   const {
-    activeOrganizationId,
     activeOrganization,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -31,13 +29,8 @@ const EmployerMentionsPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
-
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
   const canView = hasPermission('organization:view');
   const totalPages = Math.max(1, Math.ceil(total / PAGE_LIMIT));
 
@@ -62,7 +55,7 @@ const EmployerMentionsPage: React.FC = () => {
     }
   }, [isSyncing, activeOrganization, canView, fetchMentions]);
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -75,7 +68,7 @@ const EmployerMentionsPage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -155,7 +148,12 @@ const EmployerMentionsPage: React.FC = () => {
                       to={`/organizations/${organizationId}/employer/applications/${m.applicationId}`}
                       className="block hover:bg-mentor-surface transition-colors -mx-2 px-2 rounded"
                     >
-                      <p className="text-sm text-mentor-text">{m.body}</p>
+                      {m.candidateDetailsRestricted || m.body === undefined ? (
+                        // QA-BL-135/QA-BL-166: the note body is withheld from callers without candidates:view.
+                        <p className="text-sm text-mentor-text-muted italic">Note details restricted</p>
+                      ) : (
+                        <p className="text-sm text-mentor-text">{m.body}</p>
+                      )}
                       <p className="text-xs text-mentor-text-muted mt-1">
                         {m.author.displayName || 'Member'}
                         {m.candidate ? ` · ${m.candidate.firstName} ${m.candidate.lastName}` : ''}

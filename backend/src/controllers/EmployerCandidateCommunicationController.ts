@@ -33,7 +33,7 @@ export class EmployerCandidateCommunicationController {
     res.status(201).json(successResponse('Communication recorded successfully', { communication }));
   });
 
-  /** GET /api/v1/organizations/:organizationId/applications/:applicationId/communications — requires ORGANIZATION_VIEW. */
+  /** GET /api/v1/organizations/:organizationId/applications/:applicationId/communications — requires CANDIDATES_VIEW (QA-BL-006). */
   public getCommunications = catchAsync(async (req: OrganizationAuthRequest, res: Response, _next: NextFunction) => {
     const context = req.organizationContext;
     if (!context) {

@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import AuthenticatedLayout from '../../components/AuthenticatedLayout';
 import { useAuth } from '../../contexts/AuthContext';
 import { useOrganization } from '../../contexts/OrganizationContext';
+import { useRouteOrganization } from '../../hooks/useRouteOrganization';
 import instituteApi, {
   InstituteCreditPlan,
   InstitutePlanCode,
@@ -12,6 +13,8 @@ import instituteApi, {
 import organizationBillingApi, { OrgPaymentOrder } from '../../api/organizationBillingApi';
 import billingApi from '../../api/billingApi';
 import { openRazorpayCheckout } from '../../utils/razorpayCheckout';
+import { planDisplayName } from '../../utils/planLabel';
+import { ADJUSTMENT_REASON_MAX, ADJUSTMENT_REASON_MIN } from '../../api/adminUserCreditsApi';
 import {
   AlertCircle,
   Loader2,
@@ -24,6 +27,7 @@ import {
   ShoppingCart,
   Receipt,
 } from 'lucide-react';
+import { isOrganizationReadOnly, organizationReadOnlyLabel } from '../../utils/organizationReadOnly';
 
 const PAGE_LIMIT = 20;
 const ORDERS_PAGE_LIMIT = 10;
@@ -70,11 +74,8 @@ const InstituteBillingPage: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const {
-    activeOrganizationId,
     activeOrganization,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -92,6 +93,10 @@ const InstituteBillingPage: React.FC = () => {
   const [grantMode, setGrantMode] = useState<'plan' | 'amount'>('plan');
   const [grantPlanCode, setGrantPlanCode] = useState<InstitutePlanCode>('STARTER');
   const [grantAmount, setGrantAmount] = useState('');
+  // QA-BL-435: every grant carries a 5-300 character reason; the idempotency key is kept for the same intent until it
+  // succeeds, so a retry after a failed/uncertain request can never grant twice.
+  const [grantReason, setGrantReason] = useState('');
+  const pendingGrant = useRef<{ intent: string; key: string } | null>(null);
   const [granting, setGranting] = useState(false);
   const [grantError, setGrantError] = useState<string | null>(null);
   const [grantSuccess, setGrantSuccess] = useState<string | null>(null);
@@ -108,17 +113,12 @@ const InstituteBillingPage: React.FC = () => {
   const [ordersLoading, setOrdersLoading] = useState(true);
   const [ordersError, setOrdersError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
-
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
   const canView = hasPermission('organization:view');
   // Real self-service purchase — any institute owner/admin with
   // organization:update, same as before.
-  const canGrant = hasPermission('organization:update') && activeOrganization?.status !== 'archived';
+  const canGrant = hasPermission('organization:update') && !isOrganizationReadOnly(activeOrganization?.status);
   // Free "Administrative Credit Grant" — the backend now requires genuine
   // EnterSkill platform staff (User.role === 'admin') on top of
   // organization:update, closing a self-service free-credit bypass of the
@@ -198,16 +198,26 @@ const InstituteBillingPage: React.FC = () => {
       }
       payload = { amount };
     }
+    const reason = grantReason.trim();
+    if (reason.length < ADJUSTMENT_REASON_MIN || reason.length > ADJUSTMENT_REASON_MAX) {
+      setGrantError(`Enter a reason of ${ADJUSTMENT_REASON_MIN}-${ADJUSTMENT_REASON_MAX} characters`);
+      return;
+    }
 
-    // Generated once per deliberate submit; the button is disabled for the
-    // duration of the request (below), so a double-click cannot fire a
-    // second request with a different key for the same intent.
-    const idempotencyKey = generateIdempotencyKey();
+    // One key per intent: a resubmit of the same grant after a failure reuses it (the server applies it at most once);
+    // the button is disabled while the request runs, and a successful grant clears it so the next grant is new.
+    const intent = JSON.stringify({ ...payload, reason });
+    if (!pendingGrant.current || pendingGrant.current.intent !== intent) {
+      pendingGrant.current = { intent, key: generateIdempotencyKey() };
+    }
+    const idempotencyKey = pendingGrant.current.key;
     setGranting(true);
     try {
-      await instituteApi.grantInterviewCredits(organizationId, { ...payload, idempotencyKey });
+      await instituteApi.grantInterviewCredits(organizationId, { ...payload, reason, idempotencyKey });
+      pendingGrant.current = null;
       setGrantSuccess('Credits granted successfully.');
       setGrantAmount('');
+      setGrantReason('');
       await Promise.all([fetchSummary(), fetchLedger()]);
     } catch (err: any) {
       setGrantError(err.message || 'Failed to grant credits');
@@ -243,7 +253,7 @@ const InstituteBillingPage: React.FC = () => {
         providerOrderId: payload.providerOrderId,
         amountPaise: payload.amountPaise,
         currency: payload.currency,
-        description: `${activeOrganization?.name || 'Organization'} — ${planCode} interview credits`,
+        description: `${activeOrganization?.name || 'Organization'} — ${planDisplayName(planCode, { plans })} interview credits`,
         prefill: { name: user?.name, email: user?.email },
       });
 
@@ -273,7 +283,7 @@ const InstituteBillingPage: React.FC = () => {
     }
   };
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -286,7 +296,7 @@ const InstituteBillingPage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -341,11 +351,11 @@ const InstituteBillingPage: React.FC = () => {
           <p className="page-subtitle">Interview credit balance, plan catalog and credit history for {activeOrganization.name}.</p>
         </div>
 
-        {activeOrganization.status === 'archived' && (
+        {isOrganizationReadOnly(activeOrganization.status) && (
           <div className="flex items-start gap-2 bg-amber-50 dark:bg-future-warning/10 border border-amber-200 dark:border-future-warning/20 rounded-lg p-3 mb-6">
             <AlertCircle size={16} className="text-mentor-warning mt-0.5 shrink-0" />
             <p className="text-sm text-mentor-warning">
-              This organization is archived. Balance and history remain viewable, but credit grants are disabled.
+              This organization is {organizationReadOnlyLabel(activeOrganization.status)}. Balance and history remain viewable, but credit grants are disabled.
             </p>
           </div>
         )}
@@ -376,16 +386,23 @@ const InstituteBillingPage: React.FC = () => {
                 </div>
               </div>
               {balance === 0 && (
-                <div className="flex items-start gap-2 bg-amber-50 dark:bg-future-warning/10 border border-amber-200 dark:border-future-warning/20 rounded-lg p-3">
-                  <AlertCircle size={16} className="text-mentor-warning mt-0.5 shrink-0" />
+                <div className="alert alert-warning" role="status">
+                  <AlertCircle size={16} className="mt-0.5 shrink-0" />
                   <div>
-                    <p className="text-sm text-mentor-warning mb-2">Your organization has no interview credits remaining.</p>
-                    <a href="#buy-credits" className="btn btn-primary btn-sm mr-2">
-                      Buy Credits
-                    </a>
-                    <a href="#buy-credits" className="btn btn-secondary btn-sm">
-                      View Plans
-                    </a>
+                    <p className={canGrant ? 'mb-2' : ''}>
+                      Your organization has no interview credits remaining.
+                      {!canGrant && ' Ask an organization admin to add credits.'}
+                    </p>
+                    {canGrant && (
+                      <div className="flex flex-wrap gap-2">
+                        <a href="#buy-credits" className="btn btn-primary btn-sm">
+                          Buy Credits
+                        </a>
+                        <a href="#buy-credits" className="btn btn-secondary btn-sm">
+                          View Plans
+                        </a>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -394,9 +411,9 @@ const InstituteBillingPage: React.FC = () => {
         </div>
 
         {checkoutError && (
-          <div className="flex items-start gap-2 bg-red-50 dark:bg-future-error/10 border border-red-200 dark:border-future-error/20 rounded-lg p-3 mb-6">
-            <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
-            <p className="text-sm text-mentor-error">{checkoutError}</p>
+          <div className="alert alert-danger mb-6" role="alert">
+            <AlertCircle size={16} className="mt-0.5 shrink-0" />
+            <p>{checkoutError}</p>
           </div>
         )}
         {checkoutSuccess && (
@@ -487,9 +504,9 @@ const InstituteBillingPage: React.FC = () => {
             </p>
 
             {grantError && (
-              <div className="flex items-start gap-2 bg-red-50 dark:bg-future-error/10 border border-red-200 dark:border-future-error/20 rounded-lg p-3 mb-4">
-                <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
-                <p className="text-sm text-mentor-error">{grantError}</p>
+              <div className="alert alert-danger mb-4" role="alert">
+                <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                <p>{grantError}</p>
               </div>
             )}
             {grantSuccess && (
@@ -521,8 +538,9 @@ const InstituteBillingPage: React.FC = () => {
 
               {grantMode === 'plan' ? (
                 <div className="sm:w-1/3">
-                  <label className="label">Plan</label>
+                  <label htmlFor="f-institute-billing-plan" className="label">Plan</label>
                   <select
+                    id="f-institute-billing-plan"
                     value={grantPlanCode}
                     onChange={(e) => setGrantPlanCode(e.target.value as InstitutePlanCode)}
                     className="input"
@@ -539,8 +557,9 @@ const InstituteBillingPage: React.FC = () => {
                 </div>
               ) : (
                 <div className="sm:w-1/3">
-                  <label className="label">Credits to grant</label>
+                  <label htmlFor="f-institute-billing-credits-to-grant" className="label">Credits to grant</label>
                   <input
+                    id="f-institute-billing-credits-to-grant"
                     type="number"
                     min={1}
                     step={1}
@@ -551,6 +570,24 @@ const InstituteBillingPage: React.FC = () => {
                   />
                 </div>
               )}
+
+              <div>
+                <label htmlFor="f-institute-billing-grant-reason" className="label">Reason</label>
+                <textarea
+                  id="f-institute-billing-grant-reason"
+                  value={grantReason}
+                  onChange={(e) => setGrantReason(e.target.value)}
+                  className="input"
+                  rows={2}
+                  maxLength={ADJUSTMENT_REASON_MAX}
+                  aria-describedby="f-institute-billing-grant-reason-help"
+                  placeholder="e.g. Pilot cohort top-up agreed with the institute"
+                />
+                <p id="f-institute-billing-grant-reason-help" className="helper-text mt-1">
+                  {grantReason.trim().length}/{ADJUSTMENT_REASON_MAX} characters. Required, at least {ADJUSTMENT_REASON_MIN}. Recorded in the
+                  credit history and the audit trail.
+                </p>
+              </div>
 
               <button type="submit" disabled={granting} className="btn btn-primary">
                 {granting ? 'Granting...' : 'Grant Credits'}
@@ -581,10 +618,10 @@ const InstituteBillingPage: React.FC = () => {
               <p className="text-sm text-mentor-text-secondary">No credit transactions yet.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Credit transactions">
               <table className="min-w-full">
                 <thead>
-                  <tr className="border-b border-mentor-border">
+                  <tr className="table-head border-b border-mentor-border dark:border-future-border">
                     <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-mentor-text-muted">
                       Date
                     </th>
@@ -687,10 +724,10 @@ const InstituteBillingPage: React.FC = () => {
               <p className="text-sm text-mentor-text-secondary">No online purchases yet.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Online purchases">
               <table className="min-w-full">
                 <thead>
-                  <tr className="border-b border-mentor-border">
+                  <tr className="table-head border-b border-mentor-border dark:border-future-border">
                     <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-mentor-text-muted">Date</th>
                     <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-mentor-text-muted">Plan</th>
                     <th className="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wide text-mentor-text-muted">Amount</th>
@@ -701,7 +738,7 @@ const InstituteBillingPage: React.FC = () => {
                   {orders.map((order) => (
                     <tr key={order.id}>
                       <td className="px-6 py-3 text-sm text-mentor-text-secondary whitespace-nowrap">{formatDateTime(order.createdAt)}</td>
-                      <td className="px-6 py-3 text-sm text-mentor-text">{order.planCode || '—'}</td>
+                      <td className="px-6 py-3 text-sm text-mentor-text">{order.planCode ? planDisplayName(order.planCode, { plans }) : '—'}</td>
                       <td className="px-6 py-3 text-sm text-right text-mentor-text">{formatInr(order.amountPaise / 100)}</td>
                       <td className="px-6 py-3">
                         <span className={`badge ${order.status === 'paid' ? 'badge-success' : 'badge-neutral'}`}>{order.status}</span>

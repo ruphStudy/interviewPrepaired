@@ -2,8 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import AuthenticatedLayout from '../components/AuthenticatedLayout';
 import { useOrganization } from '../contexts/OrganizationContext';
+import { useRouteOrganization } from '../hooks/useRouteOrganization';
 import organizationApi from '../api/organizationApi';
 import { Building2, GraduationCap, AlertCircle, Loader2, Pencil, Archive } from 'lucide-react';
+import { isOrganizationReadOnly, organizationReadOnlyLabel } from '../utils/organizationReadOnly';
 
 const getStatusBadgeClass = (status: string) => {
   switch (status) {
@@ -24,9 +26,7 @@ const OrganizationProfilePage: React.FC = () => {
   const {
     activeOrganizationId,
     activeOrganization,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     refreshActiveOrganization,
     hasPermission,
   } = useOrganization();
@@ -42,12 +42,6 @@ const OrganizationProfilePage: React.FC = () => {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
-
-  useEffect(() => {
     if (activeOrganization && activeOrganizationId === organizationId) {
       setName(activeOrganization.name);
       setDescription(activeOrganization.description || '');
@@ -57,8 +51,9 @@ const OrganizationProfilePage: React.FC = () => {
     }
   }, [activeOrganization, activeOrganizationId, organizationId]);
 
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
-  const canEdit = hasPermission('organization:update') && activeOrganization?.status !== 'archived';
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
+  const canEdit = hasPermission('organization:update') && !isOrganizationReadOnly(activeOrganization?.status);
 
   const validate = (): boolean => {
     const errors: Record<string, string> = {};
@@ -74,12 +69,16 @@ const OrganizationProfilePage: React.FC = () => {
     setSaving(true);
     setSaveError(null);
     try {
+      // QA-BL-159: an update only changes the fields it names, so a cleared
+      // optional field is sent as '' (which the backend stores as unset) rather
+      // than dropped. QA-5 (QA-BL-282): contactEmail too — the backend accepts ''
+      // as "clear" since QA-3A, so a blank contact email is now actually removed.
       await organizationApi.updateOrganization(organizationId, {
         name: name.trim(),
-        description: description.trim() || undefined,
-        website: website.trim() || undefined,
-        contactEmail: contactEmail.trim() || undefined,
-        contactPhone: contactPhone.trim() || undefined,
+        description: description.trim(),
+        website: website.trim(),
+        contactEmail: contactEmail.trim(),
+        contactPhone: contactPhone.trim(),
       });
       await refreshActiveOrganization();
       setIsEditing(false);
@@ -103,7 +102,7 @@ const OrganizationProfilePage: React.FC = () => {
     setIsEditing(false);
   };
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -116,7 +115,7 @@ const OrganizationProfilePage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -154,11 +153,11 @@ const OrganizationProfilePage: React.FC = () => {
           )}
         </div>
 
-        {org.status === 'archived' && (
+        {isOrganizationReadOnly(org.status) && (
           <div className="flex items-start gap-2.5 bg-amber-50 dark:bg-future-warning/10 border border-amber-200 dark:border-future-warning/20 rounded-lg p-4 mb-6">
             <Archive size={18} className="text-mentor-warning mt-0.5 shrink-0" />
             <p className="text-sm text-amber-800 dark:text-future-warning">
-              This organization is archived. Its information is read-only.
+              This organization is {organizationReadOnlyLabel(org.status)}. Its information is read-only.
             </p>
           </div>
         )}

@@ -11,6 +11,12 @@ import { OrganizationType, OrganizationStatus } from '../constants/organization'
 import { OrganizationMemberRole } from '../constants/organizationMember';
 import { OrganizationPermission, hasOrganizationPermission } from '../constants/organizationPermissions';
 import { ApiError } from '../utils/ApiError';
+import { assertJobNotClosed } from './EmployerJobService';
+import { EmployerJobStatus } from '../constants/employerJob';
+
+/** QA-BL-139 item 8 (QA-6B): an archived job is terminal and read-only, so its automation cannot be created or edited. */
+export const JOB_ARCHIVED_RULES_MESSAGE = 'Job is archived and its workflow rules cannot be modified';
+export const JOB_ARCHIVED_ERROR_CODE = 'JOB_ARCHIVED';
 
 const WORKFLOW_VERSION = 'hiring-workflow-v1';
 const MAX_CONDITIONS = 10;
@@ -56,6 +62,9 @@ export class EmployerHiringWorkflowRuleService {
     this.assertIsCompany(organization);
     this.assertOrganizationMutable(organization);
     const job = await this.getJob(organization, jobId);
+    // QA-BL-136: workflow rules are job-scoped; a CLOSED job's automation is frozen (409 JOB_CLOSED).
+    assertJobNotClosed(job.status, 'Job is closed and its workflow rules cannot be modified');
+    this.assertJobNotArchived(job);
 
     const normalized = this.validateInput(input);
 
@@ -97,6 +106,10 @@ export class EmployerHiringWorkflowRuleService {
     this.assertOrganizationMutable(organization);
     const job = await this.getJob(organization, jobId);
 
+    // QA-BL-136: no rule edits (including re-enabling) on a CLOSED job. Archiving stays allowed (see archiveRule).
+    assertJobNotClosed(job.status, 'Job is closed and its workflow rules cannot be modified');
+    this.assertJobNotArchived(job);
+
     const rule = await this.findRule(organization, job, ruleId);
     if (rule.status !== 'active') {
       throw new ApiError(409, 'This workflow rule is archived and read-only.');
@@ -117,7 +130,12 @@ export class EmployerHiringWorkflowRuleService {
     return this.toDetail(rule);
   }
 
-  /** POST .../jobs/:jobId/workflow-rules/:ruleId/archive — requires INTERVIEWS_MANAGE. Read-only afterward. */
+  /**
+   * POST .../jobs/:jobId/workflow-rules/:ruleId/archive — requires INTERVIEWS_MANAGE. Read-only afterward.
+   * QA-BL-136: deliberately still allowed on a CLOSED job — existing applications keep moving through the pipeline
+   * and can still trigger active rules, so a recruiter must remain able to switch automation OFF. Archiving only ever
+   * reduces what the frozen job does; creating or editing a rule is refused instead.
+   */
   async archiveRule(
     organizationId: string,
     actingRole: OrganizationMemberRole,
@@ -140,6 +158,19 @@ export class EmployerHiringWorkflowRuleService {
     return this.toDetail(rule);
   }
 
+  private assertEntryList<T>(entries: T[] | undefined | null, field: 'conditions' | 'actions'): T[] {
+    if (entries === undefined || entries === null) return [];
+    if (!Array.isArray(entries)) {
+      throw new ApiError(400, `${field} must be an array`);
+    }
+    entries.forEach((entry, index) => {
+      if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) {
+        throw new ApiError(400, `${field}[${index}] must be an object`);
+      }
+    });
+    return entries;
+  }
+
   private validateInput(input: WorkflowRuleInput): Partial<IEmployerHiringWorkflowRule> {
     const name = input.name?.trim();
     if (!name) {
@@ -149,7 +180,12 @@ export class EmployerHiringWorkflowRuleService {
       throw new ApiError(400, 'Invalid trigger');
     }
 
-    const conditions = (input.conditions ?? []).slice(0, MAX_CONDITIONS).map((c) => {
+    // QA-BL-094: every condition/action entry must be an object — a null/scalar entry is a 400 naming the entry,
+    // never a TypeError 500.
+    const rawConditions = this.assertEntryList(input.conditions, 'conditions');
+    const rawActions = this.assertEntryList(input.actions, 'actions');
+
+    const conditions = rawConditions.slice(0, MAX_CONDITIONS).map((c) => {
       if (!CONDITION_FIELDS.includes(c.field)) {
         throw new ApiError(400, `Invalid condition field: ${c.field}`);
       }
@@ -163,7 +199,7 @@ export class EmployerHiringWorkflowRuleService {
       return { field: c.field, operator: c.operator, value };
     });
 
-    const actions = (input.actions ?? []).slice(0, MAX_ACTIONS).map((a) => {
+    const actions = rawActions.slice(0, MAX_ACTIONS).map((a) => {
       if (!ACTION_TYPES.includes(a.type)) {
         throw new ApiError(400, `Invalid action type: ${a.type}`);
       }
@@ -206,6 +242,13 @@ export class EmployerHiringWorkflowRuleService {
       throw new ApiError(404, 'Workflow rule not found');
     }
     return rule;
+  }
+
+  /** QA-BL-139 item 8 (QA-6B): create/edit refused on an ARCHIVED job (terminal, read-only); archiving a rule stays allowed. */
+  private assertJobNotArchived(job: IEmployerJob): void {
+    if (job.status === EmployerJobStatus.ARCHIVED) {
+      throw new ApiError(409, JOB_ARCHIVED_RULES_MESSAGE, undefined, JOB_ARCHIVED_ERROR_CODE);
+    }
   }
 
   private async getJob(organization: IOrganization, jobId: string): Promise<IEmployerJob> {

@@ -2,9 +2,10 @@ import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import { Types } from 'mongoose';
 import { AuthSession, IAuthSession } from '../models/AuthSession.model';
-import { IUser } from '../models/user.model';
+import { IUser, User } from '../models/user.model';
 import { env } from '../config/environment';
 import { SESSION_MAX_AGE_MS } from '../constants/authSecurity';
+import { authSecurityEventService } from './AuthSecurityEventService';
 
 export interface CreatedSession {
   token: string;
@@ -71,6 +72,24 @@ class AuthSessionService {
       filter.sessionId = { $ne: exceptSessionId };
     }
     await AuthSession.updateMany(filter, { $set: { status: 'revoked', revokedAt: new Date(), revokedReason: reason } });
+  }
+
+  /**
+   * QA-BL-300: an account deactivation revokes every credential issued before it, exactly like sign-out-everywhere:
+   * every AuthSession row is revoked (reason `account_deactivated`) and `tokensInvalidBefore` kills tokens that have
+   * no AuthSession. Reactivating the account restores nothing — the user must sign in again. Idempotent; records a
+   * `session_revoked` security event naming the acting administrator.
+   */
+  async revokeForAccountDeactivation(userId: string, actorUserId?: string): Promise<void> {
+    await User.updateOne({ _id: userId }, { $set: { tokensInvalidBefore: new Date() } });
+    const result = await AuthSession.updateMany(
+      { userId, status: 'active' },
+      { $set: { status: 'revoked', revokedAt: new Date(), revokedReason: 'account_deactivated' } }
+    );
+    await authSecurityEventService.record('session_revoked', {
+      userId,
+      metadata: { reason: 'account_deactivated', revokedSessions: result.modifiedCount ?? 0, ...(actorUserId ? { actorUserId } : {}) },
+    });
   }
 }
 

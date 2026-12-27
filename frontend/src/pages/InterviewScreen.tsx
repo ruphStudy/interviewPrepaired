@@ -21,6 +21,7 @@ import {
 import { buildAudioPlan, splitLeadInAndQuestion, type AudioPlanItem } from '../utils/audioPlanBuilder';
 import { useClientTelemetry } from '../hooks/useClientTelemetry';
 import { getLatencyTier } from '../config/latencyTiers';
+import BrandMark from '../components/BrandMark';
 import {
   PlayCircle,
   Mic,
@@ -31,13 +32,22 @@ import {
   Lightbulb,
   Keyboard,
   AlertCircle,
+  X,
 } from 'lucide-react';
 
 interface LocationState {
   interview?: any;
 }
 
-export const InterviewScreen: React.FC = () => {
+export /**
+ * UI-3: the interview room always renders as the dark "Night Room", whatever the
+ * user's saved theme. `dark` on the page wrapper (never on <html>) switches the
+ * theme tokens for this subtree only; the wrapper also sets its own bg/text
+ * because `dark:` variants apply to descendants, not to the element itself.
+ */
+const NIGHT_ROOM = 'dark min-h-screen bg-mentor-bg text-mentor-text';
+
+const InterviewScreen: React.FC = () => {
   const { interviewId } = useParams<{ interviewId: string }>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -211,6 +221,9 @@ export const InterviewScreen: React.FC = () => {
     if (!speechSupported) setUseTypedAnswer(true);
   }, [speechSupported]);
 
+  // QA-BL-320: id of the interview whose fresh start response setup handed over in router state.
+  const handedOverInterviewIdRef = useRef<string | null>(null);
+
   useEffect(() => {
     if (!interviewId) {
       navigate('/setup');
@@ -228,8 +241,15 @@ export const InterviewScreen: React.FC = () => {
       setCurrentPresentationType(undefined);
       setIsWarmUpTurn(false);
       setWarmUpDisplayText('');
+      // QA-BL-320: the hand-over is one-time. Router state survives a browser reload, so leaving it in the
+      // history entry made a reload mid-interview reopen question 1 (already answered) instead of asking the
+      // server where the session is. Drop it now; the re-run of this effect keeps the room as it is.
+      handedOverInterviewIdRef.current = interviewId;
+      navigate(location.pathname, { replace: true, state: null });
       return;
     }
+
+    if (handedOverInterviewIdRef.current === interviewId) return;
 
     let cancelled = false;
     (async () => {
@@ -714,9 +734,10 @@ export const InterviewScreen: React.FC = () => {
 
   if (loadError) {
     return (
-      <div className="min-h-screen bg-mentor-bg dark:bg-future-bg flex flex-col items-center justify-center px-4 text-center">
-        <p className="text-base font-semibold text-mentor-text dark:text-future-text mb-1.5">Unable to load interview</p>
-        <p className="text-sm text-mentor-text-muted dark:text-future-muted mb-5 max-w-sm">{loadError}</p>
+      <div className={`${NIGHT_ROOM} flex flex-col items-center justify-center px-4 text-center`}>
+        <AlertCircle size={36} className="text-mentor-error mb-3" />
+        <p className="text-base font-semibold text-mentor-text mb-1.5">Unable to load interview</p>
+        <p className="text-sm text-mentor-text-secondary mb-5 max-w-sm">{loadError}</p>
         <div className="flex gap-3">
           <button onClick={() => window.location.reload()} className="btn btn-secondary">Try Again</button>
           <button onClick={() => navigate('/history')} className="btn btn-primary">Interview History</button>
@@ -727,141 +748,161 @@ export const InterviewScreen: React.FC = () => {
 
   if (!interviewData || !currentQuestion) {
     return (
-      <div className="min-h-screen bg-mentor-bg dark:bg-future-bg flex flex-col items-center justify-center px-4">
-        <Loader2 className="w-10 h-10 text-primary-600 dark:text-future-violet animate-spin mb-4" />
-        <p className="text-base font-semibold text-mentor-text dark:text-future-text mb-1">Loading interview...</p>
-        <p className="text-sm text-mentor-text-muted dark:text-future-muted">Preparing your interview experience</p>
+      <div className={`${NIGHT_ROOM} flex flex-col items-center justify-center px-4`}>
+        <Loader2 className="w-10 h-10 text-future-violet animate-spin mb-4" />
+        <p className="text-base font-semibold text-mentor-text mb-1">Loading interview...</p>
+        <p className="text-sm text-mentor-text-secondary">Preparing your interview experience</p>
       </div>
     );
   }
 
   const showQuestion = phase !== 'READY' && phase !== 'WELCOME' && phase !== 'COMPLETED' && !!currentQuestion;
+  const progressLabel = isWarmUpTurn ? 'Warm-up' : `Question ${currentQuestionNumber} of ${totalQuestions}`;
+  const progressPercent = isWarmUpTurn ? 0 : totalQuestions ? (currentQuestionNumber / totalQuestions) * 100 : 0;
+  const difficultyLabel = `${interviewData.difficulty?.charAt(0).toUpperCase() + interviewData.difficulty?.slice(1)} Level`;
+  const showTypedAnswer = phase === 'LISTENING' && !isListening && !isSpeaking && useTypedAnswer;
+  const confirmExit = () => {
+    if (window.confirm('Exit this interview? Your saved progress will remain in Interview History so you can resume later.')) navigate('/history');
+  };
 
   return (
-    <div className="relative min-h-screen bg-mentor-bg dark:bg-future-bg flex flex-col">
-      <header className="w-full bg-white dark:bg-future-header border-b border-mentor-border dark:border-future-border px-4 py-4 md:px-8 md:py-5 flex items-center justify-between gap-4 shrink-0">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 mb-1.5">
-            <div className="w-5 h-5 rounded-md bg-primary-600 text-white flex items-center justify-center text-[9px] font-bold shrink-0">AI</div>
-            <span className="text-xs font-semibold text-mentor-text-muted">Interview Prepared Pro</span>
+    <div className={`${NIGHT_ROOM} flex flex-col`}>
+      {/* Header: brand, interview title and progress, with Exit in the same row (never overlapping the question count). */}
+      <header className="w-full bg-future-header border-b border-mentor-border shrink-0">
+        <div className="max-w-[1440px] mx-auto px-4 md:px-8 py-3 md:py-4 flex items-center gap-3 md:gap-5">
+          <div className="hidden md:flex items-center gap-4 shrink-0">
+            <BrandMark size="md" />
+            <span className="h-6 w-px bg-mentor-border" aria-hidden="true" />
           </div>
-          <h1 className="text-base md:text-xl font-semibold text-mentor-text tracking-tight truncate">{interviewData.topic} Interview</h1>
-          <span className="badge badge-info mt-1.5">{interviewData.difficulty?.charAt(0).toUpperCase() + interviewData.difficulty?.slice(1)} Level</span>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-[15px] md:text-lg font-bold text-mentor-text tracking-tight truncate">{interviewData.topic} Interview</h1>
+            <p className="text-xs md:text-sm text-mentor-text-secondary truncate">
+              <span>{difficultyLabel}</span>
+              <span aria-hidden="true"> · </span>
+              <span>{progressLabel}</span>
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={confirmExit}
+            className="btn btn-secondary shrink-0 px-3 md:px-4 py-2 text-xs md:text-sm"
+          >
+            <X size={16} aria-hidden="true" />
+            Exit Interview
+          </button>
         </div>
-        <div className="text-right shrink-0">
-          <p className="text-xs md:text-sm font-medium text-mentor-text-secondary mb-2">
-            {isWarmUpTurn ? 'Warm-up' : `Question ${currentQuestionNumber} of ${totalQuestions}`}
-          </p>
-          <div className="w-28 md:w-44 bg-mentor-surface rounded-full h-1.5">
-            <div className="bg-primary-600 h-1.5 rounded-full transition-all duration-500" style={{ width: `${isWarmUpTurn ? 0 : totalQuestions ? (currentQuestionNumber / totalQuestions) * 100 : 0}%` }} />
-          </div>
+        <div className="h-1 w-full bg-mentor-surface" role="progressbar" aria-label="Interview progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progressPercent)}>
+          <div className="h-1 bg-future-violet transition-all duration-500" style={{ width: `${progressPercent}%` }} />
         </div>
       </header>
 
-      <div className="flex-1 w-full max-w-[1440px] mx-auto px-4 md:px-7 py-5 md:py-6 grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-5 md:gap-6 min-h-0">
-        <div className="card p-0 overflow-hidden flex flex-col min-h-[380px] sm:min-h-[440px] lg:min-h-0">
-          <div className="flex-1 min-h-0">
+      <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 md:px-8 py-4 md:py-6 grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(320px,1fr)] gap-5 md:gap-6">
+        {/* Interviewer and question */}
+        <section className="flex flex-col gap-5 min-w-0">
+          <div className="relative rounded-2xl md:rounded-3xl overflow-hidden bg-mentor-card border border-mentor-border aspect-[4/3] sm:aspect-video">
             <InterviewerAvatar
               video={avatarVideo}
               onTelemetryEvent={(eventType, data) =>
                 telemetry.record(eventType as any, { questionNumber: currentQuestionNumber || undefined, data })
               }
             />
+            {/* Solid night backing keeps the phase label readable over any video frame. */}
+            <span className="absolute top-3 left-3 md:top-4 md:left-4 rounded-full bg-future-bg/90 p-0.5 shadow-sm">
+              <span className={`badge ${getPhaseChipClass(phase)}`} role="status">{getPhaseLabel(phase)}</span>
+            </span>
           </div>
-          <div className="px-5 py-3 border-t border-mentor-border flex items-center justify-center shrink-0"><span className={`badge ${getPhaseChipClass(phase)}`}>{getPhaseLabel(phase)}</span></div>
-        </div>
 
-        <div className="flex flex-col gap-4 min-h-0">
-          <div className="card flex-1 min-h-[220px] lg:min-h-0 overflow-y-auto">
+          <div className="min-h-[120px]">
             {phase === 'READY' && (
-              <div className="h-full flex flex-col items-center justify-center text-center p-6">
-                <PlayCircle size={40} className="text-primary-600 mb-3" />
-                <h2 className="section-title text-lg mb-2">Ready to begin?</h2>
-                <p className="text-sm text-mentor-text-secondary leading-relaxed mb-6">Click Start Interview when you're ready. Your AI interviewer will introduce the session and ask {totalQuestions} questions.</p>
-                <button onClick={handleStartInterview} className="btn btn-primary px-6"><PlayCircle size={18} />Start Interview</button>
+              <div className="flex flex-col items-start gap-3">
+                <h2 className="text-xl md:text-2xl font-bold text-mentor-text">Ready to begin?</h2>
+                <p className="text-sm md:text-base text-mentor-text-secondary leading-relaxed max-w-2xl">Click Start Interview when you're ready. Your AI interviewer will introduce the session and ask {totalQuestions} questions.</p>
+                <button onClick={handleStartInterview} className="btn btn-accent min-h-[48px] px-6 text-base"><PlayCircle size={18} />Start Interview</button>
               </div>
             )}
-            {phase === 'WELCOME' && <div className="h-full flex flex-col items-center justify-center text-center p-6"><Loader2 size={28} className="text-primary-600 animate-spin mb-3" /><p className="text-sm font-medium text-mentor-text-secondary">Your interviewer is getting started...</p></div>}
-            {phase === 'COMPLETED' && <div className="h-full flex flex-col items-center justify-center text-center p-6"><CheckCircle2 size={40} className="text-mentor-success mb-3" /><h2 className="section-title text-lg mb-2">Interview complete</h2><p className="text-sm text-mentor-text-secondary">Opening your feedback...</p></div>}
+            {phase === 'WELCOME' && <div className="flex items-center gap-3"><Loader2 size={22} className="text-future-violet animate-spin" /><p className="text-base font-medium text-mentor-text-secondary">Your interviewer is getting started...</p></div>}
+            {phase === 'COMPLETED' && <div className="flex items-center gap-3"><CheckCircle2 size={28} className="text-mentor-success" /><div><h2 className="text-xl font-bold text-mentor-text">Interview complete</h2><p className="text-sm text-mentor-text-secondary">Opening your feedback...</p></div></div>}
             {showQuestion && (
-              <div className="p-5 md:p-6 h-full flex flex-col" key={isWarmUpTurn ? 'warmup' : `question-${currentQuestionNumber}`}>
-                <div className="flex items-center justify-between gap-3 mb-4">
-                  <h2 className="section-title">{isWarmUpTurn ? 'Before we begin' : 'Current Question'}</h2>
-                  <span className="badge badge-info shrink-0">{isWarmUpTurn ? 'Warm-up' : `Question ${currentQuestionNumber} of ${totalQuestions}`}</span>
-                </div>
-                <p className="text-[19px] md:text-[21px] font-semibold text-mentor-text leading-relaxed">{isWarmUpTurn ? warmUpDisplayText : currentQuestion}</p>
-                {isListening && currentAnswer && <div className="mt-5 surface-muted p-3"><p className="text-xs text-mentor-text-muted mb-1">Captured answer</p><p className="text-sm text-mentor-text-secondary">{currentAnswer}</p></div>}
+              <div key={isWarmUpTurn ? 'warmup' : `question-${currentQuestionNumber}`}>
+                <p className="text-xs font-bold uppercase tracking-[0.08em] text-future-violet mb-2">{isWarmUpTurn ? 'Before we begin' : progressLabel}</p>
+                <p className="text-[20px] md:text-[26px] font-bold text-mentor-text leading-snug tracking-[-0.01em]">{isWarmUpTurn ? warmUpDisplayText : currentQuestion}</p>
               </div>
+            )}
+          </div>
+        </section>
+
+        {/* Answer panel */}
+        <aside className="flex flex-col gap-4 min-w-0">
+          <div className="card p-5 flex-1 min-h-[180px] flex flex-col">
+            <div className="flex items-center justify-between gap-3 mb-3">
+              <h2 className="text-sm font-bold text-mentor-text">Your answer</h2>
+              {isListening && <span className="text-xs font-semibold text-mentor-text-secondary flex items-center gap-1.5"><Mic size={12} className="text-mentor-error" />Live transcript</span>}
+            </div>
+            {showTypedAnswer ? (
+              <div className="flex flex-col flex-1">
+                <label htmlFor="typedInterviewAnswer" className="sr-only">Your answer</label>
+                <textarea
+                  id="typedInterviewAnswer"
+                  value={typedAnswer}
+                  onChange={(e) => setTypedAnswer(e.target.value)}
+                  rows={6}
+                  maxLength={5000}
+                  placeholder="Type your answer here..."
+                  className="input w-full resize-y flex-1 min-h-[140px] text-base"
+                  disabled={isProcessing}
+                />
+                <span className="text-xs text-mentor-text-muted mt-2">{typedAnswer.length}/5000</span>
+              </div>
+            ) : isListening && currentAnswer ? (
+              <p className="text-base text-mentor-text leading-relaxed whitespace-pre-wrap">{currentAnswer}</p>
+            ) : (
+              <p className="text-sm text-mentor-text-secondary leading-relaxed">
+                {isListening ? 'Listening... start speaking and your words will appear here.' : 'Your spoken answer appears here while you talk. You can also type your answer.'}
+              </p>
             )}
           </div>
 
           <div className="surface-muted p-4 shrink-0">
-            <div className="flex items-center gap-2 mb-1.5"><Lightbulb size={16} className="text-primary-600" /><p className="text-sm font-semibold text-mentor-text">Take your time</p></div>
+            <div className="flex items-center gap-2 mb-1.5"><Lightbulb size={16} className="text-future-violet" /><p className="text-sm font-semibold text-mentor-text">Take your time</p></div>
             <p className="text-xs text-mentor-text-secondary leading-relaxed">Structure your answer clearly. Use the microphone or type if speech recognition is unavailable.</p>
           </div>
-        </div>
-      </div>
+        </aside>
+      </main>
 
-      <div className="w-full max-w-[1440px] mx-auto px-4 md:px-7 pb-6 md:pb-8 shrink-0">
+      {/* Controls */}
+      <div className="w-full max-w-[1440px] mx-auto px-4 md:px-8 pb-6 md:pb-8 shrink-0">
         {(speechError || submissionError) && phase === 'LISTENING' && (
-          <div className="mb-3 rounded-lg border border-mentor-error/30 bg-mentor-error/10 p-3 flex items-start gap-2">
-            <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
-            <p className="text-sm text-mentor-error">{submissionError || speechError}</p>
+          <div className="alert alert-danger mb-3" role="alert">
+            <AlertCircle size={16} className="mt-0.5 shrink-0" />
+            <p className="m-0">{submissionError || speechError}</p>
           </div>
         )}
 
-        <div className="card py-5 min-h-[76px]">
+        <div className="min-h-[56px] flex items-center justify-center">
           {phase === 'LISTENING' && !isListening && !isSpeaking && !useTypedAnswer && (
             <div className="flex items-center justify-center flex-wrap gap-3">
-              <button onClick={handleStartAnswer} disabled={isProcessing} className="btn btn-primary px-7"><Mic size={18} />Start Answer</button>
-              <button onClick={() => { setUseTypedAnswer(true); setSubmissionError(''); }} disabled={isProcessing} className="btn btn-secondary px-5"><Keyboard size={17} />Type Answer</button>
+              <button onClick={() => { setUseTypedAnswer(true); setSubmissionError(''); }} disabled={isProcessing} className="btn btn-secondary min-h-[48px] px-5"><Keyboard size={17} />Type Answer</button>
+              <button onClick={handleStartAnswer} disabled={isProcessing} className="btn btn-accent min-h-[48px] px-7 text-base"><Mic size={18} />Start Answer</button>
             </div>
           )}
 
-          {phase === 'LISTENING' && !isListening && !isSpeaking && useTypedAnswer && (
-            <div className="max-w-3xl mx-auto px-4">
-              <label htmlFor="typedInterviewAnswer" className="label">Your answer</label>
-              <textarea
-                id="typedInterviewAnswer"
-                value={typedAnswer}
-                onChange={(e) => setTypedAnswer(e.target.value)}
-                rows={4}
-                maxLength={5000}
-                placeholder="Type your answer here..."
-                className="input w-full resize-y"
-                disabled={isProcessing}
-              />
-              <div className="flex items-center justify-between gap-3 mt-3 flex-wrap">
-                <span className="text-xs text-mentor-text-muted">{typedAnswer.length}/5000</span>
-                <div className="flex gap-2">
-                  {speechSupported && <button type="button" onClick={() => { setUseTypedAnswer(false); clearSpeechError(); setSubmissionError(''); }} className="btn btn-secondary">Use Microphone</button>}
-                  <button type="button" onClick={handleTypedSubmit} disabled={isProcessing || typedAnswer.trim().length < 3} className="btn btn-primary">Submit Answer</button>
-                </div>
-              </div>
+          {showTypedAnswer && (
+            <div className="flex items-center justify-center flex-wrap gap-3">
+              {speechSupported && <button type="button" onClick={() => { setUseTypedAnswer(false); clearSpeechError(); setSubmissionError(''); }} className="btn btn-secondary min-h-[48px]"><Mic size={16} />Use Microphone</button>}
+              <button type="button" onClick={handleTypedSubmit} disabled={isProcessing || typedAnswer.trim().length < 3} className="btn btn-accent min-h-[48px] px-7 text-base">Submit Answer</button>
             </div>
           )}
 
           {isListening && (
             <div className="flex flex-col items-center gap-2">
-              <button onClick={handleStopAnswer} className="btn px-7 bg-mentor-error text-white hover:opacity-90 focus-visible:ring-mentor-error"><Square size={16} />Stop Answer</button>
-              <span className="text-xs text-mentor-text-muted flex items-center gap-1.5"><Mic size={12} className="text-mentor-error" />Listening...</span>
+              <button onClick={handleStopAnswer} className="btn btn-danger min-h-[48px] px-7"><Square size={16} />Stop Answer</button>
+              <span className="text-xs text-mentor-text-secondary flex items-center gap-1.5"><Mic size={12} className="text-mentor-error" />Listening...</span>
             </div>
           )}
-          {phase === 'PROCESSING' && <div className="flex justify-center"><div className="inline-flex items-center gap-2.5 px-6 py-2.5 rounded-full bg-mentor-surface text-mentor-text-secondary text-sm font-medium"><Loader2 size={16} className="animate-spin" />Reviewing your answer...</div></div>}
-          {isSpeaking && !isListening && phase !== 'PROCESSING' && <div className="flex justify-center"><div className="inline-flex items-center gap-2 text-sm font-medium text-primary-600"><Volume2 size={16} />Interviewer is speaking</div></div>}
-          {phase === 'READY' && <p className="text-sm text-mentor-text-muted text-center">Click Start Interview above to begin.</p>}
+          {phase === 'PROCESSING' && <div className="inline-flex items-center gap-2.5 px-6 py-2.5 rounded-full bg-mentor-surface text-mentor-text-secondary text-sm font-medium"><Loader2 size={16} className="animate-spin" />Reviewing your answer...</div>}
+          {isSpeaking && !isListening && phase !== 'PROCESSING' && <div className="inline-flex items-center gap-2 text-sm font-medium text-future-violet"><Volume2 size={16} />Interviewer is speaking</div>}
+          {phase === 'READY' && <p className="text-sm text-mentor-text-secondary text-center">Click Start Interview above to begin.</p>}
         </div>
-      </div>
-
-      <div className="absolute top-4 right-4 md:top-5 md:right-6 z-50">
-        <button
-          onClick={() => {
-            if (window.confirm('Exit this interview? Your saved progress will remain in Interview History so you can resume later.')) navigate('/history');
-          }}
-          className="btn btn-secondary px-3.5 py-2 text-xs md:text-sm"
-        >
-          Exit Interview
-        </button>
       </div>
     </div>
   );

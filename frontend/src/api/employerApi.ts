@@ -14,6 +14,7 @@
 import axios, { AxiosInstance } from 'axios';
 import { attachAuthExpiryHandler } from '../utils/authExpiry';
 import { API_BASE_URL, API_TIMEOUT } from '../config/api.config';
+import { buildMultipartBody, multipartRequestConfig } from './multipart';
 
 export const COMPANY_SIZES = [
   { value: '1-10', label: '1-10 employees' },
@@ -37,6 +38,12 @@ export interface CompanyProfile {
   hiringEmail?: string;
   hiringPhone?: string;
 }
+
+/** Update body for the company profile: `null` clears the optional companySize / establishedYear (QA-5); '' clears a text, URL or email field. */
+export type CompanyProfileUpdatePayload = Omit<CompanyProfile, 'companySize' | 'establishedYear'> & {
+  companySize?: string | null;
+  establishedYear?: number | null;
+};
 
 export interface CompanyProfileResult {
   organization: { id: string; name: string; slug: string; status: string };
@@ -86,7 +93,8 @@ export const EMPLOYER_JOB_STATUS_TRANSITIONS: Record<EmployerJobStatus, Employer
   draft: ['open', 'archived'],
   open: ['paused', 'closed', 'archived'],
   paused: ['open', 'closed', 'archived'],
-  closed: ['archived'],
+  // QA-BL-131 (QA-6B): a closed job can be reopened.
+  closed: ['open', 'archived'],
   archived: [],
 };
 
@@ -122,17 +130,18 @@ export interface EmployerJobPayload {
   jobCode?: string;
   department?: string;
   location?: string;
-  workplaceType?: EmployerJobWorkplaceType;
-  employmentType?: EmployerJobEmploymentType;
-  experienceMinYears?: number;
-  experienceMaxYears?: number;
-  openings?: number;
+  /** QA-5: `null` (edit only) clears an optional selection or number. */
+  workplaceType?: EmployerJobWorkplaceType | null;
+  employmentType?: EmployerJobEmploymentType | null;
+  experienceMinYears?: number | null;
+  experienceMaxYears?: number | null;
+  openings?: number | null;
   description?: string;
   responsibilities?: string[];
   requiredSkills?: string[];
   preferredSkills?: string[];
-  salaryMin?: number;
-  salaryMax?: number;
+  salaryMin?: number | null;
+  salaryMax?: number | null;
   salaryCurrency?: string;
   applicationDeadline?: string;
 }
@@ -160,6 +169,8 @@ export interface EmployerJobStatusHistoryRow {
   fromStatus: EmployerJobStatus;
   toStatus: EmployerJobStatus;
   changedByMembershipId: string;
+  /** QA-BL-239: actor display name resolved within this organization ("Former member" / "Deleted User" when unavailable). Optional for older servers. */
+  changedByName?: string;
   changedAt: string;
   note?: string;
 }
@@ -464,6 +475,8 @@ export interface JobIntelligenceSnapshotRecord {
   competenciesId: string;
   snapshot: JobIntelligenceSnapshotContent;
   finalizedByMembershipId: string;
+  /** QA-BL-283: the actor's display name, resolved only within this organization ("Former member" / "Deleted User" otherwise). Show this, never the membership id. */
+  finalizedByName?: string;
   finalizedAt: string;
   createdAt: string;
 }
@@ -553,13 +566,14 @@ export interface EmployerCandidatePayload {
   currentCompany?: string;
   currentTitle?: string;
   location?: string;
-  totalExperienceYears?: number;
+  /** QA-5: `null` (edit only) clears an optional number. */
+  totalExperienceYears?: number | null;
   linkedinUrl?: string;
   portfolioUrl?: string;
   githubUrl?: string;
-  noticePeriodDays?: number;
-  currentSalary?: number;
-  expectedSalary?: number;
+  noticePeriodDays?: number | null;
+  currentSalary?: number | null;
+  expectedSalary?: number | null;
   salaryCurrency?: string;
   source?: EmployerCandidateSource;
   notes?: string;
@@ -930,6 +944,8 @@ export interface CandidateSourceAttribution {
   sourceUrl?: string;
   notes?: string;
   recordedByMembershipId: string;
+  /** QA-BL-283: the actor's display name, resolved only within this organization ("Former member" / "Deleted User" otherwise). Show this, never the membership id. */
+  recordedByName?: string;
   createdAt: string;
 }
 
@@ -1465,6 +1481,8 @@ export interface ApplicationShortlistDecision {
   explainableScore: number;
   decision: EmployerCandidateShortlistDecisionValue;
   decidedByMembershipId: string;
+  /** QA-BL-283: the actor's display name, resolved only within this organization ("Former member" / "Deleted User" otherwise). Show this, never the membership id. */
+  decidedByName?: string;
   decidedAt: string;
   createdAt: string;
 }
@@ -3249,13 +3267,16 @@ export type AssignEmployerJobApplicationCollaboratorResponse = ApiEnvelope<{ col
 
 export interface EmployerCollaborationMentionItem {
   noteId: string;
-  body: string;
+  /** Absent when `candidateDetailsRestricted` (QA-BL-135). */
+  body?: string;
   applicationId: string;
   jobId: string;
   jobTitle?: string;
   candidate?: { firstName: string; lastName: string };
   author: { membershipId: string; displayName?: string };
   createdAt: string;
+  /** QA-BL-135: the caller lacks candidates:view — note body and every candidate field are withheld. */
+  candidateDetailsRestricted?: boolean;
 }
 
 export interface EmployerCollaborationMentionsResponseData {
@@ -3282,8 +3303,11 @@ export interface EmployerCollaborationNotificationItem {
   actor: { membershipId: string; displayName?: string };
   applicationId: string;
   jobId: string;
-  candidate: { id: string; firstName?: string; lastName?: string };
+  /** Absent when `candidateDetailsRestricted` (QA-BL-135, QA-BL-166). */
+  candidate?: { id: string; firstName?: string; lastName?: string };
   context: { noteId?: string; collaborationRole?: EmployerJobApplicationCollaborationRole };
+  /** QA-BL-135: the caller lacks candidates:view — every candidate field is withheld. */
+  candidateDetailsRestricted?: boolean;
 }
 
 export interface EmployerCollaborationNotificationsResponseData {
@@ -4144,7 +4168,8 @@ export type EmployerIntegrationProvider =
   | 'google_calendar'
   | 'microsoft_calendar'
   | 'custom';
-export type EmployerIntegrationConnectionStatus = 'active' | 'disabled' | 'error';
+/** QA-BL-442: 'disconnected' = retired by an audited disconnect; its stored credentials were removed. */
+export type EmployerIntegrationConnectionStatus = 'active' | 'disabled' | 'error' | 'disconnected';
 
 export interface EmployerIntegrationConnectionConfig {
   baseUrl?: string;
@@ -4164,6 +4189,7 @@ export interface EmployerIntegrationConnection {
   connectionVersion: string;
   lastValidatedAt?: string;
   lastError?: string;
+  disconnectedAt?: string;
   mappingCount?: number;
   createdAt: string;
   updatedAt: string;
@@ -4581,7 +4607,7 @@ class EmployerApiService {
   }
 
   /** PATCH-like merge (despite being a PUT) — omitted fields keep their current value. At least one field required. */
-  async updateCompanyProfile(organizationId: string, payload: CompanyProfile): Promise<UpdateCompanyProfileResponse> {
+  async updateCompanyProfile(organizationId: string, payload: CompanyProfileUpdatePayload): Promise<UpdateCompanyProfileResponse> {
     try {
       const response = await this.api.put<UpdateCompanyProfileResponse>(
         `/organizations/${organizationId}/company-profile`,
@@ -4656,7 +4682,7 @@ class EmployerApiService {
     }
   }
 
-  /** Audit-only read, newest first. `changedByMembershipId` is a raw membership id, not resolved to a name — no unrestricted member lookup is used for this. */
+  /** Audit-only read, newest first. `changedByName` is the actor's name resolved within this organization only (QA-BL-239); the raw `changedByMembershipId` is never shown to users. */
   async getJobStatusHistory(
     organizationId: string,
     jobId: string,
@@ -5092,11 +5118,10 @@ class EmployerApiService {
   /** Stateless — parses+validates the file and reports counts/per-row status, persists nothing. */
   async previewPeopleImport(organizationId: string, file: File): Promise<PreviewEmployerPeopleImportResponse> {
     try {
-      const formData = new FormData();
-      formData.append('file', file);
       const response = await this.api.post<PreviewEmployerPeopleImportResponse>(
         `/organizations/${organizationId}/employer-people/import/preview`,
-        formData
+        buildMultipartBody({ file }),
+        multipartRequestConfig()
       );
       return response.data;
     } catch (error: any) {
@@ -5107,11 +5132,10 @@ class EmployerApiService {
   /** Re-sends the SAME file to commit exactly what was previewed — the backend re-validates against current state rather than trusting the earlier preview. */
   async commitPeopleImport(organizationId: string, file: File): Promise<CommitEmployerPeopleImportResponse> {
     try {
-      const formData = new FormData();
-      formData.append('file', file);
       const response = await this.api.post<CommitEmployerPeopleImportResponse>(
         `/organizations/${organizationId}/employer-people/import/commit`,
-        formData
+        buildMultipartBody({ file }),
+        multipartRequestConfig()
       );
       return response.data;
     } catch (error: any) {
@@ -5175,14 +5199,13 @@ class EmployerApiService {
     }
   }
 
-  /** Creates the NEXT resume version. `file` goes in as FormData under field name "resume" — never set Content-Type/boundary manually, axios/the browser handles it for FormData bodies. */
+  /** Creates the NEXT resume version. `file` goes in as a multipart body under field name "resume" (see api/multipart.ts: the instance's JSON default Content-Type must be cleared, and the boundary is set by the browser). */
   async uploadCandidateResume(organizationId: string, candidateId: string, file: File): Promise<UploadCandidateResumeResponse> {
     try {
-      const formData = new FormData();
-      formData.append('resume', file);
       const response = await this.api.post<UploadCandidateResumeResponse>(
         `/organizations/${organizationId}/candidates/${candidateId}/resumes`,
-        formData
+        buildMultipartBody({ resume: file }),
+        multipartRequestConfig()
       );
       return response.data;
     } catch (error: any) {
@@ -6373,14 +6396,10 @@ class EmployerApiService {
     description?: string
   ): Promise<UploadOrganizationKnowledgeDocumentResponse> {
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-      if (title) formData.append('title', title);
-      if (description) formData.append('description', description);
       const response = await this.api.post<UploadOrganizationKnowledgeDocumentResponse>(
         `/organizations/${organizationId}/knowledge-bases/${knowledgeBaseId}/documents/upload`,
-        formData,
-        { headers: { 'Content-Type': 'multipart/form-data' } }
+        buildMultipartBody({ file, title, description }),
+        multipartRequestConfig()
       );
       return response.data;
     } catch (error: any) {
@@ -7483,6 +7502,30 @@ class EmployerApiService {
       return response.data;
     } catch (error: any) {
       throw new Error(error.message || 'Failed to disable integration');
+    }
+  }
+
+  /** QA-BL-420: the only way back from `disabled` — validated and audited server-side (422 when validation fails). */
+  async enableEmployerIntegrationConnection(organizationId: string, connectionId: string): Promise<ValidateEmployerIntegrationConnectionResponse> {
+    try {
+      const response = await this.api.post<ValidateEmployerIntegrationConnectionResponse>(
+        `/organizations/${organizationId}/integrations/${connectionId}/enable`
+      );
+      return response.data;
+    } catch (error: unknown) {
+      throw new Error((error instanceof Error && error.message) || 'Failed to enable integration');
+    }
+  }
+
+  /** QA-BL-442: audited disconnect — the server removes the stored secret and configuration (409 when already disconnected). */
+  async disconnectEmployerIntegrationConnection(organizationId: string, connectionId: string): Promise<DisableEmployerIntegrationConnectionResponse> {
+    try {
+      const response = await this.api.post<DisableEmployerIntegrationConnectionResponse>(
+        `/organizations/${organizationId}/integrations/${connectionId}/disconnect`
+      );
+      return response.data;
+    } catch (error: unknown) {
+      throw new Error((error instanceof Error && error.message) || 'Failed to disconnect integration');
     }
   }
 

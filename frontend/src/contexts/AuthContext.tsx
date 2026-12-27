@@ -2,6 +2,8 @@ import React, { createContext, useContext, useState, useEffect, ReactNode, useCa
 import axios from 'axios';
 import { API_BASE_URL } from '../config/api.config';
 import { getRateLimitMessage } from '../utils/rateLimit';
+import { getApiErrorMessage } from '../utils/apiErrorMessage';
+import { rememberSessionRejection } from '../utils/authExpiry';
 
 interface User {
   id: string;
@@ -115,7 +117,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       if (status === 401) {
         // Only a real authentication rejection should destroy the local
         // session. Network outages/5xx responses must not log users out.
+        rememberSessionRejection(error);
         clearAuth();
+      } else if (status === 429) {
+        // QA-BL-020: rate limited — the connection is fine, so don't say it isn't.
+        setAuthError(getRateLimitMessage(error) || 'Too many requests right now. Please wait a moment and try again.');
       } else {
         console.error('Error fetching user profile:', error);
         setAuthError('We could not verify your session right now. Check your connection and try again.');
@@ -153,10 +159,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     profileRequestRef.current = { token, promise };
   }, [token, fetchUserProfile]);
 
-  /** Re-fetches the current user — used after email verification so the unverified banner disappears without a full reload. */
+  /**
+   * Re-fetches the current user — used after email verification so the unverified banner disappears without a full reload.
+   * Reads the session token as of NOW (QA-BL-144): a caller holding an older render's `refreshUser` still refreshes the live session.
+   */
   const refreshUser = async () => {
-    if (!token) return;
-    await fetchUserProfile(token);
+    const activeToken = currentTokenRef.current;
+    if (!activeToken) return;
+    await fetchUserProfile(activeToken);
   };
 
   /** Explicit retry used by ProtectedRoute after a transient auth/bootstrap failure. */
@@ -184,7 +194,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         throw new Error(response.data.message || 'Login failed');
       }
     } catch (error: any) {
-      const message = getRateLimitMessage(error) || error.response?.data?.message || error.message || 'Login failed';
+      // QA-BL-143: a backend validation rejection shows its field reason, not the bare "Validation Error".
+      const message = getApiErrorMessage(error, error.message || 'Login failed');
       const code = error.response?.data?.code;
       const wrapped = new Error(message) as Error & { code?: string };
       if (code) wrapped.code = code;
@@ -219,12 +230,15 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         throw new Error(response.data.message || 'Registration failed');
       }
     } catch (error: any) {
-      const message = getRateLimitMessage(error) || error.response?.data?.message || error.message || 'Registration failed';
+      // QA-BL-143: a backend validation rejection shows its field reason, not the bare "Validation Error".
+      const message = getApiErrorMessage(error, error.message || 'Registration failed');
       throw new Error(message);
     }
   };
 
   const loginWithToken = (newToken: string, userData: User) => {
+    // QA-BL-148: the issuer already returned this token's user — like login/register, skip the redundant /auth/me.
+    profileKnownForTokenRef.current = newToken;
     applySessionToken(newToken);
     setUser(userData);
     setAuthError(null);

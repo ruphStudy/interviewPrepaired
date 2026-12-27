@@ -1,15 +1,14 @@
 import crypto from 'crypto';
 import { Types } from 'mongoose';
-import { PaymentOrder, IPaymentOrder, PaymentOrderStatus, PaymentPurchaseType } from '../models/PaymentOrder.model';
+import { PaymentOrder, IPaymentOrder, PaymentPurchaseType } from '../models/PaymentOrder.model';
 import { subscriptionPlanService } from './SubscriptionPlanService';
 import { userSubscriptionService } from './UserSubscriptionService';
 import { creditPackService } from './CreditPackService';
 import { getPaymentProvider } from '../payments';
 import { ApiError } from '../utils/ApiError';
+import { assertNotSettled, ensureProviderOrderOnce, resetForRetryIfNeeded } from './checkoutProviderOrder';
 import { BillingErrorCode } from '../constants/billing';
 
-const USABLE_STATUSES: PaymentOrderStatus[] = ['created', 'provider_created', 'payment_pending'];
-const RETRYABLE_STATUSES: PaymentOrderStatus[] = ['failed', 'cancelled', 'expired'];
 
 export interface CheckoutPayload {
   paymentOrderId: string;
@@ -58,6 +57,10 @@ class BillingCheckoutService {
     if (current && current.planCode === plan.code && current.status === 'active' && !current.cancelAtPeriodEnd) {
       throw new ApiError(400, 'You already have this plan active', undefined, BillingErrorCode.SUBSCRIPTION_ALREADY_ACTIVE);
     }
+    if (current && current.pendingPlanCode === plan.code && current.pendingPlanPaymentOrderId) {
+      // QA-BL-117: the scheduled plan change is already paid for.
+      throw new ApiError(400, 'This plan is already paid for and starts at the end of your current period', undefined, BillingErrorCode.SUBSCRIPTION_ALREADY_ACTIVE);
+    }
 
     return this.createOrder({
       userId,
@@ -86,7 +89,10 @@ class BillingCheckoutService {
   }
 
   private async createOrder(input: CreateOrderInput): Promise<CheckoutPayload> {
-    const existing = await PaymentOrder.findOne({ userId: input.userId, idempotencyKey: input.idempotencyKey });
+    // QA-BL-121: a personal checkout key is scoped to the buyer's PERSONAL
+    // orders; an organization order the same person created with the same key
+    // is a different operation and is never returned or matched here.
+    const existing = await PaymentOrder.findOne(personalOrderKey(input.userId, input.idempotencyKey));
     if (existing) {
       return this.resolveExisting(existing, input);
     }
@@ -113,7 +119,7 @@ class BillingCheckoutService {
       if (error?.code === 11000) {
         // Race: a concurrent request with the same key won — treat it the
         // same way we treat an already-existing order.
-        const winner = await PaymentOrder.findOne({ userId: input.userId, idempotencyKey: input.idempotencyKey });
+        const winner = await PaymentOrder.findOne(personalOrderKey(input.userId, input.idempotencyKey));
         if (winner) {
           return this.resolveExisting(winner, input);
         }
@@ -125,7 +131,8 @@ class BillingCheckoutService {
   }
 
   /** Same key + same product => return the existing usable order (or a fresh retry if it previously failed). Same key + different product => 409 conflict. */
-  private async resolveExisting(existing: IPaymentOrder, input: CreateOrderInput): Promise<CheckoutPayload> {
+  private async resolveExisting(existingOrder: IPaymentOrder, input: CreateOrderInput): Promise<CheckoutPayload> {
+    let existing = existingOrder;
     const sameProduct =
       existing.purchaseType === input.purchaseType &&
       existing.planCode === input.planCode &&
@@ -141,52 +148,21 @@ class BillingCheckoutService {
       );
     }
 
-    if (existing.status === 'paid') {
-      throw new ApiError(400, 'This purchase has already been completed', undefined, BillingErrorCode.PAYMENT_ALREADY_SETTLED);
-    }
+    // Paid, refunded or partially refunded: this key's purchase is finished
+    // and is never reopened with a new provider order (audit finding 12).
+    assertNotSettled(existing);
 
-    if (RETRYABLE_STATUSES.includes(existing.status)) {
-      // Genuine retry of the same deliberate purchase attempt — reset for a
-      // fresh provider order rather than dead-ending the user. Razorpay
-      // requires `receipt` to be unique per order, so a retry must mint a
-      // new one rather than reusing the failed attempt's receipt.
-      existing.status = 'created';
-      existing.providerOrderId = undefined;
-      existing.providerPaymentId = undefined;
-      existing.failureCode = undefined;
-      existing.failureMessage = undefined;
-      existing.receiptReference = `rcpt_${crypto.randomBytes(10).toString('hex')}`;
-      await existing.save();
-    }
+    // Failed/cancelled/expired: a conditional reset that keeps the old
+    // provider order id for late captures (audit finding 11).
+    existing = await resetForRetryIfNeeded(existing, 'rcpt');
 
     return this.ensureProviderOrder(existing);
   }
 
   private async ensureProviderOrder(order: IPaymentOrder): Promise<CheckoutPayload> {
-    if (order.providerOrderId && USABLE_STATUSES.includes(order.status)) {
-      return this.toCheckoutPayload(order);
-    }
-
-    const provider = getPaymentProvider();
-    if (!provider) {
-      throw new ApiError(503, 'Payment provider is not configured', undefined, BillingErrorCode.PAYMENT_PROVIDER_UNAVAILABLE);
-    }
-
-    const providerOrder = await provider.createOrder({
-      amountPaise: order.amountPaise,
-      currency: order.currency,
-      receipt: order.receiptReference,
-      notes: {
-        paymentOrderId: (order._id as Types.ObjectId).toString(),
-        purchaseType: order.purchaseType,
-      },
-    });
-
-    order.providerOrderId = providerOrder.id;
-    order.status = 'provider_created';
-    await order.save();
-
-    return this.toCheckoutPayload(order);
+    // Exactly one provider order per attempt, even for simultaneous requests (QA-BL-060).
+    const ready = await ensureProviderOrderOnce(order, { purchaseType: order.purchaseType });
+    return this.toCheckoutPayload(ready);
   }
 
   private toCheckoutPayload(order: IPaymentOrder): CheckoutPayload {
@@ -205,3 +181,8 @@ class BillingCheckoutService {
 }
 
 export const billingCheckoutService = new BillingCheckoutService();
+
+/** The buyer's personal order for a key (legacy rows without buyerType are personal). */
+function personalOrderKey(userId: string, idempotencyKey: string) {
+  return { userId, idempotencyKey, buyerType: { $ne: 'organization' as const } };
+}

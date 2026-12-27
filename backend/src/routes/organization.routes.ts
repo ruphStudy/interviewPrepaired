@@ -10,6 +10,7 @@ import instituteCourseController from '../controllers/InstituteCourseController'
 import instituteOverviewController from '../controllers/InstituteOverviewController';
 import instituteBatchController from '../controllers/InstituteBatchController';
 import instituteStudentController from '../controllers/InstituteStudentController';
+import instituteStudentLinkInvitationController from '../controllers/InstituteStudentLinkInvitationController';
 import instituteTrainerController from '../controllers/InstituteTrainerController';
 import institutePeopleImportController from '../controllers/InstitutePeopleImportController';
 import instituteTrainerAssignmentController from '../controllers/InstituteTrainerAssignmentController';
@@ -125,8 +126,9 @@ import employerHiringReportReviewController from '../controllers/EmployerHiringR
 import employerHiringAssessmentFinalizationController from '../controllers/EmployerHiringAssessmentFinalizationController';
 import { InstitutePlanCode } from '../constants/institutePlan';
 import { protect, requireVerifiedEmail, authorize } from '../middleware/auth';
-import { requireOrganizationPermission } from '../middleware/organizationAccess';
+import { requireOrganizationPermission, requireWritableOrganization } from '../middleware/organizationAccess';
 import { validate } from '../middleware/validation';
+import { ApiError } from '../utils/ApiError';
 import {
   OrganizationType,
   OrganizationStatus,
@@ -138,7 +140,7 @@ import {
 import { OrganizationMemberRole, OrganizationMemberStatus } from '../constants/organizationMember';
 import { OrganizationPermission } from '../constants/organizationPermissions';
 import { OrganizationInvitationStatus } from '../constants/organizationInvitation';
-import { MAX_UPLOADED_QUESTIONS } from '../constants/interview';
+import { MAX_UPLOADED_QUESTIONS, MAX_QUESTION_SET_QUESTION_TEXT_LENGTH, MAX_QUESTION_SET_REFERENCE_ANSWER_LENGTH } from '../constants/interview';
 import { InstituteBranchStatus } from '../constants/instituteBranch';
 import { InstituteCourseStatus } from '../constants/instituteCourse';
 import { EmployerJobStatus, EmployerJobWorkplaceType, EmployerJobEmploymentType } from '../constants/employerJob';
@@ -195,7 +197,16 @@ const logoUrlValidation = [
 ];
 
 const contactValidation = [
-  body('contactEmail').optional().isEmail().withMessage('contactEmail must be a valid email').isLength({ max: 254 }),
+  // QA-BL-159: '' clears the contact email (the service stores '' as unset); any other value must be an email.
+  body('contactEmail')
+    .optional()
+    .isString()
+    .withMessage('contactEmail must be a string')
+    .bail()
+    .if((value: string) => value.trim() !== '')
+    .isEmail()
+    .withMessage('contactEmail must be a valid email')
+    .isLength({ max: 254 }),
   body('contactPhone').optional().isString().trim().isLength({ max: 30 }).withMessage('contactPhone must be at most 30 characters'),
 ];
 
@@ -362,7 +373,9 @@ const INSTITUTE_PROFILE_FIELD_KEYS = [
 ];
 
 const updateInstituteProfileValidation = [
-  body('instituteKind').optional().isIn(Object.values(InstituteKind)).withMessage('Invalid instituteKind'),
+  // QA-5: null clears the optional instituteKind / establishedYear / studentCount (the service unsets them); '' and any
+  // other invalid value are still refused, the same convention as the company profile and the course/batch/student forms.
+  body('instituteKind').optional({ values: 'null' }).isIn(Object.values(InstituteKind)).withMessage('Invalid instituteKind'),
   body('officialName')
     .optional()
     .isString()
@@ -387,13 +400,23 @@ const updateInstituteProfileValidation = [
     .isLength({ max: 200 })
     .withMessage('universityName must be at most 200 characters'),
   body('establishedYear')
-    .optional()
+    .optional({ values: 'null' })
     .isInt({ min: 1800, max: CURRENT_YEAR })
     .withMessage(`establishedYear must be between 1800 and ${CURRENT_YEAR}`),
-  body('studentCount').optional().isInt({ min: 0 }).withMessage('studentCount must be a non-negative integer'),
+  body('studentCount').optional({ values: 'null' }).isInt({ min: 0 }).withMessage('studentCount must be a non-negative integer'),
   body('description').optional().isString().trim().isLength({ max: 1500 }).withMessage('description must be at most 1500 characters'),
   body('website').optional().isString().trim().isLength({ max: 300 }).withMessage('website must be at most 300 characters'),
-  body('placementEmail').optional().isEmail().withMessage('placementEmail must be a valid email').isLength({ max: 254 }),
+  // QA-BL-171: an empty (or blank) string clears the placement email, the same as the other optional text fields;
+  // anything else must be a valid address. null and non-strings are still rejected.
+  body('placementEmail')
+    .optional()
+    .isString()
+    .withMessage('placementEmail must be a string')
+    .bail()
+    .if((value: string) => value.trim() !== '')
+    .isEmail()
+    .withMessage('placementEmail must be a valid email')
+    .isLength({ max: 254 }),
   body('placementPhone').optional().isString().trim().isLength({ max: 30 }).withMessage('placementPhone must be at most 30 characters'),
   body().custom((value) => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) {
@@ -436,9 +459,10 @@ const COMPANY_PROFILE_FIELD_KEYS = [
 
 const updateCompanyProfileValidation = [
   body('industry').optional().isString().withMessage('industry must be a string').trim().isLength({ max: 120 }).withMessage('industry must be at most 120 characters'),
-  body('companySize').optional().isIn(Object.values(CompanySize)).withMessage('Invalid companySize'),
+  // QA-5: null clears the optional companySize / establishedYear (the service unsets them); any other value is validated as before.
+  body('companySize').optional({ values: 'null' }).isIn(Object.values(CompanySize)).withMessage('Invalid companySize'),
   body('establishedYear')
-    .optional()
+    .optional({ values: 'null' })
     .isInt({ min: 1800, max: CURRENT_YEAR })
     .withMessage(`establishedYear must be between 1800 and ${CURRENT_YEAR}`),
   body('officialName')
@@ -456,11 +480,21 @@ const updateCompanyProfileValidation = [
     .isLength({ max: 50 })
     .withMessage('companyCode must be at most 50 characters'),
   body('description').optional().isString().trim().isLength({ max: 1500 }).withMessage('description must be at most 1500 characters'),
-  body('website').optional().isString().trim().isLength({ max: 300 }).withMessage('website must be at most 300 characters').isURL().withMessage('website must be a valid URL'),
-  body('careersUrl').optional().isString().trim().isLength({ max: 300 }).withMessage('careersUrl must be at most 300 characters').isURL().withMessage('careersUrl must be a valid URL'),
+  // QA-BL-280: '' clears these optional fields (the service stores '' as unset, like the other text fields); any other
+  // value must still be a valid URL / email, and null or non-strings are still refused.
+  body('website').optional().isString().withMessage('website must be a string').trim().isLength({ max: 300 }).withMessage('website must be at most 300 characters').if((value: string) => value !== '').isURL().withMessage('website must be a valid URL'),
+  body('careersUrl').optional().isString().withMessage('careersUrl must be a string').trim().isLength({ max: 300 }).withMessage('careersUrl must be at most 300 characters').if((value: string) => value !== '').isURL().withMessage('careersUrl must be a valid URL'),
   body('headquarters').optional().isString().trim().isLength({ max: 200 }).withMessage('headquarters must be at most 200 characters'),
-  body('linkedinUrl').optional().isString().trim().isLength({ max: 300 }).withMessage('linkedinUrl must be at most 300 characters').isURL().withMessage('linkedinUrl must be a valid URL'),
-  body('hiringEmail').optional().isEmail().withMessage('hiringEmail must be a valid email').isLength({ max: 254 }),
+  body('linkedinUrl').optional().isString().withMessage('linkedinUrl must be a string').trim().isLength({ max: 300 }).withMessage('linkedinUrl must be at most 300 characters').if((value: string) => value !== '').isURL().withMessage('linkedinUrl must be a valid URL'),
+  body('hiringEmail')
+    .optional()
+    .isString()
+    .withMessage('hiringEmail must be a string')
+    .bail()
+    .if((value: string) => value.trim() !== '')
+    .isEmail()
+    .withMessage('hiringEmail must be a valid email')
+    .isLength({ max: 254 }),
   body('hiringPhone').optional().isString().trim().isLength({ max: 30 }).withMessage('hiringPhone must be at most 30 characters'),
   body().custom((value) => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) {
@@ -519,7 +553,18 @@ const branchOptionalFieldValidators = [
   body('state').optional().isString().trim().isLength({ max: 100 }).withMessage('state must be at most 100 characters'),
   body('country').optional().isString().trim().isLength({ max: 100 }).withMessage('country must be at most 100 characters'),
   body('postalCode').optional().isString().trim().isLength({ max: 20 }).withMessage('postalCode must be at most 20 characters'),
-  body('contactEmail').optional().isEmail().withMessage('contactEmail must be a valid email').isLength({ max: 254 }),
+  // QA-BL-350: the branch form sends every blank optional field as ''. Same rule as the organization contact email
+  // (QA-BL-159): '' means "not provided" / clears it (InstituteBranchService stores it as unset); any other value
+  // must be an email.
+  body('contactEmail')
+    .optional()
+    .isString()
+    .withMessage('contactEmail must be a string')
+    .bail()
+    .if((value: string) => value.trim() !== '')
+    .isEmail()
+    .withMessage('contactEmail must be a valid email')
+    .isLength({ max: 254 }),
   body('contactPhone').optional().isString().trim().isLength({ max: 30 }).withMessage('contactPhone must be at most 30 characters'),
 ];
 
@@ -585,11 +630,14 @@ const rejectCourseImmutableFieldsValidation = [
   body('status').not().exists().withMessage('status cannot be changed directly — use DELETE to deactivate a course'),
 ];
 
+// QA-BL-069: the institute course/batch/student forms send a blank optional field as null. `.optional()` only skips
+// undefined, so null used to fail the type check (400). null now means "not provided" on create and "clear" on
+// update (handled in the services); required fields (name, courseId, firstName) are unchanged.
 const courseOptionalFieldValidators = [
   body('branchId').optional({ nullable: true }).isMongoId().withMessage('branchId must be a valid ID'),
-  body('code').optional().isString().withMessage('code must be a string').trim().isLength({ max: 50 }).withMessage('code must be at most 50 characters'),
-  body('description').optional().isString().trim().isLength({ max: 1000 }).withMessage('description must be at most 1000 characters'),
-  body('durationMonths').optional().isInt({ min: 1 }).withMessage('durationMonths must be a positive integer'),
+  body('code').optional({ nullable: true }).isString().withMessage('code must be a string').trim().isLength({ max: 50 }).withMessage('code must be at most 50 characters'),
+  body('description').optional({ nullable: true }).isString().trim().isLength({ max: 1000 }).withMessage('description must be at most 1000 characters'),
+  body('durationMonths').optional({ nullable: true }).isInt({ min: 1 }).withMessage('durationMonths must be a positive integer'),
 ];
 
 const createCourseValidation = [
@@ -658,11 +706,11 @@ const rejectBatchImmutableFieldsValidation = [
 
 const batchOptionalFieldValidators = [
   body('branchId').optional({ nullable: true }).isMongoId().withMessage('branchId must be a valid ID'),
-  body('code').optional().isString().withMessage('code must be a string').trim().isLength({ max: 50 }).withMessage('code must be at most 50 characters'),
-  body('academicYear').optional().isString().withMessage('academicYear must be a string').trim().isLength({ max: 20 }).withMessage('academicYear must be at most 20 characters'),
+  body('code').optional({ nullable: true }).isString().withMessage('code must be a string').trim().isLength({ max: 50 }).withMessage('code must be at most 50 characters'),
+  body('academicYear').optional({ nullable: true }).isString().withMessage('academicYear must be a string').trim().isLength({ max: 20 }).withMessage('academicYear must be at most 20 characters'),
   body('startDate').optional({ nullable: true }).isISO8601().withMessage('startDate must be a valid date').toDate(),
   body('endDate').optional({ nullable: true }).isISO8601().withMessage('endDate must be a valid date').toDate(),
-  body('capacity').optional().isInt({ min: 1 }).withMessage('capacity must be a positive integer'),
+  body('capacity').optional({ nullable: true }).isInt({ min: 1 }).withMessage('capacity must be a positive integer'),
 ];
 
 const createBatchValidation = [
@@ -744,12 +792,12 @@ const rejectStudentImmutableFieldsValidation = [
 ];
 
 const studentOptionalFieldValidators = [
-  body('lastName').optional().isString().trim().isLength({ max: 100 }).withMessage('lastName must be at most 100 characters'),
-  body('email').optional().isEmail().withMessage('email must be a valid email').isLength({ max: 254 }),
-  body('phone').optional().isString().trim().isLength({ max: 30 }).withMessage('phone must be at most 30 characters'),
-  body('enrollmentNumber').optional().isString().withMessage('enrollmentNumber must be a string').trim().isLength({ max: 100 }).withMessage('enrollmentNumber must be at most 100 characters'),
+  body('lastName').optional({ nullable: true }).isString().trim().isLength({ max: 100 }).withMessage('lastName must be at most 100 characters'),
+  body('email').optional({ nullable: true }).isEmail().withMessage('email must be a valid email').isLength({ max: 254 }),
+  body('phone').optional({ nullable: true }).isString().trim().isLength({ max: 30 }).withMessage('phone must be at most 30 characters'),
+  body('enrollmentNumber').optional({ nullable: true }).isString().withMessage('enrollmentNumber must be a string').trim().isLength({ max: 100 }).withMessage('enrollmentNumber must be at most 100 characters'),
   body('graduationYear')
-    .optional()
+    .optional({ nullable: true })
     .isInt({ min: 1900, max: CURRENT_YEAR + 10 })
     .withMessage(`graduationYear must be between 1900 and ${CURRENT_YEAR + 10}`),
   body('batchId').optional({ nullable: true }).isMongoId().withMessage('batchId must be a valid ID'),
@@ -1008,8 +1056,15 @@ const orgQuestionSetItemsValidation = [
     .isString()
     .withMessage('Each question requires questionText as a string')
     .notEmpty()
-    .withMessage('Each question requires non-empty questionText'),
-  body('questions.*.referenceAnswer').optional().isString().withMessage('referenceAnswer must be a string'),
+    .withMessage('Each question requires non-empty questionText')
+    .isLength({ max: MAX_QUESTION_SET_QUESTION_TEXT_LENGTH })
+    .withMessage(`questionText cannot exceed ${MAX_QUESTION_SET_QUESTION_TEXT_LENGTH} characters`),
+  body('questions.*.referenceAnswer')
+    .optional()
+    .isString()
+    .withMessage('referenceAnswer must be a string')
+    .isLength({ max: MAX_QUESTION_SET_REFERENCE_ANSWER_LENGTH })
+    .withMessage(`referenceAnswer cannot exceed ${MAX_QUESTION_SET_REFERENCE_ANSWER_LENGTH} characters`),
 ];
 
 const createOrgQuestionSetValidation = [
@@ -1049,7 +1104,9 @@ const rejectTemplateImmutableFieldsValidation = [
 ];
 
 const templateOptionalFieldValidators = [
-  body('description').optional().isString().trim().isLength({ max: 1000 }).withMessage('description must be at most 1000 characters'),
+  // QA-BL-290: the template form sends a blank description as null (like courseId/batchId/interviewConfig); null now
+  // means "not provided" on create and "clear" on update. Non-strings other than null are still refused.
+  body('description').optional({ values: 'null' }).isString().withMessage('description must be a string').trim().isLength({ max: 1000 }).withMessage('description must be at most 1000 characters'),
   body('courseId').optional({ nullable: true }).isMongoId().withMessage('courseId must be a valid ID'),
   body('batchId').optional({ nullable: true }).isMongoId().withMessage('batchId must be a valid ID'),
   body('interviewConfig').optional({ nullable: true }).isObject().withMessage('interviewConfig must be an object'),
@@ -1371,24 +1428,40 @@ const rejectJobImmutableFieldsValidation = [
   body('updatedAt').not().exists().withMessage('updatedAt cannot be set'),
 ];
 
-const jobOptionalFieldValidators = [
+/**
+ * QA-5 (optional number/selection clear): on UPDATE only, `null` is the explicit "clear" value for the optional
+ * enum and numeric job fields (the service unsets the stored value). Create keeps `optional()`, which still refuses
+ * null. Any other invalid value is refused exactly as before.
+ */
+const buildJobOptionalFieldValidators = (allowNullClear: boolean) => {
+  const clearable = allowNullClear ? { values: 'null' as const } : undefined;
+  return [
   body('jobCode').optional().isString().withMessage('jobCode must be a string').trim().isLength({ max: 50 }).withMessage('jobCode must be at most 50 characters'),
   body('department').optional().isString().trim().isLength({ max: 150 }).withMessage('department must be at most 150 characters'),
   body('location').optional().isString().trim().isLength({ max: 200 }).withMessage('location must be at most 200 characters'),
-  body('workplaceType').optional().isIn(Object.values(EmployerJobWorkplaceType)).withMessage('Invalid workplaceType'),
-  body('employmentType').optional().isIn(Object.values(EmployerJobEmploymentType)).withMessage('Invalid employmentType'),
-  body('experienceMinYears').optional().isInt({ min: 0 }).withMessage('experienceMinYears must be a non-negative integer'),
-  body('experienceMaxYears').optional().isInt({ min: 0 }).withMessage('experienceMaxYears must be a non-negative integer'),
-  body('openings').optional().isInt({ min: 1 }).withMessage('openings must be a positive integer'),
+  body('workplaceType').optional(clearable).isIn(Object.values(EmployerJobWorkplaceType)).withMessage('Invalid workplaceType'),
+  body('employmentType').optional(clearable).isIn(Object.values(EmployerJobEmploymentType)).withMessage('Invalid employmentType'),
+  body('experienceMinYears').optional(clearable).isInt({ min: 0 }).withMessage('experienceMinYears must be a non-negative integer'),
+  body('experienceMaxYears').optional(clearable).isInt({ min: 0 }).withMessage('experienceMaxYears must be a non-negative integer'),
+  body('openings').optional(clearable).isInt({ min: 1 }).withMessage('openings must be a positive integer'),
   body('description').optional().isString().trim().isLength({ max: 5000 }).withMessage('description must be at most 5000 characters'),
   body('responsibilities').optional().isArray({ max: 50 }).withMessage('responsibilities must be an array of at most 50 items'),
   body('requiredSkills').optional().isArray({ max: 50 }).withMessage('requiredSkills must be an array of at most 50 items'),
   body('preferredSkills').optional().isArray({ max: 50 }).withMessage('preferredSkills must be an array of at most 50 items'),
-  body('salaryMin').optional().isFloat({ min: 0 }).withMessage('salaryMin must be a non-negative number'),
-  body('salaryMax').optional().isFloat({ min: 0 }).withMessage('salaryMax must be a non-negative number'),
+  body('salaryMin').optional(clearable).isFloat({ min: 0 }).withMessage('salaryMin must be a non-negative number'),
+  body('salaryMax').optional(clearable).isFloat({ min: 0 }).withMessage('salaryMax must be a non-negative number'),
   body('salaryCurrency').optional().isString().trim().isLength({ max: 10 }).withMessage('salaryCurrency must be at most 10 characters'),
-  body('applicationDeadline').optional().isISO8601().withMessage('applicationDeadline must be a valid date'),
-];
+  // QA-BL-159: '' clears the deadline (the service stores a falsy value as unset); any other value must be a date.
+  body('applicationDeadline')
+    .optional()
+    .isString()
+    .withMessage('applicationDeadline must be a string')
+    .bail()
+    .if((value: string) => value.trim() !== '')
+    .isISO8601()
+    .withMessage('applicationDeadline must be a valid date'),
+  ];
+};
 
 const createJobValidation = [
   ...rejectJobImmutableFieldsValidation,
@@ -1400,7 +1473,7 @@ const createJobValidation = [
     .trim()
     .isLength({ min: 1, max: 200 })
     .withMessage('title must be between 1 and 200 characters'),
-  ...jobOptionalFieldValidators,
+  ...buildJobOptionalFieldValidators(false),
 ];
 
 const updateJobValidation = [
@@ -1412,7 +1485,7 @@ const updateJobValidation = [
     .trim()
     .isLength({ min: 1, max: 200 })
     .withMessage('title must be between 1 and 200 characters'),
-  ...jobOptionalFieldValidators,
+  ...buildJobOptionalFieldValidators(true),
   body().custom((value) => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) {
       throw new Error('Request body must be an object');
@@ -1909,24 +1982,32 @@ const rejectCandidateImmutableFieldsValidation = [
   body('updatedAt').not().exists().withMessage('updatedAt cannot be set'),
 ];
 
-const candidateOptionalFieldValidators = [
+/**
+ * QA-5 (optional number clear): on UPDATE only, `null` is the explicit "clear" value for the optional numeric
+ * candidate fields (the service unsets them). `source` stays mandatory (required with a default in the model), so
+ * null is still refused for it; create keeps `optional()`, which refuses null everywhere.
+ */
+const buildCandidateOptionalFieldValidators = (allowNullClear: boolean) => {
+  const clearable = allowNullClear ? { values: 'null' as const } : undefined;
+  return [
   body('phone').optional().isString().withMessage('phone must be a string').trim().isLength({ max: 30 }).withMessage('phone must be at most 30 characters'),
   body('headline').optional().isString().trim().isLength({ max: 200 }).withMessage('headline must be at most 200 characters'),
   body('currentCompany').optional().isString().trim().isLength({ max: 150 }).withMessage('currentCompany must be at most 150 characters'),
   body('currentTitle').optional().isString().trim().isLength({ max: 150 }).withMessage('currentTitle must be at most 150 characters'),
   body('location').optional().isString().trim().isLength({ max: 200 }).withMessage('location must be at most 200 characters'),
-  body('totalExperienceYears').optional().isFloat({ min: 0 }).withMessage('totalExperienceYears must be a non-negative number'),
-  body('linkedinUrl').optional().isString().trim().isLength({ max: 300 }).withMessage('linkedinUrl must be at most 300 characters').isURL().withMessage('linkedinUrl must be a valid URL'),
-  body('portfolioUrl').optional().isString().trim().isLength({ max: 300 }).withMessage('portfolioUrl must be at most 300 characters').isURL().withMessage('portfolioUrl must be a valid URL'),
-  body('githubUrl').optional().isString().trim().isLength({ max: 300 }).withMessage('githubUrl must be at most 300 characters').isURL().withMessage('githubUrl must be a valid URL'),
-  body('noticePeriodDays').optional().isInt({ min: 0 }).withMessage('noticePeriodDays must be a non-negative integer'),
-  body('currentSalary').optional().isFloat({ min: 0 }).withMessage('currentSalary must be a non-negative number'),
-  body('expectedSalary').optional().isFloat({ min: 0 }).withMessage('expectedSalary must be a non-negative number'),
+  body('totalExperienceYears').optional(clearable).isFloat({ min: 0 }).withMessage('totalExperienceYears must be a non-negative number'),
+  body('linkedinUrl').optional().isString().trim().isLength({ max: 300 }).withMessage('linkedinUrl must be at most 300 characters').if((value: string) => value !== '').isURL().withMessage('linkedinUrl must be a valid URL'),
+  body('portfolioUrl').optional().isString().trim().isLength({ max: 300 }).withMessage('portfolioUrl must be at most 300 characters').if((value: string) => value !== '').isURL().withMessage('portfolioUrl must be a valid URL'),
+  body('githubUrl').optional().isString().trim().isLength({ max: 300 }).withMessage('githubUrl must be at most 300 characters').if((value: string) => value !== '').isURL().withMessage('githubUrl must be a valid URL'),
+  body('noticePeriodDays').optional(clearable).isInt({ min: 0 }).withMessage('noticePeriodDays must be a non-negative integer'),
+  body('currentSalary').optional(clearable).isFloat({ min: 0 }).withMessage('currentSalary must be a non-negative number'),
+  body('expectedSalary').optional(clearable).isFloat({ min: 0 }).withMessage('expectedSalary must be a non-negative number'),
   body('salaryCurrency').optional().isString().trim().isLength({ max: 10 }).withMessage('salaryCurrency must be at most 10 characters'),
   body('source').optional().isIn(Object.values(EmployerCandidateSource)).withMessage('Invalid source'),
   body('notes').optional().isString().trim().isLength({ max: 2000 }).withMessage('notes must be at most 2000 characters'),
   body('tags').optional().isArray({ max: 20 }).withMessage('tags must be an array of at most 20 items'),
-];
+  ];
+};
 
 const createCandidateValidation = [
   ...rejectCandidateImmutableFieldsValidation,
@@ -1947,7 +2028,7 @@ const createCandidateValidation = [
     .isLength({ min: 1, max: 100 })
     .withMessage('lastName must be between 1 and 100 characters'),
   body('email').notEmpty().withMessage('email is required').isEmail().withMessage('A valid email is required').isLength({ max: 254 }),
-  ...candidateOptionalFieldValidators,
+  ...buildCandidateOptionalFieldValidators(false),
   // Optional (18E) — if supplied, one source-attribution record is appended
   // for the same source the candidate is created with. Best-effort only:
   // a failure here never blocks or rolls back candidate creation.
@@ -1985,7 +2066,7 @@ const updateCandidateValidation = [
     .isLength({ min: 1, max: 100 })
     .withMessage('lastName must be between 1 and 100 characters'),
   body('email').optional().isEmail().withMessage('A valid email is required').isLength({ max: 254 }),
-  ...candidateOptionalFieldValidators,
+  ...buildCandidateOptionalFieldValidators(true),
   body().custom((value) => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) {
       throw new Error('Request body must be an object');
@@ -2012,7 +2093,7 @@ router.get(
   ...organizationIdValidation,
   ...listCandidatesValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerCandidateController.getCandidates
 );
 
@@ -2032,7 +2113,7 @@ router.get(
   ...organizationIdValidation,
   ...candidateIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerCandidateController.getCandidate
 );
 
@@ -2148,7 +2229,7 @@ const employerPeopleImportUpload = multer({
   fileFilter: (_req, file, cb) => {
     const check = isAllowedPeopleImportFile(file.originalname);
     if (!check.allowed) {
-      cb(new Error(`Unsupported file type. Supported types: ${ALLOWED_PEOPLE_IMPORT_EXTENSIONS.join(', ')}`));
+      cb(new ApiError(400, `Unsupported file type. Supported types: ${ALLOWED_PEOPLE_IMPORT_EXTENSIONS.join(', ')}`, undefined, 'UNSUPPORTED_FILE_TYPE'));
       return;
     }
     cb(null, true);
@@ -2222,7 +2303,7 @@ router.get(
   ...organizationIdValidation,
   ...candidateIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerCandidateSourceAttributionController.getAttributions
 );
 
@@ -2244,7 +2325,7 @@ router.get(
   ...candidateIdValidation,
   ...candidateSourceAttributionIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerCandidateSourceAttributionController.getAttribution
 );
 
@@ -2270,7 +2351,7 @@ const candidateResumeUpload = multer({
   fileFilter: (_req, file, cb) => {
     const check = isAllowedResumeFile(file.originalname, file.mimetype);
     if (!check.allowed) {
-      cb(new Error(`Unsupported file type. Supported types: ${ALLOWED_RESUME_EXTENSIONS.join(', ')}`));
+      cb(new ApiError(400, `Unsupported file type. Supported types: ${ALLOWED_RESUME_EXTENSIONS.join(', ')}`, undefined, 'UNSUPPORTED_FILE_TYPE'));
       return;
     }
     cb(null, true);
@@ -2283,7 +2364,7 @@ router.get(
   ...organizationIdValidation,
   ...candidateIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerCandidateResumeController.getResumes
 );
 
@@ -2327,7 +2408,7 @@ router.get(
   ...organizationIdValidation,
   ...candidateIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerCandidateResumeAnalysisController.getCurrentAnalysis
 );
 
@@ -2338,7 +2419,7 @@ router.get(
   ...candidateIdValidation,
   ...candidateResumeIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerCandidateResumeController.getResume
 );
 
@@ -2349,7 +2430,7 @@ router.get(
   ...candidateIdValidation,
   ...candidateResumeIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerCandidateResumeController.getResumeFile
 );
 
@@ -2360,7 +2441,7 @@ router.get(
   ...candidateIdValidation,
   ...candidateResumeIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerCandidateResumeAnalysisController.getAnalysisForSource
 );
 
@@ -2451,7 +2532,7 @@ router.get(
   ...organizationIdValidation,
   ...listApplicationsValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerJobApplicationController.getApplications
 );
 
@@ -2471,7 +2552,7 @@ router.get(
   ...organizationIdValidation,
   ...applicationIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerJobApplicationController.getApplication
 );
 
@@ -2522,7 +2603,7 @@ router.get(
   ...organizationIdValidation,
   ...applicationIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerJobApplicationTimelineController.getTimeline
 );
 
@@ -2552,7 +2633,7 @@ router.get(
   ...organizationIdValidation,
   ...applicationIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerJobApplicationDecisionController.getDecisions
 );
 
@@ -2582,7 +2663,7 @@ router.get(
   ...organizationIdValidation,
   ...applicationIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerJobApplicationNoteController.getNotes
 );
 
@@ -2601,7 +2682,7 @@ router.get(
   ...organizationIdValidation,
   ...applicationIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerJobApplicationCollaborationController.getCollaborators
 );
 
@@ -2640,10 +2721,18 @@ router.delete(
 
 // GET .../collaboration/mentions (24B) — notes mentioning the ACTING
 // membership, newest-first. In-app discoverability only, no delivery.
+// QA-BL-082: page/limit feed skip()/limit() directly — a negative page used to reach MongoDB (500) and a negative
+// limit was echoed back as pagination. Same bounds as every other list endpoint in this file.
+const collaborationInboxPaginationValidation = [
+  query('page').optional().isInt({ min: 1 }).withMessage('Page must be a positive integer'),
+  query('limit').optional().isInt({ min: 1, max: 100 }).withMessage('Limit must be between 1 and 100'),
+];
+
 router.get(
   '/:organizationId/collaboration/mentions',
   protect,
   ...organizationIdValidation,
+  ...collaborationInboxPaginationValidation,
   validate,
   requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
   employerCollaborationMentionsController.getMentions
@@ -2658,6 +2747,7 @@ router.get(
   '/:organizationId/collaboration/notifications',
   protect,
   ...organizationIdValidation,
+  ...collaborationInboxPaginationValidation,
   validate,
   requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
   employerCollaborationNotificationController.listNotifications
@@ -2670,6 +2760,9 @@ router.patch(
   ...notificationIdParamValidation,
   validate,
   requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  // QA-BL-015: marking the caller's own notifications read is open to every member (organization:view), but it is
+  // still a write, so a suspended or archived organization refuses it like every other mutation (D6).
+  requireWritableOrganization,
   employerCollaborationNotificationController.markRead
 );
 
@@ -2679,6 +2772,9 @@ router.post(
   ...organizationIdValidation,
   validate,
   requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  // QA-BL-015: marking the caller's own notifications read is open to every member (organization:view), but it is
+  // still a write, so a suspended or archived organization refuses it like every other mutation (D6).
+  requireWritableOrganization,
   employerCollaborationNotificationController.markAllRead
 );
 
@@ -2717,7 +2813,7 @@ router.get(
   ...applicationIdValidation,
   ...listCommunicationsValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerCandidateCommunicationController.getCommunications
 );
 
@@ -2748,7 +2844,7 @@ router.get(
   ...organizationIdValidation,
   ...applicationIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerCandidateScreeningController.getCurrentScreening
 );
 
@@ -2758,7 +2854,7 @@ router.get(
   ...organizationIdValidation,
   ...applicationIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerCandidateScreeningController.getScreeningHistory
 );
 
@@ -2794,7 +2890,7 @@ router.get(
   ...organizationIdValidation,
   ...applicationIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerCandidateScreeningScoreController.getScore
 );
 
@@ -2805,7 +2901,7 @@ router.get(
   ...applicationIdValidation,
   ...screeningIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerCandidateScreeningScoreController.getScoreForScreening
 );
 
@@ -2838,7 +2934,7 @@ router.get(
   ...organizationIdValidation,
   ...applicationIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerCandidateScreeningGapController.getGaps
 );
 
@@ -2849,7 +2945,7 @@ router.get(
   ...applicationIdValidation,
   ...screeningIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerCandidateScreeningGapController.getGapsForScreening
 );
 
@@ -2875,7 +2971,7 @@ router.get(
   ...jobIdValidation,
   ...rankingQueryValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerCandidateRankingController.getJobRanking
 );
 
@@ -2903,7 +2999,7 @@ router.get(
   ...jobIdValidation,
   ...candidateComparisonQueryValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerHiringCandidateComparisonController.getComparison
 );
 
@@ -2920,7 +3016,7 @@ router.get(
   ...organizationIdValidation,
   ...jobIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerHiringPipelineController.getJobPipeline
 );
 
@@ -2960,7 +3056,7 @@ router.get(
   ...organizationIdValidation,
   ...applicationIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerSkillGraphController.getSkillGraph
 );
 
@@ -2983,7 +3079,7 @@ router.get(
   ...organizationIdValidation,
   ...applicationIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerSkillEvidenceIntelligenceController.getSkillIntelligence
 );
 
@@ -3006,7 +3102,7 @@ router.get(
   ...organizationIdValidation,
   ...candidateIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerCandidateSkillMemoryController.getSkillMemory
 );
 
@@ -3030,7 +3126,7 @@ router.get(
   ...organizationIdValidation,
   ...candidateIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerCandidateSkillEvolutionController.getSkillEvolution
 );
 
@@ -3090,7 +3186,7 @@ router.get(
   ...organizationIdValidation,
   ...talentSkillSearchValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerTalentSkillMapController.searchTalent
 );
 
@@ -3121,7 +3217,7 @@ router.get(
   ...organizationIdValidation,
   ...applicationIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerCandidateShortlistController.getApplicationShortlist
 );
 
@@ -3131,7 +3227,7 @@ router.get(
   ...organizationIdValidation,
   ...jobIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerCandidateShortlistController.getJobShortlist
 );
 
@@ -3165,7 +3261,7 @@ router.get(
   ...organizationIdValidation,
   ...applicationIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerInterviewBlueprintController.getCurrentBlueprint
 );
 
@@ -3175,7 +3271,7 @@ router.get(
   ...organizationIdValidation,
   ...applicationIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerInterviewBlueprintController.getBlueprintHistory
 );
 
@@ -3208,7 +3304,7 @@ router.get(
   ...organizationIdValidation,
   ...applicationIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerInterviewCompetencyRubricController.getCurrentRubric
 );
 
@@ -3219,7 +3315,7 @@ router.get(
   ...applicationIdValidation,
   ...blueprintIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerInterviewCompetencyRubricController.getRubricForBlueprint
 );
 
@@ -3294,7 +3390,7 @@ router.get(
   ...organizationIdValidation,
   ...applicationIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerInterviewInvitationController.getCurrentInvitation
 );
 
@@ -3343,7 +3439,7 @@ router.get(
   ...organizationIdValidation,
   ...applicationIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerInterviewSessionController.getCurrentSession
 );
 
@@ -3357,7 +3453,7 @@ router.get(
   ...organizationIdValidation,
   ...applicationIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerInterviewSessionController.getCurrentSessionQuestions
 );
 
@@ -3369,7 +3465,7 @@ router.get(
   ...organizationIdValidation,
   ...applicationIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerInterviewSessionController.getCurrentSessionAnswers
 );
 
@@ -3403,7 +3499,7 @@ router.get(
   ...organizationIdValidation,
   ...applicationIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerHiringAssessmentResultController.getResult
 );
 
@@ -3425,7 +3521,7 @@ router.get(
   ...organizationIdValidation,
   ...applicationIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerHiringEvidenceMatrixController.getMatrix
 );
 
@@ -3448,7 +3544,7 @@ router.get(
   ...organizationIdValidation,
   ...applicationIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerHiringFollowUpPlanController.getPlan
 );
 
@@ -3471,7 +3567,7 @@ router.get(
   ...organizationIdValidation,
   ...applicationIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerHiringAssessmentReportController.getReport
 );
 
@@ -3483,7 +3579,7 @@ router.get(
   ...organizationIdValidation,
   ...applicationIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerHiringAssessmentReportController.exportReport
 );
 
@@ -3496,7 +3592,7 @@ router.get(
   ...organizationIdValidation,
   ...applicationIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerHiringReportReviewController.getReviews
 );
 
@@ -3530,7 +3626,7 @@ router.get(
   ...organizationIdValidation,
   ...applicationIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerHiringAssessmentFinalizationController.getFinalization
 );
 
@@ -3549,7 +3645,7 @@ router.get(
   ...interviewIdValidation,
   ...questionIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerHiringAnswerReasoningController.getReasoningSignals
 );
 
@@ -3575,7 +3671,7 @@ router.get(
   ...interviewIdValidation,
   ...questionIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerHiringAnswerConfidenceController.getConfidenceSignals
 );
 
@@ -3599,7 +3695,7 @@ router.get(
   ...organizationIdValidation,
   ...interviewIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerHiringAssessmentConsistencyController.getConsistency
 );
 
@@ -3623,7 +3719,7 @@ router.get(
   ...organizationIdValidation,
   ...interviewIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerHiringClaimVerificationController.getClaimVerification
 );
 
@@ -3646,7 +3742,7 @@ router.get(
   ...organizationIdValidation,
   ...interviewIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerHiringReasoningConfidenceAggregateController.getAggregate
 );
 
@@ -3670,7 +3766,7 @@ router.get(
   ...organizationIdValidation,
   ...interviewIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerInterviewGraphController.getGraph
 );
 
@@ -3728,7 +3824,7 @@ router.get(
   ...interviewIdValidation,
   ...questionIndexValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerInterviewFollowUpRouteController.getFollowUpRoute
 );
 
@@ -3754,7 +3850,7 @@ router.get(
   ...interviewIdValidation,
   ...questionIndexValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerHiringKnowledgeGroundedEvaluationController.getEvaluation
 );
 
@@ -3779,6 +3875,8 @@ router.get(
   ...interviewIdValidation,
   validate,
   requireOrganizationPermission(OrganizationPermission.ANALYTICS_VIEW),
+  // QA-BL-421: per-interview (candidate session) intelligence also requires candidate-data permission.
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerInterviewKnowledgeAnalyticsController.getAnalytics
 );
 
@@ -3788,7 +3886,10 @@ router.post(
   ...organizationIdValidation,
   ...interviewIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ANALYTICS_VIEW),
+  // QA-BL-015: building persists an analytics snapshot, so it needs a manage permission (and therefore respects a
+  // suspended/archived organization), like every other `.../build` route. Every role holding analytics:view
+  // (owner, admin, trainer, recruiter) also holds interviews:manage, so no role loses access.
+  requireOrganizationPermission(OrganizationPermission.INTERVIEWS_MANAGE),
   employerInterviewKnowledgeAnalyticsController.buildAnalytics
 );
 
@@ -3801,7 +3902,7 @@ router.get(
   ...organizationIdValidation,
   ...interviewIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerInterviewCompetencyCoverageController.getCoverage
 );
 
@@ -3841,7 +3942,7 @@ router.get(
   ...organizationIdValidation,
   ...interviewIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerInterviewAdaptiveRoutingController.getRouteHistory
 );
 
@@ -3855,6 +3956,8 @@ router.get(
   ...interviewIdValidation,
   validate,
   requireOrganizationPermission(OrganizationPermission.ANALYTICS_VIEW),
+  // QA-BL-421: per-interview (candidate session) intelligence also requires candidate-data permission.
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerInterviewGraphAnalyticsController.getAnalytics
 );
 
@@ -3963,7 +4066,7 @@ router.get(
   ...scenarioIdValidation,
   ...questionSequenceValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerInterviewScenarioResponseEvaluationController.getEvaluation
 );
 
@@ -3988,7 +4091,7 @@ router.get(
   ...interviewIdValidation,
   ...scenarioIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerInterviewScenarioSessionController.getSessionDetail
 );
 
@@ -4002,7 +4105,7 @@ router.get(
   ...interviewIdValidation,
   ...scenarioIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.REPORTS_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerInterviewScenarioReportController.getScenarioReport
 );
 
@@ -4042,7 +4145,7 @@ const knowledgeDocumentUpload = multer({
   fileFilter: (_req, file, cb) => {
     const check = isAllowedKnowledgeDocumentFile(file.originalname, file.mimetype);
     if (!check.allowed) {
-      cb(new Error(`Unsupported file type. Supported types: ${ALLOWED_KNOWLEDGE_DOCUMENT_EXTENSIONS.join(', ')}`));
+      cb(new ApiError(400, `Unsupported file type. Supported types: ${ALLOWED_KNOWLEDGE_DOCUMENT_EXTENSIONS.join(', ')}`, undefined, 'UNSUPPORTED_FILE_TYPE'));
       return;
     }
     cb(null, true);
@@ -4372,7 +4475,7 @@ router.get(
   ...organizationIdValidation,
   ...interviewIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerCodingAssessmentSessionController.getSession
 );
 
@@ -4388,7 +4491,7 @@ router.get(
   ...interviewIdValidation,
   ...submissionIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerCodingExecutionController.getExecution
 );
 
@@ -4413,7 +4516,7 @@ router.get(
   ...interviewIdValidation,
   ...submissionIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerCodingEvaluationController.getEvaluation
 );
 
@@ -4435,7 +4538,7 @@ router.get(
   ...organizationIdValidation,
   ...interviewIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.REPORTS_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerCodingAssessmentReportController.getReport
 );
 
@@ -4474,7 +4577,7 @@ router.get(
   ...organizationIdValidation,
   ...interviewIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerAssessmentProctoringEventController.listEvents
 );
 
@@ -4497,6 +4600,8 @@ router.get(
   ...interviewIdValidation,
   validate,
   requireOrganizationPermission(OrganizationPermission.ANALYTICS_VIEW),
+  // QA-BL-421: candidate-related intelligence also requires candidate-data permission.
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerAssessmentIntegrityController.getSummary
 );
 
@@ -4594,7 +4699,7 @@ router.get(
   ...organizationIdValidation,
   ...applicationIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerHiringWorkflowController.listExecutions
 );
 
@@ -4665,6 +4770,41 @@ router.post(
   validate,
   requireOrganizationPermission(OrganizationPermission.ORGANIZATION_UPDATE),
   employerIntegrationConnectionController.disableConnection
+);
+
+// QA-BL-099 follow-up — the only way a disabled connection becomes active again: validated, conditional, audited.
+router.post(
+  '/:organizationId/integrations/:connectionId/enable',
+  protect,
+  ...organizationIdValidation,
+  ...connectionIdValidation,
+  validate,
+  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_UPDATE),
+  employerIntegrationConnectionController.enableConnection
+);
+
+// QA-BL-442 (QA-6C2) — audited disconnect (removes the stored secret and provider configuration) and validated,
+// audited reconnect with fresh configuration. Same permission as enable/disable.
+router.post(
+  '/:organizationId/integrations/:connectionId/disconnect',
+  protect,
+  ...organizationIdValidation,
+  ...connectionIdValidation,
+  validate,
+  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_UPDATE),
+  employerIntegrationConnectionController.disconnectConnection
+);
+
+router.post(
+  '/:organizationId/integrations/:connectionId/reconnect',
+  protect,
+  ...organizationIdValidation,
+  ...connectionIdValidation,
+  body('name').optional().isString().trim().isLength({ min: 1, max: 200 }).withMessage('name must be 1-200 characters'),
+  body('config').optional().isObject().withMessage('config must be an object'),
+  validate,
+  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_UPDATE),
+  employerIntegrationConnectionController.reconnectConnection
 );
 
 router.post(
@@ -4743,6 +4883,8 @@ router.get(
   ...interviewIdValidation,
   validate,
   requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  // QA-BL-421: the event exposes application id / job title / schedule — candidate-data permission required.
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerInterviewCalendarEventController.getEvent
 );
 
@@ -4763,6 +4905,8 @@ router.get(
   ...interviewIdValidation,
   validate,
   requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  // QA-BL-421: the ICS exposes application id / job title / schedule — candidate-data permission required.
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerInterviewCalendarEventController.getIcs
 );
 
@@ -4785,7 +4929,7 @@ router.get(
   ...organizationIdValidation,
   ...candidateIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerUnifiedTalentProfileController.getProfile
 );
 
@@ -4806,6 +4950,8 @@ router.get(
   ...candidateIdValidation,
   validate,
   requireOrganizationPermission(OrganizationPermission.ANALYTICS_VIEW),
+  // QA-BL-421: candidate-related intelligence also requires candidate-data permission.
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerCrossAssessmentTalentIntelligenceController.getIntelligence
 );
 
@@ -4833,7 +4979,7 @@ router.get(
   ...organizationIdValidation,
   ...applicationIdValidation,
   validate,
-  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   employerHiringOutcomeController.getOutcome
 );
 
@@ -5050,6 +5196,8 @@ router.get(
   ...listStudentsValidation,
   validate,
   requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  // QA-BL-434: student records are restricted to owner, admin and trainers (plain MEMBER refused).
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   instituteStudentController.getStudents
 );
 
@@ -5090,6 +5238,8 @@ router.get(
   ...studentIdValidation,
   validate,
   requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  // QA-BL-434: student records are restricted to owner, admin and trainers (plain MEMBER refused).
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   instituteStudentController.getStudent
 );
 
@@ -5147,6 +5297,51 @@ router.delete(
   validate,
   requireOrganizationPermission(OrganizationPermission.ORGANIZATION_UPDATE),
   instituteStudentController.unlinkUser
+);
+
+// ---- Student link invitations (QA-6B consent flow) — ask the owner of an existing account to link it to an UNLINKED
+// student record; the link is written only when they accept (/api/v1/student-link-invitations/:token/accept). ----
+
+router.get(
+  '/:organizationId/students/:studentId/link-invitation',
+  protect,
+  ...organizationIdValidation,
+  ...studentIdValidation,
+  validate,
+  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_VIEW),
+  // QA-BL-434: student records are restricted to owner, admin and trainers (plain MEMBER refused).
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
+  instituteStudentLinkInvitationController.getLatest
+);
+
+router.post(
+  '/:organizationId/students/:studentId/link-invitation',
+  protect,
+  ...organizationIdValidation,
+  ...studentIdValidation,
+  validate,
+  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_UPDATE),
+  instituteStudentLinkInvitationController.send
+);
+
+router.post(
+  '/:organizationId/students/:studentId/link-invitation/resend',
+  protect,
+  ...organizationIdValidation,
+  ...studentIdValidation,
+  validate,
+  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_UPDATE),
+  instituteStudentLinkInvitationController.resend
+);
+
+router.post(
+  '/:organizationId/students/:studentId/link-invitation/revoke',
+  protect,
+  ...organizationIdValidation,
+  ...studentIdValidation,
+  validate,
+  requireOrganizationPermission(OrganizationPermission.ORGANIZATION_UPDATE),
+  instituteStudentLinkInvitationController.revoke
 );
 
 // ---- Institute Trainers (12A) — trainer identity is the EXISTING OrganizationMember (role TRAINER); only optional profile metadata is managed here. Institute-only (400 for a company org). ----
@@ -5224,7 +5419,7 @@ const peopleImportUpload = multer({
   fileFilter: (_req, file, cb) => {
     const check = isAllowedPeopleImportFile(file.originalname);
     if (!check.allowed) {
-      cb(new Error(`Unsupported file type. Supported types: ${ALLOWED_PEOPLE_IMPORT_EXTENSIONS.join(', ')}`));
+      cb(new ApiError(400, `Unsupported file type. Supported types: ${ALLOWED_PEOPLE_IMPORT_EXTENSIONS.join(', ')}`, undefined, 'UNSUPPORTED_FILE_TYPE'));
       return;
     }
     cb(null, true);
@@ -5420,6 +5615,8 @@ router.get(
   ...listInterviewAssignmentsValidation,
   validate,
   requireOrganizationPermission(OrganizationPermission.INTERVIEWS_VIEW),
+  // QA-BL-434: student assignment records are restricted to owner, admin and trainers (plain MEMBER refused).
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   instituteStudentInterviewAssignmentController.getAssignments
 );
 
@@ -5432,6 +5629,8 @@ router.get(
   ...assignmentIdValidation,
   validate,
   requireOrganizationPermission(OrganizationPermission.INTERVIEWS_VIEW),
+  // QA-BL-434: student assignment records are restricted to owner, admin and trainers (plain MEMBER refused).
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   instituteStudentInterviewAssignmentController.getAssignment
 );
 
@@ -5492,6 +5691,8 @@ router.get(
   ...trainerStudentReportsListValidation,
   validate,
   requireOrganizationPermission(OrganizationPermission.REPORTS_VIEW),
+  // QA-BL-434: student reports are restricted to owner, admin and trainers (plain MEMBER refused).
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   instituteTrainerStudentReportController.getReports
 );
 
@@ -5503,6 +5704,8 @@ router.get(
   ...assignmentIdValidation,
   validate,
   requireOrganizationPermission(OrganizationPermission.REPORTS_VIEW),
+  // QA-BL-434: student reports are restricted to owner, admin and trainers (plain MEMBER refused).
+  requireOrganizationPermission(OrganizationPermission.CANDIDATES_VIEW),
   instituteTrainerStudentReportController.getReportDetail
 );
 
@@ -5553,6 +5756,8 @@ const grantInterviewCreditsValidation = [
   body('planCode').optional().isIn(Object.values(InstitutePlanCode)).withMessage('Invalid plan code'),
   body('amount').optional().isInt({ min: 1 }).withMessage('amount must be a positive integer'),
   body('idempotencyKey').notEmpty().withMessage('idempotencyKey is required').isString(),
+  // QA-BL-435 (QA-6C approved policy): every credit grant carries a 5-300 character reason (same rule as admin adjust).
+  body('reason').isString().withMessage('reason is required').trim().isLength({ min: 5, max: 300 }).withMessage('reason must be 5-300 characters'),
 ];
 
 router.get(
@@ -5620,7 +5825,18 @@ const billingPlanCodeValidation = body('planCode').isString().trim().notEmpty().
 const billingOrderIdValidation = [param('orderId').isMongoId().withMessage('Invalid order ID')];
 
 const billingProfileUpdateValidation = [
-  body('billingEmail').optional({ nullable: true }).isString().trim().isLength({ max: 254 }),
+  // QA-BL-109: a non-empty billingEmail must be an email address ('' / null still clear it, as before).
+  body('billingEmail')
+    .optional({ nullable: true })
+    .isString()
+    .withMessage('billingEmail must be a string')
+    .trim()
+    .isLength({ max: 254 })
+    .withMessage('billingEmail must be at most 254 characters')
+    .bail()
+    .if((value: string) => value.trim() !== '')
+    .isEmail()
+    .withMessage('billingEmail must be a valid email address'),
   body('legalName').optional({ nullable: true }).isString().trim().isLength({ max: 200 }),
   body('billingAddress').optional({ nullable: true }).isString().trim().isLength({ max: 500 }),
   body('taxId').optional({ nullable: true }).isString().trim().isLength({ max: 50 }),

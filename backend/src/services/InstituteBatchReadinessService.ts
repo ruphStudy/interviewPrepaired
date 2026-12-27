@@ -38,8 +38,8 @@ interface BatchReadinessAnalytics {
 
 /**
  * Institute-MANAGEMENT batch placement-readiness (UI-08) — read-only, for an
- * OWNER/ADMIN (or any role holding ANALYTICS_VIEW) managing the whole
- * institute. Unlike InstituteTrainerBatchReadinessService (15C), there is NO
+ * OWNER/ADMIN managing the whole institute (QA-BL-077: other ANALYTICS_VIEW
+ * holders — trainers, recruiters — are refused; trainers use the 15C route). Unlike InstituteTrainerBatchReadinessService (15C), there is NO
  * trainer-identity check and NO InstituteTrainerAssignment scope gate —
  * any batch that belongs to this exact organization is in scope, because the
  * caller manages the institute rather than viewing only their own teaching
@@ -59,6 +59,7 @@ export class InstituteBatchReadinessService {
 
     const organization = await this.getOrganizationById(organizationId);
     this.assertIsInstitute(organization);
+    this.assertInstituteManager(actingRole);
 
     // Exact {_id, organizationId} match only — the sole scoping rule here.
     const batch = await InstituteBatch.findOne({ _id: batchId, organizationId: organization._id }).select('_id');
@@ -186,6 +187,18 @@ export class InstituteBatchReadinessService {
   }
 
   /** Defense in depth — the middleware already checked this; never duplicates the 8C matrix, just reuses it. */
+  /**
+   * QA-BL-077: analytics:view is also held by TRAINER and RECRUITER, so the route guard alone let a trainer read the
+   * placement readiness of ANY batch here — bypassing the trainer assignment scope that the trainer route
+   * (GET /trainer-batches/:batchId/readiness, InstituteTrainerBatchReadinessService) enforces. This management view
+   * is for the people who manage the whole institute: OWNER and ADMIN. Trainers keep their scoped route.
+   */
+  private assertInstituteManager(role: OrganizationMemberRole): void {
+    if (role !== OrganizationMemberRole.OWNER && role !== OrganizationMemberRole.ADMIN) {
+      throw new ApiError(403, 'You do not have permission to perform this action');
+    }
+  }
+
   private assertHasPermission(role: OrganizationMemberRole, permission: OrganizationPermission): void {
     if (!hasOrganizationPermission(role, permission)) {
       throw new ApiError(403, 'You do not have permission to perform this action');

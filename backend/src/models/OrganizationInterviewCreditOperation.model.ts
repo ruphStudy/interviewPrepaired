@@ -21,6 +21,14 @@ export interface IOrganizationInterviewCreditOperation extends Document {
   idempotencyKey: string;
   status: OrganizationCreditOperationStatus;
   ledgerTransactionId?: Types.ObjectId;
+  /**
+   * QA-BL-120: the mutation this claim stands for (amount, type, ledger
+   * fields), so a claim abandoned after its balance change can be completed
+   * by recovery with the ledger row it was going to write.
+   */
+  payload?: Record<string, unknown>;
+  /** Set when a stale PENDING claim was taken over by recovery. */
+  recoveredAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -46,6 +54,8 @@ const organizationInterviewCreditOperationSchema = new Schema<IOrganizationInter
       type: Schema.Types.ObjectId,
       ref: 'OrganizationInterviewCreditLedger',
     },
+    payload: { type: Schema.Types.Mixed },
+    recoveredAt: { type: Date },
   },
   {
     timestamps: true,
@@ -57,6 +67,8 @@ const organizationInterviewCreditOperationSchema = new Schema<IOrganizationInter
 // {organizationId, idempotencyKey} pair wins; every subsequent insert
 // attempt for that exact pair fails with a duplicate-key error.
 organizationInterviewCreditOperationSchema.index({ organizationId: 1, idempotencyKey: 1 }, { unique: true });
+// Reconciliation report: claims still PENDING long after they were taken.
+organizationInterviewCreditOperationSchema.index({ status: 1, updatedAt: 1 }, { partialFilterExpression: { status: 'PENDING' } });
 
 export const OrganizationInterviewCreditOperation = mongoose.model<IOrganizationInterviewCreditOperation>(
   'OrganizationInterviewCreditOperation',

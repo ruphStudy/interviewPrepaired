@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import AuthenticatedLayout from '../../components/AuthenticatedLayout';
 import { useOrganization } from '../../contexts/OrganizationContext';
+import { useRouteOrganization } from '../../hooks/useRouteOrganization';
 import employerApi, {
   EmployerJob,
   EmployerJobStatus,
@@ -11,6 +12,7 @@ import employerApi, {
   EMPLOYER_JOB_EMPLOYMENT_TYPES,
 } from '../../api/employerApi';
 import { AlertCircle, Loader2, Plus, ChevronLeft, ChevronRight, Briefcase } from 'lucide-react';
+import { isOrganizationReadOnly, organizationReadOnlyLabel } from '../../utils/organizationReadOnly';
 
 const PAGE_LIMIT = 20;
 
@@ -40,11 +42,8 @@ const EmployerJobsPage: React.FC = () => {
   const { organizationId } = useParams<{ organizationId: string }>();
   const navigate = useNavigate();
   const {
-    activeOrganizationId,
     activeOrganization,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -60,15 +59,10 @@ const EmployerJobsPage: React.FC = () => {
   const [workplaceFilter, setWorkplaceFilter] = useState<EmployerJobWorkplaceType | ''>('');
   const [employmentFilter, setEmploymentFilter] = useState<EmployerJobEmploymentType | ''>('');
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
-
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
   const canView = hasPermission('organization:view');
-  const canManage = hasPermission('interviews:manage') && activeOrganization?.status !== 'archived';
+  const canManage = hasPermission('interviews:manage') && !isOrganizationReadOnly(activeOrganization?.status);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_LIMIT));
 
   const fetchJobs = useCallback(async () => {
@@ -100,7 +94,7 @@ const EmployerJobsPage: React.FC = () => {
     }
   }, [isSyncing, activeOrganization, canView, fetchJobs]);
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -113,7 +107,7 @@ const EmployerJobsPage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -179,11 +173,11 @@ const EmployerJobsPage: React.FC = () => {
           )}
         </div>
 
-        {activeOrganization.status === 'archived' && (
+        {isOrganizationReadOnly(activeOrganization.status) && (
           <div className="flex items-start gap-2.5 bg-amber-50 dark:bg-future-warning/10 border border-amber-200 dark:border-future-warning/20 rounded-lg p-4 mb-6">
             <AlertCircle size={18} className="text-mentor-warning mt-0.5 shrink-0" />
             <p className="text-sm text-amber-800 dark:text-future-warning">
-              This organization is archived. Jobs remain viewable, but creating or managing jobs is disabled.
+              This organization is {organizationReadOnlyLabel(activeOrganization.status)}. Jobs remain viewable, but creating or managing jobs is disabled.
             </p>
           </div>
         )}
@@ -197,6 +191,7 @@ const EmployerJobsPage: React.FC = () => {
               setPage(1);
             }}
             placeholder="Search title, code, department, location..."
+            aria-label="Search jobs"
             className="input w-full sm:w-64"
           />
           <select
@@ -205,6 +200,7 @@ const EmployerJobsPage: React.FC = () => {
               setStatusFilter(e.target.value as EmployerJobStatus | '');
               setPage(1);
             }}
+            aria-label="Filter by status"
             className="input w-auto"
           >
             <option value="">All statuses</option>
@@ -222,6 +218,7 @@ const EmployerJobsPage: React.FC = () => {
               setPage(1);
             }}
             placeholder="Department"
+            aria-label="Filter by department"
             className="input w-auto"
           />
           <select
@@ -230,6 +227,7 @@ const EmployerJobsPage: React.FC = () => {
               setWorkplaceFilter(e.target.value as EmployerJobWorkplaceType | '');
               setPage(1);
             }}
+            aria-label="Filter by workplace type"
             className="input w-auto"
           >
             <option value="">All workplace types</option>
@@ -245,6 +243,7 @@ const EmployerJobsPage: React.FC = () => {
               setEmploymentFilter(e.target.value as EmployerJobEmploymentType | '');
               setPage(1);
             }}
+            aria-label="Filter by employment type"
             className="input w-auto"
           >
             <option value="">All employment types</option>
@@ -288,10 +287,10 @@ const EmployerJobsPage: React.FC = () => {
               )}
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div tabIndex={0} role="region" aria-label="Scrollable content" className="overflow-x-auto">
               <table className="min-w-full">
                 <thead>
-                  <tr className="border-b border-mentor-border">
+                  <tr className="table-head border-b border-mentor-border dark:border-future-border">
                     <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-mentor-text-muted">Title</th>
                     <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-mentor-text-muted">
                       Department
@@ -314,7 +313,16 @@ const EmployerJobsPage: React.FC = () => {
                     <tr
                       key={job.id}
                       onClick={() => navigate(`/organizations/${organizationId}/employer/jobs/${job.id}`)}
-                      className="cursor-pointer hover:bg-mentor-surface transition-colors"
+                      onKeyDown={(e) => {
+                        // QA-BL-163: rows open from the keyboard too, as on the candidates list.
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          navigate(`/organizations/${organizationId}/employer/jobs/${job.id}`);
+                        }
+                      }}
+                      tabIndex={0}
+                      aria-label={`Open ${job.title}`}
+                      className="cursor-pointer hover:bg-mentor-surface transition-colors focus:outline-none focus-visible:bg-mentor-surface focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500 dark:focus-visible:ring-future-violet"
                     >
                       <td className="px-6 py-3">
                         <div className="text-sm font-medium text-mentor-text">{job.title}</div>

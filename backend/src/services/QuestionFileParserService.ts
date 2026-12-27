@@ -87,7 +87,7 @@ const Q_LABEL_MARKER = /^Q(?:uestion)?\s*\d*\s*[:.)]\s*(.*)$/i;
 // A bare numbered line ("1.", "1)", "1 -") is only a question if it also
 // passes the interrogative-phrasing heuristic below — otherwise it's most
 // likely a numbered list inside an answer (see FALSE POSITIVE PROTECTION).
-const NUMBERED_MARKER = /^\d+\s*[.)\-]\s*(.*)$/;
+const NUMBERED_MARKER = /^\d+\s*[.)-]\s*(.*)$/;
 
 const QUESTION_STARTERS = [
   'what', 'why', 'how', 'explain', 'describe', 'compare', 'discuss',
@@ -319,6 +319,26 @@ function parseCSV(text: string): ParsedQuestion[] {
   return results;
 }
 
+/**
+ * QA-BL-088 — a corrupted/unreadable document makes mammoth/pdf-parse throw
+ * library-internal errors ("Can't find end of central directory", "Invalid
+ * PDF structure", ...). That is a client problem with the file, not a server
+ * fault: answer 400 with a user-facing message and keep the library text in
+ * the server log only.
+ */
+async function extractWithLibrary<T>(kind: 'DOCX' | 'PDF', extract: () => Promise<T>): Promise<T> {
+  try {
+    return await extract();
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    console.warn(`[QuestionFileParser] Could not read ${kind} file:`, error instanceof Error ? error.message : error);
+    throw new ApiError(
+      400,
+      `We could not read this ${kind} file. It may be corrupted, password-protected or not a real ${kind}. Please check the file and try again.`
+    );
+  }
+}
+
 export class QuestionFileParserService {
   async parseFile(buffer: Buffer, originalFilename: string): Promise<ParsedQuestion[]> {
     const ext = getExtension(originalFilename);
@@ -333,10 +353,16 @@ export class QuestionFileParserService {
     } else if (ext === '.csv') {
       questions = parseCSV(normalizeParsedText(buffer.toString('utf-8')));
     } else if (ext === '.docx') {
-      const { value } = await mammoth.extractRawText({ buffer });
-      questions = parseTextQuestions(normalizeParsedText(value));
+      const value = await extractWithLibrary('DOCX', async () => (await mammoth.extractRawText({ buffer })).value);
+      questions = parseTextQuestions(normalizeParsedText(value || ''));
     } else {
-      const data = await pdfParse(buffer);
+      // QA-BL-075: small Buffers (under ~4 KB) are slices of Node's shared
+      // Buffer pool (non-zero byteOffset into an 8 KB ArrayBuffer). pdf-parse
+      // 1.x hands the Buffer to pdf.js, which ends up reading the underlying
+      // pool ArrayBuffer from offset 0, so xref offsets point at the wrong
+      // bytes ("bad XRef entry"). A Uint8Array copy owns its own ArrayBuffer
+      // starting at offset 0 — no dependency upgrade needed.
+      const data = await extractWithLibrary<{ text?: string }>('PDF', () => pdfParse(new Uint8Array(buffer)));
       const text: string = data?.text || '';
       if (!isNonEmpty(text)) {
         throw new ApiError(

@@ -47,6 +47,13 @@ export interface IEmailDelivery extends Document {
    * permanently failed, bounced, suppressed) — never an indefinite archive.
    */
   pendingContent?: { html: string; text: string; replyTo?: string };
+  /**
+   * QA-BL-070 — 'sending' claim lease: a random per-claim token and the time the claim stops being valid. A row still
+   * 'sending' after its lease expired belongs to a crashed worker and is reclaimed by EmailRetryService. Cleared when
+   * the attempt finishes. Internal only.
+   */
+  claimToken?: string;
+  leaseExpiresAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -145,6 +152,8 @@ const emailDeliverySchema = new Schema<IEmailDelivery>(
       ),
       select: false,
     },
+    claimToken: { type: String },
+    leaseExpiresAt: { type: Date },
   },
   {
     timestamps: true,
@@ -155,6 +164,8 @@ const emailDeliverySchema = new Schema<IEmailDelivery>(
 emailDeliverySchema.index({ idempotencyKey: 1 }, { unique: true });
 emailDeliverySchema.index({ provider: 1, providerMessageId: 1 }, { sparse: true });
 emailDeliverySchema.index({ status: 1, nextAttemptAt: 1 });
+// QA-BL-070: drives the stale 'sending' reclaim query.
+emailDeliverySchema.index({ status: 1, leaseExpiresAt: 1 });
 emailDeliverySchema.index({ relatedEntityType: 1, relatedEntityId: 1 });
 emailDeliverySchema.index({ recipientHash: 1 });
 

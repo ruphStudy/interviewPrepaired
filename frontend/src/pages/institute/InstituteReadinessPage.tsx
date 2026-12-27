@@ -1,7 +1,9 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import AuthenticatedLayout from '../../components/AuthenticatedLayout';
+import ReadinessSummary from '../../components/ReadinessSummary';
 import { useOrganization } from '../../contexts/OrganizationContext';
+import { useRouteOrganization } from '../../hooks/useRouteOrganization';
 import instituteApi, { InstituteBatch, InstituteBatchReadinessAnalytics } from '../../api/instituteApi';
 import { ReadinessLevel, ReadinessComponents } from '../../api/studentPortalApi';
 import { AlertCircle, Loader2, Gauge, ClipboardList } from 'lucide-react';
@@ -43,11 +45,8 @@ const InstituteReadinessPage: React.FC = () => {
   const { organizationId } = useParams<{ organizationId: string }>();
   const navigate = useNavigate();
   const {
-    activeOrganizationId,
     activeOrganization,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -60,13 +59,8 @@ const InstituteReadinessPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
-
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
   const canView = hasPermission('analytics:view');
 
   const fetchBatches = useCallback(async () => {
@@ -83,17 +77,25 @@ const InstituteReadinessPage: React.FC = () => {
     }
   }, [organizationId]);
 
+  // Switching batches quickly leaves the earlier batch's request in flight;
+  // only the response for the currently selected batch may be shown (QA-BL-174).
+  const readinessRequestId = useRef(0);
+
   const fetchReadiness = useCallback(async () => {
     if (!organizationId || !selectedBatchId) return;
+    const requestId = ++readinessRequestId.current;
+    const isLatest = () => requestId === readinessRequestId.current;
     setLoading(true);
     setError(null);
     try {
       const response = await instituteApi.getInstituteBatchReadiness(organizationId, selectedBatchId);
+      if (!isLatest()) return;
       setAnalytics(response.data);
     } catch (err: any) {
+      if (!isLatest()) return;
       setError(err.message || 'Failed to load batch readiness');
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
   }, [organizationId, selectedBatchId]);
 
@@ -107,11 +109,13 @@ const InstituteReadinessPage: React.FC = () => {
     if (selectedBatchId) {
       fetchReadiness();
     } else {
+      readinessRequestId.current += 1;
       setAnalytics(null);
+      setLoading(false);
     }
   }, [selectedBatchId, fetchReadiness]);
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -124,7 +128,7 @@ const InstituteReadinessPage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -180,21 +184,21 @@ const InstituteReadinessPage: React.FC = () => {
         </div>
 
         <div className="card mb-6">
-          <label className="label">Batch</label>
+          <label htmlFor="f-institute-readiness-batch" className="label">Batch</label>
           {batchesLoading ? (
             <div className="p-4 text-center">
               <Loader2 className="w-5 h-5 text-primary-600 animate-spin mx-auto" />
             </div>
           ) : batchesError ? (
-            <div className="flex items-start gap-2 bg-red-50 dark:bg-future-error/10 border border-red-200 dark:border-future-error/20 rounded-lg p-3">
-              <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
-              <p className="text-sm text-mentor-error">{batchesError}</p>
+            <div className="alert alert-danger" role="alert">
+              <AlertCircle size={16} className="mt-0.5 shrink-0" />
+              <p>{batchesError}</p>
               <button onClick={fetchBatches} className="btn btn-secondary ml-auto shrink-0">
                 Try Again
               </button>
             </div>
           ) : (
-            <select value={selectedBatchId} onChange={(e) => setSelectedBatchId(e.target.value)} className="input sm:w-1/2">
+            <select id="f-institute-readiness-batch" value={selectedBatchId} onChange={(e) => setSelectedBatchId(e.target.value)} className="input sm:w-1/2">
               <option value="">Select a batch</option>
               {batches.map((batch) => (
                 <option key={batch.id} value={batch.id}>
@@ -229,49 +233,7 @@ const InstituteReadinessPage: React.FC = () => {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
-              <div className="stat-tile">
-                <div className="stat-tile-value">{analytics.summary.totalStudents}</div>
-                <div className="stat-tile-label">Students</div>
-              </div>
-              <div className="stat-tile">
-                <div className="stat-tile-value">{analytics.summary.studentsAssessed}</div>
-                <div className="stat-tile-label">Assessed</div>
-              </div>
-              <div className="stat-tile">
-                <div className="stat-tile-value">
-                  {analytics.summary.averageReadinessScore !== null ? analytics.summary.averageReadinessScore.toFixed(0) : '—'}
-                </div>
-                <div className="stat-tile-label">Avg Readiness</div>
-              </div>
-              <div className="stat-tile">
-                <div className="stat-tile-value">{analytics.summary.insufficientData}</div>
-                <div className="stat-tile-label">Insufficient Data</div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">
-              <div className="stat-tile">
-                <div className="stat-tile-value">{analytics.summary.needsFoundation}</div>
-                <div className="stat-tile-label">Needs Foundation</div>
-              </div>
-              <div className="stat-tile">
-                <div className="stat-tile-value">{analytics.summary.developing}</div>
-                <div className="stat-tile-label">Developing</div>
-              </div>
-              <div className="stat-tile">
-                <div className="stat-tile-value">{analytics.summary.interviewReady}</div>
-                <div className="stat-tile-label">Interview Ready</div>
-              </div>
-              <div className="stat-tile">
-                <div className="stat-tile-value">{analytics.summary.strong}</div>
-                <div className="stat-tile-label">Strong</div>
-              </div>
-              <div className="stat-tile">
-                <div className="stat-tile-value">{analytics.summary.excellent}</div>
-                <div className="stat-tile-label">Excellent</div>
-              </div>
-            </div>
+            <ReadinessSummary summary={analytics.summary} />
 
             <div className="card p-0 overflow-hidden">
               <h2 className="section-title px-6 pt-6 mb-2">Student Readiness</h2>

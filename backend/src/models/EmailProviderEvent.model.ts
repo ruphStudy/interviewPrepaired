@@ -17,6 +17,10 @@ export interface IEmailProviderEvent extends Document {
   processingStatus: EmailProviderEventProcessingStatus;
   occurredAt?: Date;
   failureReason?: string;
+  /** Processing attempts (QA-BL-059): a transient failure is re-claimed by the provider's redelivery. */
+  attempts?: number;
+  /** false for a permanent rejection (never re-processed); absent/true means a failed attempt may be retried. */
+  retryable?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -54,6 +58,8 @@ const emailProviderEventSchema = new Schema<IEmailProviderEvent>(
       default: 'received',
     },
     occurredAt: { type: Date },
+    attempts: { type: Number, min: 0 },
+    retryable: { type: Boolean },
     failureReason: {
       type: String,
       trim: true,

@@ -34,7 +34,8 @@ interface InterviewConfigInput {
 
 interface TemplateFields {
   name?: string;
-  description?: string;
+  // undefined = leave unchanged, null or blank = clear (QA-BL-290).
+  description?: string | null;
   questionSetId?: string;
   // undefined = leave unchanged, null = clear, a string = set/change
   // (revalidated for same-org membership and mutual consistency).
@@ -76,7 +77,7 @@ export class InstituteInterviewTemplateService {
     const skip = (params.page - 1) * params.limit;
 
     const [templates, total] = await Promise.all([
-      InstituteInterviewTemplate.find(filter).sort({ createdAt: -1 }).skip(skip).limit(params.limit).lean(),
+      InstituteInterviewTemplate.find(filter).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(params.limit).lean(),
       InstituteInterviewTemplate.countDocuments(filter),
     ]);
 
@@ -180,7 +181,7 @@ export class InstituteInterviewTemplateService {
       }
       template.name = trimmedName;
     }
-    if (fields.description !== undefined) template.description = fields.description.trim() || undefined;
+    if (fields.description !== undefined) template.description = fields.description?.trim() || undefined;
 
     let questionSet: QuestionSetRef | null = null;
     if (fields.questionSetId !== undefined) {
@@ -242,7 +243,7 @@ export class InstituteInterviewTemplateService {
    * QuestionSet (organizationId absent) never matches this query, and a
    * cross-org/nonexistent id both return the same 404.
    */
-  private async loadOrgQuestionSet(organizationId: unknown, questionSetId: string): Promise<QuestionSetRef> {
+  private async loadOrgQuestionSet(organizationId: Types.ObjectId, questionSetId: string): Promise<QuestionSetRef> {
     const questionSet = await QuestionSet.findOne({ _id: questionSetId, organizationId }).select('_id name questions');
     if (!questionSet) {
       throw new ApiError(404, 'Question set not found');
@@ -252,7 +253,7 @@ export class InstituteInterviewTemplateService {
 
   /** If a batchId is supplied, its own courseId is authoritative — an independently supplied courseId is only accepted if it matches (400 otherwise). Without a batchId, courseId is independent, organization-scoped. */
   private async resolveCourseAndBatch(
-    organizationId: unknown,
+    organizationId: Types.ObjectId,
     input: { courseId?: string; batchId?: string }
   ): Promise<{ courseId?: Types.ObjectId; batchId?: Types.ObjectId }> {
     if (!input.batchId) {

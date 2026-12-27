@@ -112,9 +112,9 @@ export class EmployerCandidateSkillMemoryService {
     return this.getSkillMemory(organizationId, actingRole, candidateId);
   }
 
-  /** GET .../candidates/:candidateId/skill-memory — requires ORGANIZATION_VIEW. Read-only; never refreshes. */
+  /** GET .../candidates/:candidateId/skill-memory — requires CANDIDATES_VIEW. Read-only; never refreshes. */
   async getSkillMemory(organizationId: string, actingRole: OrganizationMemberRole, candidateId: string): Promise<Record<string, unknown>> {
-    this.assertHasPermission(actingRole, OrganizationPermission.ORGANIZATION_VIEW);
+    this.assertHasPermission(actingRole, OrganizationPermission.CANDIDATES_VIEW);
     const organization = await this.getOrganizationById(organizationId);
     this.assertIsCompany(organization);
 

@@ -30,11 +30,24 @@ export enum OperationalJobType {
    * `deferred-enrichment:<interviewId>:<questionIndex>`.
    */
   INTERVIEW_DEFERRED_ENRICHMENT = 'INTERVIEW_DEFERRED_ENRICHMENT',
+  /**
+   * QA-BL-130 (QA-6B) — releases the AI evaluation/report work held while an interview's organization was suspended,
+   * once it is reactivated (InterviewService.releaseHeldEvaluation). Payload: {interviewId, holdId}. Idempotency key:
+   * `held-evaluation-release:<interviewId>:<holdId>`.
+   */
+  INTERVIEW_HELD_EVALUATION_RELEASE = 'INTERVIEW_HELD_EVALUATION_RELEASE',
 }
 
 export type OperationalJobStatus = 'pending' | 'active' | 'completed' | 'dead_letter' | 'cancelled';
 
 export const DEFAULT_MAX_ATTEMPTS = 5;
+
+/**
+ * QA-BL-070 — how long a worker's claim on a job stays valid without renewal. The running worker renews it every
+ * OPERATIONAL_JOB_LEASE_RENEW_MS while the handler executes, so only a crashed/killed worker's job ever outlives it.
+ */
+export const OPERATIONAL_JOB_LEASE_MS = 15 * 60_000;
+export const OPERATIONAL_JOB_LEASE_RENEW_MS = 60_000;
 
 /**
  * Backoff schedule — ms to wait AFTER attempt N fails before attempt N+1 is

@@ -3,9 +3,12 @@
  * (PR-PRIVACY-3/5): cross-tenant access must be a 404 (never confirming
  * the candidate exists in a different organization), a successful
  * deletion must anonymize identifying fields, delete every resume file
- * version, and NEVER touch the Interview collection (hiring-assessment
- * records are the organization's own business record, retained on
- * purpose).
+ * version, and clean every related record (QA-BL-053, delegated to
+ * CandidateAnonymizationService and covered end to end by
+ * test/api/employer/candidateAnonymization.api.test.ts) BEFORE the
+ * candidate row is anonymized. Interview rows are retained (the
+ * organization's business record) and only lose the candidate's
+ * identifiers; this service never deletes them.
  */
 
 jest.mock('../../models/Organization.model', () => ({
@@ -26,11 +29,14 @@ jest.mock('../../models/PrivacyActionAudit.model', () => ({
 }));
 jest.mock('../FileStorageService', () => ({
   __esModule: true,
-  fileStorageService: { deleteFileBestEffort: jest.fn() },
+  fileStorageService: { deleteFileOrScheduleRetry: jest.fn() },
 }));
-// Interview is intentionally NEVER imported/touched by this service —
-// there is no mock for it; if the implementation ever started importing
-// and calling into it, this test file would need updating.
+// Related-record clean-up is a collaborator here; its own behaviour is
+// tested against a real database in the API suite.
+jest.mock('../CandidateAnonymizationService', () => ({
+  ...jest.requireActual('../CandidateAnonymizationService'),
+  candidateAnonymizationService: { anonymizeRelatedRecords: jest.fn() },
+}));
 
 import Organization from '../../models/Organization.model';
 import EmployerCandidate from '../../models/EmployerCandidate.model';
@@ -38,6 +44,7 @@ import EmployerCandidateResumeSource from '../../models/EmployerCandidateResumeS
 import { PrivacyActionAudit } from '../../models/PrivacyActionAudit.model';
 import { fileStorageService } from '../FileStorageService';
 import { employerCandidateService } from '../EmployerCandidateService';
+import { candidateAnonymizationService } from '../CandidateAnonymizationService';
 import { OrganizationType, OrganizationStatus } from '../../constants/organization';
 import { OrganizationMemberRole } from '../../constants/organizationMember';
 
@@ -45,9 +52,10 @@ const mockOrgFindById = Organization.findById as jest.Mock;
 const mockCandidateFindOne = EmployerCandidate.findOne as jest.Mock;
 const mockResumeFind = EmployerCandidateResumeSource.find as jest.Mock;
 const mockResumeDeleteMany = EmployerCandidateResumeSource.deleteMany as jest.Mock;
-const mockDeleteFileBestEffort = fileStorageService.deleteFileBestEffort as jest.Mock;
+const mockDeleteFileBestEffort = fileStorageService.deleteFileOrScheduleRetry as jest.Mock;
 const mockAuditCreate = PrivacyActionAudit.create as jest.Mock;
 const mockAuditUpdateOne = PrivacyActionAudit.updateOne as jest.Mock;
+const mockAnonymizeRelated = candidateAnonymizationService.anonymizeRelatedRecords as jest.Mock;
 
 function makeOrg(overrides: Partial<Record<string, any>> = {}) {
   return { _id: 'org-a', type: OrganizationType.COMPANY, status: OrganizationStatus.ACTIVE, ...overrides };
@@ -104,7 +112,7 @@ describe('EmployerCandidateService.deleteCandidatePrivacy', () => {
     expect(mockOrgFindById).not.toHaveBeenCalled();
   });
 
-  it('anonymizes identifying fields, deletes every resume version, and never touches the Interview collection', async () => {
+  it('anonymizes identifying fields, deletes every resume version, and cleans related records before the candidate row', async () => {
     mockOrgFindById.mockResolvedValue(makeOrg());
     const candidate = makeCandidate();
     mockCandidateFindOne.mockResolvedValue(candidate);
@@ -114,10 +122,16 @@ describe('EmployerCandidateService.deleteCandidatePrivacy', () => {
         { _id: 'r2', storedFileName: 'object/key/2.pdf', storageProvider: 's3' },
       ]),
     });
-    mockDeleteFileBestEffort.mockResolvedValue(undefined);
+    mockDeleteFileBestEffort.mockResolvedValue('deleted');
     mockResumeDeleteMany.mockResolvedValue({ deletedCount: 2 });
     mockAuditCreate.mockResolvedValue(undefined);
     mockAuditUpdateOne.mockResolvedValue({ acknowledged: true });
+    // Records the candidate's identity at the moment the related clean-up runs.
+    let seenByRelatedCleanup: { firstName?: string; email?: string } = {};
+    mockAnonymizeRelated.mockImplementation(async (c: { firstName: string; email: string }) => {
+      seenByRelatedCleanup = { firstName: c.firstName, email: c.email };
+      return { redactedDocuments: 3 };
+    });
 
     const result = await employerCandidateService.deleteCandidatePrivacy(
       'org-a',
@@ -133,7 +147,7 @@ describe('EmployerCandidateService.deleteCandidatePrivacy', () => {
 
     expect(candidate.firstName).toBe('Deleted');
     expect(candidate.lastName).toBe('Candidate');
-    expect(candidate.email).toBe('deleted.candidate-1@deleted.inv');
+    expect(candidate.email).toBe('deleted.candidate-1@deleted.invalid');
     expect(candidate.phone).toBeUndefined();
     expect(candidate.notes).toBeUndefined();
     expect(candidate.linkedinUrl).toBeUndefined();
@@ -142,7 +156,17 @@ describe('EmployerCandidateService.deleteCandidatePrivacy', () => {
     expect(candidate.tags).toBeUndefined();
     expect(candidate.save).toHaveBeenCalled();
 
-    expect((result as any).email).toBe('deleted.candidate-1@deleted.inv');
+    // Related records are cleaned first, while the original identifiers are still known.
+    expect(mockAnonymizeRelated).toHaveBeenCalledWith(candidate);
+    expect(seenByRelatedCleanup).toEqual({ firstName: 'John', email: 'john@example.com' });
+    expect(mockAnonymizeRelated.mock.invocationCallOrder[0]).toBeLessThan(candidate.save.mock.invocationCallOrder[0]);
+    expect(mockAuditUpdateOne).toHaveBeenCalledWith(
+      expect.objectContaining({ candidateId: candidate._id, action: 'candidate_anonymized' }),
+      { $set: expect.objectContaining({ status: 'completed', metadata: { redactedDocuments: 3, resumeFilesDeleted: 2, storageDeletionsPending: 0, storageDeletionsFailed: 0 } }) }
+    );
+
+    expect((result as any).email).toBe('deleted.candidate-1@deleted.invalid');
+    expect((result as any).privacyCleanup).toEqual({ status: 'completed', storageDeletionsPending: 0, storageDeletionsFailed: 0 });
 
     expect(mockAuditCreate).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'candidate_anonymized', organizationId: 'org-a', candidateId: candidate._id })

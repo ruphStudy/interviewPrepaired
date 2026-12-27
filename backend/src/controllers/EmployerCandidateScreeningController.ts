@@ -29,7 +29,7 @@ export class EmployerCandidateScreeningController {
     res.status(200).json(successResponse('Application screened successfully', { screening }));
   });
 
-  /** GET /api/v1/organizations/:organizationId/applications/:applicationId/screening — requires ORGANIZATION_VIEW. */
+  /** GET /api/v1/organizations/:organizationId/applications/:applicationId/screening — requires CANDIDATES_VIEW (QA-BL-006). */
   public getCurrentScreening = catchAsync(async (req: OrganizationAuthRequest, res: Response, _next: NextFunction) => {
     const context = req.organizationContext;
     if (!context) {
@@ -42,7 +42,7 @@ export class EmployerCandidateScreeningController {
     res.status(200).json(successResponse('Screening retrieved successfully', { screening }));
   });
 
-  /** GET /api/v1/organizations/:organizationId/applications/:applicationId/screenings — requires ORGANIZATION_VIEW. Optional history. */
+  /** GET /api/v1/organizations/:organizationId/applications/:applicationId/screenings — requires CANDIDATES_VIEW (QA-BL-006). Optional history. */
   public getScreeningHistory = catchAsync(async (req: OrganizationAuthRequest, res: Response, _next: NextFunction) => {
     const context = req.organizationContext;
     if (!context) {

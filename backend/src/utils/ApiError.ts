@@ -15,6 +15,19 @@ export class ApiError extends Error {
 }
 
 /**
+ * QA-BL-317 (QA-5B, approved): the ONE application error code of every insufficient-credit refusal, always with
+ * HTTP 402 — a personal practice start, an organization/institute assignment start, a student-portal start and a
+ * Super Admin removal larger than the balance (user or organization). It is the code clients already handled
+ * (InterviewSetupPage); the message still says whose credits are missing.
+ */
+export const INSUFFICIENT_CREDITS_CODE = 'INSUFFICIENT_INTERVIEW_CREDITS' as const;
+
+/** QA-BL-317: a personal credit debit (consume or admin removal) that would take the balance below zero — 402. */
+export function insufficientPersonalCreditsError(message = 'Insufficient interview credit balance'): ApiError {
+  return new ApiError(402, message, undefined, INSUFFICIENT_CREDITS_CODE);
+}
+
+/**
  * Thrown when a user tries to start a new interview without enough
  * interview credits. Caught explicitly by the interview-start controller
  * (the global error handler doesn't inspect ApiError.statusCode, so a
@@ -22,7 +35,7 @@ export class ApiError extends Error {
  * gets a distinguishable, structured response.
  */
 export class InsufficientCreditsError extends Error {
-  readonly code = 'INSUFFICIENT_INTERVIEW_CREDITS' as const;
+  readonly code = INSUFFICIENT_CREDITS_CODE;
   balance: number;
 
   constructor(balance: number, message = 'You do not have enough interview credits.') {
@@ -42,7 +55,8 @@ export class InsufficientCreditsError extends Error {
  * (15D is foundation-only), so no bespoke catch site exists to translate it.
  */
 export class OrganizationInsufficientCreditsError extends ApiError {
-  readonly code = 'INSUFFICIENT_ORGANIZATION_INTERVIEW_CREDITS' as const;
+  /** QA-BL-317: the shared code (was INSUFFICIENT_ORGANIZATION_INTERVIEW_CREDITS); the class still tells callers it is organization credit. */
+  readonly code = INSUFFICIENT_CREDITS_CODE;
   balance: number;
 
   constructor(balance: number, message = 'This organization does not have enough interview credits.') {

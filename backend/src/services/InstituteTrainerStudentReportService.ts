@@ -11,6 +11,7 @@ import { OrganizationType } from '../constants/organization';
 import { OrganizationMemberRole } from '../constants/organizationMember';
 import { OrganizationPermission, hasOrganizationPermission } from '../constants/organizationPermissions';
 import { ApiError } from '../utils/ApiError';
+import { interviewOverallScore, INTERVIEW_OVERALL_SCORE_FIELDS } from '../utils/interviewOverallScore';
 import { InterviewService } from './InterviewService';
 
 // Matches InterviewController's/other institute services' convention.
@@ -88,7 +89,7 @@ export class InstituteTrainerStudentReportService {
 
     const skip = (page - 1) * limit;
     const [assignments, total] = await Promise.all([
-      InstituteStudentInterviewAssignment.find(filter).sort({ updatedAt: -1, createdAt: -1 }).skip(skip).limit(limit).lean(),
+      InstituteStudentInterviewAssignment.find(filter).sort({ updatedAt: -1, createdAt: -1, _id: -1 }).skip(skip).limit(limit).lean(),
       InstituteStudentInterviewAssignment.countDocuments(filter),
     ]);
 
@@ -109,7 +110,7 @@ export class InstituteTrainerStudentReportService {
             organizationId: organization._id,
             userId: student.userId,
           })
-            .select('completedAt finalReport.overallScore')
+            .select(`completedAt ${INTERVIEW_OVERALL_SCORE_FIELDS}`)
             .lean()
         : [];
     const interviewById = new Map(interviews.map((i) => [i._id.toString(), i]));
@@ -124,7 +125,8 @@ export class InstituteTrainerStudentReportService {
           template: template ? { id: a.templateId.toString(), name: template } : null,
           interviewId: a.interviewId!.toString(),
           completedAt: interview?.completedAt,
-          score: interview?.finalReport?.overallScore,
+          // QA-BL-076: a completed interview is scored from its evaluations even before its report was opened.
+          score: interview?.completedAt ? interviewOverallScore(interview) : interview?.finalReport?.overallScore,
           createdAt: a.createdAt,
         };
       });

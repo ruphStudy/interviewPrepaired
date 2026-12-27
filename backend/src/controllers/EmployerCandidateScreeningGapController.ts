@@ -24,7 +24,7 @@ export class EmployerCandidateScreeningGapController {
     res.status(200).json(successResponse('Gap analysis generated successfully', { gap }));
   });
 
-  /** GET /api/v1/organizations/:organizationId/applications/:applicationId/screening/gaps — requires ORGANIZATION_VIEW. Read-only. */
+  /** GET /api/v1/organizations/:organizationId/applications/:applicationId/screening/gaps — requires CANDIDATES_VIEW (QA-BL-006). Read-only. */
   public getGaps = catchAsync(async (req: OrganizationAuthRequest, res: Response, _next: NextFunction) => {
     const context = req.organizationContext;
     if (!context) {
@@ -37,7 +37,7 @@ export class EmployerCandidateScreeningGapController {
     res.status(200).json(successResponse('Gap analysis retrieved successfully', { gap }));
   });
 
-  /** GET /api/v1/organizations/:organizationId/applications/:applicationId/screenings/:screeningId/gaps — requires ORGANIZATION_VIEW. Optional historical read. */
+  /** GET /api/v1/organizations/:organizationId/applications/:applicationId/screenings/:screeningId/gaps — requires CANDIDATES_VIEW (QA-BL-006). Optional historical read. */
   public getGapsForScreening = catchAsync(async (req: OrganizationAuthRequest, res: Response, _next: NextFunction) => {
     const context = req.organizationContext;
     if (!context) {

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import AuthenticatedLayout from '../../components/AuthenticatedLayout';
 import { useOrganization } from '../../contexts/OrganizationContext';
+import { useRouteOrganization } from '../../hooks/useRouteOrganization';
 import instituteApi, {
   Trainer,
   TrainerProfilePayload,
@@ -10,16 +11,15 @@ import instituteApi, {
   InstituteBatch,
 } from '../../api/instituteApi';
 import { AlertCircle, Loader2, ArrowLeft, CheckCircle2, Plus, Trash2 } from 'lucide-react';
+import { isOrganizationReadOnly } from '../../utils/organizationReadOnly';
+import OrganizationReadOnlyNotice from '../../components/OrganizationReadOnlyNotice';
 
 const InstituteTrainerDetailPage: React.FC = () => {
   const { organizationId, membershipId } = useParams<{ organizationId: string; membershipId: string }>();
   const navigate = useNavigate();
   const {
-    activeOrganizationId,
     activeOrganization,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -44,14 +44,9 @@ const InstituteTrainerDetailPage: React.FC = () => {
   const [assignSubmitting, setAssignSubmitting] = useState(false);
   const [assignError, setAssignError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
-
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
-  const canManage = hasPermission('members:manage') && activeOrganization?.status !== 'archived';
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
+  const canManage = hasPermission('members:manage') && !isOrganizationReadOnly(activeOrganization?.status);
   const courseName = (id?: string) => courses.find((c) => c.id === id)?.name;
   const batchName = (id?: string) => batches.find((b) => b.id === id)?.name;
 
@@ -117,12 +112,15 @@ const InstituteTrainerDetailPage: React.FC = () => {
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean);
+      // Every field is sent: a cleared field goes as '' (or [] for
+      // specialization), which the backend stores as cleared. Omitting it would
+      // keep the old value (QA-BL-159).
       const response = await instituteApi.updateTrainerProfile(organizationId, membershipId, {
-        employeeCode: form.employeeCode || undefined,
-        designation: form.designation || undefined,
-        department: form.department || undefined,
-        specialization: specialization.length > 0 ? specialization : undefined,
-        bio: form.bio || undefined,
+        employeeCode: form.employeeCode ?? '',
+        designation: form.designation ?? '',
+        department: form.department ?? '',
+        specialization,
+        bio: form.bio ?? '',
       });
       applyTrainer(response.data.trainer);
       setSaved(true);
@@ -171,7 +169,7 @@ const InstituteTrainerDetailPage: React.FC = () => {
     }
   };
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -184,7 +182,7 @@ const InstituteTrainerDetailPage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -199,6 +197,22 @@ const InstituteTrainerDetailPage: React.FC = () => {
             </button>
           </div>
         </div>
+      </AuthenticatedLayout>
+    );
+  }
+
+  // Detail data is only fetched for institutes; without this branch a company
+  // organization would show the loading state forever (QA-BL-172).
+  if (activeOrganization.type !== 'institute') {
+    return (
+      <AuthenticatedLayout>
+        <main className="page-container py-8">
+          <div className="card max-w-md mx-auto text-center">
+            <AlertCircle className="w-12 h-12 text-mentor-warning mx-auto mb-4" />
+            <h2 className="section-title text-lg mb-2">Not available</h2>
+            <p className="text-sm text-mentor-text-secondary">Trainers are only available for institute organizations.</p>
+          </div>
+        </main>
       </AuthenticatedLayout>
     );
   }
@@ -240,12 +254,15 @@ const InstituteTrainerDetailPage: React.FC = () => {
               </span>
             </div>
 
+            {/* QA-BL-362 (QA-5B): say why the write controls are missing (policy D6). */}
+            <OrganizationReadOnlyNotice status={activeOrganization.status} detail="Trainer details remain viewable, but editing or managing assignments is disabled." />
+
             <div className="card mb-6">
               <h2 className="section-title mb-4">Trainer Profile</h2>
               {saveError && (
-                <div className="flex items-start gap-2 bg-red-50 dark:bg-future-error/10 border border-red-200 dark:border-future-error/20 rounded-lg p-3 mb-5">
-                  <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
-                  <p className="text-sm text-mentor-error">{saveError}</p>
+                <div className="alert alert-danger mb-5" role="alert">
+                  <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                  <p>{saveError}</p>
                 </div>
               )}
               {saved && (
@@ -258,8 +275,9 @@ const InstituteTrainerDetailPage: React.FC = () => {
               <div className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="label">Employee Code</label>
+                    <label htmlFor="f-institute-trainer-detail-employee-code" className="label">Employee Code</label>
                     <input
+                      id="f-institute-trainer-detail-employee-code"
                       type="text"
                       value={form.employeeCode || ''}
                       onChange={(e) => setForm((f) => ({ ...f, employeeCode: e.target.value }))}
@@ -269,8 +287,9 @@ const InstituteTrainerDetailPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="label">Designation</label>
+                    <label htmlFor="f-institute-trainer-detail-designation" className="label">Designation</label>
                     <input
+                      id="f-institute-trainer-detail-designation"
                       type="text"
                       value={form.designation || ''}
                       onChange={(e) => setForm((f) => ({ ...f, designation: e.target.value }))}
@@ -282,8 +301,9 @@ const InstituteTrainerDetailPage: React.FC = () => {
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="label">Department</label>
+                    <label htmlFor="f-institute-trainer-detail-department" className="label">Department</label>
                     <input
+                      id="f-institute-trainer-detail-department"
                       type="text"
                       value={form.department || ''}
                       onChange={(e) => setForm((f) => ({ ...f, department: e.target.value }))}
@@ -293,8 +313,9 @@ const InstituteTrainerDetailPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="label">Specialization (comma-separated)</label>
+                    <label htmlFor="f-institute-trainer-detail-specialization" className="label">Specialization (comma-separated)</label>
                     <input
+                      id="f-institute-trainer-detail-specialization"
                       type="text"
                       value={form.specializationText || ''}
                       onChange={(e) => setForm((f) => ({ ...f, specializationText: e.target.value }))}
@@ -305,8 +326,9 @@ const InstituteTrainerDetailPage: React.FC = () => {
                   </div>
                 </div>
                 <div>
-                  <label className="label">Bio</label>
+                  <label htmlFor="f-institute-trainer-detail-bio" className="label">Bio</label>
                   <textarea
+                    id="f-institute-trainer-detail-bio"
                     value={form.bio || ''}
                     onChange={(e) => setForm((f) => ({ ...f, bio: e.target.value }))}
                     disabled={!canManage}
@@ -338,9 +360,9 @@ const InstituteTrainerDetailPage: React.FC = () => {
               {showAssignForm && (
                 <form onSubmit={handleCreateAssignment} className="surface-muted p-4 mb-4 space-y-3">
                   {assignError && (
-                    <div className="flex items-start gap-2 bg-red-50 dark:bg-future-error/10 border border-red-200 dark:border-future-error/20 rounded-lg p-3">
-                      <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
-                      <p className="text-sm text-mentor-error">{assignError}</p>
+                    <div className="alert alert-danger" role="alert">
+                      <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                      <p>{assignError}</p>
                     </div>
                   )}
                   <div className="flex items-center gap-4">
@@ -367,7 +389,7 @@ const InstituteTrainerDetailPage: React.FC = () => {
                       Batch
                     </label>
                   </div>
-                  <select value={assignId} onChange={(e) => setAssignId(e.target.value)} className="input">
+                  <select aria-label={`Select ${assignTarget}`} value={assignId} onChange={(e) => setAssignId(e.target.value)} className="input">
                     <option value="">Select {assignTarget}</option>
                     {(assignTarget === 'course' ? courses : batches).map((item) => (
                       <option key={item.id} value={item.id}>
@@ -387,9 +409,9 @@ const InstituteTrainerDetailPage: React.FC = () => {
               )}
 
               {assignmentsError && (
-                <div className="flex items-start gap-2 bg-red-50 dark:bg-future-error/10 border border-red-200 dark:border-future-error/20 rounded-lg p-3 mb-4">
-                  <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
-                  <p className="text-sm text-mentor-error">{assignmentsError}</p>
+                <div className="alert alert-danger mb-4" role="alert">
+                  <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                  <p>{assignmentsError}</p>
                 </div>
               )}
 

@@ -19,6 +19,8 @@ import mongoose, { Schema, Document, Types } from 'mongoose';
 export interface IOrganizationInterviewCreditBalance extends Document {
   organizationId: Types.ObjectId;
   balance: number;
+  /** QA-BL-120: see InterviewCreditBalance.pendingOps. */
+  pendingOps?: string[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -38,6 +40,7 @@ const organizationInterviewCreditBalanceSchema = new Schema<IOrganizationIntervi
       min: 0,
       validate: { validator: Number.isInteger, message: '{PATH} must be an integer' },
     },
+    pendingOps: { type: [String], default: undefined },
   },
   {
     timestamps: true,

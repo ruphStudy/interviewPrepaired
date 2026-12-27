@@ -12,7 +12,11 @@ export type AuthSecurityEventType =
   | 'verification_resent'
   | 'email_verification_code_success'
   | 'email_verification_code_failure'
-  | 'session_revoked';
+  | 'session_revoked'
+  // QA-BL-046/047 (QA-6B): one event per candidate-record link and per unlink (design section 13.2: an existing audit
+  // stream until a dedicated CandidateLinkEvent collection exists). metadata: candidateId, organizationId, method or reason.
+  | 'candidate_record_linked'
+  | 'candidate_record_unlinked';
 
 /**
  * Minimal append-only account-security audit trail (PR-AUTH-4). Never
@@ -52,6 +56,8 @@ const authSecurityEventSchema = new Schema<IAuthSecurityEvent>(
         'email_verification_code_success',
         'email_verification_code_failure',
         'session_revoked',
+        'candidate_record_linked',
+        'candidate_record_unlinked',
       ],
       required: true,
     },

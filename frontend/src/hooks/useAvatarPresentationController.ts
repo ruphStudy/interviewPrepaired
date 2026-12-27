@@ -128,7 +128,6 @@ export function useAvatarPresentationController(
     // on every presentationState change (which would otherwise reset the
     // MIN_GAP_ANY_MS cooldown's effective cadence far more often than
     // intended).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return { avatarState, currentMicroBehavior };

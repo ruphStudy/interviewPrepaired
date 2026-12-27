@@ -1,5 +1,6 @@
 import { renderEmailLayout, renderPlainTextFooter } from './layout';
 import { EMAIL_FROM_NAME } from './brand';
+import { escapeHtml, singleLine } from './escapeHtml';
 
 export interface AccountSetupTemplateParams {
   setupUrl: string;
@@ -22,11 +23,12 @@ export interface RenderedEmail {
  * token/auth system.
  */
 export function renderAccountSetupEmail(params: AccountSetupTemplateParams): RenderedEmail {
-  const orgClause = params.organizationName ? ` at ${params.organizationName}` : '';
+  const orgClause = params.organizationName ? ` at ${singleLine(params.organizationName)}` : '';
+  const orgClauseHtml = params.organizationName ? ` at ${escapeHtml(params.organizationName)}` : '';
   const subject = `Set up your ${EMAIL_FROM_NAME} account`;
 
   const bodyHtml = `
-    <p style="margin:0 0 12px;">An account has been created for you${orgClause}. Set a password to activate it and sign in.</p>
+    <p style="margin:0 0 12px;">An account has been created for you${orgClauseHtml}. Set a password to activate it and sign in.</p>
     <p style="margin:0;">This link will expire in <strong>${params.expiryMinutes} minutes</strong>. If you weren't expecting this, you can safely ignore this email.</p>
   `;
 

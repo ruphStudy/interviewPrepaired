@@ -23,12 +23,14 @@ export class RazorpayPaymentProvider implements PaymentProvider {
   readonly publicKeyId: string;
   private readonly keySecret: string;
   private readonly webhookSecret: string;
+  private readonly previousWebhookSecret?: string;
   private readonly client: Razorpay;
 
-  constructor(config: { keyId: string; keySecret: string; webhookSecret: string }) {
+  constructor(config: { keyId: string; keySecret: string; webhookSecret: string; previousWebhookSecret?: string }) {
     this.publicKeyId = config.keyId;
     this.keySecret = config.keySecret;
     this.webhookSecret = config.webhookSecret;
+    this.previousWebhookSecret = config.previousWebhookSecret || undefined;
     this.client = new Razorpay({ key_id: config.keyId, key_secret: config.keySecret });
   }
 
@@ -52,8 +54,9 @@ export class RazorpayPaymentProvider implements PaymentProvider {
 
   verifyWebhookSignature(rawBody: Buffer, signature: string | undefined): boolean {
     if (!signature) return false;
-    const expected = crypto.createHmac('sha256', this.webhookSecret).update(rawBody).digest('hex');
-    return this.safeCompare(expected, signature);
+    // The previous secret is accepted only while a rotation is configured (QA-BL-059).
+    const secrets = [this.webhookSecret, this.previousWebhookSecret].filter((s): s is string => Boolean(s));
+    return secrets.some((secret) => this.safeCompare(crypto.createHmac('sha256', secret).update(rawBody).digest('hex'), signature));
   }
 
   async fetchPayment(paymentId: string): Promise<ProviderPayment> {

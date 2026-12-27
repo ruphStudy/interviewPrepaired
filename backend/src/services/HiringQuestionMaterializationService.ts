@@ -12,6 +12,7 @@ import { EmployerJobCompetencyImportance } from '../constants/employerJobDescrip
 import { getAIService } from '../ai';
 import { employerInterviewKnowledgeContextService, EmployerInterviewKnowledgeContext } from './EmployerInterviewKnowledgeContextService';
 import { ApiError } from '../utils/ApiError';
+import { toClientSafeAIError } from '../utils/aiProviderHttpError';
 
 const MAX_QUESTION_TEXT_LENGTH = 800; // headroom below the schema's 1000-char cap
 const MIN_QUESTION_TEXT_LENGTH = 10; // matches the schema's own minlength
@@ -121,7 +122,7 @@ export class HiringQuestionMaterializationService {
       return claimed;
     } catch (error) {
       await Interview.updateOne({ _id: claimed._id }, { $set: { questionMaterializationStatus: 'failed' } });
-      throw error;
+      throw toClientSafeAIError(error);
     }
   }
 

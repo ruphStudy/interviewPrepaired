@@ -6,3 +6,4 @@ export {
 } from './employerInterviewInvitation';
 export { renderEmailVerificationEmail, EmailVerificationTemplateParams } from './emailVerification';
 export { renderAccountSetupEmail, AccountSetupTemplateParams } from './accountSetup';
+export { renderStudentLinkInvitationEmail, StudentLinkInvitationTemplateParams } from './studentLinkInvitation';

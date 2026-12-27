@@ -19,6 +19,7 @@ import { OrganizationPermission, hasOrganizationPermission } from '../constants/
 import { employerHiringWorkflowService } from './EmployerHiringWorkflowService';
 import { employerIntegrationEventService } from './EmployerIntegrationEventService';
 import { ApiError } from '../utils/ApiError';
+import { toClientSafeAIError } from '../utils/aiProviderHttpError';
 
 const GENERATION_VERSION = 'hiring-assessment-report-v1';
 const MAX_EXECUTIVE_SUMMARY_LENGTH = 2000;
@@ -109,7 +110,7 @@ export class EmployerHiringAssessmentReportService {
     if (!invitationDetail) {
       return null;
     }
-    const invitation = await EmployerInterviewInvitation.findOne({ _id: invitationDetail.id, organizationId: organization._id }).select(
+    const invitation = await EmployerInterviewInvitation.findOne({ _id: invitationDetail.id as string, organizationId: organization._id }).select(
       'interviewId'
     );
     if (!invitation?.interviewId) {
@@ -150,7 +151,7 @@ export class EmployerHiringAssessmentReportService {
     if (!invitationDetail) {
       throw new ApiError(404, 'Interview session not found');
     }
-    const invitation = await EmployerInterviewInvitation.findOne({ _id: invitationDetail.id, organizationId: organization._id }).select(
+    const invitation = await EmployerInterviewInvitation.findOne({ _id: invitationDetail.id as string, organizationId: organization._id }).select(
       'interviewId'
     );
     if (!invitation?.interviewId) {
@@ -301,7 +302,7 @@ export class EmployerHiringAssessmentReportService {
         { _id: claimed._id },
         { $set: { status: 'failed', errorMessage: this.safeErrorMessage(error) } }
       );
-      throw error;
+      throw toClientSafeAIError(error);
     }
   }
 

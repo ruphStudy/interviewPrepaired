@@ -5,6 +5,7 @@ import { subscriptionPlanService } from '../services/SubscriptionPlanService';
 import { userSubscriptionService } from '../services/UserSubscriptionService';
 import { interviewCreditService } from '../services/InterviewCreditService';
 import { AuthRequest } from '../middleware/auth';
+import { resolvePlanDisplayNames } from '../services/planDisplayName';
 
 export const getActivePlans = catchAsync(async (_req: AuthRequest, res: Response) => {
   const plans = await subscriptionPlanService.getActivePlans();
@@ -25,10 +26,14 @@ export const getActivePlans = catchAsync(async (_req: AuthRequest, res: Response
 
 export const getMySubscription = catchAsync(async (req: AuthRequest, res: Response) => {
   const userId = req.user!.id;
-  const [{ plan, subscription }, balance] = await Promise.all([
-    userSubscriptionService.getSubscriptionDetails(userId),
-    interviewCreditService.getBalance(userId),
-  ]);
+  // QA-BL-114: read the balance AFTER the subscription details, which may
+  // create the FREE subscription and grant its starter credit on first call.
+  const { plan, subscription } = await userSubscriptionService.getSubscriptionDetails(userId);
+  const balance = await interviewCreditService.getBalance(userId);
+  // QA-BL-284: name the scheduled plan from the catalog (absent for an unknown code; nothing invented).
+  const pendingPlanName = subscription.pendingPlanCode
+    ? (await resolvePlanDisplayNames({ planCodes: [subscription.pendingPlanCode] })).planNames.get(subscription.pendingPlanCode)
+    : undefined;
 
   res.status(200).json(
     successResponse('Current subscription retrieved successfully', {
@@ -51,6 +56,7 @@ export const getMySubscription = catchAsync(async (req: AuthRequest, res: Respon
         autoRenew: subscription.autoRenew,
         source: subscription.source,
         pendingPlanCode: subscription.pendingPlanCode,
+        pendingPlanName,
         pendingPlanEffectiveAt: subscription.pendingPlanEffectiveAt,
       },
       credits: {

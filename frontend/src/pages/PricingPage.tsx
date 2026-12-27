@@ -1,10 +1,11 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AuthenticatedLayout from '../components/AuthenticatedLayout';
 import { useAuth } from '../contexts/AuthContext';
 import subscriptionApi, { SubscriptionPlan, CurrentSubscription } from '../api/subscriptionApi';
 import billingApi, { CreditPack } from '../api/billingApi';
 import { openRazorpayCheckout } from '../utils/razorpayCheckout';
+import { planDisplayName } from '../utils/planLabel';
 import { Check, Sparkles, Crown, Zap, ShieldCheck, AlertCircle, CheckCircle2, Loader2, Coins, type LucideIcon } from 'lucide-react';
 
 // One icon per plan code, purely presentational — falls back to ShieldCheck
@@ -48,6 +49,20 @@ const PricingPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   const [processingCode, setProcessingCode] = useState<string | null>(null);
+  // QA-BL-157: one billing action at a time. The ref closes the double-click window before React
+  // re-renders; `busy` disables every plan, pack and downgrade button while any action is in flight.
+  const actionInFlight = useRef(false);
+  const busy = processingCode !== null;
+  const beginAction = (code: string): boolean => {
+    if (actionInFlight.current) return false;
+    actionInFlight.current = true;
+    setProcessingCode(code);
+    return true;
+  };
+  const endAction = () => {
+    actionInFlight.current = false;
+    setProcessingCode(null);
+  };
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
 
@@ -81,7 +96,7 @@ const PricingPage: React.FC = () => {
     label: string,
     createOrder: () => ReturnType<typeof billingApi.checkoutSubscription>
   ) => {
-    setProcessingCode(code);
+    if (!beginAction(code)) return;
     setActionError(null);
     setActionSuccess(null);
     try {
@@ -132,7 +147,7 @@ const PricingPage: React.FC = () => {
         setActionError(err.message || 'Payment could not be completed. Please try again.');
       }
     } finally {
-      setProcessingCode(null);
+      endAction();
     }
   };
 
@@ -143,7 +158,7 @@ const PricingPage: React.FC = () => {
   };
 
   const handleDowngrade = async (planCode: string) => {
-    setProcessingCode(planCode);
+    if (!beginAction(planCode)) return;
     setActionError(null);
     setActionSuccess(null);
     try {
@@ -153,12 +168,12 @@ const PricingPage: React.FC = () => {
     } catch (err: any) {
       setActionError(err.message || 'Failed to schedule downgrade');
     } finally {
-      setProcessingCode(null);
+      endAction();
     }
   };
 
   const handleCancelScheduledDowngrade = async () => {
-    setProcessingCode('cancel-downgrade');
+    if (!beginAction('cancel-downgrade')) return;
     setActionError(null);
     setActionSuccess(null);
     try {
@@ -168,7 +183,7 @@ const PricingPage: React.FC = () => {
     } catch (err: any) {
       setActionError(err.message || 'Failed to cancel scheduled downgrade');
     } finally {
-      setProcessingCode(null);
+      endAction();
     }
   };
 
@@ -199,14 +214,16 @@ const PricingPage: React.FC = () => {
           </div>
         )}
         {subscription?.pendingPlanCode && (
-          <div className="mb-4 flex items-center justify-between gap-3 flex-wrap rounded-lg border border-amber-200 bg-amber-50 p-4">
-            <p className="text-sm text-amber-800">
-              Scheduled change: moving to <strong>{subscription.pendingPlanCode}</strong> on{' '}
+          <div className="alert alert-warning mb-4 items-center justify-between flex-wrap gap-3 p-4" role="status">
+            <p>
+              {/* QA-BL-330: the scheduled plan by its name (catalog or server-provided), never the internal code. */}
+              Scheduled change: moving to{' '}
+              <strong>{planDisplayName(subscription.pendingPlanCode, { plans, name: subscription.pendingPlanName })}</strong> on{' '}
               {formatDate(subscription.pendingPlanEffectiveAt)}.
             </p>
             <button
               onClick={handleCancelScheduledDowngrade}
-              disabled={processingCode === 'cancel-downgrade'}
+              disabled={busy}
               className="btn btn-secondary px-3 py-1.5 text-xs"
             >
               {processingCode === 'cancel-downgrade' ? 'Cancelling...' : 'Cancel Scheduled Change'}
@@ -292,19 +309,19 @@ const PricingPage: React.FC = () => {
                   ) : isFree ? (
                     <button
                       onClick={() => handleDowngrade(plan.code)}
-                      disabled={processing || !currentPlanCode}
+                      disabled={busy || !currentPlanCode}
                       className="btn btn-secondary w-full justify-center"
                     >
                       {processing ? 'Scheduling...' : 'Downgrade to Free'}
                     </button>
                   ) : isDowngrade ? (
-                    <button onClick={() => handleDowngrade(plan.code)} disabled={processing} className="btn btn-secondary w-full justify-center">
+                    <button onClick={() => handleDowngrade(plan.code)} disabled={busy} className="btn btn-secondary w-full justify-center">
                       {processing ? 'Scheduling...' : `Downgrade to ${plan.name}`}
                     </button>
                   ) : (
                     <button
                       onClick={() => handleUpgrade(plan.code, plan.name)}
-                      disabled={processing}
+                      disabled={busy}
                       className="btn btn-primary w-full justify-center"
                     >
                       {processing ? 'Processing...' : `Upgrade to ${plan.name}`}
@@ -339,7 +356,7 @@ const PricingPage: React.FC = () => {
                     <p className="text-xs text-mentor-text-muted mb-4">
                       {pack.credits} interview credit{pack.credits === 1 ? '' : 's'}
                     </p>
-                    <button onClick={() => handleBuyPack(pack)} disabled={processing} className="btn btn-primary w-full justify-center mt-auto">
+                    <button onClick={() => handleBuyPack(pack)} disabled={busy} className="btn btn-primary w-full justify-center mt-auto">
                       {processing ? 'Processing...' : 'Buy Now'}
                     </button>
                   </div>

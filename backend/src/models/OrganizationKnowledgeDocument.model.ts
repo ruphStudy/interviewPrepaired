@@ -49,6 +49,10 @@ export interface IOrganizationKnowledgeDocument extends Document {
   chunkCount?: number;
   indexedChunkCount?: number;
   indexedAt?: Date;
+  /** QA-BL-122: server-internal indexing claim (never returned by the API). Set while one run rebuilds the chunk set. */
+  indexingClaimId?: Types.ObjectId;
+  /** QA-BL-122: when the current indexing claim expires; an expired claim (crashed run) may be taken over. */
+  indexingLeaseExpiresAt?: Date;
   createdByMembershipId: Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
@@ -94,6 +98,8 @@ const organizationKnowledgeDocumentSchema = new Schema<IOrganizationKnowledgeDoc
     chunkCount: { type: Number, min: 0 },
     indexedChunkCount: { type: Number, min: 0 },
     indexedAt: { type: Date },
+    indexingClaimId: { type: Schema.Types.ObjectId },
+    indexingLeaseExpiresAt: { type: Date },
     createdByMembershipId: { type: Schema.Types.ObjectId, ref: 'OrganizationMember', required: true },
   },
   {

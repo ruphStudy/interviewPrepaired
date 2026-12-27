@@ -53,11 +53,10 @@ interface LinkedCandidate {
  * ACTIVE EmployerCandidate record whose email matches the authenticated
  * user's own email, mirroring StudentPortalService's ownership model
  * exactly (never a userId/candidateId/organizationId trusted from the
- * caller — the only trusted identity is `req.user`). Deliberately
- * email-matched at read time rather than a persisted `userId` link on
- * EmployerCandidate: it reuses the EXISTING candidate/invitation/public-
- * assessment architecture with zero schema changes and creates no second,
- * parallel candidate-identity system.
+ * caller — the only trusted identity is `req.user`). QA-6B (QA-BL-046/047):
+ * records are matched by a durable `linkedUserId` link or, for unlinked
+ * records, by verified email subject to the verification-time rule — see
+ * getActiveLinkedCandidates.
  *
  * Never exposes a raw invitation token (none is ever persisted server-side
  * — see PublicEmployerInterviewInvitationService/EmployerInterviewInvitation
@@ -211,26 +210,58 @@ export class CandidatePortalService {
   }
 
   /**
-   * The sole source of authorized {organizationId, candidateId} pairs for a caller — matched by normalized email, never trusted from the request.
+   * The sole source of authorized {organizationId, candidateId} pairs for a caller — never trusted from the request.
    *
-   * SECURITY (QA-BL-001 / S1): an email address only links candidate records once its owner has PROVED it (isVerified).
-   * Anyone can register with, or change their profile email to, someone else's address; without this check that alone
-   * exposed the other person's employers, job titles and assessment status. Re-read from the database on every call, so
-   * a stale session or an email change made after verification can never carry an old link forward — email changes
-   * reset isVerified (auth.controller updateProfile, user.controller updateUser). The route layer also requires a
-   * verified email (candidatePortal.routes.ts); this is the independent service-level guard.
+   * SECURITY (QA-BL-001 / S1): only an account that has PROVED its current address (isVerified), and is active and
+   * not deleted, sees anything. Re-read from the database on every call, so a stale session can never carry access.
+   *
+   * QA-BL-046/047 (QA-6B, docs/design/candidate-identity-linking.md section 13.1.3): an ACTIVE record is shown when
+   *  (a) it is durably linked to this user (`linkedUserId`, created only by a token claim or the controlled backfill),
+   *      regardless of the user's current email; or
+   *  (b) it is unlinked, its email equals the user's verified email, AND its first invitation (`sentAt`, else that
+   *      invitation's `createdAt`; the record's own `createdAt` when it has no invitation) is at or after the user's
+   *      `emailVerifiedAt`. History written for a previous holder of a recycled address predates the new holder's
+   *      verification and stays hidden unless they hold that invitation's token (and claim it). A verified account
+   *      with no recorded verification time can only see linked records.
+   * A record linked to someone else is never shown.
    */
   private async getActiveLinkedCandidates(userId: string): Promise<LinkedCandidate[]> {
-    const user = await User.findById(userId).select('email isVerified isActive isDeleted');
+    const user = await User.findById(userId).select('email isVerified isActive isDeleted emailVerifiedAt');
     if (!user || user.isVerified !== true || user.isActive === false || user.isDeleted === true) {
       return [];
     }
-    return EmployerCandidate.find({
-      email: user.email,
+    const candidates: Array<LinkedCandidate & { linkedUserId?: Types.ObjectId; createdAt?: Date }> = await EmployerCandidate.find({
       status: EmployerCandidateStatus.ACTIVE,
+      $or: [{ linkedUserId: user._id }, { email: user.email, linkedUserId: { $exists: false } }],
     })
-      .select('organizationId')
+      .select('organizationId linkedUserId createdAt')
       .lean();
+
+    const linked = candidates.filter((c) => c.linkedUserId && c.linkedUserId.toString() === user._id.toString());
+    const emailMatched = candidates.filter((c) => !c.linkedUserId);
+    const verifiedAt = user.emailVerifiedAt ? new Date(user.emailVerifiedAt).getTime() : undefined;
+    if (emailMatched.length === 0 || verifiedAt === undefined || Number.isNaN(verifiedAt)) {
+      return linked.map((c) => ({ _id: c._id, organizationId: c.organizationId }));
+    }
+
+    const invitations = await EmployerInterviewInvitation.find({
+      $or: emailMatched.map((c) => ({ organizationId: c.organizationId, candidateId: c._id })),
+    })
+      .select('organizationId candidateId sentAt createdAt')
+      .lean();
+    const firstInvitedAt = new Map<string, number>();
+    for (const invitation of invitations) {
+      const at = new Date(invitation.sentAt ?? invitation.createdAt).getTime();
+      const key = `${invitation.organizationId.toString()}:${invitation.candidateId.toString()}`;
+      const previous = firstInvitedAt.get(key);
+      if (previous === undefined || at < previous) firstInvitedAt.set(key, at);
+    }
+    const visibleByEmail = emailMatched.filter((c) => {
+      const first = firstInvitedAt.get(`${c.organizationId.toString()}:${c._id.toString()}`) ?? (c.createdAt ? new Date(c.createdAt).getTime() : NaN);
+      return Number.isFinite(first) && first >= verifiedAt;
+    });
+
+    return [...linked, ...visibleByEmail].map((c) => ({ _id: c._id, organizationId: c.organizationId }));
   }
 
   /** Batched, candidate-scoped invitation + job + organization + interview lookups shared by every list/detail method above. */
@@ -280,7 +311,7 @@ export class CandidatePortalService {
         invitationId: invitation._id.toString(),
         organization: { id: orgKey, name: organizationById.get(orgKey)?.name ?? '' },
         job: { id: invitation.jobId.toString(), title: job ? job.title : '' },
-        status: this.toCandidateStatus(invitation.status, interview?.status),
+        status: this.toCandidateStatus(invitation.status, interview?.status, invitation.expiresAt),
         invitedAt: invitation.sentAt,
         expiresAt: invitation.expiresAt,
         acceptedAt: invitation.acceptedAt,
@@ -301,14 +332,18 @@ export class CandidatePortalService {
    */
   private toCandidateStatus(
     invitationStatus: EmployerInterviewInvitationStatus,
-    interviewStatus?: InterviewStatus
+    interviewStatus?: InterviewStatus,
+    expiresAt?: Date,
+    now: Date = new Date()
   ): CandidatePortalStatus {
     if (interviewStatus === InterviewStatus.COMPLETED || interviewStatus === InterviewStatus.EVALUATED) {
       return 'completed';
     }
     switch (invitationStatus) {
       case EmployerInterviewInvitationStatus.ACTIVE:
-        return 'invited';
+        // QA-BL-111: an ACTIVE invitation past its deadline is expired even before anyone opens the link (the public
+        // and employer paths persist that lazily; this read-only view applies the same rule without writing).
+        return expiresAt && new Date(expiresAt).getTime() <= now.getTime() ? 'expired' : 'invited';
       case EmployerInterviewInvitationStatus.ACCEPTED:
         return 'in_progress';
       case EmployerInterviewInvitationStatus.EXPIRED:

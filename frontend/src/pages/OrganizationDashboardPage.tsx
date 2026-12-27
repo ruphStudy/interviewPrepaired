@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import AuthenticatedLayout from '../components/AuthenticatedLayout';
 import { useOrganization } from '../contexts/OrganizationContext';
+import { useRouteOrganization } from '../hooks/useRouteOrganization';
 import organizationApi, { OrganizationDashboard } from '../api/organizationApi';
 import {
   Building2,
@@ -22,6 +23,7 @@ import {
   XCircle,
   Archive,
 } from 'lucide-react';
+import { isOrganizationReadOnly, organizationReadOnlyLabel } from '../utils/organizationReadOnly';
 
 const JOB_STATUS_BADGE: Record<string, string> = {
   draft: 'badge-neutral',
@@ -71,10 +73,7 @@ const OrganizationDashboardPage: React.FC = () => {
   const { organizationId } = useParams<{ organizationId: string }>();
   const navigate = useNavigate();
   const {
-    activeOrganizationId,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -82,13 +81,8 @@ const OrganizationDashboardPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
-
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
 
   const fetchDashboard = useCallback(async () => {
     if (!organizationId) return;
@@ -108,7 +102,7 @@ const OrganizationDashboardPage: React.FC = () => {
     if (!isSyncing) fetchDashboard();
   }, [isSyncing, fetchDashboard]);
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -121,7 +115,7 @@ const OrganizationDashboardPage: React.FC = () => {
     );
   }
 
-  if (contextError) {
+  if (contextError || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -175,7 +169,7 @@ const OrganizationDashboardPage: React.FC = () => {
 
   const summaryCards = [
     { label: 'Total Interviews', value: interviews.total, icon: MessagesSquare, iconBg: 'bg-mentor-aqua' },
-    { label: 'In Progress', value: interviews.inProgress, icon: Hourglass, iconBg: 'bg-amber-50' },
+    { label: 'In Progress', value: interviews.inProgress, icon: Hourglass, iconBg: 'bg-amber-50 dark:bg-future-warning/10' },
     { label: 'Completed', value: interviews.completed, icon: CheckCircle2, iconBg: 'bg-mentor-mint' },
     { label: 'Question Sets', value: questionSets.total, icon: FileStack, iconBg: 'bg-mentor-soft' },
   ];
@@ -187,7 +181,7 @@ const OrganizationDashboardPage: React.FC = () => {
         { label: 'Total Jobs', value: jobs.total, icon: Briefcase, iconBg: 'bg-mentor-aqua' },
         { label: 'Draft', value: jobs.draft, icon: PenLine, iconBg: 'bg-mentor-soft' },
         { label: 'Open', value: jobs.open, icon: CheckCircle2, iconBg: 'bg-mentor-mint' },
-        { label: 'Paused', value: jobs.paused, icon: PauseCircle, iconBg: 'bg-amber-50' },
+        { label: 'Paused', value: jobs.paused, icon: PauseCircle, iconBg: 'bg-amber-50 dark:bg-future-warning/10' },
         { label: 'Closed', value: jobs.closed, icon: XCircle, iconBg: 'bg-mentor-soft' },
         { label: 'Archived', value: jobs.archived, icon: Archive, iconBg: 'bg-mentor-soft' },
       ]
@@ -216,11 +210,11 @@ const OrganizationDashboardPage: React.FC = () => {
           </div>
         </div>
 
-        {organization.status === 'archived' && (
+        {isOrganizationReadOnly(organization.status) && (
           <div className="flex items-start gap-2.5 bg-amber-50 dark:bg-future-warning/10 border border-amber-200 dark:border-future-warning/20 rounded-lg p-4 mb-6">
             <AlertCircle size={18} className="text-mentor-warning mt-0.5 shrink-0" />
             <p className="text-sm text-amber-800 dark:text-future-warning">
-              This organization is archived. Data below is read-only.
+              This organization is {organizationReadOnlyLabel(organization.status)}. Data below is read-only.
             </p>
           </div>
         )}
@@ -329,9 +323,9 @@ const OrganizationDashboardPage: React.FC = () => {
               </h2>
               <p className="helper-text mb-4">Based on actual API usage recorded across this organization's interviews.</p>
               {!usageSummary.ai.pricingComplete && (
-                <div className="mb-4 flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-lg p-3">
-                  <AlertCircle size={16} className="text-mentor-warning mt-0.5 shrink-0" />
-                  <p className="text-sm text-amber-800">
+                <div className="alert alert-warning mb-4" role="status">
+                  <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                  <p>
                     Partial cost — pricing unavailable for one or more model calls. The total below excludes those calls.
                   </p>
                 </div>

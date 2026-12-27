@@ -11,6 +11,7 @@
 
 import axios, { AxiosInstance } from 'axios';
 import { attachAuthExpiryHandler } from '../utils/authExpiry';
+import { buildMultipartBody, multipartRequestConfig } from './multipart';
 import { API_BASE_URL, API_TIMEOUT } from '../config/api.config';
 import { InterviewReport } from './interviewApi';
 import { ReadinessLevel, ReadinessComponents } from './studentPortalApi';
@@ -31,15 +32,16 @@ export const INSTITUTE_KINDS = [
 // Institute Profile
 // ============================================================================
 
+/** null on instituteKind / establishedYear / studentCount is the explicit "clear" value on update (QA-5). */
 export interface InstituteProfile {
-  instituteKind?: string;
+  instituteKind?: string | null;
   officialName?: string;
   instituteCode?: string;
   affiliation?: string;
   accreditation?: string;
   universityName?: string;
-  establishedYear?: number;
-  studentCount?: number;
+  establishedYear?: number | null;
+  studentCount?: number | null;
   description?: string;
   website?: string;
   placementEmail?: string;
@@ -315,6 +317,8 @@ export interface PeopleImportCommitResult {
   total: number;
   created: number;
   linkedExisting: number;
+  /** QA-BL-009: student rows created without a linked account (included in `created`). */
+  notLinked?: number;
   alreadyExisted: number;
   invited: number;
   conflict: number;
@@ -410,6 +414,12 @@ export interface StudentInterviewAssignment {
   interviewId?: string;
   createdAt: string;
   updatedAt: string;
+  /**
+   * Display names resolved by the list endpoint (QA-BL-140), so the page needs no roster-wide lookup.
+   * null when the record no longer resolves in this organization; absent on non-list responses.
+   */
+  studentName?: string | null;
+  templateName?: string | null;
 }
 
 export interface AssignInterviewResultRow {
@@ -457,6 +467,28 @@ export type GetBatchResponse = ApiEnvelope<{ batch: InstituteBatch }>;
 
 export type ListStudentsResponse = ApiEnvelope<{ students: InstituteStudent[]; pagination: Pagination }>;
 export type GetStudentResponse = ApiEnvelope<{ student: InstituteStudent }>;
+
+/** QA-6B consent flow: a link invitation as the institute sees it (never the token). */
+export type StudentLinkInvitationStatus = 'pending' | 'accepted' | 'declined' | 'revoked' | 'expired';
+export interface StudentLinkInvitation {
+  id: string;
+  studentId: string;
+  email: string;
+  status: StudentLinkInvitationStatus;
+  expiresAt: string;
+  lastSentAt?: string;
+  sendCount?: number;
+  acceptedAt?: string;
+  declinedAt?: string;
+  revokedAt?: string;
+  createdAt?: string;
+}
+export type StudentLinkInvitationResponse = ApiEnvelope<{ invitation: StudentLinkInvitation | null }>;
+export interface StudentLinkInvitationPreview {
+  institute: { name: string };
+  email: string;
+  expiresAt: string;
+}
 export type BulkCreateStudentsResponse = ApiEnvelope<BulkCreateStudentsResult>;
 export type BulkAssignStudentsResponse = ApiEnvelope<BulkAssignStudentsResult>;
 
@@ -1032,6 +1064,60 @@ class InstituteApiService {
     }
   }
 
+  /** QA-6B consent flow: the latest link invitation for this student record, or null when none was ever sent. */
+  async getStudentLinkInvitation(organizationId: string, studentId: string): Promise<StudentLinkInvitationResponse> {
+    try {
+      const response = await this.api.get<StudentLinkInvitationResponse>(
+        `/organizations/${organizationId}/students/${studentId}/link-invitation`
+      );
+      return response.data;
+    } catch (error) {
+      throw new Error((error as Error).message || 'Failed to load link invitation');
+    }
+  }
+
+  /** organization:update. Emails the student's address on file; at most one pending invitation per record. */
+  async sendStudentLinkInvitation(
+    organizationId: string,
+    studentId: string,
+    action: 'send' | 'resend' | 'revoke' = 'send'
+  ): Promise<StudentLinkInvitationResponse> {
+    const suffix = action === 'send' ? '' : `/${action}`;
+    try {
+      const response = await this.api.post<StudentLinkInvitationResponse>(
+        `/organizations/${organizationId}/students/${studentId}/link-invitation${suffix}`
+      );
+      return response.data;
+    } catch (error) {
+      throw new Error((error as Error).message || `Failed to ${action} link invitation`);
+    }
+  }
+
+  /** Public preview: institute name, masked email and expiry only. */
+  async getStudentLinkInvitationPreview(token: string): Promise<{ success: boolean; data: StudentLinkInvitationPreview }> {
+    try {
+      const response = await this.api.get<{ success: boolean; data: StudentLinkInvitationPreview }>(
+        `/student-link-invitations/${encodeURIComponent(token)}`
+      );
+      return response.data;
+    } catch (error) {
+      throw new Error((error as Error).message || 'This link invitation is invalid or no longer available');
+    }
+  }
+
+  /** Signed in and verified; the account's email must equal the invited email (checked by the server). */
+  async respondToStudentLinkInvitation(
+    token: string,
+    response: 'accept' | 'decline'
+  ): Promise<{ success: boolean; message?: string; data: { status: StudentLinkInvitationStatus; institute?: { id: string; name: string } } }> {
+    try {
+      const res = await this.api.post(`/student-link-invitations/${encodeURIComponent(token)}/${response}`);
+      return res.data;
+    } catch (error) {
+      throw new Error((error as Error).message || `Failed to ${response} the invitation`);
+    }
+  }
+
   /** Up to 200 rows per request — processed sequentially, one bad row never aborts the batch. */
   async bulkCreateStudents(organizationId: string, students: StudentPayload[]): Promise<BulkCreateStudentsResponse> {
     try {
@@ -1070,11 +1156,10 @@ class InstituteApiService {
   /** Stateless — parses+validates the file and reports counts/per-row status, persists nothing. */
   async previewPeopleImport(organizationId: string, file: File): Promise<PreviewPeopleImportResponse> {
     try {
-      const formData = new FormData();
-      formData.append('file', file);
       const response = await this.api.post<PreviewPeopleImportResponse>(
         `/organizations/${organizationId}/people/import/preview`,
-        formData
+        buildMultipartBody({ file }),
+        multipartRequestConfig()
       );
       return response.data;
     } catch (error: any) {
@@ -1085,11 +1170,10 @@ class InstituteApiService {
   /** Re-sends the SAME file to commit exactly what was previewed — the backend re-validates against current state rather than trusting the earlier preview. */
   async commitPeopleImport(organizationId: string, file: File): Promise<CommitPeopleImportResponse> {
     try {
-      const formData = new FormData();
-      formData.append('file', file);
       const response = await this.api.post<CommitPeopleImportResponse>(
         `/organizations/${organizationId}/people/import/commit`,
-        formData
+        buildMultipartBody({ file }),
+        multipartRequestConfig()
       );
       return response.data;
     } catch (error: any) {
@@ -1556,7 +1640,8 @@ class InstituteApiService {
    */
   async grantInterviewCredits(
     organizationId: string,
-    payload: { planCode?: InstitutePlanCode; amount?: number; idempotencyKey: string }
+    /** QA-BL-435: `reason` (5-300 characters) is required by the server. */
+    payload: { planCode?: InstitutePlanCode; amount?: number; reason: string; idempotencyKey: string }
   ): Promise<GrantInterviewCreditsResponse> {
     try {
       const response = await this.api.post<GrantInterviewCreditsResponse>(

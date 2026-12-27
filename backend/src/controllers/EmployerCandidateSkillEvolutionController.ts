@@ -7,7 +7,7 @@ import { catchAsync } from '../utils/catchAsync';
 
 /** Runs behind `requireOrganizationPermission(...)` (see organization.routes.ts) — `req.organizationContext` is always present by the time this runs. Employer-only, organization-scoped skill evidence evolution (25D). */
 export class EmployerCandidateSkillEvolutionController {
-  /** GET /api/v1/organizations/:organizationId/candidates/:candidateId/skill-evolution — requires ORGANIZATION_VIEW. Never refreshes. */
+  /** GET /api/v1/organizations/:organizationId/candidates/:candidateId/skill-evolution — requires CANDIDATES_VIEW (QA-BL-006). Never refreshes. */
   public getSkillEvolution = catchAsync(async (req: OrganizationAuthRequest, res: Response, _next: NextFunction) => {
     const context = req.organizationContext;
     if (!context) {

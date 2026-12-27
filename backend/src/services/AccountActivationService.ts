@@ -10,6 +10,15 @@ const ACCOUNT_SETUP_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
 const ACCOUNT_SETUP_EXPIRY_MINUTES = ACCOUNT_SETUP_EXPIRY_MS / (60 * 1000);
 
 /**
+ * QA-BL-351: binds a reset/set-up link to the address it is emailed to. Stored (as this hash, never the address itself)
+ * next to the token hash, so completing the link can prove ownership of THAT address only — never of an address the
+ * account switched to after the link was sent.
+ */
+export function resetLinkEmailHash(email: string): string {
+  return crypto.createHash('sha256').update(email.trim().toLowerCase()).digest('hex');
+}
+
+/**
  * Issues a first-time "set your password" link for a User created via
  * `UserIdentityService.createUserAwaitingActivation` (Institute Trainer/
  * Student onboarding that isn't membership-shaped, so it can't reuse
@@ -32,6 +41,7 @@ class AccountActivationService {
 
     user.resetPasswordToken = tokenHash;
     user.resetPasswordExpire = new Date(Date.now() + ACCOUNT_SETUP_EXPIRY_MS);
+    user.resetPasswordEmailHash = resetLinkEmailHash(user.email);
     await user.save({ validateBeforeSave: false });
 
     const setupUrl = `${env.frontendUrl.replace(/\/$/, '')}/reset-password/${rawToken}`;

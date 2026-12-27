@@ -27,10 +27,10 @@
         "Per-module case files and FN-<MODULE>-<NNN> functionality IDs (qa/catalog/cases/, functionalities.json) were not started; moved to Phase 2.",
         "Allowed access is proven live for GET routes only; allowed mutations (POST/PUT/DELETE) are covered statically by the guard chain, and 129 mutating routes answer validation before the guard (QA-BL-043).",
         "Handler-level isolation is tested for candidates, jobs, members, invitations, personal question sets, payment orders and privacy exports; the other organization resources (institute batches, courses, students, knowledge base, scenarios, coding questions) rely on the route gate only.",
-        "Archived organizations: only profile update and invitations were checked; a sweep of every mutating service for the archived state (QA-BL-007) is still needed.",
-        "Interview, report and AI flows with real interview records need the end-to-end AI flow against the mock (Phase 2).",
-        "Public candidate-assessment endpoints (/public/employer-interview-invitations) are not yet tested beyond the route inventory.",
-        "Frontend and end-to-end coverage are Phases 3 and 4."
+        "Archived organizations: only profile update and invitations were checked; a sweep of every mutating service for the archived state (QA-BL-007) is still needed. [QA-5C reconciliation: resolved; QA-BL-007 fixed, suspended and archived organizations are read-only (assertOrganizationWritable) and covered by the QA-5 read-only E2E and Vitest suites]",
+        "Interview, report and AI flows with real interview records need the end-to-end AI flow against the mock (Phase 2). [QA-5C reconciliation: resolved in Phase 2 (mock-backed interview lifecycle) and QA-5 E2E (P0 journeys)]",
+        "Public candidate-assessment endpoints (/public/employer-interview-invitations) are not yet tested beyond the route inventory. [QA-5C reconciliation: resolved in Phases 1B/2 (API) and QA-5 E2E candidate journeys]",
+        "Frontend and end-to-end coverage are Phases 3 and 4. [QA-5C reconciliation: resolved; Phases 3, QA-4 and QA-5 delivered]"
       ]
     },
     {
@@ -53,16 +53,16 @@
       "effortDays": 1,
       "complexity": "Low",
       "launchGate": true,
-      "status": "Complete (pending review)",
+      "status": "Complete (approved)",
       "scope": "Fix QA-BL-045 and QA-BL-038; zero inconclusive permission checks; API tests for the assessment-invitation token gate; invitation onboarding journeys; full regression; commit Phase 1A and 1B.",
       "exit": "Zero failing tests and zero inconclusive permission checks in the implemented scope; changes committed locally in logical commits; nothing pushed.",
       "delivered": "Trainer invitation list reachable (route order); recruiter and trainer invitation lists require members:manage; permission matrix 6,823 checks with 0 violations, 0 server errors and 0 inconclusive, now enforced by TC-SEC-MATRIX-005; assessment-invitation token exposure tested over HTTP (mutation-checked); 8 onboarding journeys prove no deadlock; 21 new tests; all suites green.",
       "remainingGaps": [
         "QA-BL-046 and QA-BL-047 (identity-reuse risks; durable user-ID linking) require a recorded product/security decision before production.",
         "QA-BL-044 dependency remediation is planned, not done.",
-        "Opening a candidate assessment with the emailed token is not exercised end to end (needs a real interview-blueprint fixture; Phase 2).",
+        "Opening a candidate assessment with the emailed token is not exercised end to end (needs a real interview-blueprint fixture; Phase 2). [QA-5C reconciliation: resolved; covered by the QA-5 E2E candidate journey]",
         "Allowed mutations are still proven statically by the guard chain, not live.",
-        "Frontend changes (portal verification state, accept-invitation hint) have no component tests (Phase 3)."
+        "Frontend changes (portal verification state, accept-invitation hint) have no component tests (Phase 3). [QA-5C reconciliation: resolved in Phase 3 (component tests)]"
       ]
     },
     {
@@ -71,9 +71,84 @@
       "effortDays": 8,
       "complexity": "Medium",
       "launchGate": true,
-      "status": "Not started",
-      "scope": "Auth, consent, profile, subscriptions and credits, interviews and reports (M01 to M08), billing and webhook idempotency, rate-limit contract.",
-      "exit": "Every P0 and P1 API case in the catalog for these modules runs and passes."
+      "status": "Complete (approved)",
+      "scope": "Module-wise backend API integration tests for every implemented module and account role (M01-M18): success paths with persisted-state checks, validation, CRUD, search/filter/pagination, permissions and cross-tenant isolation, duplicates and concurrency, failure handling, multi-role workflows, billing and credit consistency; public candidate assessment on real interview records; route coverage from recorded traffic; candidate identity design (QA-BL-046/047).",
+      "exit": "Every P0 and P1 API case in the catalog for these modules runs and passes.",
+      "delivered": "1,103 new API tests (601 -> 1,704) in 70 new suites, all passing; 108 new defect regressions for 68 confirmed defects (QA-BL-048..115); 459 of 465 routes (225 of 229 write routes) answered 2xx to an authorized caller; backend statement coverage 45.6% -> 82.4%; dev database fingerprint unchanged; design proposal docs/design/candidate-identity-linking.md.",
+      "remainingGaps": [
+        "68 open Phase 2 defects, 6 of them launch-blocking (see backlog). [QA-5C reconciliation: superseded; every Phase 2 defect is fixed except QA-BL-130, 131, 139 (decision-needed) and QA-BL-132 (open, deployment prerequisite)]",
+        "6 routes never answered 2xx (see gaps.json).",
+        "External integrations verified only against mocks at the provider boundary: Razorpay, Resend, code execution sandbox, ATS/calendar vendors, real OpenAI quality, Chromium PDF rendering.",
+        "QA-BL-046/047 design awaits product and security approval.",
+        "Frontend UI states untested (Phase 3). [QA-5C reconciliation: resolved in Phase 3]"
+      ]
+    },
+    {
+      "phase": "2A",
+      "name": "Launch-blocker resolution",
+      "effortDays": 3,
+      "complexity": "High",
+      "launchGate": true,
+      "status": "Complete (pending review)",
+      "scope": "Fix the six launch-blocking Phase 2 defects (QA-BL-048 payment settlement recovery, 049 PDF rendering security, 050 hiring assessment completion, 051 credit idempotency isolation, 052 email template escaping, 053 candidate anonymisation) with positive, negative, concurrency and security regressions; make every race regression deterministic; fix the frontend npm ci lockfile failure; review the priority of QA-BL-054/055/056/059/060/066.",
+      "exit": "The regressions of all six defects pass; no race regression can pass by timing; frontend npm ci succeeds on the CI npm versions; full unit, API, defect and safety runs recorded.",
+      "delivered": "All six launch blockers fixed (defect regressions TC-PAY-022/023, TC-RPT-015, TC-PUB-018, TC-CPORT-007, TC-ADM-BIL-012, TC-MAIL-014, TC-CAND-029, TC-RES-019 now pass); 41 new cases in 6 new suites (unit 971, api 1,738, all passing); defects 21/122 passing, every failure belongs to an open defect (QA-BL-054..115); deterministic race barrier helper (test/defects/helpers/raceBarrier.ts) for all 12 race defects; credit-ledger index migration with dry run; frontend lockfile corrected by moving one entry (fdir) under tinyglobby; backend statements 82.62%, branches 61.36%; dev database fingerprint unchanged.",
+      "remainingGaps": [
+        "62 open Phase 2 defects (QA-BL-054..115); none flagged launch-blocking until the priority review is decided. [QA-5C reconciliation: superseded; see the Phase 2 note]",
+        "The credit-ledger index migration must be run (dry run, then --apply) on every existing database before cross-user key reuse succeeds.",
+        "The exact npm EUSAGE error could not be reproduced locally; the lockfile fix is verified by npm ci on npm 10.8.2, 10.9.11 and 11.21.3 and must be confirmed by the next CI run.",
+        "PDF export in the node:18-alpine container image is unverified (Puppeteer bundled Chrome does not run on musl).",
+        "Frontend UI states untested (Phase 3). [QA-5C reconciliation: resolved in Phase 3]"
+      ]
+    },
+    {
+      "phase": "2B",
+      "name": "Financial integrity, payment, security, tenant isolation and admin protection",
+      "effortDays": 4,
+      "complexity": "High",
+      "launchGate": true,
+      "status": "Complete (pending review)",
+      "scope": "Fix QA-BL-059/060/066 (upgraded to P0) and QA-BL-054/055/056 (P1); holistic financial integrity audit (purchases, renewals, credits, ledgers, settlement, refunds, webhooks, partial-failure recovery); review all 12 race defects; validate the six Phase 2A fixes; test both index migrations on isolated databases only; CI and test-infrastructure checks; two full regression runs.",
+      "exit": "All approved defects fixed with positive, negative, concurrency and security regressions; no paid order can stay without its entitlement; remaining races deterministic and assigned; two full runs recorded; dev database fingerprint unchanged.",
+      "delivered": "Fixed QA-BL-054, 055, 056, 059, 060, 066 plus QA-BL-084 and 104 (race regressions now pass) and new QA-BL-116 (P0: paid order whose grant failed is now recovered by callback, webhook or sweep). User credit ledger moved to claim-first (fixes the balanceAfter race behind the TC-ADM-BIL-009 flake). Candidate anonymisation never reports success when storage cleanup fails (audit partial/failed). 58 new cases (unit 971, api 1,790; defects 31/128, every failure an open defect). New open defects QA-BL-117..122. Coverage: statements 82.70%, branches 61.57%. Route 2xx coverage 459/465. Dev database fingerprint unchanged.",
+      "remainingGaps": [
+        "Run 2 exposed QA-BL-122 (knowledge indexing race): TC-KB-113 is flaky until it is fixed (linked, not quarantined). [QA-5C reconciliation: resolved; QA-BL-122 fixed]",
+        "Two controlled migrations must be run per environment after deployment (docs/qa/README.md, Required controlled migrations); the subscription index needs MongoDB 6.0+.",
+        "QA-BL-117 needs a business-policy decision; QA-BL-118 (P1) open; QA-BL-072 (webhook refund leaves credits) recommended for P1. [QA-5C reconciliation: resolved; QA-BL-117, 118 and 072 fixed]",
+        "Seven remaining race defects (QA-BL-065, 087, 092, 095, 096, 097, 106) are outside the approved scope and assigned to Phase 2C. [QA-5C reconciliation: resolved; all seven fixed in Phase 2C]",
+        "Remote CI confirmation pending the owner's commit and push (frontend npm ci verified locally on npm 10.8.2).",
+        "Payment provider behaviour verified against a boundary fake only (no live or test-mode Razorpay)."
+      ]
+    },
+    {
+      "phase": "2C",
+      "name": "Remaining financial, concurrency and functional defects",
+      "effortDays": 4,
+      "complexity": "High",
+      "launchGate": true,
+      "status": "Complete (pending review)",
+      "scope": "Financial: scheduled paid downgrade policy (QA-BL-117), recoverable contract activation (118), pending refund lifecycle (119), interrupted credit operation recovery (120), checkout key scope (121), refund credit reconciliation (072), provider failure mapping (083), local financial reconciliation report. Concurrency: applications, jobs, public assessment answers, integration events, invitations, question sets, legacy answers, knowledge indexing (065, 087, 092, 095, 096, 097, 106, 122). Functional: P1/P2/P3 backend defects across interviews, question sets, uploads, request validation, institute, organizations, employer hiring, Super Admin, operations, privacy and rate limits.",
+      "exit": "All Phase 2C defect tests pass; unit, API, defects, permission matrix and safety suites pass; typecheck, build, lint ratchet and secret scan clean; dev database fingerprint unchanged; remaining items are product decisions, frontend work or dependency upgrades."
+    },
+    {
+      "phase": "2D",
+      "name": "Final backend stabilization and policy implementation",
+      "effortDays": 2,
+      "complexity": "High",
+      "launchGate": true,
+      "status": "Complete (pending review)",
+      "scope": "Approved business policies: candidate data permission candidates:view (QA-BL-006), suspended organizations cannot start new assessments (016), audited Super Admin organization credit adjustments (018), essential account email for reused deleted addresses (058), manual refund credit review workflow (072), personal vs combined interview statistics (073), bounded AI report retry (074), question-set version conflicts (087), audited integration re-enablement (099), closed jobs read-only (110), explicit anonymization state (128), reserved deletion placeholder domain (129). Coverage of the six routes that never answered 2xx; validation of all five controlled migrations; behavioural replacements for source-text tests (030); offline-only dependency patches (044); decision analyses for QA-BL-008, 009, 014, 046, 047, 130, 131.",
+      "exit": "All Phase 2D tests pass; unit, API, defects, permission matrix (470 routes) and safety suites pass; typecheck, build, lint ratchet and secret scan clean; dev database fingerprint unchanged; remaining backend items are product decisions, dependency upgrades needing network approval, or operations prerequisites.",
+      "delivered": "Approved policies implemented and pinned by tests: QA-BL-006 (candidates:view on 68 candidate routes), 016, 018, 058, 072, 073, 074, 087, 099, 110, 128, 129. Independent code review of the Phase 2D changes found 9 defects, all fixed with regressions (QA-BL-133 P0 refund review removing unrelated credits, 134, 135, 136, 137, 138). 176 new catalogued cases; 3,102 unit and API tests and 159 defect regressions pass; permission matrix 474/474 over 470 routes; route coverage 470/470 routes (232/232 mutations) answered 2xx to an authorized caller, up from 459/465; statement coverage 84.49% (2C 82.92%). Five controlled migrations validated on in-memory MongoDB 7.0.21 for dry run, apply, idempotency, conflicts, every execution order, failure recovery, compatibility and rollback; operator runbook in docs/qa/migration-runbook.md. Backend lint at 0 errors (baseline locked). Offline-only dependency patches: frontend axios 1.21.1, backend ws 8.23.1. Development database fingerprint unchanged.",
+      "remainingGaps": [
+        "Product decisions: QA-BL-008, 009, 014, 130, 131, 139; security and product review of QA-BL-046 and 047 before production. [QA-5C reconciliation: QA-BL-008, 009, 014 and 139 item 7 approved and being implemented in QA-5C; 130, 131 and the other 139 items still need decisions]",
+        "QA-BL-044: advisories need network verification; mongoose/driver, react-router and dev tooling may need major upgrades (proposal in docs/qa/README.md).",
+        "QA-BL-132: shared rate-limit store before more than one API instance.",
+        "Migrations have never run on a real deployment or production-sized copy; MongoDB versions below 7.0 untested.",
+        "Real-provider acceptance (OpenAI, Razorpay, Resend, S3, calendar/ATS) remains mocked-only; see gaps.json.",
+        "Frontend defects and lint (QA-BL-010, 011, 013, 017, 020-029) transferred to the UI/UX phase. [QA-5C reconciliation: resolved in UI-1..UI-7 except QA-BL-013 (lint decision, ratchet kept)]",
+        "QA-BL-030: remaining source-text tests without behavioural equivalents."
+      ]
     },
     {
       "phase": 3,
@@ -81,9 +156,17 @@
       "effortDays": 5,
       "complexity": "Medium",
       "launchGate": true,
-      "status": "Not started",
+      "status": "Complete (pending review)",
       "scope": "Vitest setup; AuthContext race cases from BUG-001; ProtectedRoute; sidebar by permission; key forms; interview presentation reducer and voice hooks with fake browser APIs.",
-      "exit": "Auth and routing state covered; the BUG-001 race scenarios run as unit tests."
+      "exit": "Auth and routing state covered; the BUG-001 race scenarios run as unit tests.",
+      "delivered": "Vitest 2.1.9 + React Testing Library + user-event + MSW 2 fake backend (test-only devDependencies) with a socket guard that refuses all TCP; 1,303 passing component and integration tests over 74 files and 1,354 case IDs, covering 75 routes and 12 role sessions; BUG-001 race cases (TC-AUTH-RACE-001..004) automated; 54 defect regressions for 34 new defects (QA-BL-143..176) that fail until fixed; frontend coverage 76.3% statements, 82.2% branches; CI frontend test and defects jobs; generated frontend inventory.",
+      "remainingGaps": [
+        "Uploads are mocked: jsdom FormData cannot prove the bytes sent; real browser multipart belongs to Phase 4 (and is blocked by QA-BL-160). [QA-5C reconciliation: resolved; QA-BL-160 fixed, multipart bytes verified by backend tests and real-browser uploads in QA-5 E2E]",
+        "Payments, email delivery, AI output quality, speech recognition and media devices are mocked at the browser-API or HTTP level only.",
+        "Responsive layout and visual states need the visual phase; full browser journeys need Phase 4. [QA-5C reconciliation: resolved by QA-4 (visual) and QA-5 (E2E)]",
+        "14 legacy unrouted files are inventoried but not tested.",
+        "Per-module frontend gaps are listed in gaps.json (layer frontend)."
+      ]
     },
     {
       "phase": 4,
@@ -91,9 +174,109 @@
       "effortDays": 6,
       "complexity": "High",
       "launchGate": true,
-      "status": "Not started",
+      "status": "Complete (pending review)",
       "scope": "Playwright projects per role; storage-state login; P0 journeys; page-health check on every route; QA backend restarted per role suite so the real rate limits are kept.",
-      "exit": "All P0 journeys pass three times in a row on Chromium with no retries."
+      "exit": "All P0 journeys pass three times in a row on Chromium with no retries.",
+      "delivered": "QA-5 Part B: full-stack Playwright harness (qa/ui/playwright.e2e.config.ts, qa/ui/e2e) driving the production build against the real backend and an isolated in-memory MongoDB; only OpenAI, Razorpay and email are stood in for at the provider boundary. 22 spec files, 89 tests (86 case IDs) covering all 12 account/role scenarios and all twelve planned P0 journeys (TC-E2E-P0-01..12) with saved-database verification. Consolidated run: 85 passed, 3 expected failures for open defects (QA-BL-300, 301, 351), 1 blocked (TC-E2E-ACCT-003: no profile-name edit UI), 0 failed, in 6.6 min with 1 worker.",
+      "remainingGaps": [
+        "Real devices: microphone permission prompts, speech recognition/synthesis, autoplay and avatar video run only in headless Chromium with browser stand-ins.",
+        "Provider realism: real Razorpay checkout, 3-D Secure, email delivery/rendering and real OpenAI output quality are mocked at the boundary.",
+        "Rate limits run through the accepted test-only passthrough in the E2E stack (covered by the backend API suite).",
+        "Code execution: the product has no execution sandbox; coding submissions record executor_unavailable.",
+        "Mobile: only tests tagged @mobile run at 390 px (login, P0-02, student portal); cross-browser (Firefox/WebKit) not run."
+      ]
+    },
+    {
+      "phase": "4B",
+      "name": "QA-5B closure and stabilization",
+      "effortDays": 2,
+      "complexity": "Medium",
+      "launchGate": true,
+      "status": "Complete (pending review)",
+      "scope": "Approved defect decisions QA-BL-300, 301, 351, 316, 315, 318, 317, 362 fixed with regression tests; QA-BL-321 deferred; ACCT-003 profile-name gap investigated (QA-BL-390, decision-needed); resource-conscious execution modes; durable visual-baseline review evidence.",
+      "exit": "Approved fixes pass backend, frontend and E2E regression; no expected-fail E2E cases remain; affected visual screens unchanged; typecheck, build, lint ratchet, safety, secret scan and docs sync pass.",
+      "delivered": "8 approved defects fixed (QA-BL-300, 301, 351 account security; 315, 316, 317, 318 credit adjustment rules and insufficient-credit contract; 362 institute read-only notice). 63 new cases (TC-QA5B-AUTH, TC-QA5B-CRD, TC-QA5B-INST). E2E 89 passed, 0 expected failures (AUTH-016, ACCT-005, STU-002 converted), 1 blocked (ACCT-003, QA-BL-390) in 6.1 min on 1 worker. Frontend 1,489/1,489 (defects 54/54). Backend unit 1,025/1,025, API 2,187/2,188 (TC-QA3A-INST-001 intermittent, new pre-existing defect QA-BL-391), defects 161/161, with no worker out-of-memory. Affected visual specs 848/848 with no baseline change. Execution modes in docs/qa/execution-modes.md; QA-5 baseline review evidence in qa/evidence/QA-5/visual-baseline-review/.",
+      "remainingGaps": [
+        "QA-BL-391 (open, P2): assignment-list pagination tie-breaker; TC-QA3A-INST-001 fails intermittently until fixed. [QA-5C reconciliation: resolved; fixed in QA-5C]",
+        "QA-BL-371 (open, P2, security): admin-console email change keeps the account verified. [QA-5C reconciliation: resolved; fixed in QA-5C]",
+        "QA-BL-370 (decision-needed): Super Admin deletion of an organization's only owner. [QA-5C reconciliation: resolved; fixed in QA-5C]",
+        "QA-BL-390 (decision-needed): profile-name editing UI; TC-E2E-ACCT-003 stays blocked. [QA-5C reconciliation: resolved; fixed in QA-5C]",
+        "A complete single-run visual suite (2,210 tests) is still required before release acceptance; QA-5B ran only the affected specs."
+      ]
+    },
+    {
+      "phase": "4C",
+      "name": "QA-5C remaining defects and policy decisions",
+      "effortDays": 2,
+      "complexity": "Medium",
+      "launchGate": true,
+      "status": "Complete (pending review)",
+      "scope": "Approved fixes: QA-BL-391, 371 (launch-blocking), 372, 008, 009, 014, 370, 390 and QA-BL-139 item 7; QA-BL-046/047 minimal pre-public-launch proposal; reconciliation of outdated gaps and roadmap entries.",
+      "exit": "Each fix has targeted backend/frontend regression tests; affected E2E specs and visual screens pass on one worker; typecheck, build, lint ratchet, safety, secret scan and docs sync pass.",
+      "delivered": "9 approved items fixed (QA-BL-139 only item 7). 59 new cases (TC-QA5C-PAG, ACC, CAN, MEM, DEL, VER). Targeted runs on 2026-12-26/27: backend API 1,134/1,134 (57 affected files), unit 106/106, defects 161/161; frontend 137/137 (6 changed files), defects 54/54; E2E 10 affected specs 40/40 on 1 worker (two tests stalled with the machine in the first pass and passed on rerun; TC-E2E-ACCT-003 unblocked and passing); visual 219/219 on 1 worker (TC-UI-INST-011, organization, profile axe) with no baseline change. New read-only report script organizationRoleTypeMismatchReport.ts. gaps.json: 7 resolved gaps moved to 'closed'; 17 outdated roadmap gaps annotated.",
+      "remainingGaps": [
+        "Full backend, frontend, E2E and visual runs were not repeated (targeted only, as instructed); qa/catalog/results.json still records the QA-5B full runs. Run the full suites at QA-6 closure.",
+        "QA-BL-009 consequence: a person with an existing EnterSkill account cannot become a linked institute student until a student consent (accept) flow exists; such students are created unlinked (accountLinkStatus consent_required). Product decision needed. [QA-6B: resolved; student link invitation and acceptance flow implemented]",
+        "No self-leave for recruiters, trainers and members, and no student self-unlink (reported, not built).",
+        "Legacy data: admin invitations created by admins before QA-5C still accept; legacy admin deletion jobs without source are not re-checked; institute-provisioned students from before QA-5C have no provenance record and cannot be re-linked once unlinked (backfill needs approval). Run organizationRoleTypeMismatchReport before launch.",
+        "QA-BL-046/047: decision on the section 13 proposal (docs/design/candidate-identity-linking.md) required before unrestricted public signup. [QA-6B: resolved; section 13.1 and the 13.3 backfill implemented]",
+        "Timestamp-only skip/limit pagination exists in about 20 other lists (observation from QA-BL-391; not changed). [QA-6B: resolved; _id tie-breakers on every affected list]"
+      ]
+    },
+    {
+      "phase": "4D",
+      "name": "QA-6B final functional and security gaps",
+      "effortDays": 3,
+      "complexity": "High",
+      "launchGate": true,
+      "status": "Complete (pending review)",
+      "scope": "QA-BL-046/047 durable candidate identity linking (design section 13.1 + 13.3 backfill); institute student link invitation and acceptance; QA-BL-130 hold of AI evaluation and report release for suspended organizations; QA-BL-131 job reopen; review of QA-BL-139 items 1-6, 8, 9; deterministic pagination on every timestamp-only list.",
+      "exit": "Targeted backend, frontend, E2E (one browser worker) and visual regression pass; lint ratchet unchanged; route inventory reviewed.",
+      "delivered": "Fixed: QA-BL-046, 047, 130, 131, 139 (umbrella closed; split items), 430, 432; QA-BL-009 follow-up (student consent) and QA-BL-391 follow-up (about 30 lists). 91 new cases. Targeted runs 2026-12-27: backend API 2,090/2,090 (16 affected folders), unit 1,023/1,023 after three test-setup fixes, defects 161/161; frontend related 1,380/1,380, defects 54/54; E2E 12 affected specs 33/33 on 1 worker (TC-E2E-EMP-010 assertion updated for reopen); visual 915/915 on 1 worker, no baseline change. Route inventory 470 -> 478 routes, reviewed.",
+      "remainingGaps": [
+        "Decisions needed: QA-BL-420 (integration bypass), 421 (calendar/intelligence permissions), 431 (suppression for re-verified reused address), 433 (manual retry of terminal reports), 434 (institute member access to student records), 435 (reason on legacy credit grant). [QA-6C: resolved; all six approved and implemented]",
+        "Deployment steps added: build the EmployerCandidate partial unique index organizationId_1_linkedUserId_1_partial and the new invitation and evaluation-hold indexes; run candidateIdentityLinkBackfill (dry run, then --apply); the held-evaluation release needs the operational job worker running. [QA-6C: candidateIdentityLinkBackfill is now report-only (--apply refused): links are created only by the token claim; order and rollback limits in qa/evidence/QA-6/migration-validation.md]",
+        "Residual identity risks R2 (mailbox compromised before claim) and R3 (employer typo) accepted per design 13.1.5/13.2; written owner sign-off recommended.",
+        "Full backend, frontend, E2E and visual runs not repeated (targeted only); results.json still records the QA-5B full runs.",
+        "Pre-existing Mongoose duplicate-index warnings ({code}, {sessionId}, {tokenHash}) seen in test logs since QA-5B; not addressed."
+      ]
+    },
+    {
+      "phase": "4E",
+      "name": "QA-6C approved policies and technical readiness",
+      "effortDays": 3,
+      "complexity": "High",
+      "launchGate": true,
+      "status": "Complete (pending review)",
+      "scope": "Approved policies QA-BL-420, 421, 431, 433, 434, 435 (QA-BL-321 stays deferred); QA-BL-044 compatible dependency upgrades; QA-BL-132 shared rate-limit store; production build and Docker compatibility including Chromium PDF rendering; job-worker and held-evaluation recovery; migration and index validation on isolated databases; no shipped default credentials.",
+      "exit": "Targeted backend, frontend, E2E (one browser worker) and visual regression pass; lint ratchet unchanged; route inventory reviewed; Docker image verified on an isolated network.",
+      "delivered": "Fixed: QA-BL-132, 420, 421, 431, 433, 434, 435, 450, 451 (and partial QA-BL-044: backend advisories 38 -> 22, frontend 30 -> 19). 46 new cases. Targeted runs 2026-12-27: backend unit 1,031/1,031, API 14 folders 1,875/1,875 (TC-ADM-ACL-001 count updated for the new admin route), defects 161/161; frontend related 1,348/1,348, defects 54/54; E2E 13 affected specs 56/56 on 1 worker; visual 6 specs 1,093/1,093 on 1 worker (one page-setup stall passed on rerun), no baseline change. Route inventory 478 -> 479 routes plus 13 guard additions (candidates:view), reviewed. Migration order and rollback limits: qa/evidence/QA-6/migration-validation.md.",
+      "remainingGaps": [
+        "QA-BL-460 (launch-blocking): backend/Dockerfile image crashes at start-up (unwritable /app/logs), has no usable Chromium for PDFs and runs Node 18; a validated candidate Dockerfile needs owner approval. [QA-6C2: resolved; Dockerfile replaced and verified]",
+        "QA-BL-044 remaining majors need approval: mongoose 9/driver 7 (SRV critical; use a mongodb:// seed list meanwhile), puppeteer 26, react-router 7, vite/vitest/jsdom/@typescript-eslint (dev only). [QA-6C2: resolved; mongoose 9, puppeteer 26, react-router 7 applied; production audits 0]",
+        "Decisions needed: QA-BL-440 (provisioned account at suppressed address), 441 (reason/audit on system credit grants), 442 (integration delete), 453 (legacy candidate records hidden until claimed), 013 (lint policy). QA-BL-452: docker-compose default Mongo root credentials (owner). [QA-6C2: 440, 441, 442, 453 and 452 resolved]",
+        "Multi-instance production: set TRUST_PROXY correctly and alert on rate_limited and rate_limit_store_unavailable logs.",
+        "Full backend, frontend, E2E and visual runs not repeated (targeted only; QA-6D); results.json still records the QA-5B full runs."
+      ]
+    },
+    {
+      "phase": "4F",
+      "name": "QA-6C round 2 final technical fixes",
+      "effortDays": 2,
+      "complexity": "High",
+      "launchGate": true,
+      "status": "Complete (pending review)",
+      "scope": "QA-BL-460 Dockerfile replacement; QA-BL-452 Compose without credentials or database port; QA-BL-044 production-critical dependency majors; QA-BL-440/431 essential mail to reused addresses; QA-BL-441 automated credit grant audit; QA-BL-442 integration disconnect/reconnect; QA-BL-453 claiming through reissued invitations; rate-limit store failure handling; lint ratchet kept.",
+      "exit": "Targeted regression passes; production npm audit clean; Docker image verified locally on an isolated network; route inventory reviewed.",
+      "delivered": "Fixed: QA-BL-044, 431, 440, 441, 442, 452, 453, 460, 470, 482 and the rate-limit failure rule (no limiter unlimited when the store fails). Production npm audit 0/0. Runs 2026-12-28: backend unit 1,036/1,036, API 146 suites 2,370/2,370, defects 161/161 (full backend projects because mongoose 9 touches every model); frontend Vitest 1,528/1,528, defects 54/54; E2E 15 specs 63/63 on 1 worker; visual 4 specs 525/525 on 1 worker, no baseline change; Docker: Node 24 and 26 builds, unit 1,036/1,036 in both, production API healthy as non-root, worker, shared rate-limit store, sandboxed Chromium PDF. Route inventory 479 -> 481.",
+      "remainingGaps": [
+        "Decisions needed: QA-BL-480 (dedicated limiters for employer AI routes and PDF export), 471 (claim path for accepted invitations whose link expired), 013 (lint policy).",
+        "QA-BL-490: dev/test-only advisories (vite, vitest, jsdom, @typescript-eslint) need a toolchain upgrade phase.",
+        "Backend Jest needs NODE_OPTIONS=--experimental-vm-modules (set in the npm scripts; run jest directly with it). Local development machines on Node 20 (end-of-life) should move to Node 24.",
+        "Image build hosts need about 3 GB free memory (tsc on mongoose 9 types).",
+        "Deprecated mongoose option new:true still used (warning only); QA-BL-481 flaky TC-QA6B-JOB-005.",
+        "Full regression (QA-6D) not run."
+      ]
     },
     {
       "phase": 5,
@@ -111,7 +294,7 @@
       "effortDays": 5,
       "complexity": "Medium",
       "launchGate": false,
-      "status": "Not started",
+      "status": "Partly complete (QA-4 visual, responsive and accessibility suite approved; cross-browser not started)",
       "scope": "Responsive breakpoints, light and dark themes, axe scans, visual baselines for key pages, Firefox and WebKit runs.",
       "exit": "No serious or critical axe violations on P0 pages; baselines approved."
     },

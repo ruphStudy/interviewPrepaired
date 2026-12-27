@@ -14,6 +14,8 @@ import OrganizationMember from '../../../src/models/OrganizationMember.model';
 import Organization from '../../../src/models/Organization.model';
 import { User } from '../../../src/models/user.model';
 import { OrganizationStatus } from '../../../src/constants/organization';
+import { OrganizationMemberRole } from '../../../src/constants/organizationMember';
+import { OrganizationMemberStatus } from '../../../src/constants/organizationMember';
 
 let mail: EmailSink;
 beforeEach(() => {
@@ -47,11 +49,11 @@ describe('Organization invitations', () => {
 
   it('[TC-INV-002] the invited user (same email) accepts once and becomes an active member with the invited role', async () => {
     const user = await createUserWithToken({ label: 'inv-accept' });
-    const { organization, token } = await invite(user.user.email, 'trainer');
+    const { organization, token } = await invite(user.user.email, 'recruiter');
     const res = await accept(token, user.token);
     expect(res.status).toBe(200);
     const member = await OrganizationMember.findOne({ organizationId: organization._id, userId: user.user._id });
-    expect(member).toMatchObject({ role: 'trainer', status: 'active' });
+    expect(member).toMatchObject({ role: 'recruiter', status: 'active' });
   });
 
   it('[TC-INV-003] replaying an accepted invitation is refused with 409 and creates nothing new', async () => {
@@ -121,7 +123,7 @@ describe('Organization invitations', () => {
     expect(asOwner.status).toBe(400);
 
     const member = await createUserWithToken({ label: 'inv-member' });
-    await OrganizationMember.create({ organizationId: organization._id, userId: member.user._id, role: 'member', status: 'active' });
+    await OrganizationMember.create({ organizationId: organization._id, userId: member.user._id, role: OrganizationMemberRole.MEMBER, status: OrganizationMemberStatus.ACTIVE });
     const byMember = await api().post(`/api/v1/organizations/${organization._id}/invitations`).set(authHeader(member.token)).send({ email: testEmail('x'), role: 'admin' });
     expect(byMember.status).toBe(403);
   });
@@ -152,14 +154,14 @@ describe('Organization invitations', () => {
 
   it('[TC-INV-012] a new invitee activates with the emailed token, gets a working session, and the token cannot be reused', async () => {
     const email = testEmail('inv-new');
-    const { token, organization } = await invite(email, 'trainer');
+    const { token, organization } = await invite(email, 'recruiter');
     expect((await User.findOne({ email }))!.pendingPasswordActivation).toBe(true);
 
     const res = await api().post(`/api/v1/organization-invitations/${token}/activate`).send({ password: 'Qa-Activated-Passw0rd-3' });
     expect(res.status).toBe(200);
     const me = await api().get('/api/v1/auth/me').set(authHeader(res.body.data.token));
     expect(me.status).toBe(200);
-    expect(await OrganizationMember.countDocuments({ organizationId: organization._id, role: 'trainer' })).toBe(1);
+    expect(await OrganizationMember.countDocuments({ organizationId: organization._id, role: OrganizationMemberRole.RECRUITER })).toBe(1);
 
     const replay = await api().post(`/api/v1/organization-invitations/${token}/activate`).send({ password: 'Qa-Second-Passw0rd-4' });
     expect(replay.status).toBe(409);
@@ -252,6 +254,6 @@ describe('Organization invitations', () => {
 
     const ok = await accept(token, invitee.token);
     expect(ok.status).toBe(200);
-    expect(await OrganizationMember.countDocuments({ organizationId: organization._id, userId: invitee.user._id, status: 'active' })).toBe(1);
+    expect(await OrganizationMember.countDocuments({ organizationId: organization._id, userId: invitee.user._id, status: OrganizationMemberStatus.ACTIVE })).toBe(1);
   });
 });

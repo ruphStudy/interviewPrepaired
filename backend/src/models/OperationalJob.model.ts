@@ -29,6 +29,14 @@ export interface IOperationalJob extends Document {
   adminReviewStatus?: 'acknowledged' | 'retried' | 'resolved';
   manualRetryCount: number;
   lastRetriedByAdminUserId?: string;
+  /**
+   * QA-BL-070 — claim lease. Set when a worker claims the row (status 'active'): a random per-claim token plus the
+   * time the claim stops being valid. The worker renews the lease while the handler runs; an 'active' row whose lease
+   * has expired belongs to a crashed/killed worker and is reclaimed by the next tick. Both are cleared when the claim
+   * ends. Internal only — never part of the admin-safe job shape.
+   */
+  claimToken?: string;
+  leaseExpiresAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -97,6 +105,8 @@ const operationalJobSchema = new Schema<IOperationalJob>(
       type: String,
       trim: true,
     },
+    claimToken: { type: String },
+    leaseExpiresAt: { type: Date },
   },
   {
     timestamps: true,
@@ -106,6 +116,8 @@ const operationalJobSchema = new Schema<IOperationalJob>(
 
 // Drives the claim query (findOneAndUpdate on status+nextAttemptAt).
 operationalJobSchema.index({ status: 1, nextAttemptAt: 1 });
+// QA-BL-070: drives the stale-claim (expired lease) reclaim query.
+operationalJobSchema.index({ status: 1, leaseExpiresAt: 1 });
 // Admin filtering by type + status.
 operationalJobSchema.index({ jobType: 1, status: 1 });
 // Same idempotency-race defensive pattern used elsewhere in this codebase

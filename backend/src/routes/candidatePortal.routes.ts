@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { param, query } from 'express-validator';
+import { body, param, query } from 'express-validator';
 import { protect, requireVerifiedEmail } from '../middleware/auth';
 import { validate } from '../middleware/validation';
 import candidatePortalController from '../controllers/CandidatePortalController';
@@ -34,5 +34,10 @@ router.get('/assessments', ...listAssessmentsValidation, validate, candidatePort
 router.get('/assessments/:invitationId', ...invitationIdValidation, validate, candidatePortalController.getAssessmentDetail);
 
 router.get('/history', ...historyValidation, validate, candidatePortalController.getHistory);
+
+// QA-BL-046/047 (QA-6B): a signed-in, verified candidate adds an assessment to their account by presenting the emailed
+// invitation token (proof of the mailbox). Generic 409 CANDIDATE_LINK_REFUSED for every refusal.
+const claimValidation = [body('token').isString().withMessage('token is required').bail().isLength({ min: 1, max: 256 }).withMessage('token is required')];
+router.post('/links/claim', ...claimValidation, validate, candidatePortalController.claimLink);
 
 export default router;

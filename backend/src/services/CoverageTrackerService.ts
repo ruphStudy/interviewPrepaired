@@ -116,9 +116,15 @@ Analyze which competencies were demonstrated and provide evidence.`;
         { interviewId, operation: 'coverage-tracking' }
       );
 
-      // NOTE: pre-existing double-JSON.parse on an already-parsed object —
-      // unchanged/preserved as-is; not in scope for this migration.
-      const result = JSON.parse(aiResult.data);
+      // QA-BL-061: generateStructured() already returns the parsed JSON
+      // object (OpenAIService.callOpenAI -> safeParseJSON). Parsing it a
+      // second time always threw, so every coverage analysis was discarded.
+      // Only a raw string (a provider that did not parse) is parsed here.
+      const raw: unknown = aiResult.data;
+      const result = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      if (!result || typeof result !== 'object') {
+        return { assessedCompetencies: [] };
+      }
       return this.validateCoverageAnalysis(result);
       
     } catch (error) {

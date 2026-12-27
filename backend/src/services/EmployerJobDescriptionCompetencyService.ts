@@ -25,6 +25,7 @@ import { getModelPricing } from '../config/openaiPricing';
 import { getAIService } from '../ai';
 import type { AIResponseMetadata } from '../ai';
 import { ApiError } from '../utils/ApiError';
+import { assertJobNotClosed } from './EmployerJobService';
 
 interface JobRef {
   _id: Types.ObjectId;
@@ -614,6 +615,8 @@ Return JSON only — no prose, no markdown code fences, no explanation.`;
     if (job.status === EmployerJobStatus.ARCHIVED) {
       throw new ApiError(409, 'Job is archived and its job description competencies cannot be generated');
     }
+    // QA-BL-136: a CLOSED job is frozen too (409 JOB_CLOSED) — checked before any AI provider call or write.
+    assertJobNotClosed(job.status, 'Job is closed and its job description competencies cannot be generated');
   }
 
   private async getOrganizationById(organizationId: string): Promise<IOrganization> {

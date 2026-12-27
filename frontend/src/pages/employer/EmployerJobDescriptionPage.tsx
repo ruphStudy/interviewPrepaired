@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import AuthenticatedLayout from '../../components/AuthenticatedLayout';
 import { useOrganization } from '../../contexts/OrganizationContext';
+import { useRouteOrganization } from '../../hooks/useRouteOrganization';
 import employerApi, {
   EmployerJob,
   JobDescriptionSource,
@@ -36,6 +37,7 @@ import {
   Target,
   ShieldCheck,
 } from 'lucide-react';
+import { isOrganizationReadOnly, organizationReadOnlyLabel } from '../../utils/organizationReadOnly';
 
 const JD_MIN_LENGTH = 50;
 const JD_MAX_LENGTH = 50000;
@@ -402,7 +404,7 @@ const IntelligenceSnapshotSummary: React.FC<{ snapshot: JobIntelligenceSnapshotR
         </div>
       )}
     </div>
-    <p className="text-xs text-mentor-text-muted">Finalized by membership {snapshot.finalizedByMembershipId}</p>
+    <p className="text-xs text-mentor-text-muted">Finalized by {snapshot.finalizedByName || 'Former member'}</p>
   </div>
 );
 
@@ -417,11 +419,8 @@ const EmployerJobDescriptionPage: React.FC = () => {
   const { organizationId, jobId } = useParams<{ organizationId: string; jobId: string }>();
   const navigate = useNavigate();
   const {
-    activeOrganizationId,
     activeOrganization,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -480,15 +479,10 @@ const EmployerJobDescriptionPage: React.FC = () => {
   const [viewingIntelligence, setViewingIntelligence] = useState<JobIntelligenceSnapshotRecord | null>(null);
   const [viewingIntelligenceLoading, setViewingIntelligenceLoading] = useState(false);
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
-
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
   const canView = hasPermission('organization:view');
-  const canManage = hasPermission('interviews:manage') && activeOrganization?.status !== 'archived' && job?.status !== 'archived';
+  const canManage = hasPermission('interviews:manage') && !isOrganizationReadOnly(activeOrganization?.status) && job?.status !== 'archived';
 
   const fetchJob = useCallback(async () => {
     if (!organizationId || !jobId) return;
@@ -728,6 +722,8 @@ const EmployerJobDescriptionPage: React.FC = () => {
     try {
       const response = await employerApi.analyzeCurrentJobDescription(organizationId, jobId);
       setCurrentAnalysis(response.data.analysis);
+      // QA-BL-340: the JD Intelligence readiness checklist (and its Finalize action) reflects the server's view.
+      fetchCurrentIntelligence();
     } catch (err: any) {
       setAnalyzeError(err.message || 'Failed to analyze job description');
       // A concurrent/in-progress or stale-processing state may have changed
@@ -746,6 +742,7 @@ const EmployerJobDescriptionPage: React.FC = () => {
     try {
       const response = await employerApi.extractCurrentJobDescriptionSkills(organizationId, jobId);
       setCurrentSkills(response.data.skills);
+      fetchCurrentIntelligence(); // QA-BL-340
     } catch (err: any) {
       setExtractError(err.message || 'Failed to extract job description skills');
       fetchCurrentSkills();
@@ -761,6 +758,7 @@ const EmployerJobDescriptionPage: React.FC = () => {
     try {
       const response = await employerApi.generateCurrentJobDescriptionCompetencies(organizationId, jobId);
       setCurrentCompetencies(response.data.competencies);
+      fetchCurrentIntelligence(); // QA-BL-340
     } catch (err: any) {
       setGenerateError(err.message || 'Failed to generate job description competencies');
       fetchCurrentCompetencies();
@@ -785,7 +783,7 @@ const EmployerJobDescriptionPage: React.FC = () => {
     }
   };
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -798,7 +796,7 @@ const EmployerJobDescriptionPage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -880,15 +878,15 @@ const EmployerJobDescriptionPage: React.FC = () => {
               <p className="page-subtitle">{job.title}</p>
             </div>
 
-            {activeOrganization.status === 'archived' && (
+            {isOrganizationReadOnly(activeOrganization.status) && (
               <div className="flex items-start gap-2.5 bg-amber-50 dark:bg-future-warning/10 border border-amber-200 dark:border-future-warning/20 rounded-lg p-4 mb-6">
                 <AlertCircle size={18} className="text-mentor-warning mt-0.5 shrink-0" />
                 <p className="text-sm text-amber-800 dark:text-future-warning">
-                  This organization is archived. The job description is read-only.
+                  This organization is {organizationReadOnlyLabel(activeOrganization.status)}. The job description is read-only.
                 </p>
               </div>
             )}
-            {activeOrganization.status !== 'archived' && job.status === 'archived' && (
+            {!isOrganizationReadOnly(activeOrganization.status) && job.status === 'archived' && (
               <div className="flex items-start gap-2.5 bg-amber-50 dark:bg-future-warning/10 border border-amber-200 dark:border-future-warning/20 rounded-lg p-4 mb-6">
                 <AlertCircle size={18} className="text-mentor-warning mt-0.5 shrink-0" />
                 <p className="text-sm text-amber-800 dark:text-future-warning">
@@ -1036,10 +1034,11 @@ const EmployerJobDescriptionPage: React.FC = () => {
                     )}
 
                     <div className="flex items-center justify-between mb-2">
-                      <label className="label mb-0">Raw Job Description</label>
+                      <label htmlFor="jd-raw-text" className="label mb-0">Raw Job Description</label>
                       {current && <span className="badge badge-info">Current: Version {current.version}</span>}
                     </div>
                     <textarea
+                      id="jd-raw-text"
                       value={rawText}
                       onChange={(e) => setRawText(e.target.value)}
                       readOnly={!canManage}
@@ -1055,8 +1054,9 @@ const EmployerJobDescriptionPage: React.FC = () => {
                     {canManage && (
                       <>
                         <div className="sm:w-1/3 mt-4">
-                          <label className="label">Source Type</label>
+                          <label htmlFor="jd-source-type" className="label">Source Type</label>
                           <select
+                            id="jd-source-type"
                             value={sourceType}
                             onChange={(e) => setSourceType(e.target.value as EmployerJobDescriptionSourceType)}
                             className="input"

@@ -3,6 +3,8 @@ import { AuthProvider } from './contexts/AuthContext';
 import { OrganizationProvider } from './contexts/OrganizationContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
+import GuestRoute from './components/GuestRoute';
+import NotFoundPage from './pages/NotFoundPage';
 import RegisterPage from './pages/RegisterPage';
 import TermsOfServicePage from './pages/TermsOfServicePage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
@@ -29,6 +31,7 @@ import OrganizationMembersPage from './pages/OrganizationMembersPage';
 import OrganizationDashboardPage from './pages/OrganizationDashboardPage';
 import OrganizationSettingsPage from './pages/OrganizationSettingsPage';
 import AcceptInvitationPage from './pages/AcceptInvitationPage';
+import StudentLinkInvitationPage from './pages/StudentLinkInvitationPage';
 import EmployerInterviewInvitePage from './pages/EmployerInterviewInvitePage';
 import InstituteProfilePage from './pages/institute/InstituteProfilePage';
 import InstituteBranchesPage from './pages/institute/InstituteBranchesPage';
@@ -83,8 +86,8 @@ function App() {
       <Router>
         <Routes>
           {/* Public Routes */}
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
+          <Route path="/register" element={<GuestRoute><RegisterPage /></GuestRoute>} />
           <Route path="/terms" element={<TermsOfServicePage />} />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
@@ -92,6 +95,8 @@ function App() {
           <Route path="/verify-email/:token" element={<VerifyEmailPage />} />
           {/* Public — mirrors the backend's own public invitation-preview endpoint. Accepting still requires auth (handled inside the page). */}
           <Route path="/accept-invite/:token" element={<AcceptInvitationPage />} />
+          {/* QA-6B: public preview of an institute student link invitation; accept/decline require auth (handled inside the page). */}
+          <Route path="/student-link/:token" element={<StudentLinkInvitationPage />} />
           {/* Fully public (20D) — no auth at all, unlike /accept-invite above. Candidate interview invitation access + explicit acceptance only; no interview session is created here. */}
           <Route path="/candidate/interview-invite/:token" element={<EmployerInterviewInvitePage />} />
 
@@ -648,6 +653,8 @@ function App() {
               </ProtectedRoute>
             }
           />
+          {/* QA-BL-010: anything unmatched gets a not-found page instead of a blank screen. */}
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Router>
       </OrganizationProvider>

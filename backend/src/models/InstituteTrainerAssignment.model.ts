@@ -45,13 +45,12 @@ const instituteTrainerAssignmentSchema = new Schema<IInstituteTrainerAssignment>
 
 // Exactly one of courseId/batchId — defense-in-depth backstop; the service
 // is the primary, clean-error-message enforcement point.
-instituteTrainerAssignmentSchema.pre('validate', function (next) {
+instituteTrainerAssignmentSchema.pre('validate', function () {
   const hasCourse = this.courseId !== undefined && this.courseId !== null;
   const hasBatch = this.batchId !== undefined && this.batchId !== null;
   if (hasCourse === hasBatch) {
-    return next(new Error('Exactly one of courseId or batchId is required'));
+    throw new Error('Exactly one of courseId or batchId is required');
   }
-  next();
 });
 
 instituteTrainerAssignmentSchema.index({ organizationId: 1, trainerMembershipId: 1 });

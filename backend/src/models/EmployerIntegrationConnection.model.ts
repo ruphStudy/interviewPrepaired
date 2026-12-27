@@ -18,7 +18,12 @@ export type EmployerIntegrationProvider =
   | 'google_calendar'
   | 'microsoft_calendar'
   | 'custom';
-export type EmployerIntegrationConnectionStatus = 'active' | 'disabled' | 'error';
+/**
+ * QA-BL-442 (QA-6C2): 'disconnected' = retired by an explicit, audited disconnect. Its secret, endpoint and
+ * provider configuration have been removed; it never receives deliveries and never blocks a new connection for its
+ * provider (a 'disabled' one does, QA-BL-420). It becomes active again only through the validated reconnect action.
+ */
+export type EmployerIntegrationConnectionStatus = 'active' | 'disabled' | 'error' | 'disconnected';
 
 export interface IEmployerIntegrationConnectionConfig {
   baseUrl?: string;
@@ -42,6 +47,9 @@ export interface IEmployerIntegrationConnection extends Document {
   updatedByMembershipId?: Types.ObjectId;
   lastValidatedAt?: Date;
   lastError?: string;
+  /** QA-BL-442: when and by which membership the connection was disconnected (cleared again on reconnect). */
+  disconnectedAt?: Date;
+  disconnectedByMembershipId?: Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -66,7 +74,7 @@ const employerIntegrationConnectionSchema = new Schema<IEmployerIntegrationConne
       required: true,
     },
     name: { type: String, required: true, trim: true, maxlength: [200, 'name cannot exceed 200 characters'] },
-    status: { type: String, enum: ['active', 'disabled', 'error'], required: true, default: 'active' },
+    status: { type: String, enum: ['active', 'disabled', 'error', 'disconnected'], required: true, default: 'active' },
     config: { type: configSchema, required: true, default: () => ({}) },
     secretConfigEncrypted: { type: String, select: false },
     connectionVersion: { type: String, required: true },
@@ -74,6 +82,8 @@ const employerIntegrationConnectionSchema = new Schema<IEmployerIntegrationConne
     updatedByMembershipId: { type: Schema.Types.ObjectId, ref: 'OrganizationMember' },
     lastValidatedAt: { type: Date },
     lastError: { type: String, trim: true, maxlength: [500, 'lastError cannot exceed 500 characters'] },
+    disconnectedAt: { type: Date },
+    disconnectedByMembershipId: { type: Schema.Types.ObjectId, ref: 'OrganizationMember' },
   },
   {
     timestamps: true,

@@ -11,6 +11,7 @@ import { OrganizationType } from '../constants/organization';
 import { OrganizationMemberRole } from '../constants/organizationMember';
 import { OrganizationPermission, hasOrganizationPermission } from '../constants/organizationPermissions';
 import { ApiError } from '../utils/ApiError';
+import { interviewOverallScore, INTERVIEW_OVERALL_SCORE_FIELDS } from '../utils/interviewOverallScore';
 
 interface StudentBreakdownRow {
   student: { id: string; firstName: string; lastName?: string; enrollmentNumber?: string };
@@ -137,7 +138,7 @@ export class InstituteTrainerBatchAnalyticsService {
             organizationId: organization._id,
             userId: { $in: studentUserIds },
           })
-            .select('userId finalReport.overallScore')
+            .select(`userId ${INTERVIEW_OVERALL_SCORE_FIELDS}`)
             .lean()
         : [];
     const interviewById = new Map(interviews.map((i) => [i._id.toString(), i]));
@@ -153,7 +154,8 @@ export class InstituteTrainerBatchAnalyticsService {
       if (!expectedUserId || !interview || interview.userId?.toString() !== expectedUserId) {
         continue;
       }
-      const score = interview.finalReport?.overallScore;
+      // QA-BL-076: scored from its question evaluations, not only once a report view generated finalReport.
+      const score = interviewOverallScore(interview);
       if (typeof score !== 'number') {
         continue;
       }

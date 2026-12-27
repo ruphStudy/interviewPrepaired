@@ -16,7 +16,7 @@ import {
   QuestionResponse,
 } from './OpenAIService';
 import { inferInterviewStyle, mapExperienceYearsToLevel } from './OpenAIAdapter';
-import { InterviewService } from './InterviewService';
+import { InterviewService, isEvaluationHoldActive } from './InterviewService';
 import { answerSignalService, buildFallbackAnswerSignal, hasCompleteAnswerSignal } from './AnswerSignalService';
 import { IAnswerSignal } from '../constants/answerSignal';
 import { mapLevelToDifficulty } from '../models/DifficultyTracking.model';
@@ -67,6 +67,8 @@ interface SubmitAnswerResult {
   // or when there is no next question (see ConversationHumanizerService /
   // InterviewService.submitAnswer).
   presentation?: ConversationPresentationPlan;
+  /** QA-BL-130 — the answer is saved but its evaluation is held (organization suspended/archived). */
+  evaluationHeld?: boolean;
 }
 
 function normalizeAnswer(value: string): string {
@@ -95,10 +97,20 @@ export class InterviewAnswerOrchestratorService {
 
   async submitAnswer(params: SubmitAnswerParams): Promise<SubmitAnswerResult> {
     if (!params.questionNumber) {
-      // Backward-compatible legacy caller: preserve existing behavior.
-      return this.core.submitAnswer(params);
+      // QA-BL-106: a legacy caller (no questionNumber) answers the interview's
+      // CURRENT question. Previously it bypassed the claim below entirely, so
+      // two concurrent legacy submissions were both evaluated (double AI cost)
+      // and one failed with a 500 VersionError. Derive the question number
+      // from the persisted interview and take the same serialized path. Any
+      // other state (not found, completed, not answerable, current question
+      // already answered) keeps the original legacy responses from the core.
+      const derived = await this.resolveLegacyQuestionNumber(params);
+      if (derived === undefined) {
+        return this.core.submitAnswer(params);
+      }
+      params = { ...params, questionNumber: derived };
     }
-    const questionNumber = params.questionNumber;
+    const questionNumber = params.questionNumber as number;
 
     const interview = await Interview.findOne({
       _id: new Types.ObjectId(params.interviewId),
@@ -133,7 +145,12 @@ export class InterviewAnswerOrchestratorService {
       // generation — several sequential AI calls), not just one.
       await this.acquireRecoveryClaim(interview._id.toString(), targetIndex, FIRST_SUBMISSION_CLAIM_STALE_MS);
       try {
-        const result = await this.core.submitAnswer(params);
+        // expectedQuestionNumber: the core answers whatever question is
+        // current when it reloads the interview. If a concurrent submission
+        // finished (and advanced the interview) between our read above and
+        // this claim, the core must refuse instead of applying this answer to
+        // the NEXT question.
+        const result = await this.core.submitAnswer({ ...params, expectedQuestionNumber: questionNumber });
         await InterviewAnswerRecoveryClaim.updateOne(
           { interviewId: interview._id, questionIndex: targetIndex },
           { $set: { status: 'completed', completedAt: new Date(), failureMessage: undefined } }
@@ -175,7 +192,32 @@ export class InterviewAnswerOrchestratorService {
       return this.replayPersistedResult(interview, targetIndex);
     }
 
+    // QA-BL-130: an answer saved while evaluation is held is never "recovered" by evaluating it — that is the
+    // release job's work after reactivation. A retry replays the persisted state instead (no AI call).
+    if (!target.evaluation && isEvaluationHoldActive(interview)) {
+      return { ...(await this.replayPersistedResult(interview, targetIndex)), evaluationHeld: true };
+    }
+
     return this.recoverInterruptedSubmission(interview, targetIndex, { ...params, questionNumber });
+  }
+
+  /**
+   * QA-BL-106 — the question number a legacy (questionNumber-less) submission
+   * targets: the interview's current question, but only when it is
+   * answerable and still unanswered. Otherwise undefined, and the caller
+   * falls back to the core's original legacy responses.
+   */
+  private async resolveLegacyQuestionNumber(params: SubmitAnswerParams): Promise<number | undefined> {
+    const interview = await Interview.findOne({
+      _id: new Types.ObjectId(params.interviewId),
+      userId: new Types.ObjectId(params.userId),
+    });
+    if (!interview || interview.status !== InterviewStatus.IN_PROGRESS) return undefined;
+    const current = interview.currentQuestion;
+    if (!Number.isInteger(current) || current < 1) return undefined;
+    const question = interview.questions?.[current - 1];
+    if (!question || question.answerText) return undefined;
+    return current;
   }
 
   private isTerminal(interview: IInterview): boolean {

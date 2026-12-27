@@ -32,6 +32,8 @@ export const EMPLOYER_JOB_STATUS_TRANSITIONS: Record<EmployerJobStatus, Employer
   [EmployerJobStatus.DRAFT]: [EmployerJobStatus.OPEN, EmployerJobStatus.ARCHIVED],
   [EmployerJobStatus.OPEN]: [EmployerJobStatus.PAUSED, EmployerJobStatus.CLOSED, EmployerJobStatus.ARCHIVED],
   [EmployerJobStatus.PAUSED]: [EmployerJobStatus.OPEN, EmployerJobStatus.CLOSED, EmployerJobStatus.ARCHIVED],
-  [EmployerJobStatus.CLOSED]: [EmployerJobStatus.ARCHIVED],
+  // QA-BL-131 (QA-6B, approved): a closed job can be reopened (closed -> open) by the same interviews:manage holders who
+  // close it; recorded in EmployerJobStatusHistory like every transition. Archived stays terminal.
+  [EmployerJobStatus.CLOSED]: [EmployerJobStatus.OPEN, EmployerJobStatus.ARCHIVED],
   [EmployerJobStatus.ARCHIVED]: [],
 };

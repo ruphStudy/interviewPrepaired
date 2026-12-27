@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
 import { API_BASE_URL } from '../config/api.config';
+import { getApiErrorMessage } from '../utils/apiErrorMessage';
+import AuthLayout, { authInputClass, authLabelClass, authLinkClass, authSubmitClass } from '../components/AuthLayout';
 
 const ResetPasswordPage: React.FC = () => {
   const { token } = useParams<{ token: string }>();
@@ -41,100 +43,81 @@ const ResetPasswordPage: React.FC = () => {
       setWasFirstActivation(!!response.data?.data?.wasFirstActivation);
       setSuccess(true);
       setTimeout(() => navigate('/login'), 2500);
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'This reset link is invalid or has expired. Please request a new one.');
+    } catch (err) {
+      // QA-BL-143: a validation rejection (e.g. a password over 128 characters) shows its field reason.
+      setError(getApiErrorMessage(err, 'This reset link is invalid or has expired. Please request a new one.'));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
-        <div>
-          <h2 className="mt-6 text-center text-4xl font-extrabold text-gray-900">
-            {success && wasFirstActivation ? 'Activate your account' : 'Reset your password'}
-          </h2>
-          <p className="mt-2 text-center text-sm text-gray-600">
-            {success && wasFirstActivation ? 'Set a password to finish setting up your account.' : 'Choose a new password for your account.'}
+    <AuthLayout
+      title={success && wasFirstActivation ? 'Activate your account' : 'Reset your password'}
+      subtitle={success && wasFirstActivation ? 'Set a password to finish setting up your account.' : 'Choose a new password for your account.'}
+    >
+      {success ? (
+        <div className="alert alert-success" role="status">
+          <p className="m-0 font-medium">
+            {wasFirstActivation
+              ? 'Your account is now active. Redirecting you to sign in...'
+              : 'Your password has been reset successfully. Redirecting you to sign in...'}
           </p>
         </div>
-
-        <div className="mt-8 space-y-6 bg-white rounded-2xl shadow-xl p-8">
-          {success ? (
-            <div className="rounded-md bg-green-50 p-4">
-              <p className="text-sm font-medium text-green-800">
-                {wasFirstActivation
-                  ? 'Your account is now active. Redirecting you to sign in...'
-                  : 'Your password has been reset successfully. Redirecting you to sign in...'}
-              </p>
-            </div>
-          ) : (
-            <form className="space-y-6" onSubmit={handleSubmit}>
-              {error && (
-                <div className="rounded-md bg-red-50 p-4">
-                  <div className="flex">
-                    <div className="ml-3">
-                      <h3 className="text-sm font-medium text-red-800">{error}</h3>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              <div>
-                <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
-                  New Password
-                </label>
-                <input
-                  id="password"
-                  name="password"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="appearance-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
-                  placeholder="At least 8 characters"
-                />
+      ) : (
+        <form className="space-y-5" onSubmit={handleSubmit}>
+            {error && (
+              <div className="alert alert-danger" role="alert">
+                <p className="m-0 font-medium">{error}</p>
               </div>
+            )}
 
-              <div>
-                <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-1">
-                  Confirm New Password
-                </label>
-                <input
-                  id="confirmPassword"
-                  name="confirmPassword"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="appearance-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
-                  placeholder="Re-enter your new password"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
-              >
-                {loading ? 'Resetting...' : 'Reset Password'}
-              </button>
-            </form>
-          )}
-
-          <div className="flex items-center justify-center">
-            <div className="text-sm">
-              <Link to="/login" className="font-medium text-indigo-600 hover:text-indigo-500">
-                Back to sign in
-              </Link>
-            </div>
+          <div>
+            <label htmlFor="password" className={authLabelClass}>
+              New Password
+            </label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className={authInputClass}
+              placeholder="At least 8 characters"
+            />
           </div>
-        </div>
-      </div>
-    </div>
+
+          <div>
+            <label htmlFor="confirmPassword" className={authLabelClass}>
+              Confirm New Password
+            </label>
+            <input
+              id="confirmPassword"
+              name="confirmPassword"
+              type="password"
+              autoComplete="new-password"
+              required
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              className={authInputClass}
+              placeholder="Re-enter your new password"
+            />
+          </div>
+
+          <button type="submit" disabled={loading} className={authSubmitClass}>
+            {loading ? 'Resetting...' : 'Reset Password'}
+          </button>
+        </form>
+      )}
+
+      <p className="mt-6 mb-0 text-center text-[15px]">
+        <Link to="/login" className={authLinkClass}>
+          Back to sign in
+        </Link>
+      </p>
+    </AuthLayout>
   );
 };
 

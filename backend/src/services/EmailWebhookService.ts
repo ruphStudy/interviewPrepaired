@@ -4,7 +4,8 @@ import { EmailProviderEvent, IEmailProviderEvent } from '../models/EmailProvider
 import { EmailSuppression } from '../models/EmailSuppression.model';
 import { EmailSuppressionReason } from '../constants/email';
 import { env } from '../config/environment';
-import { logError } from '../middleware/logger';
+import { logError, logWarn } from '../middleware/logger';
+import { claimWebhookEvent, isPermanentWebhookFailure } from './webhookEventClaim';
 import { captureException } from '../config/monitoring';
 
 export interface WebhookProcessingOutcome {
@@ -27,14 +28,18 @@ class EmailWebhookService {
       return false;
     }
     try {
-      const secretBytes = Buffer.from(env.emailWebhookSecret.replace(/^whsec_/, ''), 'base64');
       const signedContent = `${headers.id}.${headers.timestamp}.${rawBody.toString('utf8')}`;
-      const expected = crypto.createHmac('sha256', secretBytes).update(signedContent).digest('base64');
       const provided = headers.signature
         .split(' ')
         .map((part) => part.split(',')[1])
         .filter(Boolean) as string[];
-      return provided.some((sig) => this.safeCompare(sig, expected));
+      // The previous secret is accepted only while a rotation is configured (QA-BL-059).
+      const secrets = [env.emailWebhookSecret, env.emailWebhookSecretPrevious].filter(Boolean);
+      return secrets.some((secret) => {
+        const secretBytes = Buffer.from(secret.replace(/^whsec_/, ''), 'base64');
+        const expected = crypto.createHmac('sha256', secretBytes).update(signedContent).digest('base64');
+        return provided.some((sig) => this.safeCompare(sig, expected));
+      });
     } catch {
       return false;
     }
@@ -48,7 +53,13 @@ class EmailWebhookService {
       return { httpStatus: 503, body: { success: false, message: 'Email webhook is not configured' } };
     }
 
-    const signatureValid = this.verifySignature(rawBody, headers);
+    // Authenticate before ANY write (QA-BL-059): an unsigned or wrongly
+    // signed request never creates an event row, so it can neither occupy a
+    // genuine event's svix-id nor fill the database.
+    if (!this.verifySignature(rawBody, headers)) {
+      logWarn('[EmailWebhookService] Rejected webhook with an invalid signature', { bytes: rawBody.length });
+      return { httpStatus: 400, body: { success: false, message: 'Invalid signature' } };
+    }
 
     let payload: any;
     try {
@@ -56,55 +67,51 @@ class EmailWebhookService {
     } catch {
       return { httpStatus: 400, body: { success: false, message: 'Invalid webhook payload' } };
     }
+    if (!payload || typeof payload !== 'object' || typeof payload.type !== 'string') {
+      return { httpStatus: 400, body: { success: false, message: 'Invalid webhook payload' } };
+    }
 
-    const eventType = typeof payload?.type === 'string' ? payload.type : 'unknown';
-    const providerMessageId: string | undefined = payload?.data?.email_id;
-    // svix-id is the guaranteed-stable dedup key; fall back to a body
-    // fingerprint only if it's ever missing (defensive, not expected).
+    const eventType: string = payload.type;
+    const providerMessageId: string | undefined = typeof payload?.data?.email_id === 'string' ? payload.data.email_id : undefined;
+    // svix-id (part of the signed content) is the stable dedup key.
     const providerEventId = headers.id || crypto.createHash('sha256').update(rawBody).digest('hex');
+    const occurredAt = payload?.created_at ? new Date(payload.created_at) : undefined;
 
-    let eventDoc: IEmailProviderEvent;
-    try {
-      eventDoc = await EmailProviderEvent.create({
-        provider: 'resend',
-        providerEventId,
-        providerMessageId,
-        eventType,
-        signatureVerified: signatureValid,
-        processingStatus: 'received',
-        occurredAt: payload?.created_at ? new Date(payload.created_at) : undefined,
-      });
-    } catch (error: any) {
-      if (error?.code === 11000) {
-        // Already processed this exact event — safe no-op.
-        return { httpStatus: 200, body: { success: true, message: 'Event already processed' } };
-      }
-      throw error;
+    const claim = await claimWebhookEvent<IEmailProviderEvent>(
+      EmailProviderEvent,
+      { provider: 'resend', providerEventId },
+      { providerMessageId, eventType, ...(occurredAt && !Number.isNaN(occurredAt.getTime()) ? { occurredAt } : {}) }
+    );
+    if (claim.kind === 'duplicate') {
+      return { httpStatus: 200, body: { success: true, message: 'Event already processed' } };
     }
-
-    if (!signatureValid) {
-      eventDoc.processingStatus = 'failed';
-      eventDoc.failureReason = 'Invalid signature';
-      await eventDoc.save();
-      return { httpStatus: 400, body: { success: false, message: 'Invalid signature' } };
+    if (claim.kind === 'in_flight') {
+      return { httpStatus: 200, body: { success: true, message: 'Event is already being processed' } };
     }
+    const eventDoc = claim.doc;
 
     try {
       const outcome = await this.applyEvent(eventType, providerMessageId);
       eventDoc.processingStatus = outcome;
       await eventDoc.save();
+      return { httpStatus: 200, body: { success: true, message: 'Webhook received' } };
     } catch (error: any) {
+      const permanent = isPermanentWebhookFailure(error);
       eventDoc.processingStatus = 'failed';
+      eventDoc.retryable = !permanent;
       eventDoc.failureReason = String(error?.message || error).slice(0, 500);
       await eventDoc.save();
       // Same alert-ready-signal discipline as RazorpayWebhookService — durably
       // recorded above, and also surfaced to structured logs + Sentry.
       const normalizedError = error instanceof Error ? error : new Error(String(error?.message || error));
-      logError('[EmailWebhookService] Event processing failed', { eventType, error: normalizedError.message });
-      captureException(normalizedError, { eventType, webhookEventId: eventDoc._id.toString() });
+      logError('[EmailWebhookService] Event processing failed', { eventType, permanent, error: normalizedError.message });
+      captureException(normalizedError, { eventType, permanent, webhookEventId: eventDoc._id.toString() });
+      if (permanent) {
+        return { httpStatus: 200, body: { success: true, message: 'Webhook received' } };
+      }
+      // Transient: Svix redelivers on 5xx and the redelivery re-claims this event.
+      return { httpStatus: 500, body: { success: false, message: 'Webhook processing failed; it will be retried' } };
     }
-
-    return { httpStatus: 200, body: { success: true, message: 'Webhook received' } };
   }
 
   private async applyEvent(eventType: string, providerMessageId?: string): Promise<'processed' | 'ignored'> {
@@ -147,6 +154,12 @@ class EmailWebhookService {
       await EmailSuppression.create({ normalizedEmail, reason, provider });
     } catch (error: any) {
       if (error?.code !== 11000) throw error; // already suppressed — fine
+      // QA-BL-058: an existing account-deletion suppression stops applying while a new account owns the address, so a
+      // real bounce/complaint must upgrade it to an unconditional suppression rather than be swallowed.
+      await EmailSuppression.updateOne(
+        { normalizedEmail, reason: EmailSuppressionReason.MANUAL },
+        { $set: { reason, provider }, $unset: { source: 1 } }
+      );
     }
   }
 

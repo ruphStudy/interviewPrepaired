@@ -3,7 +3,11 @@ import { body, param, query } from 'express-validator';
 import questionSetController from '../controllers/QuestionSetController';
 import { protect } from '../middleware/auth';
 import { validate } from '../middleware/validation';
-import { MAX_UPLOADED_QUESTIONS } from '../constants/interview';
+import {
+  MAX_QUESTION_SET_QUESTION_TEXT_LENGTH,
+  MAX_QUESTION_SET_REFERENCE_ANSWER_LENGTH,
+  MAX_UPLOADED_QUESTIONS,
+} from '../constants/interview';
 
 const router = Router();
 
@@ -14,11 +18,16 @@ const questionItemsValidation = [
     .isString()
     .withMessage('Each question requires questionText as a string')
     .notEmpty()
-    .withMessage('Each question requires non-empty questionText'),
+    .withMessage('Each question requires non-empty questionText')
+    // QA-BL-108 — bounded (the services re-check the normalized text).
+    .isLength({ max: MAX_QUESTION_SET_QUESTION_TEXT_LENGTH })
+    .withMessage(`questionText must be at most ${MAX_QUESTION_SET_QUESTION_TEXT_LENGTH} characters`),
   body('questions.*.referenceAnswer')
     .optional()
     .isString()
-    .withMessage('referenceAnswer must be a string'),
+    .withMessage('referenceAnswer must be a string')
+    .isLength({ max: MAX_QUESTION_SET_REFERENCE_ANSWER_LENGTH })
+    .withMessage(`referenceAnswer must be at most ${MAX_QUESTION_SET_REFERENCE_ANSWER_LENGTH} characters`),
 ];
 
 const nameValidation = (optional: boolean) => {
@@ -52,6 +61,12 @@ const createValidation = [
 
 const updateValidation = [
   nameValidation(true),
+  // QA-BL-087 follow-up — optional optimistic-concurrency token: the `version`
+  // returned by GET. A JSON non-negative integer; absent = last-write-wins.
+  body('version')
+    .optional()
+    .custom((value) => typeof value === 'number' && Number.isInteger(value) && value >= 0)
+    .withMessage('version must be a non-negative integer'),
   ...descriptionValidation,
   body('questions')
     .optional()

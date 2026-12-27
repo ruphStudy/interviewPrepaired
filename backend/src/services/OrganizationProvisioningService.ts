@@ -11,6 +11,7 @@ import { organizationMemberService } from './OrganizationMemberService';
 import { organizationInvitationService } from './OrganizationInvitationService';
 import { organizationProvisioningAuditService } from './OrganizationProvisioningAuditService';
 import { organizationSubscriptionService } from './OrganizationSubscriptionService';
+import { getAllOrgBillingPlans } from '../constants/organizationBillingPlan';
 import { userIdentityService, normalizeEmail } from './UserIdentityService';
 import { ApiError } from '../utils/ApiError';
 
@@ -86,6 +87,24 @@ export class OrganizationProvisioningService {
       });
     } catch (error: any) {
       if (error?.code === 11000) {
+        // QA-BL-080: a key whose earlier attempt FAILED before creating anything is not "being processed" — re-claim it
+        // atomically (failed -> pending, only while no organization was recorded on it), so exactly one retry proceeds.
+        const reclaimed = await OrganizationProvisioningAudit.findOneAndUpdate(
+          { idempotencyKey, action: 'organization_created', status: 'failed', organizationId: { $exists: false } },
+          {
+            $set: {
+              status: 'pending',
+              actorUserId,
+              metadata: { name: params.name, type: params.type, ownerEmail: normalizeEmail(params.ownerEmail) },
+            },
+          },
+          { new: true }
+        );
+        if (reclaimed) {
+          auditRow = reclaimed;
+        }
+      }
+      if (!auditRow && error?.code === 11000) {
         const existing = await OrganizationProvisioningAudit.findOne({ idempotencyKey });
         if (existing?.organizationId && existing.status === 'success') {
           // Same response SHAPE as a fresh creation ({organization, owner,
@@ -107,11 +126,21 @@ export class OrganizationProvisioningService {
         }
         throw new ApiError(409, 'A request with this idempotency key is already being processed');
       }
-      throw error;
+      if (!auditRow) throw error;
     }
+
+    // QA-BL-080: the account this request creates (if any) and whether the organization got persisted — used to undo
+    // the owner account when provisioning fails before anything references it.
+    let createdOwnerId: Types.ObjectId | undefined;
+    let organizationPersisted = false;
 
     try {
       const normalizedEmail = normalizeEmail(params.ownerEmail);
+
+      // QA-BL-080: validate the organization input BEFORE creating any account, so a request with an invalid profile
+      // (e.g. an unknown companySize) is a 400 that leaves nothing behind. The probe is never saved; the real
+      // organization below is built from the same fields by OrganizationService.createOrganization.
+      await this.validateOrganizationInput(params);
 
       // Deliberately NOT active-only — matches OrganizationInvitationService's
       // existing precedent (an inactive/former account still counts as
@@ -121,6 +150,7 @@ export class OrganizationProvisioningService {
 
       if (!ownerUser) {
         ownerUser = await this.createOwnerAwaitingActivation(normalizedEmail, params.ownerName);
+        createdOwnerId = ownerUser._id as Types.ObjectId;
       }
 
       const organization = (await organizationService.createOrganization({
@@ -136,6 +166,14 @@ export class OrganizationProvisioningService {
         instituteProfile: params.instituteProfile,
         companyProfile: params.companyProfile,
       })) as { id: string };
+      organizationPersisted = true;
+
+      // QA-BL-080: record the organization on the claim row immediately, so a later failure leaves a row that can
+      // never be re-claimed into creating a second organization for the same key.
+      await OrganizationProvisioningAudit.updateOne(
+        { _id: auditRow._id },
+        { $set: { organizationId: new Types.ObjectId(organization.id), targetUserId: ownerUser._id } }
+      );
 
       // D1 — synchronous, in the same request. There is never a window
       // where the organization exists without a valid owner membership.
@@ -160,11 +198,12 @@ export class OrganizationProvisioningService {
 
       await this.applyPlanIfRequested(organization.id, params.planCode);
 
-      auditRow.status = 'success';
-      auditRow.organizationId = new Types.ObjectId(organization.id);
-      auditRow.targetUserId = ownerUser._id as Types.ObjectId;
-      auditRow.metadata = { ...auditRow.metadata, isNewOwner, slug: (organization as any).slug };
-      await auditRow.save().catch((error) => {
+      const finalizedRow = auditRow;
+      finalizedRow.status = 'success';
+      finalizedRow.organizationId = new Types.ObjectId(organization.id);
+      finalizedRow.targetUserId = ownerUser._id as Types.ObjectId;
+      finalizedRow.metadata = { ...finalizedRow.metadata, isNewOwner, slug: (organization as any).slug };
+      await finalizedRow.save().catch((error) => {
         console.error('[OrganizationProvisioningService] Failed to finalize provisioning audit row', error);
       });
 
@@ -174,9 +213,55 @@ export class OrganizationProvisioningService {
         invitation,
       };
     } catch (error) {
-      auditRow.status = 'failed';
-      await auditRow.save().catch(() => undefined);
+      if (createdOwnerId && !organizationPersisted) {
+        await this.removeUnusedAwaitingActivationOwner(createdOwnerId);
+      }
+      await OrganizationProvisioningAudit.updateOne({ _id: auditRow._id }, { $set: { status: 'failed' } }).catch(() => undefined);
       throw error;
+    }
+  }
+
+  /** QA-BL-080: schema-level validation of the organization fields, without persisting anything. */
+  private async validateOrganizationInput(params: CreateOrganizationWithOwnerParams): Promise<void> {
+    const probe = new Organization({
+      ownerUserId: new Types.ObjectId(),
+      name: params.name?.trim(),
+      slug: 'validation-probe',
+      type: params.type,
+      description: params.description?.trim() || undefined,
+      website: params.website?.trim() || undefined,
+      logoUrl: params.logoUrl?.trim() || undefined,
+      contactEmail: params.contactEmail?.trim().toLowerCase() || undefined,
+      contactPhone: params.contactPhone?.trim() || undefined,
+      settings: params.settings,
+      instituteProfile: params.instituteProfile,
+      companyProfile: params.companyProfile,
+    });
+    try {
+      await probe.validate();
+    } catch (error: any) {
+      // The probe touches no database, so any rejection is an input problem. Schema ValidationErrors already map to
+      // 400; the profile/type pre-validate hook rejects with a plain Error, which would otherwise surface as a 500.
+      if (error?.name === 'ValidationError') throw error;
+      throw new ApiError(400, error instanceof Error ? error.message : 'Invalid organization details');
+    }
+  }
+
+  /**
+   * QA-BL-080 compensation: deletes the owner account this failed request created, but only while it is still an
+   * untouched awaiting-activation account that no organization or membership references (a concurrent request for the
+   * same email may have attached it in the meantime — then it is kept).
+   */
+  private async removeUnusedAwaitingActivationOwner(userId: Types.ObjectId): Promise<void> {
+    try {
+      const [ownsOrganization, hasMembership] = await Promise.all([
+        Organization.exists({ ownerUserId: userId }),
+        OrganizationMember.exists({ userId }),
+      ]);
+      if (ownsOrganization || hasMembership) return;
+      await User.deleteOne({ _id: userId, pendingPasswordActivation: true, isVerified: false });
+    } catch (cleanupError) {
+      console.error('[OrganizationProvisioningService] Failed to remove the owner account of a failed provisioning request', cleanupError);
     }
   }
 
@@ -199,7 +284,7 @@ export class OrganizationProvisioningService {
     const [organizations, total] = await Promise.all([
       Organization.find(filter)
         .populate('ownerUserId', 'name email')
-        .sort({ createdAt: -1 })
+        .sort({ createdAt: -1, _id: -1 })
         .skip(skip)
         .limit(params.limit)
         .lean(),
@@ -229,7 +314,13 @@ export class OrganizationProvisioningService {
       website: (organization as any).website,
       ownerInvitation,
       subscription: subscription
-        ? { planCode: subscription.planCode, status: subscription.status, currentPeriodEnd: subscription.currentPeriodEnd }
+        ? {
+            planCode: subscription.planCode,
+            // QA-BL-238: catalog display name (organization plan catalog), when the code has one.
+            planName: getAllOrgBillingPlans().find((plan) => plan.code === subscription.planCode)?.name,
+            status: subscription.status,
+            currentPeriodEnd: subscription.currentPeriodEnd,
+          }
         : null,
     };
   }
@@ -312,6 +403,15 @@ export class OrganizationProvisioningService {
 
     await organizationProvisioningAuditService.record('organization_reactivated', { actorUserId, organizationId });
 
+    // QA-BL-130: release the AI evaluation/report work held while the organization was suspended. Best-effort — a
+    // report view of a held interview queues its release again — and idempotent per hold.
+    try {
+      const { default: interviewService } = await import('./InterviewService');
+      await interviewService.enqueueHeldEvaluationReleases(organizationId);
+    } catch (error) {
+      console.error('[OrganizationProvisioningService] Failed to queue held evaluation releases (non-critical)', { organizationId });
+    }
+
     return this.toAdminSummary(organization.toObject());
   }
 
@@ -326,6 +426,11 @@ export class OrganizationProvisioningService {
     const organization = await this.getOrganizationOrThrow(organizationId);
     if (organization.status === OrganizationStatus.ARCHIVED) {
       throw new ApiError(409, 'Cannot change the owner of an archived organization');
+    }
+    // QA-BL-057: the owner invitation sent at the end of a transfer is refused for a suspended organization, so refuse
+    // the transfer up front — before any account, ownership or membership is changed — rather than after mutating.
+    if (organization.status === OrganizationStatus.SUSPENDED) {
+      throw new ApiError(409, 'Organization is suspended');
     }
 
     const normalizedEmail = normalizeEmail(params.newOwnerEmail);
@@ -345,8 +450,22 @@ export class OrganizationProvisioningService {
 
     const newOwnerObjectId = newOwnerUser._id as Types.ObjectId;
 
+    // QA-BL-057: conditional, atomic ownership switch — applied only if the organization is still ACTIVE and still owned
+    // by the owner read above. A concurrent suspension/archival or a concurrent transfer makes this a 409 with nothing
+    // changed (and the account this request just created, if any, is removed again).
+    const switched = await Organization.findOneAndUpdate(
+      { _id: organization._id, status: OrganizationStatus.ACTIVE, ownerUserId: previousOwnerUserId },
+      { $set: { ownerUserId: newOwnerObjectId } },
+      { new: true }
+    );
+    if (!switched) {
+      if (isNewOwner) {
+        await this.removeUnusedAwaitingActivationOwner(newOwnerObjectId);
+      }
+      throw new ApiError(409, 'The organization changed while the owner transfer was in progress. Please reload and try again.');
+    }
     organization.ownerUserId = newOwnerObjectId;
-    await organization.save();
+    organization.set('updatedAt', switched.updatedAt);
 
     await organizationMemberService.ensureOwnerMembership(organizationId, newOwnerObjectId.toString());
 

@@ -76,9 +76,16 @@ export class EmployerIntegrationDeliveryService {
     }
   }
 
-  /** Structured so a future cron/worker can call this directly — processes bounded, due deliveries across all organizations. */
-  async processPendingDeliveries(limit = 20): Promise<{ processed: number }> {
+  /**
+   * Processes bounded, due deliveries. Tenant-scoped (QA-BL-066): the
+   * organization route always passes its own organizationId, so one
+   * organization can never trigger another organization's deliveries. Only an
+   * internal caller (a future cron/worker) may omit the scope to process all
+   * organizations.
+   */
+  async processPendingDeliveries(limit = 20, scope: { organizationId?: string } = {}): Promise<{ processed: number }> {
     const due = await EmployerIntegrationDelivery.find({
+      ...(scope.organizationId ? { organizationId: scope.organizationId } : {}),
       status: 'pending',
       nextAttemptAt: { $lte: new Date() },
       attemptCount: { $lt: MAX_ATTEMPTS },
@@ -150,6 +157,10 @@ export class EmployerIntegrationDeliveryService {
     if (!connection) {
       throw new ApiError(404, 'Integration connection not found');
     }
+    if (connection.status === 'disconnected') {
+      // QA-BL-442: a disconnected connection has no endpoint or secret left to send with.
+      throw new ApiError(409, 'This integration connection is disconnected. Reconnect it with fresh credentials first.', undefined, 'INTEGRATION_DISCONNECTED');
+    }
 
     const testPayload = {
       id: new Types.ObjectId().toString(),
@@ -176,9 +187,12 @@ export class EmployerIntegrationDeliveryService {
     );
     if (!claimed) return; // Already claimed/processed by another caller — safe no-op.
 
+    // Connection and event are loaded within the delivery's own organization
+    // (QA-BL-066): a delivery row can never send another tenant's event or
+    // use another tenant's endpoint and secret.
     const [connection, event] = await Promise.all([
-      EmployerIntegrationConnection.findById(claimed.connectionId).select('+secretConfigEncrypted'),
-      EmployerIntegrationEvent.findById(claimed.integrationEventId),
+      EmployerIntegrationConnection.findOne({ _id: claimed.connectionId, organizationId: claimed.organizationId }).select('+secretConfigEncrypted'),
+      EmployerIntegrationEvent.findOne({ _id: claimed.integrationEventId, organizationId: claimed.organizationId }),
     ]);
     if (!connection || !event || connection.status !== 'active') {
       await EmployerIntegrationDelivery.updateOne(

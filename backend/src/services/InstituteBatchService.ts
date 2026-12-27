@@ -4,6 +4,8 @@ import InstituteBranch from '../models/InstituteBranch.model';
 import InstituteCourse from '../models/InstituteCourse.model';
 import InstituteBatch from '../models/InstituteBatch.model';
 import { InstituteBatchStatus } from '../constants/instituteBatch';
+import { InstituteCourseStatus } from '../constants/instituteCourse';
+import { InstituteBranchStatus } from '../constants/instituteBranch';
 import { OrganizationType, OrganizationStatus } from '../constants/organization';
 import { OrganizationMemberRole } from '../constants/organizationMember';
 import { OrganizationPermission, hasOrganizationPermission } from '../constants/organizationPermissions';
@@ -29,11 +31,13 @@ interface BatchFields {
   // a string = set/change it (revalidated against the same organization
   // and against the batch's course, if that course itself is branch-scoped).
   branchId?: string | null;
-  code?: string;
-  academicYear?: string;
-  startDate?: Date;
-  endDate?: Date;
-  capacity?: number;
+  // QA-BL-069: the institute forms send a blank optional field as null. null = "not provided" on create and
+  // "clear" on update; undefined = leave unchanged.
+  code?: string | null;
+  academicYear?: string | null;
+  startDate?: Date | null;
+  endDate?: Date | null;
+  capacity?: number | null;
 }
 
 /**
@@ -66,7 +70,7 @@ export class InstituteBatchService {
     const skip = (params.page - 1) * params.limit;
 
     const [batches, total] = await Promise.all([
-      InstituteBatch.find(filter).sort({ createdAt: -1 }).skip(skip).limit(params.limit).lean(),
+      InstituteBatch.find(filter).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(params.limit).lean(),
       InstituteBatch.countDocuments(filter),
     ]);
 
@@ -112,15 +116,15 @@ export class InstituteBatchService {
     this.assertIsInstitute(organization);
     this.assertOrganizationMutable(organization);
 
-    const course = await this.loadCourseInOrganization(organization._id, fields.courseId);
+    const course = await this.loadCourseInOrganization(organization._id, fields.courseId, { requireActive: true });
 
     let branchObjectId: Types.ObjectId | undefined;
     if (fields.branchId) {
-      const branch = await this.loadBranchInOrganization(organization._id, fields.branchId);
+      const branch = await this.loadBranchInOrganization(organization._id, fields.branchId, { requireActive: true });
       branchObjectId = branch._id as Types.ObjectId;
     }
     this.assertBranchMatchesCourse(course, branchObjectId);
-    this.assertValidDateRange(fields.startDate, fields.endDate);
+    this.assertValidDateRange(fields.startDate ?? undefined, fields.endDate ?? undefined);
 
     try {
       const batch = await InstituteBatch.create({
@@ -130,9 +134,9 @@ export class InstituteBatchService {
         name,
         code: this.normalizeCode(fields.code),
         academicYear: fields.academicYear?.trim() || undefined,
-        startDate: fields.startDate,
-        endDate: fields.endDate,
-        capacity: fields.capacity,
+        startDate: fields.startDate ?? undefined,
+        endDate: fields.endDate ?? undefined,
+        capacity: fields.capacity ?? undefined,
         status: InstituteBatchStatus.ACTIVE,
       });
       return this.toDetail(batch.toObject());
@@ -174,8 +178,11 @@ export class InstituteBatchService {
     }
 
     let course: CourseRef | null = null;
+    // QA-BL-100: moving a batch to another course/branch requires that parent to be ACTIVE; re-sending the batch's
+    // current course/branch (the edit form always does) never fails because that parent was deactivated later.
     if (fields.courseId !== undefined) {
-      course = await this.loadCourseInOrganization(organization._id, fields.courseId);
+      const unchanged = batch.courseId?.toString() === fields.courseId;
+      course = await this.loadCourseInOrganization(organization._id, fields.courseId, { requireActive: !unchanged });
       batch.courseId = course._id;
     }
 
@@ -183,7 +190,8 @@ export class InstituteBatchService {
       if (fields.branchId === null) {
         batch.branchId = undefined;
       } else {
-        const branch = await this.loadBranchInOrganization(organization._id, fields.branchId);
+        const unchanged = batch.branchId?.toString() === fields.branchId;
+        const branch = await this.loadBranchInOrganization(organization._id, fields.branchId, { requireActive: !unchanged });
         batch.branchId = branch._id as Types.ObjectId;
       }
     }
@@ -198,10 +206,10 @@ export class InstituteBatchService {
     }
 
     if (fields.code !== undefined) batch.code = this.normalizeCode(fields.code);
-    if (fields.academicYear !== undefined) batch.academicYear = fields.academicYear.trim() || undefined;
-    if (fields.startDate !== undefined) batch.startDate = fields.startDate;
-    if (fields.endDate !== undefined) batch.endDate = fields.endDate;
-    if (fields.capacity !== undefined) batch.capacity = fields.capacity;
+    if (fields.academicYear !== undefined) batch.academicYear = fields.academicYear?.trim() || undefined;
+    if (fields.startDate !== undefined) batch.startDate = fields.startDate ?? undefined;
+    if (fields.endDate !== undefined) batch.endDate = fields.endDate ?? undefined;
+    if (fields.capacity !== undefined) batch.capacity = fields.capacity ?? undefined;
 
     // Validate the FINAL merged start/end, not just the just-supplied fields.
     this.assertValidDateRange(batch.startDate, batch.endDate);
@@ -237,19 +245,30 @@ export class InstituteBatchService {
   }
 
   /** A supplied courseId must belong to the SAME organization — a cross-org or nonexistent course both return 404, never a distinguishable leak. */
-  private async loadCourseInOrganization(organizationId: unknown, courseId: string): Promise<CourseRef> {
-    const course = await InstituteCourse.findOne({ _id: courseId, organizationId }).select('_id branchId');
+  private async loadCourseInOrganization(
+    organizationId: Types.ObjectId,
+    courseId: string,
+    options: { requireActive?: boolean } = {}
+  ): Promise<CourseRef> {
+    const course = await InstituteCourse.findOne({ _id: courseId, organizationId }).select('_id branchId status');
     if (!course) {
       throw new ApiError(404, 'Course not found');
+    }
+    // QA-BL-100: a deactivated (soft-deleted) course accepts no new batches.
+    if (options.requireActive && course.status !== InstituteCourseStatus.ACTIVE) {
+      throw new ApiError(400, 'Course is not active');
     }
     return { _id: course._id as Types.ObjectId, branchId: course.branchId as Types.ObjectId | undefined };
   }
 
   /** A supplied branchId must belong to the SAME organization — a cross-org or nonexistent branch both return 404, never a distinguishable leak. */
-  private async loadBranchInOrganization(organizationId: unknown, branchId: string) {
-    const branch = await InstituteBranch.findOne({ _id: branchId, organizationId }).select('_id');
+  private async loadBranchInOrganization(organizationId: Types.ObjectId, branchId: string, options: { requireActive?: boolean } = {}) {
+    const branch = await InstituteBranch.findOne({ _id: branchId, organizationId }).select('_id status');
     if (!branch) {
       throw new ApiError(404, 'Branch not found');
+    }
+    if (options.requireActive && branch.status !== InstituteBranchStatus.ACTIVE) {
+      throw new ApiError(400, 'Branch is not active');
     }
     return branch;
   }
@@ -267,8 +286,8 @@ export class InstituteBatchService {
     }
   }
 
-  private normalizeCode(code?: string): string | undefined {
-    if (code === undefined) return undefined;
+  private normalizeCode(code?: string | null): string | undefined {
+    if (code === undefined || code === null) return undefined;
     return code.trim().toUpperCase() || undefined;
   }
 

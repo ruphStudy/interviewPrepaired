@@ -31,6 +31,7 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import { useOrganization } from '../contexts/OrganizationContext';
 import OrganizationSwitcher from './OrganizationSwitcher';
+import BrandMark from './BrandMark';
 
 interface SidebarProps {
   /** Called after a nav link is clicked — lets the mobile drawer close itself. */
@@ -140,7 +141,10 @@ const Sidebar: React.FC<SidebarProps> = ({ onNavigate, onClose }) => {
           { to: `/organizations/${activeOrganizationId}/institute/branches`, label: 'Branches', icon: MapPin },
           { to: `/organizations/${activeOrganizationId}/institute/courses`, label: 'Courses', icon: BookOpen },
           { to: `/organizations/${activeOrganizationId}/institute/batches`, label: 'Batches', icon: Layers },
-          { to: `/organizations/${activeOrganizationId}/institute/students`, label: 'Students', icon: Users },
+          // QA-BL-434: student records are for owner, admin and trainers (candidates:view) — not a plain member.
+          ...(hasPermission('candidates:view')
+            ? [{ to: `/organizations/${activeOrganizationId}/institute/students`, label: 'Students', icon: Users }]
+            : []),
           ...(hasPermission('members:view')
             ? [{ to: `/organizations/${activeOrganizationId}/institute/trainers`, label: 'Trainers', icon: Contact2 }]
             : []),
@@ -153,7 +157,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onNavigate, onClose }) => {
                 },
               ]
             : []),
-          ...(hasPermission('interviews:view')
+          ...(hasPermission('interviews:view') && hasPermission('candidates:view')
             ? [
                 {
                   to: `/organizations/${activeOrganizationId}/institute/interview-assignments`,
@@ -183,11 +187,16 @@ const Sidebar: React.FC<SidebarProps> = ({ onNavigate, onClose }) => {
           ...(hasPermission('organization:view')
             ? [
                 { to: `/organizations/${activeOrganizationId}/employer/jobs`, label: 'Jobs', icon: Briefcase },
-                { to: `/organizations/${activeOrganizationId}/employer/candidates`, label: 'Candidates', icon: Users },
+                // QA-BL-006: candidate screens need candidates:view — organization membership alone is not enough.
+                ...(hasPermission('candidates:view')
+                  ? [{ to: `/organizations/${activeOrganizationId}/employer/candidates`, label: 'Candidates', icon: Users }]
+                  : []),
                 ...(hasPermission('members:view')
                   ? [{ to: `/organizations/${activeOrganizationId}/employer/recruiters`, label: 'Recruiters', icon: Contact2 }]
                   : []),
-                { to: `/organizations/${activeOrganizationId}/employer/talent-skills`, label: 'Talent Skills', icon: Network },
+                ...(hasPermission('candidates:view')
+                  ? [{ to: `/organizations/${activeOrganizationId}/employer/talent-skills`, label: 'Talent Skills', icon: Network }]
+                  : []),
                 ...(hasPermission('analytics:view')
                   ? [
                       {
@@ -197,7 +206,10 @@ const Sidebar: React.FC<SidebarProps> = ({ onNavigate, onClose }) => {
                       },
                     ]
                   : []),
-                { to: `/organizations/${activeOrganizationId}/employer/knowledge-base`, label: 'Knowledge Base', icon: BookOpen },
+                // QA-BL-021: the knowledge-base list requires question-sets:view (a plain member gets 403).
+                ...(hasPermission('question-sets:view')
+                  ? [{ to: `/organizations/${activeOrganizationId}/employer/knowledge-base`, label: 'Knowledge Base', icon: BookOpen }]
+                  : []),
                 { to: `/organizations/${activeOrganizationId}/employer/coding-questions`, label: 'Coding Assessments', icon: Code2 },
                 { to: `/organizations/${activeOrganizationId}/employer/integrations`, label: 'Integrations', icon: Plug },
                 { to: `/organizations/${activeOrganizationId}/employer/mentions`, label: 'Mentions', icon: AtSign },
@@ -247,13 +259,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onNavigate, onClose }) => {
       {/* Brand */}
       <div className="flex items-center gap-3 h-[72px] px-5 shrink-0 border-b border-mentor-border dark:border-future-border">
         <Link to="/dashboard" onClick={onNavigate} className="flex items-center gap-3 min-w-0 flex-1">
-          <div className="w-9 h-9 rounded-[10px] bg-primary-600 dark:bg-gradient-to-br dark:from-future-violet dark:to-future-cyan text-white flex items-center justify-center text-sm font-bold shrink-0">
-            AI
-          </div>
-          <div className="min-w-0 leading-tight">
-            <div className="text-sm font-bold text-mentor-text dark:text-future-text truncate">Interview</div>
-            <div className="text-sm font-bold text-mentor-text dark:text-future-text truncate -mt-0.5">Prepared Pro</div>
-          </div>
+          <BrandMark size="md" />
         </Link>
         {onClose && (
           <button
@@ -275,7 +281,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onNavigate, onClose }) => {
 
         {hasStudentContext && (
           <>
-            <p className="px-3 pt-4 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-mentor-text-muted dark:text-slate-500">
+            <p className="px-3 pt-4 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-mentor-text-muted dark:text-future-muted">
               Student Portal
             </p>
             {STUDENT_NAV_ITEMS.map(renderNavLink)}
@@ -284,7 +290,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onNavigate, onClose }) => {
 
         {hasCandidateContext && (
           <>
-            <p className="px-3 pt-4 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-mentor-text-muted dark:text-slate-500">
+            <p className="px-3 pt-4 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-mentor-text-muted dark:text-future-muted">
               Candidate Portal
             </p>
             {CANDIDATE_NAV_ITEMS.map(renderNavLink)}
@@ -293,7 +299,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onNavigate, onClose }) => {
 
         {orgNavItems.length > 0 && (
           <>
-            <p className="px-3 pt-4 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-mentor-text-muted dark:text-slate-500">
+            <p className="px-3 pt-4 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-mentor-text-muted dark:text-future-muted">
               {activeOrganization!.name}
             </p>
             {orgNavItems.map(renderNavLink)}
@@ -302,7 +308,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onNavigate, onClose }) => {
 
         {instituteNavItems.length > 0 && (
           <>
-            <p className="px-3 pt-4 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-mentor-text-muted dark:text-slate-500">
+            <p className="px-3 pt-4 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-mentor-text-muted dark:text-future-muted">
               Institute
             </p>
             {instituteNavItems.map(renderNavLink)}
@@ -311,7 +317,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onNavigate, onClose }) => {
 
         {employerNavItems.length > 0 && (
           <>
-            <p className="px-3 pt-4 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-mentor-text-muted dark:text-slate-500">
+            <p className="px-3 pt-4 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-mentor-text-muted dark:text-future-muted">
               Employer
             </p>
             {employerNavItems.map(renderNavLink)}
@@ -320,14 +326,14 @@ const Sidebar: React.FC<SidebarProps> = ({ onNavigate, onClose }) => {
 
         {trainerNavItems.length > 0 && (
           <>
-            <p className="px-3 pt-4 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-mentor-text-muted dark:text-slate-500">
+            <p className="px-3 pt-4 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-mentor-text-muted dark:text-future-muted">
               Trainer Portal
             </p>
             {trainerNavItems.map(renderNavLink)}
           </>
         )}
 
-        <p className="px-3 pt-4 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-mentor-text-muted dark:text-slate-500">
+        <p className="px-3 pt-4 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-mentor-text-muted dark:text-future-muted">
           Account
         </p>
         {ACCOUNT_NAV_ITEMS.map(renderNavLink)}
@@ -338,7 +344,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onNavigate, onClose }) => {
       {/* User card */}
       <div className="shrink-0 border-t border-mentor-border dark:border-future-border px-4 py-4">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-primary-600 dark:bg-gradient-to-br dark:from-future-violet dark:to-future-cyan text-white flex items-center justify-center text-sm font-semibold shrink-0">
+          <div className="w-9 h-9 rounded-full bg-primary-600 dark:bg-gradient-to-br dark:from-future-violet dark:to-future-cyan text-white dark:text-future-bg flex items-center justify-center text-sm font-semibold shrink-0">
             {user ? getInitials(user.name) : 'U'}
           </div>
           <div className="min-w-0 leading-tight">

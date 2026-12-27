@@ -5,6 +5,7 @@ import { InstituteStudentStatus } from '../constants/instituteStudent';
 import { InstituteStudentInterviewAssignmentStatus } from '../constants/instituteStudentInterviewAssignment';
 import { ReadinessLevel, ReadinessComponentKey, READINESS_COMPONENT_WEIGHTS, getReadinessLevel } from '../constants/placementReadiness';
 import { ApiError } from '../utils/ApiError';
+import { interviewOverallScore } from '../utils/interviewOverallScore';
 
 type SkillComponentKey = Exclude<ReadinessComponentKey, 'overallPerformance'>;
 
@@ -128,7 +129,8 @@ export class PlacementReadinessService {
     let lastInterviewAt: Date | undefined;
 
     for (const interview of interviews) {
-      const overallScore = interview.finalReport?.overallScore;
+      // QA-BL-076: scored from its question evaluations, not only once a report view generated finalReport.
+      const overallScore = interviewOverallScore(interview);
       if (typeof overallScore === 'number') {
         overallScores.push(overallScore);
         scoredInterviews += 1;

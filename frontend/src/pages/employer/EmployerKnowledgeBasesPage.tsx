@@ -2,8 +2,10 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import AuthenticatedLayout from '../../components/AuthenticatedLayout';
 import { useOrganization } from '../../contexts/OrganizationContext';
+import { useRouteOrganization } from '../../hooks/useRouteOrganization';
 import employerApi, { OrganizationKnowledgeBase } from '../../api/employerApi';
 import { AlertCircle, Loader2, BookOpen, Plus, X } from 'lucide-react';
+import { isOrganizationReadOnly } from '../../utils/organizationReadOnly';
 
 const formatDate = (value: string) => new Date(value).toLocaleDateString();
 
@@ -18,11 +20,8 @@ const EmployerKnowledgeBasesPage: React.FC = () => {
   const { organizationId } = useParams<{ organizationId: string }>();
   const navigate = useNavigate();
   const {
-    activeOrganizationId,
     activeOrganization,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -40,15 +39,10 @@ const EmployerKnowledgeBasesPage: React.FC = () => {
   const [archivingId, setArchivingId] = useState<string | null>(null);
   const [archiveErrorById, setArchiveErrorById] = useState<Record<string, string>>({});
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
-
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
   const canView = hasPermission('question-sets:view');
-  const canManage = hasPermission('question-sets:manage') && activeOrganization?.status !== 'archived';
+  const canManage = hasPermission('question-sets:manage') && !isOrganizationReadOnly(activeOrganization?.status);
 
   const fetchKnowledgeBases = useCallback(async () => {
     if (!organizationId) return;
@@ -126,7 +120,7 @@ const EmployerKnowledgeBasesPage: React.FC = () => {
     }
   };
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -139,7 +133,7 @@ const EmployerKnowledgeBasesPage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -215,18 +209,19 @@ const EmployerKnowledgeBasesPage: React.FC = () => {
                   setShowForm(false);
                   resetForm();
                 }}
+                aria-label="Close form"
                 className="text-mentor-text-muted hover:text-mentor-text"
               >
                 <X size={18} />
               </button>
             </div>
             <div>
-              <label className="label">Name</label>
-              <input value={name} onChange={(e) => setName(e.target.value)} className="input" maxLength={200} placeholder="Engineering Standards" />
+              <label htmlFor="f-knowledgebases-name" className="label">Name</label>
+              <input id="f-knowledgebases-name" value={name} onChange={(e) => setName(e.target.value)} className="input" maxLength={200} placeholder="Engineering Standards" />
             </div>
             <div>
-              <label className="label">Description</label>
-              <textarea
+              <label htmlFor="f-knowledgebases-description" className="label">Description</label>
+              <textarea id="f-knowledgebases-description"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 className="input"

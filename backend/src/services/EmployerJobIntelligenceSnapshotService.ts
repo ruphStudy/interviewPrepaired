@@ -17,6 +17,8 @@ import { OrganizationType, OrganizationStatus } from '../constants/organization'
 import { OrganizationMemberRole } from '../constants/organizationMember';
 import { OrganizationPermission, hasOrganizationPermission } from '../constants/organizationPermissions';
 import { ApiError } from '../utils/ApiError';
+import { organizationMemberDisplayName } from './organizationMemberDisplayName';
+import { assertJobNotClosed } from './EmployerJobService';
 
 interface JobRef {
   _id: Types.ObjectId;
@@ -88,7 +90,7 @@ export class EmployerJobIntelligenceSnapshotService {
       finalized: !!snapshotDoc,
     };
 
-    return { snapshot: snapshotDoc ? this.toDetail(snapshotDoc) : null, readiness };
+    return { snapshot: snapshotDoc ? await this.toDetail(snapshotDoc) : null, readiness };
   }
 
   /** GET .../jd/:jdSourceId/intelligence — snapshot for one EXACT source version, or null if that version was never finalized. The source itself must exist in this exact org+job, or 404. */
@@ -118,7 +120,7 @@ export class EmployerJobIntelligenceSnapshotService {
       jdSourceId: source._id,
     }).lean();
 
-    return snapshot ? this.toDetail(snapshot) : null;
+    return snapshot ? await this.toDetail(snapshot) : null;
   }
 
   /**
@@ -156,7 +158,7 @@ export class EmployerJobIntelligenceSnapshotService {
       jdSourceId: currentSource._id,
     });
     if (existingSnapshot) {
-      return this.toDetail(existingSnapshot.toObject());
+      return await this.toDetail(existingSnapshot.toObject());
     }
 
     const filter = { organizationId: organization._id, jobId: job._id, jdSourceId: currentSource._id };
@@ -206,7 +208,7 @@ export class EmployerJobIntelligenceSnapshotService {
         finalizedByMembershipId: new Types.ObjectId(actorMembershipId),
         finalizedAt: new Date(),
       });
-      return this.toDetail(created.toObject());
+      return await this.toDetail(created.toObject());
     } catch (error: any) {
       if (error?.code === 11000) {
         // Lost a concurrent race to finalize this exact source version —
@@ -217,7 +219,7 @@ export class EmployerJobIntelligenceSnapshotService {
           jdSourceId: currentSource._id,
         }).lean();
         if (raceWinner) {
-          return this.toDetail(raceWinner);
+          return await this.toDetail(raceWinner);
         }
       }
       throw error;
@@ -309,6 +311,8 @@ export class EmployerJobIntelligenceSnapshotService {
     if (job.status === EmployerJobStatus.ARCHIVED) {
       throw new ApiError(409, 'Job is archived and its job description intelligence cannot be finalized');
     }
+    // QA-BL-136: a CLOSED job is frozen too (409 JOB_CLOSED) — checked before any AI provider call or write.
+    assertJobNotClosed(job.status, 'Job is closed and its job description intelligence cannot be finalized');
   }
 
   private async getOrganizationById(organizationId: string): Promise<IOrganization> {
@@ -339,7 +343,7 @@ export class EmployerJobIntelligenceSnapshotService {
   }
 
   /** Never exposes auth/provider/internal metadata — matches the task's exact response shape. */
-  private toDetail(doc: any): Record<string, unknown> {
+  private async toDetail(doc: any): Promise<Record<string, unknown>> {
     return {
       id: doc._id.toString(),
       jobId: doc.jobId.toString(),
@@ -350,6 +354,8 @@ export class EmployerJobIntelligenceSnapshotService {
       competenciesId: doc.competenciesId.toString(),
       snapshot: doc.snapshot,
       finalizedByMembershipId: doc.finalizedByMembershipId.toString(),
+      // QA-BL-283: who did it, resolved only within this organization; never shown as a raw id.
+      finalizedByName: await organizationMemberDisplayName(doc.organizationId, doc.finalizedByMembershipId),
       finalizedAt: doc.finalizedAt,
       createdAt: doc.createdAt,
     };

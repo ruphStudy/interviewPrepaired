@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document, Model } from 'mongoose';
+import crypto from 'crypto';
 
 // ============================================================================
 // TypeScript Interfaces
@@ -288,8 +289,6 @@ interviewBlueprintSchema.statics.generateHash = function (params: {
   experienceLevel: string;
   interviewStyle: string;
 }): string {
-  const crypto = require('crypto');
-  
   // Normalize values for consistent hashing
   const normalized = {
     topic: (params.topic || '').toLowerCase().trim(),

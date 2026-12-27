@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import AuthenticatedLayout from '../../components/AuthenticatedLayout';
 import { useOrganization } from '../../contexts/OrganizationContext';
+import { useRouteOrganization } from '../../hooks/useRouteOrganization';
 import instituteApi, {
   InstituteInterviewTemplate,
   InstituteCourse,
@@ -14,6 +15,8 @@ import instituteApi, {
 import { DIFFICULTY_LEVELS, INTERVIEW_STYLES } from '../../api/interviewApi';
 import { SUPPORTED_LANGUAGES } from '../../config/languages';
 import { AlertCircle, Loader2, Plus, Pencil, Trash2, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { isOrganizationReadOnly } from '../../utils/organizationReadOnly';
+import OrganizationReadOnlyNotice from '../../components/OrganizationReadOnlyNotice';
 
 const PAGE_LIMIT = 20;
 
@@ -32,11 +35,8 @@ const InstituteTemplatesPage: React.FC = () => {
   const { organizationId } = useParams<{ organizationId: string }>();
   const navigate = useNavigate();
   const {
-    activeOrganizationId,
     activeOrganization,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -65,15 +65,10 @@ const InstituteTemplatesPage: React.FC = () => {
   const [qsSubmitting, setQsSubmitting] = useState(false);
   const [qsError, setQsError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
-
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
   const canView = hasPermission('question-sets:view');
-  const canManage = hasPermission('question-sets:manage') && activeOrganization?.status !== 'archived';
+  const canManage = hasPermission('question-sets:manage') && !isOrganizationReadOnly(activeOrganization?.status);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_LIMIT));
   const courseName = (id?: string) => courses.find((c) => c.id === id)?.name;
   const batchName = (id?: string) => batches.find((b) => b.id === id)?.name;
@@ -121,7 +116,6 @@ const InstituteTemplatesPage: React.FC = () => {
       fetchOptions();
       fetchTemplates();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isSyncing, activeOrganization, canView, fetchOptions, fetchTemplates]);
 
   const openCreate = () => {
@@ -274,7 +268,7 @@ const InstituteTemplatesPage: React.FC = () => {
     }
   };
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -287,7 +281,7 @@ const InstituteTemplatesPage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -344,8 +338,11 @@ const InstituteTemplatesPage: React.FC = () => {
           <p className="page-subtitle">Reusable interview configurations for {activeOrganization.name}.</p>
         </div>
 
+        {/* QA-BL-362 (QA-5B): say why the write controls are missing (policy D6). */}
+        <OrganizationReadOnlyNotice status={activeOrganization.status} detail="Templates remain viewable, but creating or editing templates is disabled." />
+
         <div className="flex flex-wrap items-center gap-3 mb-4">
-          <select
+          <select aria-label="Filter by course"
             value={courseFilter}
             onChange={(e) => {
               setCourseFilter(e.target.value);
@@ -360,7 +357,7 @@ const InstituteTemplatesPage: React.FC = () => {
               </option>
             ))}
           </select>
-          <select
+          <select aria-label="Filter by batch"
             value={batchFilter}
             onChange={(e) => {
               setBatchFilter(e.target.value);
@@ -375,7 +372,7 @@ const InstituteTemplatesPage: React.FC = () => {
               </option>
             ))}
           </select>
-          <select
+          <select aria-label="Filter by status"
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value as InstituteEntityStatus | '');
@@ -399,14 +396,15 @@ const InstituteTemplatesPage: React.FC = () => {
         {formMode !== 'closed' && (
           <form onSubmit={handleSubmit} className="card mb-4 space-y-4">
             {formError && (
-              <div className="flex items-start gap-2 bg-red-50 dark:bg-future-error/10 border border-red-200 dark:border-future-error/20 rounded-lg p-3">
-                <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
-                <p className="text-sm text-mentor-error">{formError}</p>
+              <div className="alert alert-danger" role="alert">
+                <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                <p>{formError}</p>
               </div>
             )}
             <div>
-              <label className="label">Name</label>
+              <label htmlFor="f-institute-templates-name" className="label">Name</label>
               <input
+                id="f-institute-templates-name"
                 type="text"
                 value={form.name || ''}
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
@@ -415,8 +413,9 @@ const InstituteTemplatesPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="label">Description (optional)</label>
+              <label htmlFor="f-institute-templates-description" className="label">Description (optional)</label>
               <textarea
+                id="f-institute-templates-description"
                 value={form.description || ''}
                 onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                 className="input"
@@ -427,7 +426,7 @@ const InstituteTemplatesPage: React.FC = () => {
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="label mb-0">Question Set</label>
+                <label htmlFor="f-institute-templates-question-set" className="label mb-0">Question Set</label>
                 <button
                   type="button"
                   onClick={() => setShowCreateQs((v) => !v)}
@@ -437,6 +436,7 @@ const InstituteTemplatesPage: React.FC = () => {
                 </button>
               </div>
               <select
+                id="f-institute-templates-question-set"
                 value={form.questionSetId || ''}
                 onChange={(e) => setForm((f) => ({ ...f, questionSetId: e.target.value }))}
                 className="input"
@@ -462,9 +462,9 @@ const InstituteTemplatesPage: React.FC = () => {
                   </button>
                 </div>
                 {qsError && (
-                  <div className="flex items-start gap-2 bg-red-50 dark:bg-future-error/10 border border-red-200 dark:border-future-error/20 rounded-lg p-3">
-                    <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
-                    <p className="text-sm text-mentor-error">{qsError}</p>
+                  <div className="alert alert-danger" role="alert">
+                    <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                    <p>{qsError}</p>
                   </div>
                 )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -529,8 +529,9 @@ const InstituteTemplatesPage: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="label">Course {selectedBatch ? '(set by batch)' : '(optional)'}</label>
+                <label htmlFor="f-institute-templates-course" className="label">Course {selectedBatch ? '(set by batch)' : '(optional)'}</label>
                 <select
+                  id="f-institute-templates-course"
                   value={form.courseId || ''}
                   onChange={(e) => setForm((f) => ({ ...f, courseId: e.target.value }))}
                   disabled={!!selectedBatch}
@@ -545,8 +546,8 @@ const InstituteTemplatesPage: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="label">Batch (optional)</label>
-                <select value={form.batchId || ''} onChange={(e) => handleBatchChange(e.target.value)} className="input">
+                <label htmlFor="f-institute-templates-batch" className="label">Batch (optional)</label>
+                <select id="f-institute-templates-batch" value={form.batchId || ''} onChange={(e) => handleBatchChange(e.target.value)} className="input">
                   <option value="">No batch</option>
                   {batches.map((b) => (
                     <option key={b.id} value={b.id}>
@@ -559,8 +560,9 @@ const InstituteTemplatesPage: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="label">Difficulty (optional)</label>
+                <label htmlFor="f-institute-templates-difficulty" className="label">Difficulty (optional)</label>
                 <select
+                  id="f-institute-templates-difficulty"
                   value={form.interviewConfig?.difficulty || ''}
                   onChange={(e) =>
                     setForm((f) => ({ ...f, interviewConfig: { ...f.interviewConfig, difficulty: e.target.value } }))
@@ -576,8 +578,9 @@ const InstituteTemplatesPage: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="label">Style (optional)</label>
+                <label htmlFor="f-institute-templates-style" className="label">Style (optional)</label>
                 <select
+                  id="f-institute-templates-style"
                   value={form.interviewConfig?.style || ''}
                   onChange={(e) =>
                     setForm((f) => ({ ...f, interviewConfig: { ...f.interviewConfig, style: e.target.value } }))
@@ -593,8 +596,9 @@ const InstituteTemplatesPage: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="label">Language (optional)</label>
+                <label htmlFor="f-institute-templates-language" className="label">Language (optional)</label>
                 <select
+                  id="f-institute-templates-language"
                   value={form.interviewConfig?.language || ''}
                   onChange={(e) =>
                     setForm((f) => ({ ...f, interviewConfig: { ...f.interviewConfig, language: e.target.value } }))
@@ -611,8 +615,9 @@ const InstituteTemplatesPage: React.FC = () => {
               </div>
             </div>
             <div className="sm:w-1/3">
-              <label className="label">Question Limit (optional, 1-50)</label>
+              <label htmlFor="f-institute-templates-question-limit" className="label">Question Limit (optional, 1-50)</label>
               <input
+                id="f-institute-templates-question-limit"
                 type="number"
                 min={1}
                 max={50}
@@ -642,9 +647,9 @@ const InstituteTemplatesPage: React.FC = () => {
         )}
 
         {actionError && (
-          <div className="flex items-start gap-2 bg-red-50 dark:bg-future-error/10 border border-red-200 dark:border-future-error/20 rounded-lg p-3 mb-4">
-            <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
-            <p className="text-sm text-mentor-error">{actionError}</p>
+          <div className="alert alert-danger mb-4" role="alert">
+            <AlertCircle size={16} className="mt-0.5 shrink-0" />
+            <p>{actionError}</p>
           </div>
         )}
 
@@ -671,7 +676,7 @@ const InstituteTemplatesPage: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="min-w-full">
                 <thead>
-                  <tr className="border-b border-mentor-border">
+                  <tr className="table-head border-b border-mentor-border dark:border-future-border">
                     <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-mentor-text-muted">
                       Template
                     </th>

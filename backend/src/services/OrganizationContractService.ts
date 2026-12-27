@@ -9,7 +9,11 @@ import { OrganizationManualPayment, IOrganizationManualPayment, OrganizationManu
 import { organizationInterviewCreditService } from './OrganizationInterviewCreditService';
 import { organizationSubscriptionService } from './OrganizationSubscriptionService';
 import { ApiError } from '../utils/ApiError';
-import { BillingErrorCode } from '../constants/billing';
+import { BillingErrorCode, FULFILLMENT_LEASE_MS } from '../constants/billing';
+import Organization from '../models/Organization.model';
+import { getCompanyPlan } from '../constants/organizationBillingPlan';
+import { getInstitutePlan } from '../constants/institutePlan';
+import { systemCreditGrantMetadata } from '../constants/creditGrantAudit';
 
 interface CreateContractInput {
   organizationId: string;
@@ -55,6 +59,11 @@ class OrganizationContractService {
     if (input.endDate && input.endDate <= input.startDate) {
       throw new ApiError(400, 'endDate must be after startDate');
     }
+    await assertOrganizationExists(input.organizationId);
+    // QA-BL-071: a contract can only carry a plan from the organization plan catalogue.
+    if (input.planCode !== undefined && !isOrganizationPlanCode(input.planCode)) {
+      throw new ApiError(400, `Plan "${input.planCode}" is not an organization plan`, undefined, BillingErrorCode.ORGANIZATION_PLAN_INVALID);
+    }
 
     let contractCode = generateContractCode();
     // Vanishingly unlikely collision — retry with a fresh code rather than fail.
@@ -85,7 +94,7 @@ class OrganizationContractService {
     const page = Math.max(options.page ?? 1, 1);
     const [contracts, total] = await Promise.all([
       OrganizationContract.find({ organizationId })
-        .sort({ createdAt: -1 })
+        .sort({ createdAt: -1, _id: -1 })
         .skip((page - 1) * limit)
         .limit(limit),
       OrganizationContract.countDocuments({ organizationId }),
@@ -107,65 +116,125 @@ class OrganizationContractService {
   }
 
   /**
-   * Only draft -> active is allowed. Idempotent by contract id: a duplicate
-   * activate call on an already-active contract throws
-   * CONTRACT_ALREADY_ACTIVE and never double-grants credits/subscription —
-   * the credit grant itself also carries its own idempotencyKey (defense in
-   * depth), but the draft->active guard is what actually prevents a second
-   * call from running the grant logic at all.
+   * Only draft -> active is allowed. The caller that wins the atomic
+   * draft->active transition grants the contract's entitlements; a concurrent
+   * duplicate is told the contract is already active (409) and grants nothing.
+   *
+   * QA-BL-118: the grant is tracked by activationStatus. If it fails or the
+   * process dies mid-grant, the contract stays active with activationStatus
+   * 'failed' (or a stale 'in_progress') and calling activate again resumes the
+   * grant — claimed by exactly one caller — instead of being refused forever.
+   * Every grant is idempotent per contract (credit key
+   * `contract-activate:<id>`, subscription keyed by the contract), so a resume
+   * never grants twice. A completed activation stays 409 CONTRACT_ALREADY_ACTIVE.
    */
-  async activateContract(organizationId: string, contractId: string): Promise<IOrganizationContract> {
+  async activateContract(organizationId: string, contractId: string, triggeredByUserId?: string): Promise<IOrganizationContract> {
     const contract = await this.getContract(organizationId, contractId);
+    const now = new Date();
 
-    if (contract.status === 'active') {
-      throw new ApiError(409, 'This contract is already active', undefined, BillingErrorCode.CONTRACT_ALREADY_ACTIVE);
-    }
-    if (contract.status !== 'draft') {
+    let claimed: IOrganizationContract | null = null;
+    if (contract.status === 'draft') {
+      // Atomic CAS: only the caller that wins this exact draft->active
+      // transition proceeds to grant credits/activate a subscription.
+      claimed = await OrganizationContract.findOneAndUpdate(
+        { _id: contractId, organizationId, status: 'draft' },
+        { $set: { status: 'active', activatedAt: now, activationStatus: 'in_progress', activationClaimedAt: now }, $inc: { activationAttempts: 1 } },
+        { new: true }
+      );
+    } else if (contract.status !== 'active') {
       throw new ApiError(409, `Only a draft contract can be activated (current status: ${contract.status})`);
     }
 
-    // Atomic CAS: only the caller that wins this exact draft->active
-    // transition proceeds to grant credits/activate a subscription — a
-    // concurrent duplicate call loses the CAS and is told the contract is
-    // already active instead of double-granting.
-    const claimed = await OrganizationContract.findOneAndUpdate(
-      { _id: contractId, organizationId, status: 'draft' },
-      { $set: { status: 'active', activatedAt: new Date() } },
-      { new: true }
-    );
     if (!claimed) {
-      throw new ApiError(409, 'This contract is already active', undefined, BillingErrorCode.CONTRACT_ALREADY_ACTIVE);
+      // Already active: resume an interrupted grant, if there is one.
+      claimed = await OrganizationContract.findOneAndUpdate(
+        {
+          _id: contractId,
+          organizationId,
+          status: 'active',
+          $or: [
+            { activationStatus: 'failed' },
+            { activationStatus: 'in_progress', activationClaimedAt: { $lt: new Date(now.getTime() - FULFILLMENT_LEASE_MS) } },
+          ],
+        },
+        { $set: { activationStatus: 'in_progress', activationClaimedAt: now }, $inc: { activationAttempts: 1 } },
+        { new: true }
+      );
+      if (!claimed) {
+        const current = await OrganizationContract.findOne({ _id: contractId, organizationId }, 'activationStatus');
+        throw new ApiError(
+          409,
+          current?.activationStatus === 'in_progress' ? 'This contract is being activated — retry shortly' : 'This contract is already active',
+          undefined,
+          BillingErrorCode.CONTRACT_ALREADY_ACTIVE
+        );
+      }
     }
 
     const contractIdStr = (claimed._id as Types.ObjectId).toString();
+    const claimedAt = claimed.activationClaimedAt;
 
-    if (claimed.creditAllowance && claimed.creditAllowance > 0) {
-      await organizationInterviewCreditService.grantCredits({
-        organizationId,
-        amount: claimed.creditAllowance,
-        referenceType: 'contract',
-        referenceId: contractIdStr,
-        idempotencyKey: `contract-activate:${contractIdStr}`,
-        description: 'Enterprise contract activation',
-      });
-    }
+    try {
+      if (claimed.creditAllowance && claimed.creditAllowance > 0) {
+        await organizationInterviewCreditService.grantCredits({
+          organizationId,
+          amount: claimed.creditAllowance,
+          referenceType: 'contract',
+          referenceId: contractIdStr,
+          idempotencyKey: `contract-activate:${contractIdStr}`,
+          description: 'Enterprise contract activation',
+          // QA-BL-441: system actor, source, transaction reference and reason on the (exactly-once) ledger row.
+          metadata: systemCreditGrantMetadata({
+            actor: 'contract_activation',
+            grantSource: 'organization_contract',
+            referenceType: 'contract',
+            referenceId: contractIdStr,
+            reason: `Enterprise contract activation: ${claimed.creditAllowance} interview credit(s) for contract ${contractIdStr}`,
+            triggeredByUserId,
+          }),
+        });
+      }
 
-    if (claimed.planCode) {
-      await organizationSubscriptionService.activateFromContract(
-        organizationId,
-        claimed.planCode,
-        { start: claimed.startDate, end: claimed.endDate },
-        contractIdStr
+      if (claimed.planCode) {
+        await organizationSubscriptionService.activateFromContract(
+          organizationId,
+          claimed.planCode,
+          { start: claimed.startDate, end: claimed.endDate },
+          contractIdStr
+        );
+      }
+    } catch (error) {
+      const message = String((error as Error)?.message || error).slice(0, 500);
+      await OrganizationContract.updateOne(
+        { _id: claimed._id, activationStatus: 'in_progress', activationClaimedAt: claimedAt },
+        { $set: { activationStatus: 'failed', activationError: message } }
+      );
+      console.error('[OrganizationContractService] Contract entitlement grant failed — activation can be retried', { contractId: contractIdStr, error: message });
+      throw new ApiError(
+        503,
+        'The contract is active but its entitlements could not be granted yet. Retry the activation; nothing will be granted twice.',
+        undefined,
+        BillingErrorCode.CONTRACT_ACTIVATION_INCOMPLETE
       );
     }
 
-    return claimed;
+    const completed = await OrganizationContract.findOneAndUpdate(
+      { _id: claimed._id, activationStatus: 'in_progress', activationClaimedAt: claimedAt },
+      { $set: { activationStatus: 'completed' }, $unset: { activationError: 1 } },
+      { new: true }
+    );
+    return completed ?? claimed;
   }
 
   async expireContract(organizationId: string, contractId: string): Promise<IOrganizationContract> {
     const contract = await this.getContract(organizationId, contractId);
     if (contract.status === 'expired') {
       return contract;
+    }
+    // QA-BL-102: only an active contract can run out; a draft never started
+    // and a cancelled contract keeps its cancellation on record.
+    if (contract.status !== 'active') {
+      throw new ApiError(409, `Only an active contract can be expired (current status: ${contract.status})`);
     }
     contract.status = 'expired';
     contract.expiredAt = new Date();
@@ -188,6 +257,11 @@ class OrganizationContractService {
     if (!Number.isInteger(input.amountPaise) || input.amountPaise <= 0) {
       throw new ApiError(400, 'amountPaise must be a positive integer');
     }
+    await assertOrganizationExists(input.organizationId);
+    // QA-BL-079: a manual payment may only reference this organization's own contract.
+    if (input.contractId && !(await OrganizationContract.exists({ _id: input.contractId, organizationId: input.organizationId }))) {
+      throw new ApiError(400, 'contractId does not belong to this organization');
+    }
     return OrganizationManualPayment.create({
       organizationId: input.organizationId,
       method: input.method,
@@ -207,7 +281,7 @@ class OrganizationContractService {
     const page = Math.max(options.page ?? 1, 1);
     const [payments, total] = await Promise.all([
       OrganizationManualPayment.find({ organizationId })
-        .sort({ createdAt: -1 })
+        .sort({ createdAt: -1, _id: -1 })
         .skip((page - 1) * limit)
         .limit(limit),
       OrganizationManualPayment.countDocuments({ organizationId }),
@@ -217,3 +291,15 @@ class OrganizationContractService {
 }
 
 export const organizationContractService = new OrganizationContractService();
+
+/** QA-BL-081: contracts and manual payments are only recorded against an existing organization. */
+async function assertOrganizationExists(organizationId: string): Promise<void> {
+  if (!Types.ObjectId.isValid(organizationId) || !(await Organization.exists({ _id: organizationId }))) {
+    throw new ApiError(404, 'Organization not found');
+  }
+}
+
+/** A plan code from the organization plan catalogue (company or institute plans). */
+export function isOrganizationPlanCode(code: string): boolean {
+  return Boolean(getCompanyPlan(code) || getInstitutePlan(code));
+}

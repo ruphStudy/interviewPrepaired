@@ -87,6 +87,7 @@ export class EmployerInterviewCalendarEventService {
   /** GET .../interviews/:interviewId/calendar-event — requires ORGANIZATION_VIEW. */
   async getEvent(organizationId: string, actingRole: OrganizationMemberRole, interviewId: string): Promise<Record<string, unknown>> {
     this.assertHasPermission(actingRole, OrganizationPermission.ORGANIZATION_VIEW);
+    this.assertHasPermission(actingRole, OrganizationPermission.CANDIDATES_VIEW); // QA-BL-421: exposes application/job/schedule
     const organization = await this.getOrganizationById(organizationId);
     this.assertIsCompany(organization);
     const interview = await this.loadInterview(organization, interviewId);
@@ -126,6 +127,7 @@ export class EmployerInterviewCalendarEventService {
   /** GET .../interviews/:interviewId/calendar-event/ics — requires ORGANIZATION_VIEW. Standards-compatible `.ics` text, no package. Never includes evaluation/answers/hidden data. */
   async getIcs(organizationId: string, actingRole: OrganizationMemberRole, interviewId: string): Promise<string> {
     this.assertHasPermission(actingRole, OrganizationPermission.ORGANIZATION_VIEW);
+    this.assertHasPermission(actingRole, OrganizationPermission.CANDIDATES_VIEW); // QA-BL-421: exposes application/job/schedule
     const organization = await this.getOrganizationById(organizationId);
     this.assertIsCompany(organization);
     const interview = await this.loadInterview(organization, interviewId);

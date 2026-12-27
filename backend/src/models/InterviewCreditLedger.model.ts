@@ -92,7 +92,23 @@ interviewCreditLedgerSchema.index({ userId: 1, createdAt: -1 });
 interviewCreditLedgerSchema.index({ userId: 1, type: 1 });
 interviewCreditLedgerSchema.index({ interviewId: 1 });
 interviewCreditLedgerSchema.index({ subscriptionId: 1 });
-interviewCreditLedgerSchema.index({ idempotencyKey: 1 }, { unique: true, sparse: true });
+// Idempotency is scoped PER USER (QA-BL-051): the same key string used for two
+// different users must never collide, and one user's ledger row must never be
+// returned for another user's request. PARTIAL (not sparse) for the same
+// reason as the organization ledger: userId is present on every row, so a
+// compound sparse index would not exclude rows that carry no idempotencyKey.
+// The legacy global { idempotencyKey: 1 } unique index must be dropped from
+// existing databases — see scripts/migrate-credit-ledger-idempotency-index.js.
+export const CREDIT_LEDGER_IDEMPOTENCY_INDEX_NAME = 'userId_1_idempotencyKey_1';
+export const LEGACY_CREDIT_LEDGER_IDEMPOTENCY_INDEX_NAME = 'idempotencyKey_1';
+interviewCreditLedgerSchema.index(
+  { userId: 1, idempotencyKey: 1 },
+  {
+    unique: true,
+    name: CREDIT_LEDGER_IDEMPOTENCY_INDEX_NAME,
+    partialFilterExpression: { idempotencyKey: { $type: 'string' } },
+  }
+);
 
 export const InterviewCreditLedger = mongoose.model<IInterviewCreditLedger>(
   'InterviewCreditLedger',

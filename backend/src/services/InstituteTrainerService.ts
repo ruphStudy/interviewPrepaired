@@ -1,3 +1,4 @@
+import { Types } from 'mongoose';
 import Organization, { IOrganization } from '../models/Organization.model';
 import OrganizationMember, { IOrganizationMember } from '../models/OrganizationMember.model';
 import InstituteTrainerProfile from '../models/InstituteTrainerProfile.model';
@@ -134,7 +135,7 @@ export class InstituteTrainerService {
     const [members, total] = await Promise.all([
       OrganizationMember.find(filter)
         .populate('userId', 'name email')
-        .sort({ joinedAt: -1 })
+        .sort({ joinedAt: -1, _id: -1 })
         .skip(skip)
         .limit(params.limit)
         .lean(),
@@ -228,7 +229,7 @@ export class InstituteTrainerService {
   }
 
   /** A trainer identity is an OrganizationMember with role TRAINER in this exact organization — cross-org, nonexistent, or non-TRAINER membership all return the same 404, never a distinguishable leak. */
-  private async loadTrainerMembership(organizationId: unknown, membershipId: string): Promise<IOrganizationMember> {
+  private async loadTrainerMembership(organizationId: Types.ObjectId, membershipId: string): Promise<IOrganizationMember> {
     const member = await OrganizationMember.findOne({
       _id: membershipId,
       organizationId,

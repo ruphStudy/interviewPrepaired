@@ -120,8 +120,14 @@ describe('OrganizationMemberService — disable/reactivate audit (Trainer/Recrui
     };
     mockMemberFindOne.mockResolvedValue(member);
 
-    await organizationMemberService.updateMember(ORG_ID, OrganizationMemberRole.OWNER, 'member2', { role: OrganizationMemberRole.RECRUITER }, 'actor1');
-    expect(mockAuditRecord).not.toHaveBeenCalled();
+    // QA-5C: TRAINER -> MEMBER (an institute holds no recruiter, QA-BL-014); the role change itself is now audited as
+    // member_role_changed (QA-BL-008), never as a reactivation (was: no audit call at all).
+    await organizationMemberService.updateMember(ORG_ID, OrganizationMemberRole.OWNER, 'member2', { role: OrganizationMemberRole.MEMBER }, 'actor1');
+    expect(mockAuditRecord).not.toHaveBeenCalledWith('people_relationship_reactivated', expect.anything());
+    expect(mockAuditRecord).toHaveBeenCalledWith(
+      'member_role_changed',
+      expect.objectContaining({ metadata: expect.objectContaining({ previousRole: OrganizationMemberRole.TRAINER, role: OrganizationMemberRole.MEMBER }) })
+    );
   });
 });
 

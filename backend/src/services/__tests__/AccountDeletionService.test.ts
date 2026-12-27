@@ -7,7 +7,9 @@
 
 jest.mock('../../models/user.model', () => ({
   __esModule: true,
-  User: { findById: jest.fn() },
+  // countDocuments: the QA-BL-055 admin guard (0 = target is not an active admin);
+  // updateOne: the QA-BL-104 single-deletion claim (modifiedCount 1 = this request owns it).
+  User: { findById: jest.fn(), countDocuments: jest.fn(), updateOne: jest.fn() },
 }));
 jest.mock('../../models/interview.model', () => ({
   __esModule: true,
@@ -21,6 +23,11 @@ jest.mock('../../models/PrivacyActionAudit.model', () => ({
   __esModule: true,
   PrivacyActionAudit: { create: jest.fn(), updateOne: jest.fn() },
 }));
+// QA-BL-301: the sole-owner check reads the caller's organizations — none here.
+jest.mock('../../models/Organization.model', () => ({
+  __esModule: true,
+  default: { find: jest.fn(() => ({ select: () => ({ sort: () => ({ lean: () => Promise.resolve([]) }) }) })) },
+}));
 jest.mock('../AuthSessionService', () => ({
   __esModule: true,
   authSessionService: { revokeAllSessions: jest.fn() },
@@ -32,6 +39,12 @@ jest.mock('../OperationalJobService', () => ({
   __esModule: true,
   operationalJobService: { enqueue: jest.fn().mockResolvedValue(undefined) },
 }));
+// QA-6B (QA-BL-046/047): deletion also removes candidate-record links; that step is covered by the API tests
+// (test/api/portal/qa6bCandidateIdentityLinking.api.test.ts) and mocked here so no unconnected model is touched.
+jest.mock('../CandidateIdentityLinkService', () => ({
+  __esModule: true,
+  candidateIdentityLinkService: { unlinkAllForUser: jest.fn().mockResolvedValue(0) },
+}));
 
 import { User } from '../../models/user.model';
 import { Interview } from '../../models/interview.model';
@@ -40,6 +53,7 @@ import { PrivacyActionAudit } from '../../models/PrivacyActionAudit.model';
 import { authSessionService } from '../AuthSessionService';
 import { operationalJobService } from '../OperationalJobService';
 import { accountDeletionService } from '../AccountDeletionService';
+import * as fs from 'fs';
 
 const mockUserFindById = User.findById as jest.Mock;
 const mockRevokeAllSessions = authSessionService.revokeAllSessions as jest.Mock;
@@ -61,7 +75,11 @@ function makeSelectableUser(overrides: Partial<Record<string, any>> = {}) {
 }
 
 describe('AccountDeletionService.requestDeletion', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    (User.countDocuments as jest.Mock).mockResolvedValue(0);
+    (User.updateOne as jest.Mock).mockResolvedValue({ modifiedCount: 1 });
+  });
 
   it('revokes every session and flips isDeleted/isActive on success', async () => {
     const user = makeSelectableUser();
@@ -75,7 +93,7 @@ describe('AccountDeletionService.requestDeletion', () => {
     expect(user.isDeleted).toBe(true);
     expect(user.isActive).toBe(false);
     expect(user.deletedAt).toBeInstanceOf(Date);
-    expect(user.email).toMatch(/^deleted\.user-a@deleted\.inv$/);
+    expect(user.email).toMatch(/^deleted\.user-a@deleted\.invalid$/);
     expect(user.name).toBe('Deleted User');
     expect(user.save).toHaveBeenCalled();
     expect(operationalJobService.enqueue).toHaveBeenCalledWith(
@@ -109,7 +127,11 @@ describe('AccountDeletionService.requestDeletion', () => {
 describe('AccountDeletionService.requestDeletionByAdmin', () => {
   const mockAuditCreate = PrivacyActionAudit.create as jest.Mock;
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    (User.countDocuments as jest.Mock).mockResolvedValue(0);
+    (User.updateOne as jest.Mock).mockResolvedValue({ modifiedCount: 1 });
+  });
 
   it('rejects an admin attempting to delete their own account through this admin path', async () => {
     const user = makeSelectableUser({ _id: { toString: () => 'admin-a' } });
@@ -144,7 +166,7 @@ describe('AccountDeletionService.requestDeletionByAdmin', () => {
     expect(user.isDeleted).toBe(true);
     expect(user.isActive).toBe(false);
     expect(user.name).toBe('Deleted User');
-    expect(user.email).toMatch(/^deleted\.user-b@deleted\.inv$/);
+    expect(user.email).toMatch(/^deleted\.user-b@deleted\.invalid$/);
     expect(user.resetPasswordToken).toBeUndefined();
     expect(user.resetPasswordExpire).toBeUndefined();
     expect(user.emailVerificationTokenHash).toBeUndefined();
@@ -180,20 +202,28 @@ describe('AccountDeletionService.requestDeletionByAdmin', () => {
 });
 
 describe('AccountDeletionService — financial record preservation', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    (User.countDocuments as jest.Mock).mockResolvedValue(0);
+    (User.updateOne as jest.Mock).mockResolvedValue({ modifiedCount: 1 });
+  });
 
   it('never imports or references PaymentOrder anywhere in its module — billing/subscription history is structurally untouched by either deletion path', () => {
     // AccountDeletionService.ts only imports User/Interview/EmailSuppression/
     // PrivacyActionAudit/AuthSessionService — PaymentOrder is never required,
     // so neither requestDeletion, requestDeletionByAdmin, nor
     // processAccountDeletion can possibly mutate a payment/billing record.
-    const source = require('fs').readFileSync(require.resolve('../AccountDeletionService'), 'utf8');
+    const source = fs.readFileSync(require.resolve('../AccountDeletionService'), 'utf8');
     expect(source).not.toMatch(/PaymentOrder/);
   });
 });
 
 describe('AccountDeletionService.processAccountDeletion', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    (User.countDocuments as jest.Mock).mockResolvedValue(0);
+    (User.updateOne as jest.Mock).mockResolvedValue({ modifiedCount: 1 });
+  });
 
   it('deletes the user\'s own interviews and suppresses the original email exactly once, and is safe to run twice', async () => {
     const deletedUser = { _id: { toString: () => 'user-a' }, isDeleted: true };

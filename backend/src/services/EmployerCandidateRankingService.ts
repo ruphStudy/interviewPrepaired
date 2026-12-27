@@ -73,7 +73,7 @@ export class EmployerCandidateRankingService {
     jobId: string,
     filters: RankingFilters
   ): Promise<Record<string, unknown>> {
-    this.assertHasPermission(actingRole, OrganizationPermission.ORGANIZATION_VIEW);
+    this.assertHasPermission(actingRole, OrganizationPermission.CANDIDATES_VIEW);
 
     const organization = await this.getOrganizationById(organizationId);
     this.assertIsCompany(organization);

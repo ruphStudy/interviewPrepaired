@@ -52,7 +52,7 @@ export class InstituteTrainerAssignmentService {
     const skip = (params.page - 1) * params.limit;
 
     const [assignments, total] = await Promise.all([
-      InstituteTrainerAssignment.find(filter).sort({ createdAt: -1 }).skip(skip).limit(params.limit).lean(),
+      InstituteTrainerAssignment.find(filter).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(params.limit).lean(),
       InstituteTrainerAssignment.countDocuments(filter),
     ]);
 
@@ -147,7 +147,7 @@ export class InstituteTrainerAssignmentService {
   }
 
   /** A trainer identity is an OrganizationMember with role TRAINER in this exact organization — cross-org, nonexistent, or non-TRAINER membership all return the same 404, never a distinguishable leak. */
-  private async loadTrainerMembership(organizationId: unknown, membershipId: string): Promise<IOrganizationMember> {
+  private async loadTrainerMembership(organizationId: Types.ObjectId, membershipId: string): Promise<IOrganizationMember> {
     const member = await OrganizationMember.findOne({
       _id: membershipId,
       organizationId,

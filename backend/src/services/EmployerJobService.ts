@@ -1,12 +1,18 @@
-import { Types } from 'mongoose';
+import mongoose, { Types } from 'mongoose';
 import Organization, { IOrganization } from '../models/Organization.model';
-import EmployerJob from '../models/EmployerJob.model';
+import EmployerJob, { IEmployerJob } from '../models/EmployerJob.model';
 import EmployerJobStatusHistory from '../models/EmployerJobStatusHistory.model';
 import { EmployerJobStatus, EmployerJobWorkplaceType, EmployerJobEmploymentType, EMPLOYER_JOB_STATUS_TRANSITIONS } from '../constants/employerJob';
 import { OrganizationType, OrganizationStatus } from '../constants/organization';
 import { OrganizationMemberRole } from '../constants/organizationMember';
 import { OrganizationPermission, hasOrganizationPermission } from '../constants/organizationPermissions';
 import { ApiError } from '../utils/ApiError';
+import { resolveOrganizationMemberNames, FORMER_MEMBER_LABEL, DELETED_USER_LABEL } from './organizationMemberDisplayName';
+
+/** QA-BL-239: neutral actor labels for the job status history. Never a raw membership id. */
+export const STATUS_HISTORY_FORMER_MEMBER_LABEL = FORMER_MEMBER_LABEL;
+/** Same label AccountDeletionService writes into a deleted user's name. */
+export const STATUS_HISTORY_DELETED_USER_LABEL = DELETED_USER_LABEL;
 
 interface ListStatusHistoryParams {
   page: number;
@@ -31,19 +37,40 @@ interface JobFields {
   jobCode?: string;
   department?: string;
   location?: string;
-  workplaceType?: EmployerJobWorkplaceType;
-  employmentType?: EmployerJobEmploymentType;
-  experienceMinYears?: number;
-  experienceMaxYears?: number;
-  openings?: number;
+  // QA-5: `null` (update only; the create validators refuse it) clears an optional enum/numeric field.
+  workplaceType?: EmployerJobWorkplaceType | null;
+  employmentType?: EmployerJobEmploymentType | null;
+  experienceMinYears?: number | null;
+  experienceMaxYears?: number | null;
+  openings?: number | null;
   description?: string;
   responsibilities?: string[];
   requiredSkills?: string[];
   preferredSkills?: string[];
-  salaryMin?: number;
-  salaryMax?: number;
+  salaryMin?: number | null;
+  salaryMax?: number | null;
   salaryCurrency?: string;
   applicationDeadline?: string;
+}
+
+/** QA-BL-110: an archived job is terminal and read-only. */
+export const ARCHIVED_JOB_READ_ONLY_MESSAGE = 'Job is archived and cannot be modified';
+
+/**
+ * QA-BL-110 follow-up (Phase 2D policy: "Closed jobs should prevent normal mutations, with authorized reopening where
+ * supported"). A CLOSED job's definition (posting fields, job description and its AI-derived intelligence) is frozen;
+ * the job can still move on to ARCHIVED, or (QA-BL-131, QA-6B) be reopened to OPEN, through the status endpoint
+ * (interviews:manage, recorded in EmployerJobStatusHistory; refused for suspended or archived organizations). Existing
+ * applications keep moving through the pipeline (EmployerJobApplicationService deliberately allows that).
+ */
+export const CLOSED_JOB_READ_ONLY_MESSAGE = 'Job is closed and cannot be modified';
+export const JOB_CLOSED_ERROR_CODE = 'JOB_CLOSED';
+
+/** Throws the shared 409 JOB_CLOSED error for a closed job. Reused by the job-description/intelligence services. */
+export function assertJobNotClosed(status: EmployerJobStatus | undefined, message: string = CLOSED_JOB_READ_ONLY_MESSAGE): void {
+  if (status === EmployerJobStatus.CLOSED) {
+    throw new ApiError(409, message, undefined, JOB_CLOSED_ERROR_CODE);
+  }
 }
 
 /**
@@ -87,7 +114,7 @@ export class EmployerJobService {
 
     const skip = (params.page - 1) * params.limit;
     const [jobs, total] = await Promise.all([
-      EmployerJob.find(filter).sort({ createdAt: -1 }).skip(skip).limit(params.limit).lean(),
+      EmployerJob.find(filter).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(params.limit).lean(),
       EmployerJob.countDocuments(filter),
     ]);
 
@@ -151,7 +178,7 @@ export class EmployerJobService {
         // Always DRAFT server-side — never accepted from the request body at all.
         status: EmployerJobStatus.DRAFT,
         createdByMembershipId: new Types.ObjectId(creatorMembershipId),
-      });
+      } as Partial<IEmployerJob>);
       return this.toDetail(job.toObject());
     } catch (error: any) {
       if (error?.code === 11000) {
@@ -186,6 +213,12 @@ export class EmployerJobService {
     if (!job) {
       throw new ApiError(404, 'Job not found');
     }
+    // QA-BL-110: archived is a terminal, read-only state (the JD, hiring team and AI pipeline already refuse it).
+    if (job.status === EmployerJobStatus.ARCHIVED) {
+      throw new ApiError(409, ARCHIVED_JOB_READ_ONLY_MESSAGE);
+    }
+    // QA-BL-110 follow-up: a closed job is read-only too (only closed -> archived / closed -> open through the status endpoint).
+    assertJobNotClosed(job.status);
 
     if (fields.title !== undefined) {
       const trimmedTitle = fields.title.trim();
@@ -197,17 +230,18 @@ export class EmployerJobService {
     if (fields.jobCode !== undefined) job.jobCode = this.normalizeCode(fields.jobCode);
     if (fields.department !== undefined) job.department = fields.department.trim() || undefined;
     if (fields.location !== undefined) job.location = fields.location.trim() || undefined;
-    if (fields.workplaceType !== undefined) job.workplaceType = fields.workplaceType;
-    if (fields.employmentType !== undefined) job.employmentType = fields.employmentType;
-    if (fields.experienceMinYears !== undefined) job.experienceMinYears = fields.experienceMinYears;
-    if (fields.experienceMaxYears !== undefined) job.experienceMaxYears = fields.experienceMaxYears;
-    if (fields.openings !== undefined) job.openings = fields.openings;
+    // QA-5: null clears the optional enum/numeric field (stored as unset, like a cleared text field).
+    if (fields.workplaceType !== undefined) job.workplaceType = fields.workplaceType ?? undefined;
+    if (fields.employmentType !== undefined) job.employmentType = fields.employmentType ?? undefined;
+    if (fields.experienceMinYears !== undefined) job.experienceMinYears = fields.experienceMinYears ?? undefined;
+    if (fields.experienceMaxYears !== undefined) job.experienceMaxYears = fields.experienceMaxYears ?? undefined;
+    if (fields.openings !== undefined) job.openings = fields.openings ?? undefined;
     if (fields.description !== undefined) job.description = fields.description.trim() || undefined;
     if (fields.responsibilities !== undefined) job.responsibilities = this.cleanStringArray(fields.responsibilities);
     if (fields.requiredSkills !== undefined) job.requiredSkills = this.cleanStringArray(fields.requiredSkills);
     if (fields.preferredSkills !== undefined) job.preferredSkills = this.cleanStringArray(fields.preferredSkills);
-    if (fields.salaryMin !== undefined) job.salaryMin = fields.salaryMin;
-    if (fields.salaryMax !== undefined) job.salaryMax = fields.salaryMax;
+    if (fields.salaryMin !== undefined) job.salaryMin = fields.salaryMin ?? undefined;
+    if (fields.salaryMax !== undefined) job.salaryMax = fields.salaryMax ?? undefined;
     if (fields.salaryCurrency !== undefined) job.salaryCurrency = fields.salaryCurrency.trim().toUpperCase() || undefined;
     if (fields.applicationDeadline !== undefined) {
       job.applicationDeadline = fields.applicationDeadline ? new Date(fields.applicationDeadline) : undefined;
@@ -220,13 +254,23 @@ export class EmployerJobService {
       salaryMax: job.salaryMax,
     });
 
+    // QA-BL-110: the edit only applies while the job is still neither archived nor closed (a concurrent close or
+    // archive wins; the losing edit is refused with the matching 409).
+    job.$where = { status: { $nin: [EmployerJobStatus.ARCHIVED, EmployerJobStatus.CLOSED] } };
     try {
       await job.save();
     } catch (error: any) {
       if (error?.code === 11000) {
         throw new ApiError(409, 'A job with this jobCode already exists in this organization');
       }
+      if (error instanceof mongoose.Error.DocumentNotFoundError) {
+        const current = await EmployerJob.findOne({ _id: job._id, organizationId: organization._id }).select('status').lean();
+        assertJobNotClosed(current?.status);
+        throw new ApiError(409, ARCHIVED_JOB_READ_ONLY_MESSAGE);
+      }
       throw error;
+    } finally {
+      job.$where = undefined as unknown as Record<string, unknown>;
     }
 
     return this.toDetail(job.toObject());
@@ -279,7 +323,20 @@ export class EmployerJobService {
     }
 
     job.status = targetStatus;
-    await job.save();
+    // QA-BL-095: compare-and-swap on the status this request validated — the save only matches while the stored status
+    // is still `previousStatus`, so of two concurrent transitions exactly one persists (and writes one history row); the
+    // other is refused with 409 and the history stays a single chain.
+    job.$where = { status: previousStatus };
+    try {
+      await job.save();
+    } catch (error) {
+      if (error instanceof mongoose.Error.DocumentNotFoundError || error instanceof mongoose.Error.VersionError) {
+        throw new ApiError(409, 'The job status was changed by another request. Refresh and try again.');
+      }
+      throw error;
+    } finally {
+      job.$where = undefined as unknown as Record<string, unknown>;
+    }
 
     try {
       await EmployerJobStatusHistory.create({
@@ -327,9 +384,14 @@ export class EmployerJobService {
     const skip = (params.page - 1) * params.limit;
 
     const [rows, total] = await Promise.all([
-      EmployerJobStatusHistory.find(filter).sort({ changedAt: -1 }).skip(skip).limit(params.limit).lean(),
+      EmployerJobStatusHistory.find(filter).sort({ changedAt: -1, _id: -1 }).skip(skip).limit(params.limit).lean(),
       EmployerJobStatusHistory.countDocuments(filter),
     ]);
+
+    const actorNames = await this.resolveStatusHistoryActorNames(
+      organization._id,
+      rows.map((row) => row.changedByMembershipId.toString())
+    );
 
     return {
       history: rows.map((row) => ({
@@ -337,6 +399,7 @@ export class EmployerJobService {
         fromStatus: row.fromStatus,
         toStatus: row.toStatus,
         changedByMembershipId: row.changedByMembershipId.toString(),
+        changedByName: actorNames.get(row.changedByMembershipId.toString()) ?? STATUS_HISTORY_FORMER_MEMBER_LABEL,
         changedAt: row.changedAt,
         note: row.note,
       })),
@@ -344,21 +407,32 @@ export class EmployerJobService {
     };
   }
 
+  /**
+   * QA-BL-239: the display name of each status-history actor, resolved ONLY within this organization (a membership id
+   * that is missing or belongs to another organization is never looked up across tenants and maps to nothing, so the
+   * caller labels it "Former member"). A deleted account (explicit `isDeleted`, QA-BL-128) is labelled "Deleted User".
+   * Only the name is read: no email or other contact data.
+   */
+  private async resolveStatusHistoryActorNames(organizationId: Types.ObjectId, membershipIds: string[]): Promise<Map<string, string>> {
+    // QA-BL-283: one shared resolver (same tenant, Deleted User, name only) for every employer actor label.
+    return resolveOrganizationMemberNames(organizationId, membershipIds);
+  }
+
   /** experienceMax >= experienceMin and salaryMax >= salaryMin — only checked when both sides of a pair are present. */
   private assertIntegrity(fields: {
-    experienceMinYears?: number;
-    experienceMaxYears?: number;
-    salaryMin?: number;
-    salaryMax?: number;
+    experienceMinYears?: number | null;
+    experienceMaxYears?: number | null;
+    salaryMin?: number | null;
+    salaryMax?: number | null;
   }): void {
     if (
-      fields.experienceMinYears !== undefined &&
-      fields.experienceMaxYears !== undefined &&
+      fields.experienceMinYears != null &&
+      fields.experienceMaxYears != null &&
       fields.experienceMaxYears < fields.experienceMinYears
     ) {
       throw new ApiError(400, 'experienceMaxYears must be greater than or equal to experienceMinYears');
     }
-    if (fields.salaryMin !== undefined && fields.salaryMax !== undefined && fields.salaryMax < fields.salaryMin) {
+    if (fields.salaryMin != null && fields.salaryMax != null && fields.salaryMax < fields.salaryMin) {
       throw new ApiError(400, 'salaryMax must be greater than or equal to salaryMin');
     }
   }

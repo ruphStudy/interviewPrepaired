@@ -6,7 +6,9 @@
  * here maps 1:1 to an EXISTING backend route — no endpoint is invented.
  *
  * IMPORTANT: this portal is based entirely on EmployerCandidate records
- * whose email matches the authenticated user's own email — never on
+ * linked to the authenticated user (QA-6B: a durable link created by
+ * claiming an emailed invitation, or a verified-email match subject to the
+ * verification-time rule) — never on
  * OrganizationContext/OrganizationMember RBAC. A candidate is never an
  * organization member/staff. It is read-only: taking or resuming an
  * assessment still happens exclusively via the original secure link the
@@ -60,6 +62,7 @@ export type GetCandidateDashboardResponse = ApiEnvelope<{ dashboards: CandidateD
 export type ListCandidateAssessmentsResponse = ApiEnvelope<{ assessments: CandidateAssessmentRow[]; pagination: Pagination }>;
 export type GetCandidateAssessmentDetailResponse = ApiEnvelope<{ assessment: CandidateAssessmentRow }>;
 export type GetCandidateHistoryResponse = ApiEnvelope<{ history: CandidateAssessmentRow[]; pagination: Pagination }>;
+export type ClaimCandidateLinkResponse = ApiEnvelope<{ linked: true; alreadyLinked: boolean }>;
 
 class CandidatePortalApiService {
   private api: AxiosInstance;
@@ -142,6 +145,20 @@ class CandidatePortalApiService {
       return response.data;
     } catch (error: any) {
       throw error instanceof Error ? error : new Error('Failed to load assessment history');
+    }
+  }
+
+  /**
+   * QA-BL-046/047 (QA-6B): adds the assessment behind an emailed invitation link to the signed-in account
+   * (POST /candidate-portal/links/claim). The raw token is sent once in the body and never stored client-side.
+   * Every refusal is the server's generic 409 CANDIDATE_LINK_REFUSED message; unverified accounts get 403 EMAIL_NOT_VERIFIED.
+   */
+  async claimInvitationLink(token: string): Promise<ClaimCandidateLinkResponse> {
+    try {
+      const response = await this.api.post<ClaimCandidateLinkResponse>('/candidate-portal/links/claim', { token });
+      return response.data;
+    } catch (error: unknown) {
+      throw error instanceof Error ? error : new Error('Failed to add this assessment to your account');
     }
   }
 }

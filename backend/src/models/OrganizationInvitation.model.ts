@@ -86,6 +86,16 @@ const organizationInvitationSchema = new Schema<IOrganizationInvitation>(
 );
 
 organizationInvitationSchema.index({ organizationId: 1, email: 1, status: 1 });
+// QA-BL-092: at most ONE pending invitation (one live accept link) per organization and email. The service used to
+// find-then-create, so simultaneous invitations (double-click, parallel requests) each inserted a pending row. This
+// partial unique index makes the rule a database guarantee; OrganizationInvitationService treats the resulting E11000
+// as "rotate the pending invitation that won the race". Existing databases with duplicate pending rows must be
+// cleaned up before this index can build (see migrations/organizationInvitationPendingUniqueIndex.ts, dry-run first).
+export const PENDING_INVITATION_UNIQUE_INDEX = 'organization_email_pending_unique';
+organizationInvitationSchema.index(
+  { organizationId: 1, email: 1 },
+  { unique: true, partialFilterExpression: { status: OrganizationInvitationStatus.PENDING }, name: PENDING_INVITATION_UNIQUE_INDEX }
+);
 organizationInvitationSchema.index({ organizationId: 1, status: 1, createdAt: -1 });
 // Not a TTL index — no `expires` option. Invitation history is retained
 // regardless of expiry; `getInvitationByToken` lazily flips PENDING+expired

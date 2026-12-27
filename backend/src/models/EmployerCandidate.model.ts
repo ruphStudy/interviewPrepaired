@@ -1,6 +1,10 @@
 import mongoose, { Schema, Document, Types } from 'mongoose';
 import { EmployerCandidateSource, EmployerCandidateStatus } from '../constants/employerCandidate';
 
+/** How a candidate-to-user link was proven (QA-6B, design section 13.1/13.3). */
+export type CandidateLinkMethod = 'invitation_token' | 'backfill';
+export const CANDIDATE_LINK_METHODS: CandidateLinkMethod[] = ['invitation_token', 'backfill'];
+
 /**
  * A candidate profile owned by a COMPANY organization (18A). Always scoped
  * to exactly one `organizationId`. Deliberately minimal: no resume upload/
@@ -33,6 +37,23 @@ export interface IEmployerCandidate extends Document {
   notes?: string;
   tags?: string[];
   createdByMembershipId: Types.ObjectId;
+  /**
+   * QA-BL-128 — explicit anonymization state. Set (once, in the same write that replaces the personal fields) by
+   * candidate privacy deletion, and never cleared. Every "is this candidate anonymized?" decision reads this field
+   * (see isAnonymizedCandidate), never the email pattern alone. Rows anonymized before Phase 2D lack it until the
+   * controlled backfill (src/migrations/candidateAnonymizationStateBackfill.ts) runs.
+   */
+  anonymizedAt?: Date;
+  /**
+   * QA-BL-046/047 (QA-6B, docs/design/candidate-identity-linking.md section 13.1): durable link to the ONE user account
+   * that proved it holds this candidate's invitation (signed in, active, verified, account email == invitedEmail) or
+   * that the controlled backfill linked unambiguously. Set only by CandidateIdentityLinkService with an atomic
+   * first-claim-wins write; cleared in the same write as candidate anonymization, an employer email edit, and by
+   * account deletion. Never exposed in any API response.
+   */
+  linkedUserId?: Types.ObjectId;
+  linkedAt?: Date;
+  linkMethod?: CandidateLinkMethod;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -101,6 +122,10 @@ const employerCandidateSchema = new Schema<IEmployerCandidate>(
       ref: 'OrganizationMember',
       required: true,
     },
+    anonymizedAt: { type: Date },
+    linkedUserId: { type: Schema.Types.ObjectId, ref: 'User' },
+    linkedAt: { type: Date },
+    linkMethod: { type: String, enum: { values: CANDIDATE_LINK_METHODS, message: '{VALUE} is not a valid link method' } },
   },
   {
     timestamps: true,
@@ -113,5 +138,11 @@ employerCandidateSchema.index({ organizationId: 1, status: 1, createdAt: -1 });
 // per organization, never globally. A duplicate create in the same
 // organization is rejected (409, mapped from this index's E11000).
 employerCandidateSchema.index({ organizationId: 1, email: 1 }, { unique: true });
+// QA-BL-047 (QA-6B): one person holds at most one candidate record per organization. Partial, so the many unlinked
+// records never collide. The only index this change adds; build it in the background before deploy (design 13.3).
+employerCandidateSchema.index(
+  { organizationId: 1, linkedUserId: 1 },
+  { unique: true, partialFilterExpression: { linkedUserId: { $exists: true } }, name: 'organizationId_1_linkedUserId_1_partial' }
+);
 
 export default mongoose.model<IEmployerCandidate>('EmployerCandidate', employerCandidateSchema);

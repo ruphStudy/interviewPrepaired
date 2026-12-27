@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { Menu, ChevronDown, LogOut, ShieldCheck, Moon, Sun } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
@@ -10,6 +10,7 @@ interface HeaderProps {
 }
 
 function getPageTitle(pathname: string): string {
+  if (pathname.startsWith('/admin/organizations')) return 'Organizations';
   if (pathname.startsWith('/admin')) return 'Admin Dashboard';
   if (pathname.startsWith('/setup')) return 'New Interview';
   if (pathname.startsWith('/history')) return 'Interview History';
@@ -18,6 +19,9 @@ function getPageTitle(pathname: string): string {
   if (pathname.startsWith('/pricing')) return 'Pricing';
   if (pathname.startsWith('/account/credits')) return 'Credit History';
   if (pathname.startsWith('/account')) return 'Account & Credits';
+  if (pathname.startsWith('/billing/orders/')) return 'Receipt';
+  if (pathname.startsWith('/billing/history')) return 'Billing History';
+  if (pathname.startsWith('/candidate-portal')) return 'Candidate Portal';
   if (pathname.startsWith('/organizations/new')) return 'Create Organization';
   if (pathname.startsWith('/organizations/') && pathname.includes('/institute/profile')) return 'Institute Profile';
   if (pathname.startsWith('/organizations/') && pathname.includes('/employer/profile')) return 'Employer Profile';
@@ -29,6 +33,15 @@ function getPageTitle(pathname: string): string {
   if (pathname.startsWith('/organizations/') && pathname.includes('/employer/candidates/')) return 'Candidate Detail';
   if (pathname.startsWith('/organizations/') && pathname.endsWith('/employer/candidates')) return 'Candidates';
   if (pathname.startsWith('/organizations/') && pathname.includes('/employer/applications/')) return 'Application Detail';
+  // QA-BL-028: employer routes that used to fall through to "Organization Profile".
+  if (pathname.startsWith('/organizations/') && pathname.includes('/employer/recruiters')) return 'Recruiters';
+  if (pathname.startsWith('/organizations/') && pathname.includes('/employer/talent-intelligence')) return 'Talent Intelligence';
+  if (pathname.startsWith('/organizations/') && pathname.includes('/employer/talent-skills')) return 'Talent Skills';
+  if (pathname.startsWith('/organizations/') && pathname.includes('/employer/knowledge-base')) return 'Knowledge Base';
+  if (pathname.startsWith('/organizations/') && pathname.includes('/employer/coding-questions')) return 'Coding Assessments';
+  if (pathname.startsWith('/organizations/') && pathname.includes('/employer/integrations')) return 'Integrations';
+  if (pathname.startsWith('/organizations/') && pathname.includes('/employer/mentions')) return 'Mentions';
+  if (pathname.startsWith('/organizations/') && pathname.includes('/employer/notifications')) return 'Notifications';
   if (pathname.startsWith('/organizations/') && pathname.includes('/institute/branches')) return 'Branches';
   if (pathname.startsWith('/organizations/') && pathname.includes('/institute/courses')) return 'Courses';
   if (pathname.startsWith('/organizations/') && pathname.includes('/institute/batches')) return 'Batches';
@@ -50,6 +63,7 @@ function getPageTitle(pathname: string): string {
   if (pathname.startsWith('/organizations/') && pathname.includes('/settings')) return 'Organization Settings';
   if (pathname.startsWith('/organizations')) return 'Organization Profile';
   if (pathname.startsWith('/student/assignments') && pathname.endsWith('/result')) return 'Interview Result';
+  if (/^\/student\/assignments\/[^/]+$/.test(pathname)) return 'Assignment';
   if (pathname.startsWith('/student/assignments')) return 'My Assignments';
   if (pathname.startsWith('/student/history')) return 'Interview History';
   if (pathname.startsWith('/student/readiness')) return 'Placement Readiness';
@@ -78,6 +92,19 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
   const { user, logout, isAdmin } = useAuth();
   const { theme, toggleTheme } = useSettingsStore();
   const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const profileButtonRef = useRef<HTMLButtonElement>(null);
+
+  // QA-BL-286: the open account menu closes on Escape and gives focus back to the profile button.
+  useEffect(() => {
+    if (!showProfileMenu) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setShowProfileMenu(false);
+      profileButtonRef.current?.focus();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [showProfileMenu]);
 
   const handleLogout = () => {
     logout();
@@ -106,12 +133,21 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
         <div className="flex items-center gap-3 shrink-0">
           {isAdmin && <span className="badge badge-info hidden sm:inline-flex">Admin</span>}
 
-          <div className="relative">
+          <div
+            className="relative"
+            onBlur={(e) => {
+              // Focus that leaves the account menu (e.g. Tab past its last item) closes it; a null relatedTarget
+              // (Safari does not focus clicked buttons) is ignored so clicks on menu items still land.
+              if (e.relatedTarget instanceof Node && !e.currentTarget.contains(e.relatedTarget)) setShowProfileMenu(false);
+            }}
+          >
             <button
+              ref={profileButtonRef}
               onClick={() => setShowProfileMenu(!showProfileMenu)}
+              aria-expanded={showProfileMenu}
               className="flex items-center gap-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:focus-visible:ring-future-violet rounded-full pr-1"
             >
-              <div className="w-9 h-9 rounded-full bg-primary-600 dark:bg-gradient-to-br dark:from-future-violet dark:to-future-cyan flex items-center justify-center text-white text-sm font-semibold shrink-0">
+              <div className="w-9 h-9 rounded-full bg-primary-600 dark:bg-gradient-to-br dark:from-future-violet dark:to-future-cyan flex items-center justify-center text-white dark:text-future-bg text-sm font-semibold shrink-0">
                 {user ? getInitials(user.name) : 'U'}
               </div>
               <div className="hidden md:block text-left">

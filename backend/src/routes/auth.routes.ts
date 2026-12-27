@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { body, param } from 'express-validator';
-import rateLimit from 'express-rate-limit';
 import { createRateLimitHandler } from '../middleware/rateLimitHandler';
+import { createRateLimiter } from '../middleware/rateLimitStore';
 import {
   register,
   login,
@@ -77,62 +77,83 @@ const verifyEmailCodeValidation = [
 
 // Focused abuse protection per sensitive route — never rely on the global
 // `/api` limiter alone. Every limiter here returns a generic message that
-// never hints at account existence.
-const forgotPasswordLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 5,
-  standardHeaders: true,
-  legacyHeaders: false,
-  handler: createRateLimitHandler({ limiter: 'forgotPassword', message: 'Too many password reset requests.' }),
-});
+// never hints at account existence. QA-BL-132: credential endpoints fail CLOSED (503) if the shared store is down.
+const forgotPasswordLimiter = createRateLimiter(
+  {
+    windowMs: 15 * 60 * 1000,
+    max: 5,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: createRateLimitHandler({ limiter: 'forgotPassword', message: 'Too many password reset requests.' }),
+  },
+  { name: 'forgotPassword', failureMode: 'closed' }
+);
 
-const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 20,
-  standardHeaders: true,
-  legacyHeaders: false,
-  handler: createRateLimitHandler({ limiter: 'login', message: 'Too many login attempts.', code: 'TOO_MANY_LOGIN_ATTEMPTS' }),
-});
+const loginLimiter = createRateLimiter(
+  {
+    windowMs: 15 * 60 * 1000,
+    max: 20,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: createRateLimitHandler({ limiter: 'login', message: 'Too many login attempts.', code: 'TOO_MANY_LOGIN_ATTEMPTS' }),
+  },
+  { name: 'login', failureMode: 'closed' }
+);
 
-const registerLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000,
-  max: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
-  handler: createRateLimitHandler({ limiter: 'register', message: 'Too many accounts created from this location.' }),
-});
+const registerLimiter = createRateLimiter(
+  {
+    windowMs: 60 * 60 * 1000,
+    max: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: createRateLimitHandler({ limiter: 'register', message: 'Too many accounts created from this location.' }),
+  },
+  { name: 'register', failureMode: 'closed' }
+);
 
-const verifyEmailLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 20,
-  standardHeaders: true,
-  legacyHeaders: false,
-  handler: createRateLimitHandler({ limiter: 'verifyEmail', message: 'Too many verification attempts.' }),
-});
+const verifyEmailLimiter = createRateLimiter(
+  {
+    windowMs: 15 * 60 * 1000,
+    max: 20,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: createRateLimitHandler({ limiter: 'verifyEmail', message: 'Too many verification attempts.' }),
+  },
+  { name: 'verifyEmail', failureMode: 'closed' }
+);
 
-const resendVerificationLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 5,
-  standardHeaders: true,
-  legacyHeaders: false,
-  handler: createRateLimitHandler({ limiter: 'resendVerification', message: 'Too many verification email requests.' }),
-});
+const resendVerificationLimiter = createRateLimiter(
+  {
+    windowMs: 15 * 60 * 1000,
+    max: 5,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: createRateLimitHandler({ limiter: 'resendVerification', message: 'Too many verification email requests.' }),
+  },
+  { name: 'resendVerification', failureMode: 'closed' }
+);
 
-const verifyEmailCodeLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
-  handler: createRateLimitHandler({ limiter: 'verifyEmailCode', message: 'Too many verification attempts.' }),
-});
+const verifyEmailCodeLimiter = createRateLimiter(
+  {
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: createRateLimitHandler({ limiter: 'verifyEmailCode', message: 'Too many verification attempts.' }),
+  },
+  { name: 'verifyEmailCode', failureMode: 'closed' }
+);
 
-const resetPasswordLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
-  handler: createRateLimitHandler({ limiter: 'resetPassword', message: 'Too many reset attempts.' }),
-});
+const resetPasswordLimiter = createRateLimiter(
+  {
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: createRateLimitHandler({ limiter: 'resetPassword', message: 'Too many reset attempts.' }),
+  },
+  { name: 'resetPassword', failureMode: 'closed' }
+);
 
 router.post('/register', registerLimiter, ...registerValidation, validate, register);
 router.post('/login', loginLimiter, ...loginValidation, validate, login);

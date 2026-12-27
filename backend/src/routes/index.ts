@@ -8,6 +8,7 @@ import billingRoutes from './billing.routes';
 import questionSetRoutes from './questionSet.routes';
 import organizationRoutes from './organization.routes';
 import organizationInvitationRoutes from './organizationInvitation.routes';
+import studentLinkInvitationRoutes from './studentLinkInvitation.routes';
 import studentPortalRoutes from './studentPortal.routes';
 import candidatePortalRoutes from './candidatePortal.routes';
 import publicEmployerInterviewInvitationRoutes from './publicEmployerInterviewInvitation.routes';
@@ -26,6 +27,8 @@ router.use('/billing', billingRoutes);
 router.use('/question-sets', questionSetRoutes);
 router.use('/organizations', organizationRoutes);
 router.use('/organization-invitations', organizationInvitationRoutes);
+// QA-6B student consent flow (account holder side).
+router.use('/student-link-invitations', studentLinkInvitationRoutes);
 router.use('/student-portal', studentPortalRoutes);
 router.use('/candidate-portal', candidatePortalRoutes);
 // Fully public (no `protect`, no organization RBAC) — 20D candidate interview invitation access/acceptance.

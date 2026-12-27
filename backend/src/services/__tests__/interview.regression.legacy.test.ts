@@ -64,6 +64,8 @@ import Interview from '../../models/interview.model';
 import { getAIService } from '../../ai';
 import { InterviewStatus } from '../../constants/interview';
 import { InterviewService } from '../InterviewService';
+import * as fs from 'fs';
+import * as path from 'path';
 import { resolveInterviewPersonality, DEFAULT_INTERVIEW_PERSONALITY, resolveInterviewModePolicy } from '../../constants/interviewModePolicy';
 import { deriveHumanizerMode } from '../../constants/conversationHumanizer';
 
@@ -330,8 +332,6 @@ describe('14D-4c — multilingual hardening: hi-IN/mr-IN interviews DO receive a
 
 describe('14D-4d — frontend fallback path exists for an absent `presentation` (traced, not executed — no frontend test runner)', () => {
   it('InterviewScreen.tsx speakPresentationSequence has an explicit `if (!presentation)` branch that falls back to fallbackQuestionText via askCurrentQuestion', () => {
-    const fs = require('fs');
-    const path = require('path');
     const source = fs.readFileSync(
       path.join(__dirname, '..', '..', '..', '..', 'frontend', 'src', 'pages', 'InterviewScreen.tsx'),
       'utf8'
@@ -344,8 +344,6 @@ describe('14D-4d — frontend fallback path exists for an absent `presentation` 
 });
 
 describe('14D-4e — text-only and reduced-motion accessibility paths (traced, not executed — no frontend test runner)', () => {
-  const fs = require('fs');
-  const path = require('path');
   const readFrontend = (...segments: string[]) =>
     fs.readFileSync(path.join(__dirname, '..', '..', '..', '..', 'frontend', 'src', ...segments), 'utf8');
 
@@ -376,8 +374,6 @@ describe('14D-4e — text-only and reduced-motion accessibility paths (traced, n
 });
 
 describe('14D-3d — cached/browser TTS playback never creates a provider-generation cost record (traced, not executed — no dynamic TTS provider exists in this codebase)', () => {
-  const fs = require('fs');
-  const path = require('path');
   const readFrontend = (...segments: string[]) =>
     fs.readFileSync(path.join(__dirname, '..', '..', '..', '..', 'frontend', 'src', ...segments), 'utf8');
 

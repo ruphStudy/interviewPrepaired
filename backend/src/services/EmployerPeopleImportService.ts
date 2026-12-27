@@ -22,7 +22,11 @@ import { peopleImportFileParserService } from './PeopleImportFileParserService';
 import { employerRecruiterService } from './EmployerRecruiterService';
 import { employerCandidateService } from './EmployerCandidateService';
 import { organizationProvisioningAuditService } from './OrganizationProvisioningAuditService';
+import { CANDIDATE_ANONYMIZATION_STATE_SELECT, isAnonymizedCandidate } from './CandidateAnonymizationService';
 import { ApiError } from '../utils/ApiError';
+
+/** QA-BL-139 (7): import result reason for a row that matches an anonymized candidate. */
+export const ANONYMIZED_CANDIDATE_IMPORT_REASON = 'This candidate has been anonymized and cannot be re-imported';
 
 const TEMPLATE_HEADERS = ['name', 'email', 'userType'];
 const TEMPLATE_EXAMPLE_ROWS = [
@@ -101,7 +105,7 @@ export class EmployerPeopleImportService {
 
     const results: PeopleImportResultRow[] = [];
     let created = 0;
-    let linkedExisting = 0;
+    const linkedExisting = 0;
     let alreadyExisted = 0;
     let invited = 0;
     let conflict = 0;
@@ -264,8 +268,12 @@ export class EmployerPeopleImportService {
     // "new/existing user" is purely informational (whether a global User
     // happens to exist for this email at all), it never changes what
     // happens — a Candidate row is always created independently.
-    const existingCandidate = await EmployerCandidate.findOne({ organizationId: organization._id, email }).select('_id');
+    const existingCandidate = await EmployerCandidate.findOne({ organizationId: organization._id, email }).select(CANDIDATE_ANONYMIZATION_STATE_SELECT);
     if (existingCandidate) {
+      // QA-BL-139 (7): an anonymized row is skipped and reported, never updated or re-filled with personal data.
+      if (isAnonymizedCandidate(existingCandidate)) {
+        return { status: 'conflict', reason: ANONYMIZED_CANDIDATE_IMPORT_REASON };
+      }
       return { status: 'already_existed' };
     }
     const existingUser = await userIdentityService.findUserByEmail(email);

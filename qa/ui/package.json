@@ -1,0 +1,25 @@
+{
+  "name": "enterskill-qa-ui",
+  "private": true,
+  "version": "1.0.0",
+  "description": "QA Phase 4: visual, responsive and accessibility regression for the EnterSkill frontend (Playwright, production build, mocked API).",
+  "scripts": {
+    "build:app": "node scripts/build-app.cjs",
+    "test": "playwright test",
+    "test:defects": "QA_UI_DEFECTS=1 playwright test --project=defects",
+    "test:smoke": "QA_UI_WORKERS=${QA_UI_WORKERS:-2} playwright test --project=desktop-1440 specs/public.spec.ts specs/shell.spec.ts",
+    "test:visual": "QA_UI_WORKERS=${QA_UI_WORKERS:-2} playwright test",
+    "test:e2e": "QA_E2E_WORKERS=${QA_E2E_WORKERS:-1} playwright test -c playwright.e2e.config.ts",
+    "test:e2e:smoke": "QA_E2E_WORKERS=${QA_E2E_WORKERS:-1} playwright test -c playwright.e2e.config.ts e2e/specs/harness.e2e.spec.ts e2e/specs/roles-smoke.e2e.spec.ts e2e/specs/auth.e2e.spec.ts",
+    "report": "playwright show-report ../reports/ui/html",
+    "typecheck": "node ../../frontend/node_modules/typescript/bin/tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.13.0",
+    "@fontsource/inter": "5.3.2",
+    "@fontsource/noto-sans-devanagari": "5.3.2",
+    "@fontsource/plus-jakarta-sans": "5.3.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "20.19.43"
+  }
+}

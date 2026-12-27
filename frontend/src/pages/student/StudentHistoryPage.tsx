@@ -74,7 +74,7 @@ const StudentHistoryPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-3 mb-4">
-          <select value={organizationId} onChange={(e) => updateFilter(e.target.value)} className="input w-auto">
+          <select aria-label="Filter by institute" value={organizationId} onChange={(e) => updateFilter(e.target.value)} className="input w-auto">
             <option value="">All institutes</option>
             {institutes.map((org) => (
               <option key={org.id} value={org.id}>

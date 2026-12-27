@@ -5,6 +5,7 @@ import EmployerInterviewCompetencyRubric, { IInterviewCompetencyRubric } from '.
 import { getAIService } from '../ai';
 import { employerHiringWorkflowService } from './EmployerHiringWorkflowService';
 import { ApiError } from '../utils/ApiError';
+import { toClientSafeAIError } from '../utils/aiProviderHttpError';
 
 const MAX_EVIDENCE_ITEMS = 6;
 const MAX_STRING_LENGTH = 300;
@@ -129,7 +130,7 @@ export class HiringAnswerEvaluationService {
       return claimed;
     } catch (error) {
       await Interview.updateOne({ _id: claimed._id }, { $set: { hiringEvaluationStatus: 'failed' } });
-      throw error;
+      throw toClientSafeAIError(error);
     }
   }
 

@@ -81,7 +81,9 @@ describe('EmailWebhookService — processing-failure visibility', () => {
 
     const result = await service.handleWebhook(rawBody, { id, timestamp, signature });
 
-    expect(result.httpStatus).toBe(200);
+    // QA-BL-059: a transient failure is answered 500 so the provider redelivers (and the redelivery re-claims it).
+    expect(result.httpStatus).toBe(500);
+    expect(eventDoc.retryable).toBe(true);
     expect(eventDoc.processingStatus).toBe('failed');
     expect(eventDoc.failureReason).toMatch(/DB write failed/);
 

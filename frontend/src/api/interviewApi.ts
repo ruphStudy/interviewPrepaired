@@ -254,6 +254,11 @@ export interface InterviewReport {
     weaknessesCount: number;
   };
   aiCost: AICostReport | null;
+  /**
+   * Additive (Phase 2D / QA-BL-130): where final-report generation stands. 'held' = the organization that owns this
+   * interview is suspended, so results are pending until it is reactivated.
+   */
+  reportStatus?: 'ready' | 'not_ready' | 'pending' | 'generating' | 'pending_retry' | 'failed' | 'held';
 }
 
 export interface AICostBreakdownEntry {

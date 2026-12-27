@@ -13,6 +13,7 @@ import { EmployerCandidateShortlistDecisionValue } from '../constants/employerCa
 import { OrganizationType, OrganizationStatus } from '../constants/organization';
 import { OrganizationMemberRole } from '../constants/organizationMember';
 import { OrganizationPermission, hasOrganizationPermission } from '../constants/organizationPermissions';
+import { organizationMemberDisplayName } from './organizationMemberDisplayName';
 import { ApiError } from '../utils/ApiError';
 
 /**
@@ -33,7 +34,7 @@ export class EmployerCandidateShortlistService {
     actingRole: OrganizationMemberRole,
     applicationId: string
   ): Promise<Record<string, unknown> | null> {
-    this.assertHasPermission(actingRole, OrganizationPermission.ORGANIZATION_VIEW);
+    this.assertHasPermission(actingRole, OrganizationPermission.CANDIDATES_VIEW);
     const organization = await this.getOrganizationById(organizationId);
     this.assertIsCompany(organization);
 
@@ -46,7 +47,7 @@ export class EmployerCandidateShortlistService {
       .sort({ createdAt: -1 })
       .lean();
 
-    return decision ? this.toDecisionDetail(decision) : null;
+    return decision ? await this.toDecisionDetail(decision) : null;
   }
 
   /** GET .../jobs/:jobId/shortlist — every CURRENTLY shortlisted application for this job, enriched with candidate + the score that supported the decision (if this service recorded one). */
@@ -55,7 +56,7 @@ export class EmployerCandidateShortlistService {
     actingRole: OrganizationMemberRole,
     jobId: string
   ): Promise<{ shortlisted: Array<Record<string, unknown>> }> {
-    this.assertHasPermission(actingRole, OrganizationPermission.ORGANIZATION_VIEW);
+    this.assertHasPermission(actingRole, OrganizationPermission.CANDIDATES_VIEW);
     const organization = await this.getOrganizationById(organizationId);
     this.assertIsCompany(organization);
 
@@ -154,7 +155,7 @@ export class EmployerCandidateShortlistService {
         applicationId: application._id,
       }).sort({ createdAt: -1 });
       if (existingDecision) {
-        return this.toDecisionDetail(existingDecision.toObject());
+        return await this.toDecisionDetail(existingDecision.toObject());
       }
       throw new ApiError(409, 'This application is already shortlisted');
     }
@@ -216,7 +217,7 @@ export class EmployerCandidateShortlistService {
       // Someone else concurrently completed the exact same transition — our audit row is still an accurate record of this decision.
     }
 
-    return this.toDecisionDetail(claim.row.toObject());
+    return await this.toDecisionDetail(claim.row.toObject());
   }
 
   /** Wins (or recovers) the audit row for this exact {applicationId, screeningId} combination. */
@@ -285,7 +286,7 @@ export class EmployerCandidateShortlistService {
   }
 
   /** Never exposes auth/security internals or the full screening/gap/resume/JD content — just the decision's own fields. */
-  private toDecisionDetail(doc: any): Record<string, unknown> {
+  private async toDecisionDetail(doc: any): Promise<Record<string, unknown>> {
     return {
       id: doc._id.toString(),
       jobId: doc.jobId.toString(),
@@ -296,6 +297,8 @@ export class EmployerCandidateShortlistService {
       explainableScore: doc.explainableScore,
       decision: doc.decision,
       decidedByMembershipId: doc.decidedByMembershipId.toString(),
+      // QA-BL-283: who did it, resolved only within this organization; never shown as a raw id.
+      decidedByName: await organizationMemberDisplayName(doc.organizationId, doc.decidedByMembershipId),
       decidedAt: doc.decidedAt,
       createdAt: doc.createdAt,
     };

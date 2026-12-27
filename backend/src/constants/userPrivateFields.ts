@@ -10,6 +10,7 @@ export const USER_PRIVATE_FIELDS = [
   'emailVerificationCodeAttempts',
   'resetPasswordToken',
   'resetPasswordExpire',
+  'resetPasswordEmailHash',
   'failedLoginAttempts',
   'loginLockedUntil',
   'tokensInvalidBefore',

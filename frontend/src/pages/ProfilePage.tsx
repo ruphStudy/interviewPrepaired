@@ -1,7 +1,19 @@
-import React from 'react';
+import React, { useState } from 'react';
+import axios from 'axios';
 import { useAuth } from '../contexts/AuthContext';
 import AuthenticatedLayout from '../components/AuthenticatedLayout';
+import { API_BASE_URL } from '../config/api.config';
+import { getApiErrorMessage } from '../utils/apiErrorMessage';
 import { Mail, BadgeCheck, BarChart3 } from 'lucide-react';
+
+/** Mirrors the User schema's name rules (required after trimming, at most 50 characters) and its messages. */
+const PROFILE_NAME_MAX_LENGTH = 50;
+function validateProfileName(raw: string): string | null {
+  const name = raw.trim();
+  if (!name) return 'Please add a name';
+  if (name.length > PROFILE_NAME_MAX_LENGTH) return `Name cannot be more than ${PROFILE_NAME_MAX_LENGTH} characters`;
+  return null;
+}
 
 const getInitials = (name: string) =>
   name
@@ -28,11 +40,54 @@ const ProfileInfoRow: React.FC<ProfileInfoRowProps> = ({ label, value, icon }) =
 );
 
 /**
- * Read-only — there is no user-update API yet, so no editable fields or save
- * button are shown here (a fake save would silently do nothing).
+ * Account details. The display name is editable through the existing PUT /auth/profile endpoint (QA-BL-390);
+ * the email is shown read-only here, because changing it resets verification and needs its own flow.
  */
 const ProfilePage: React.FC = () => {
-  const { user } = useAuth();
+  const { user, token, refreshUser } = useAuth();
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState('');
+  const [nameError, setNameError] = useState('');
+  const [savingName, setSavingName] = useState(false);
+  const [nameSaved, setNameSaved] = useState(false);
+
+  const startEditingName = () => {
+    setNameDraft(user?.name ?? '');
+    setNameError('');
+    setNameSaved(false);
+    setEditingName(true);
+  };
+
+  const cancelEditingName = () => {
+    setEditingName(false);
+    setNameError('');
+  };
+
+  const handleSaveName = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const invalid = validateProfileName(nameDraft);
+    if (invalid) {
+      setNameError(invalid);
+      return;
+    }
+    const name = nameDraft.trim();
+    if (name === user?.name) {
+      setEditingName(false);
+      return;
+    }
+    setSavingName(true);
+    setNameError('');
+    try {
+      await axios.put(`${API_BASE_URL}/auth/profile`, { name }, { headers: { Authorization: `Bearer ${token}` } });
+      await refreshUser();
+      setEditingName(false);
+      setNameSaved(true);
+    } catch (err) {
+      setNameError(getApiErrorMessage(err, 'Failed to update your name. Please try again.'));
+    } finally {
+      setSavingName(false);
+    }
+  };
 
   return (
     <AuthenticatedLayout>
@@ -59,9 +114,52 @@ const ProfilePage: React.FC = () => {
           <div className="card mb-6">
             <div className="flex items-center justify-between mb-3">
               <h3 className="section-title">Personal Information</h3>
-              <span className="text-xs text-mentor-text-muted">Edit profile — Coming soon</span>
+              {!editingName && (
+                <button type="button" onClick={startEditingName} disabled={!user} className="btn btn-secondary">
+                  Edit name
+                </button>
+              )}
             </div>
-            <ProfileInfoRow label="Name" value={user?.name || '—'} />
+            {nameSaved && !editingName && (
+              <p role="status" className="text-sm text-mentor-success mb-2">
+                Name updated.
+              </p>
+            )}
+            {editingName ? (
+              <form onSubmit={handleSaveName} noValidate className="space-y-3 py-3 border-b border-mentor-border">
+                {nameError && (
+                  <p role="alert" className="text-sm text-mentor-error">
+                    {nameError}
+                  </p>
+                )}
+                <div>
+                  <label htmlFor="profile-name" className="label mb-1 block">
+                    Name
+                  </label>
+                  <input
+                    id="profile-name"
+                    type="text"
+                    autoComplete="name"
+                    required
+                    maxLength={PROFILE_NAME_MAX_LENGTH}
+                    value={nameDraft}
+                    onChange={(e) => setNameDraft(e.target.value)}
+                    aria-invalid={nameError ? true : undefined}
+                    className="input w-full"
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <button type="submit" disabled={savingName} className="btn btn-primary">
+                    {savingName ? 'Saving...' : 'Save name'}
+                  </button>
+                  <button type="button" onClick={cancelEditingName} disabled={savingName} className="btn btn-secondary">
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <ProfileInfoRow label="Name" value={user?.name || '—'} />
+            )}
             <ProfileInfoRow label="Email" value={user?.email || '—'} icon={<Mail size={14} />} />
             <ProfileInfoRow
               label="Role"

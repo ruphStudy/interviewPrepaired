@@ -135,6 +135,7 @@ export class EmployerInterviewGraphAnalyticsService {
   /** GET .../graph-analytics — requires ANALYTICS_VIEW. Read-only; never builds. */
   async getAnalytics(organizationId: string, actingRole: OrganizationMemberRole, interviewId: string): Promise<Record<string, unknown>> {
     this.assertHasPermission(actingRole, OrganizationPermission.ANALYTICS_VIEW);
+    this.assertHasPermission(actingRole, OrganizationPermission.CANDIDATES_VIEW); // QA-BL-421
     const organization = await this.getOrganizationById(organizationId);
     this.assertIsCompany(organization);
 

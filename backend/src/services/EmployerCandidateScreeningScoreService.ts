@@ -104,7 +104,7 @@ export class EmployerCandidateScreeningScoreService {
    * Readable on an archived organization/application for historical access.
    */
   async getScore(organizationId: string, actingRole: OrganizationMemberRole, applicationId: string): Promise<Record<string, unknown> | null> {
-    this.assertHasPermission(actingRole, OrganizationPermission.ORGANIZATION_VIEW);
+    this.assertHasPermission(actingRole, OrganizationPermission.CANDIDATES_VIEW);
 
     const organization = await this.getOrganizationById(organizationId);
     this.assertIsCompany(organization);
@@ -133,7 +133,7 @@ export class EmployerCandidateScreeningScoreService {
     actingRole: OrganizationMemberRole,
     screeningId: string
   ): Promise<Record<string, unknown> | null> {
-    this.assertHasPermission(actingRole, OrganizationPermission.ORGANIZATION_VIEW);
+    this.assertHasPermission(actingRole, OrganizationPermission.CANDIDATES_VIEW);
 
     const organization = await this.getOrganizationById(organizationId);
     this.assertIsCompany(organization);
@@ -173,7 +173,7 @@ export class EmployerCandidateScreeningScoreService {
     }
 
     const screening = await EmployerCandidateScreening.findOne({
-      _id: currentScreeningDetail.id,
+      _id: currentScreeningDetail.id as string,
       organizationId,
       applicationId,
     });

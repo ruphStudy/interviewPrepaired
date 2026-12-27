@@ -43,6 +43,12 @@ jest.mock('../../ai', () => ({
   __esModule: true,
   getAIService: jest.fn(),
 }));
+// EmployerCandidateService imports CandidateIdentityLinkService (QA-6B), whose import chain loads mammoth, which
+// cannot initialise under the fs mock below. Its behaviour is irrelevant to storage, so it is stubbed.
+jest.mock('../CandidateIdentityLinkService', () => ({
+  __esModule: true,
+  candidateIdentityLinkService: { unlinkAllForUser: jest.fn().mockResolvedValue(0) },
+}));
 jest.mock('fs', () => ({
   __esModule: true,
   default: { promises: { readFile: jest.fn() } },

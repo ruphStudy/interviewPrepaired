@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import AuthenticatedLayout from '../components/AuthenticatedLayout';
 import { useOrganization } from '../contexts/OrganizationContext';
+import { useAuth } from '../contexts/AuthContext';
+import { useRouteOrganization } from '../hooks/useRouteOrganization';
 import organizationApi, {
   OrganizationMember,
   OrganizationMemberRole,
@@ -9,11 +11,11 @@ import organizationApi, {
   OrganizationInvitation,
   OrganizationInvitationStatus,
   ASSIGNABLE_MEMBER_ROLES,
+  assignableMemberRolesFor,
 } from '../api/organizationApi';
 import {
   AlertCircle,
   Loader2,
-  Plus,
   Trash2,
   RotateCcw,
   Mail,
@@ -23,6 +25,8 @@ import {
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
+import { isOrganizationReadOnly } from '../utils/organizationReadOnly';
+import OrganizationReadOnlyNotice from '../components/OrganizationReadOnlyNotice';
 
 const PAGE_LIMIT = 20;
 
@@ -51,11 +55,9 @@ const OrganizationMembersPage: React.FC = () => {
   const { organizationId } = useParams<{ organizationId: string }>();
   const navigate = useNavigate();
   const {
-    activeOrganizationId,
     activeOrganization,
-    loading: contextLoading,
+    activeRole,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -69,11 +71,6 @@ const OrganizationMembersPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<OrganizationMemberStatus | ''>('');
   const [membersLoading, setMembersLoading] = useState(true);
   const [membersError, setMembersError] = useState<string | null>(null);
-  const [showAddMember, setShowAddMember] = useState(false);
-  const [addMemberUserId, setAddMemberUserId] = useState('');
-  const [addMemberRole, setAddMemberRole] = useState<OrganizationMemberRole>('member');
-  const [addMemberSubmitting, setAddMemberSubmitting] = useState(false);
-  const [addMemberError, setAddMemberError] = useState<string | null>(null);
   const [memberActionError, setMemberActionError] = useState<string | null>(null);
 
   // ---- Invitations state ----
@@ -95,15 +92,16 @@ const OrganizationMembersPage: React.FC = () => {
   const invitationsTotalPages = Math.max(1, Math.ceil(invitationsTotal / PAGE_LIMIT));
   const canManageMembers = hasPermission('members:manage');
   const canViewMembers = hasPermission('members:view');
-  const isMutable = activeOrganization?.status !== 'archived';
+  const isMutable = !isOrganizationReadOnly(activeOrganization?.status);
+  // QA-BL-014 / QA-BL-008 (QA-5C): only roles this organization type holds; only the owner grants or changes admin.
+  const isOrganizationOwner = activeRole === 'owner';
+  const assignableRoles = assignableMemberRolesFor(activeOrganization?.type, activeRole);
+  const { user: currentUser } = useAuth();
+  const canChangeMemberRow = (member: OrganizationMember) =>
+    member.role !== 'admin' || isOrganizationOwner || (!!currentUser?.id && member.user?.id === currentUser.id);
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
-
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
 
   const fetchMembers = useCallback(async () => {
     if (!organizationId || !canViewMembers) return;
@@ -150,29 +148,6 @@ const OrganizationMembersPage: React.FC = () => {
   useEffect(() => {
     if (!isSyncing && tab === 'invitations') fetchInvitations();
   }, [isSyncing, tab, fetchInvitations]);
-
-  const handleAddMember = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!organizationId) return;
-    if (!addMemberUserId.trim()) {
-      setAddMemberError('User ID is required');
-      return;
-    }
-    setAddMemberSubmitting(true);
-    setAddMemberError(null);
-    try {
-      await organizationApi.addMember(organizationId, { userId: addMemberUserId.trim(), role: addMemberRole });
-      setAddMemberUserId('');
-      setAddMemberRole('member');
-      setShowAddMember(false);
-      setMembersPage(1);
-      fetchMembers();
-    } catch (err: any) {
-      setAddMemberError(err.message || 'Failed to add member');
-    } finally {
-      setAddMemberSubmitting(false);
-    }
-  };
 
   const handleRoleChange = async (member: OrganizationMember, role: OrganizationMemberRole) => {
     if (!organizationId) return;
@@ -267,7 +242,7 @@ const OrganizationMembersPage: React.FC = () => {
     }
   };
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -280,7 +255,7 @@ const OrganizationMembersPage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -323,7 +298,12 @@ const OrganizationMembersPage: React.FC = () => {
           <p className="page-subtitle">Manage who has access to {activeOrganization.name}.</p>
         </div>
 
-        {canManageMembers && (
+        {/* QA-BL-362 (QA-5B): say why the write controls are missing (policy D6). */}
+        <OrganizationReadOnlyNotice status={activeOrganization.status} detail="Members remain viewable, but inviting, changing roles or removing members is disabled." />
+
+        {/* QA-BL-312: the invitation list needs members:manage, which the backend refuses on an archived organization
+            (409), and every invitation action is a write; an archived organization shows the read-only member list only. */}
+        {canManageMembers && isMutable && (
           <div className="tabs mb-6">
             <button className={`tab ${tab === 'members' ? 'tab-active' : ''}`} onClick={() => setTab('members')}>
               Members
@@ -388,6 +368,7 @@ const OrganizationMembersPage: React.FC = () => {
             <div className="flex flex-wrap items-center gap-3 mb-4">
               <select
                 value={roleFilter}
+                aria-label="Filter by role"
                 onChange={(e) => {
                   setRoleFilter(e.target.value as OrganizationMemberRole | '');
                   setMembersPage(1);
@@ -404,6 +385,7 @@ const OrganizationMembersPage: React.FC = () => {
               </select>
               <select
                 value={statusFilter}
+                aria-label="Filter by status"
                 onChange={(e) => {
                   setStatusFilter(e.target.value as OrganizationMemberStatus | '');
                   setMembersPage(1);
@@ -416,72 +398,24 @@ const OrganizationMembersPage: React.FC = () => {
               </select>
 
               {canManageMembers && isMutable && (
-                <button onClick={() => setShowAddMember((v) => !v)} className="btn btn-primary ml-auto">
-                  <Plus size={16} />
-                  Add Member
+                <button
+                  onClick={() => {
+                    // QA-BL-017: people join through the email invitation flow, never by raw user ID.
+                    setTab('invitations');
+                    setShowInvite(true);
+                  }}
+                  className="btn btn-primary ml-auto"
+                >
+                  <Mail size={16} />
+                  Invite by Email
                 </button>
               )}
             </div>
 
-            {showAddMember && (
-              <form onSubmit={handleAddMember} className="card mb-4 space-y-4">
-                <p className="text-sm text-mentor-text-secondary">
-                  Add an existing, registered user by their <strong>User ID</strong>. To invite someone by email instead,
-                  use the Invitations tab.
-                </p>
-                {addMemberError && (
-                  <div className="flex items-start gap-2 bg-red-50 dark:bg-future-error/10 border border-red-200 dark:border-future-error/20 rounded-lg p-3">
-                    <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
-                    <p className="text-sm text-mentor-error">{addMemberError}</p>
-                  </div>
-                )}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label htmlFor="add-member-userid" className="label">
-                      User ID
-                    </label>
-                    <input
-                      id="add-member-userid"
-                      type="text"
-                      value={addMemberUserId}
-                      onChange={(e) => setAddMemberUserId(e.target.value)}
-                      className="input"
-                      placeholder="Mongo user id"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="add-member-role" className="label">
-                      Role
-                    </label>
-                    <select
-                      id="add-member-role"
-                      value={addMemberRole}
-                      onChange={(e) => setAddMemberRole(e.target.value as OrganizationMemberRole)}
-                      className="input"
-                    >
-                      {ASSIGNABLE_MEMBER_ROLES.map((role) => (
-                        <option key={role} value={role}>
-                          {role.charAt(0).toUpperCase() + role.slice(1)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <button type="submit" disabled={addMemberSubmitting} className="btn btn-primary">
-                    {addMemberSubmitting ? 'Adding...' : 'Add Member'}
-                  </button>
-                  <button type="button" onClick={() => setShowAddMember(false)} className="btn btn-secondary">
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            )}
-
             {memberActionError && (
-              <div className="flex items-start gap-2 bg-red-50 dark:bg-future-error/10 border border-red-200 dark:border-future-error/20 rounded-lg p-3 mb-4">
-                <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
-                <p className="text-sm text-mentor-error">{memberActionError}</p>
+              <div className="alert alert-danger mb-4" role="alert">
+                <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                <p>{memberActionError}</p>
               </div>
             )}
 
@@ -505,24 +439,24 @@ const OrganizationMembersPage: React.FC = () => {
                   <p className="text-sm text-mentor-text-secondary">No members match these filters.</p>
                 </div>
               ) : (
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Members">
                   <table className="min-w-full">
                     <thead>
-                      <tr className="border-b border-mentor-border">
-                        <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-mentor-text-muted">
+                      <tr className="table-head border-b border-mentor-border dark:border-future-border">
+                        <th className="px-6 py-3 text-left">
                           Member
                         </th>
-                        <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-mentor-text-muted">
+                        <th className="px-6 py-3 text-left">
                           Role
                         </th>
-                        <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-mentor-text-muted">
+                        <th className="px-6 py-3 text-left">
                           Status
                         </th>
-                        <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-mentor-text-muted">
+                        <th className="px-6 py-3 text-left">
                           Joined
                         </th>
                         {canManageMembers && (
-                          <th className="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wide text-mentor-text-muted">
+                          <th className="px-6 py-3 text-right">
                             Actions
                           </th>
                         )}
@@ -531,8 +465,12 @@ const OrganizationMembersPage: React.FC = () => {
                     <tbody className="divide-y divide-mentor-border">
                       {members.map((member) => {
                         const isOwner = member.role === 'owner';
+                        const canChangeRow = canChangeMemberRow(member);
+                        // A row's current role stays visible even when it is not assignable here (admin for a
+                        // non-owner, or an older role the organization type no longer holds).
+                        const roleOptions = assignableRoles.includes(member.role) ? assignableRoles : [member.role, ...assignableRoles];
                         return (
-                          <tr key={member.id}>
+                          <tr key={member.id} className="hover:bg-mentor-surface/60 dark:hover:bg-future-elevated/60">
                             <td className="px-6 py-3">
                               <div className="text-sm font-medium text-mentor-text">
                                 {member.user?.name || 'Unknown user'}
@@ -540,14 +478,15 @@ const OrganizationMembersPage: React.FC = () => {
                               <div className="text-xs text-mentor-text-muted">{member.user?.email || '—'}</div>
                             </td>
                             <td className="px-6 py-3">
-                              {canManageMembers && !isOwner && isMutable ? (
+                              {canManageMembers && !isOwner && isMutable && canChangeRow ? (
                                 <select
                                   value={member.role}
+                                  aria-label={`Role for ${member.user?.name || member.user?.email || 'member'}`}
                                   onChange={(e) => handleRoleChange(member, e.target.value as OrganizationMemberRole)}
                                   className="input w-auto py-1.5 text-xs"
                                 >
-                                  {ASSIGNABLE_MEMBER_ROLES.map((role) => (
-                                    <option key={role} value={role}>
+                                  {roleOptions.map((role) => (
+                                    <option key={role} value={role} disabled={!assignableRoles.includes(role)}>
                                       {role.charAt(0).toUpperCase() + role.slice(1)}
                                     </option>
                                   ))}
@@ -566,7 +505,10 @@ const OrganizationMembersPage: React.FC = () => {
                             </td>
                             {canManageMembers && (
                               <td className="px-6 py-3 text-right">
-                                {!isOwner && isMutable && (
+                                {!isOwner && isMutable && !canChangeRow && (
+                                  <span className="text-xs text-mentor-text-muted">Only the owner can change an admin</span>
+                                )}
+                                {!isOwner && isMutable && canChangeRow && (
                                   <div className="flex items-center justify-end gap-2">
                                     {member.status === 'active' ? (
                                       <button
@@ -639,10 +581,13 @@ const OrganizationMembersPage: React.FC = () => {
 
             {showInvite && (
               <form onSubmit={handleInvite} className="card mb-4 space-y-4">
+                <p className="text-sm text-mentor-text-secondary">
+                  We'll email an invitation link. The person joins with the chosen role once they accept it.
+                </p>
                 {inviteError && (
-                  <div className="flex items-start gap-2 bg-red-50 dark:bg-future-error/10 border border-red-200 dark:border-future-error/20 rounded-lg p-3">
-                    <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
-                    <p className="text-sm text-mentor-error">{inviteError}</p>
+                  <div className="alert alert-danger" role="alert">
+                    <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                    <p>{inviteError}</p>
                   </div>
                 )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -669,7 +614,7 @@ const OrganizationMembersPage: React.FC = () => {
                       onChange={(e) => setInviteRole(e.target.value as OrganizationMemberRole)}
                       className="input"
                     >
-                      {ASSIGNABLE_MEMBER_ROLES.map((role) => (
+                      {assignableRoles.map((role) => (
                         <option key={role} value={role}>
                           {role.charAt(0).toUpperCase() + role.slice(1)}
                         </option>
@@ -708,33 +653,33 @@ const OrganizationMembersPage: React.FC = () => {
                   <p className="text-sm text-mentor-text-secondary">No invitations yet.</p>
                 </div>
               ) : (
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Invitations">
                   <table className="min-w-full">
                     <thead>
-                      <tr className="border-b border-mentor-border">
-                        <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-mentor-text-muted">
+                      <tr className="table-head border-b border-mentor-border dark:border-future-border">
+                        <th className="px-6 py-3 text-left">
                           Email
                         </th>
-                        <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-mentor-text-muted">
+                        <th className="px-6 py-3 text-left">
                           Role
                         </th>
-                        <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-mentor-text-muted">
+                        <th className="px-6 py-3 text-left">
                           Status
                         </th>
-                        <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-mentor-text-muted">
+                        <th className="px-6 py-3 text-left">
                           Expires
                         </th>
-                        <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-mentor-text-muted">
+                        <th className="px-6 py-3 text-left">
                           Created
                         </th>
-                        <th className="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wide text-mentor-text-muted">
+                        <th className="px-6 py-3 text-right">
                           Actions
                         </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-mentor-border">
                       {invitations.map((invitation) => (
-                        <tr key={invitation.id}>
+                        <tr key={invitation.id} className="hover:bg-mentor-surface/60 dark:hover:bg-future-elevated/60">
                           <td className="px-6 py-3 text-sm text-mentor-text">{invitation.email}</td>
                           <td className="px-6 py-3">
                             <span className="badge badge-info capitalize">{invitation.role}</span>

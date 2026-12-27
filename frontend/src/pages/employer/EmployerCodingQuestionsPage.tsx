@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import AuthenticatedLayout from '../../components/AuthenticatedLayout';
 import { useOrganization } from '../../contexts/OrganizationContext';
+import { useRouteOrganization } from '../../hooks/useRouteOrganization';
 import employerApi, {
   EmployerCodingQuestionSummary,
   EmployerJob,
@@ -9,6 +10,7 @@ import employerApi, {
   EmployerCodingQuestionDifficulty,
 } from '../../api/employerApi';
 import { AlertCircle, Loader2, Code2, Plus, X } from 'lucide-react';
+import { isOrganizationReadOnly } from '../../utils/organizationReadOnly';
 
 const formatDate = (value: string) => new Date(value).toLocaleDateString();
 
@@ -24,11 +26,8 @@ const EmployerCodingQuestionsPage: React.FC = () => {
   const { organizationId } = useParams<{ organizationId: string }>();
   const navigate = useNavigate();
   const {
-    activeOrganizationId,
     activeOrganization,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -49,15 +48,10 @@ const EmployerCodingQuestionsPage: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
-
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
   const canView = hasPermission('organization:view');
-  const canManage = hasPermission('interviews:manage') && activeOrganization?.status !== 'archived';
+  const canManage = hasPermission('interviews:manage') && !isOrganizationReadOnly(activeOrganization?.status);
 
   const fetchQuestions = useCallback(async () => {
     if (!organizationId) return;
@@ -129,7 +123,7 @@ const EmployerCodingQuestionsPage: React.FC = () => {
     }
   };
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -142,7 +136,7 @@ const EmployerCodingQuestionsPage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -204,14 +198,15 @@ const EmployerCodingQuestionsPage: React.FC = () => {
                   setShowForm(false);
                   resetForm();
                 }}
+                aria-label="Close form"
                 className="text-mentor-text-muted hover:text-mentor-text"
               >
                 <X size={18} />
               </button>
             </div>
             <div>
-              <label className="label">Job</label>
-              <select value={jobId} onChange={(e) => setJobId(e.target.value)} className="input">
+              <label htmlFor="f-codingquestions-job" className="label">Job</label>
+              <select id="f-codingquestions-job" value={jobId} onChange={(e) => setJobId(e.target.value)} className="input">
                 <option value="">Select a job...</option>
                 {jobs.map((j) => (
                   <option key={j.id} value={j.id}>
@@ -221,12 +216,12 @@ const EmployerCodingQuestionsPage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="label">Title</label>
-              <input value={title} onChange={(e) => setTitle(e.target.value)} className="input" maxLength={200} placeholder="Two Sum" />
+              <label htmlFor="f-codingquestions-title" className="label">Title</label>
+              <input id="f-codingquestions-title" value={title} onChange={(e) => setTitle(e.target.value)} className="input" maxLength={200} placeholder="Two Sum" />
             </div>
             <div>
-              <label className="label">Description</label>
-              <textarea
+              <label htmlFor="f-codingquestions-description" className="label">Description</label>
+              <textarea id="f-codingquestions-description"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 className="input"
@@ -237,16 +232,16 @@ const EmployerCodingQuestionsPage: React.FC = () => {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="label">Difficulty</label>
-                <select value={difficulty} onChange={(e) => setDifficulty(e.target.value as EmployerCodingQuestionDifficulty)} className="input">
+                <label htmlFor="f-codingquestions-difficulty" className="label">Difficulty</label>
+                <select id="f-codingquestions-difficulty" value={difficulty} onChange={(e) => setDifficulty(e.target.value as EmployerCodingQuestionDifficulty)} className="input">
                   <option value="easy">Easy</option>
                   <option value="medium">Medium</option>
                   <option value="hard">Hard</option>
                 </select>
               </div>
               <div>
-                <label className="label">Time Limit (ms)</label>
-                <input
+                <label htmlFor="f-codingquestions-time-limit-ms" className="label">Time Limit (ms)</label>
+                <input id="f-codingquestions-time-limit-ms"
                   type="number"
                   min={500}
                   max={10000}
@@ -256,8 +251,8 @@ const EmployerCodingQuestionsPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="label">Memory Limit (MB)</label>
-                <input
+                <label htmlFor="f-codingquestions-memory-limit-mb" className="label">Memory Limit (MB)</label>
+                <input id="f-codingquestions-memory-limit-mb"
                   type="number"
                   min={16}
                   max={1024}
@@ -302,7 +297,7 @@ const EmployerCodingQuestionsPage: React.FC = () => {
             <p className="text-sm text-mentor-text-secondary">No coding questions yet.</p>
           </div>
         ) : (
-          <div className="card overflow-x-auto">
+          <div tabIndex={0} role="region" aria-label="Scrollable content" className="card overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-xs text-mentor-text-muted border-b border-mentor-border">

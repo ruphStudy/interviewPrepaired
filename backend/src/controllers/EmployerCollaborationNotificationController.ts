@@ -4,6 +4,7 @@ import { employerCollaborationNotificationService } from '../services/EmployerCo
 import { ApiError } from '../utils/ApiError';
 import { successResponse } from '../utils/ApiResponse';
 import { catchAsync } from '../utils/catchAsync';
+import { parseListPaging } from '../utils/listPaging';
 
 /** Runs behind `requireOrganizationPermission(ORGANIZATION_VIEW)` (see organization.routes.ts) — `req.organizationContext` is always present by the time this runs. In-app only — no email/SMS/push. */
 export class EmployerCollaborationNotificationController {
@@ -14,8 +15,8 @@ export class EmployerCollaborationNotificationController {
       throw new ApiError(500, 'Organization context missing');
     }
 
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = Math.min(parseInt(req.query.limit as string) || 20, 100);
+    // QA-BL-082: zero/negative/non-numeric page or limit is a 400 (never a 500 or a negative pagination echo).
+    const { page, limit } = parseListPaging(req.query, { defaultLimit: 20, maxLimit: 100 });
     const unreadOnly = req.query.unreadOnly === 'true';
 
     const result = await employerCollaborationNotificationService.listNotifications(

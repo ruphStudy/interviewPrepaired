@@ -13,6 +13,8 @@ import publicEmployerInterviewInvitationApi, {
   PublicConsentDisclosure,
 } from '../api/publicEmployerInterviewInvitationApi';
 import { Briefcase, AlertCircle, Loader2, CheckCircle2, Clock3 } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
+import candidatePortalApi from '../api/candidatePortalApi';
 
 /**
  * Fully PUBLIC page (not wrapped in ProtectedRoute, no login required at
@@ -97,6 +99,27 @@ const EmployerInterviewInvitePage: React.FC = () => {
   });
   const lastProctoringEventAtRef = useRef<Record<string, number>>({});
 
+  // QA-BL-046/047 (QA-6B): a signed-in candidate can add this assessment to their account (durable link). Optional:
+  // taking the assessment never requires an account. Anonymous visitors see nothing of this.
+  const { isAuthenticated, user } = useAuth();
+  const [claiming, setClaiming] = useState(false);
+  const [claimed, setClaimed] = useState(false);
+  const [claimError, setClaimError] = useState<string | null>(null);
+
+  const handleClaim = async () => {
+    if (!token) return;
+    setClaiming(true);
+    setClaimError(null);
+    try {
+      await candidatePortalApi.claimInvitationLink(token);
+      setClaimed(true);
+    } catch (err: unknown) {
+      setClaimError((err instanceof Error && err.message) || 'This assessment could not be added to your account.');
+    } finally {
+      setClaiming(false);
+    }
+  };
+
   const fetchInvitation = useCallback(async () => {
     if (!token) return;
     setLoading(true);
@@ -106,9 +129,11 @@ const EmployerInterviewInvitePage: React.FC = () => {
       const response = await publicEmployerInterviewInvitationApi.getPublicEmployerInterviewInvitation(token);
       setInvitation(response.data.invitation);
     } catch (err: any) {
-      const message = err.message || 'This invitation link is invalid or no longer available.';
+      const fallback = 'This invitation link is invalid or no longer available.';
+      const message = err.message || fallback;
       setIsExpired(/expired/i.test(message));
-      setError(message);
+      // A malformed or unknown token comes back as a generic status phrase; show candidates plain words instead.
+      setError(/^(validation error|not found|bad request)$/i.test(message.trim()) ? fallback : message);
     } finally {
       setLoading(false);
     }
@@ -793,7 +818,7 @@ const EmployerInterviewInvitePage: React.FC = () => {
                   <div className="mt-6 pt-4 border-t border-mentor-border text-left">
                     <h3 className="section-title text-base mb-1">Coding Assessment</h3>
                     <p className="text-xs text-mentor-text-muted mb-3">
-                      Execution is not available yet — your code is saved for review. No fake "Run" button.
+                      Save drafts, submit your code, then run the tests on your latest submission.
                     </p>
 
                     {currentCodingQuestion && (
@@ -950,7 +975,23 @@ const EmployerInterviewInvitePage: React.FC = () => {
               </>
             ) : consentLoading ? (
               <Loader2 className="w-6 h-6 text-primary-600 animate-spin mx-auto" />
-            ) : consentDisclosure && !consentDisclosure.alreadyConsented ? (
+            ) : !consentDisclosure ? (
+              // QA-BL-164: Prepare Interview is only offered once consent is recorded, so a
+              // failed disclosure load is shown with a way to retry instead of falling through.
+              consentError ? (
+                <div className="text-left space-y-3">
+                  <div className="flex items-start gap-2 bg-red-50 dark:bg-future-error/10 border border-red-200 dark:border-future-error/20 rounded-lg p-3 text-left">
+                    <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
+                    <p className="text-sm text-mentor-error">{consentError}</p>
+                  </div>
+                  <button onClick={fetchConsentDisclosure} className="btn btn-secondary w-full justify-center">
+                    Try Again
+                  </button>
+                </div>
+              ) : (
+                <Loader2 className="w-6 h-6 text-primary-600 animate-spin mx-auto" />
+              )
+            ) : !consentDisclosure.alreadyConsented ? (
               <div className="text-left space-y-3">
                 <h3 className="section-title text-base">Before you begin</h3>
                 <div className="surface-muted p-3 text-sm text-mentor-text-secondary">{consentDisclosure.disclosure}</div>
@@ -1033,6 +1074,39 @@ const EmployerInterviewInvitePage: React.FC = () => {
               {accepting ? 'Accepting...' : 'Accept Interview Invitation'}
             </button>
           </>
+        )}
+
+        {!loading && !error && invitation && isAuthenticated && (
+          <section aria-labelledby="claim-assessment-title" className="surface-muted p-4 mt-6 text-left">
+            <h3 id="claim-assessment-title" className="text-sm font-medium text-mentor-text mb-1">
+              Keep this assessment in your account
+            </h3>
+            {claimed ? (
+              <>
+                <p className="flex items-start gap-2 text-sm text-mentor-success mb-3" role="status">
+                  <CheckCircle2 size={16} className="mt-0.5 shrink-0" />
+                  Added to your Candidate Portal.
+                </p>
+                {/* Full navigation so the app reloads the signed-in user's candidate access (sidebar entry included). */}
+                <a href="/candidate-portal" className="btn btn-secondary">Open Candidate Portal</a>
+              </>
+            ) : (
+              <>
+                <p className="text-xs text-mentor-text-secondary mb-3">
+                  Signed in as {user?.email}. This works only if the invitation was sent to this address.
+                </p>
+                {claimError && (
+                  <div className="flex items-start gap-2 bg-red-50 dark:bg-future-error/10 border border-red-200 dark:border-future-error/20 rounded-lg p-3 mb-3">
+                    <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
+                    <p className="text-sm text-mentor-error">{claimError}</p>
+                  </div>
+                )}
+                <button onClick={handleClaim} disabled={claiming} className="btn btn-secondary">
+                  {claiming ? 'Adding...' : 'Add to my account'}
+                </button>
+              </>
+            )}
+          </section>
         )}
       </div>
     </div>

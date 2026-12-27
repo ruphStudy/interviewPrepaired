@@ -45,7 +45,7 @@ const CreditHistoryPage: React.FC = () => {
 
   return (
     <AuthenticatedLayout>
-      <main className="page-container py-8">
+      <div className="page-container py-8">
         <div className="page-header">
           <button
             onClick={() => navigate('/account')}
@@ -78,7 +78,7 @@ const CreditHistoryPage: React.FC = () => {
               <p className="text-sm text-mentor-text-secondary">No credit transactions yet.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Credit transactions">
               <table className="min-w-full">
                 <thead>
                   <tr className="border-b border-mentor-border">
@@ -158,7 +158,7 @@ const CreditHistoryPage: React.FC = () => {
             </div>
           )}
         </div>
-      </main>
+      </div>
     </AuthenticatedLayout>
   );
 };

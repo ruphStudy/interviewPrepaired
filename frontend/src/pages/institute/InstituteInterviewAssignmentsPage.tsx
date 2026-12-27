@@ -1,7 +1,9 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import AuthenticatedLayout from '../../components/AuthenticatedLayout';
+import StudentSearchCombobox from '../../components/StudentSearchCombobox';
 import { useOrganization } from '../../contexts/OrganizationContext';
+import { useRouteOrganization } from '../../hooks/useRouteOrganization';
 import instituteApi, {
   StudentInterviewAssignment,
   StudentInterviewAssignmentStatus,
@@ -20,6 +22,8 @@ import {
   ExternalLink,
   X,
 } from 'lucide-react';
+import { isOrganizationReadOnly } from '../../utils/organizationReadOnly';
+import OrganizationReadOnlyNotice from '../../components/OrganizationReadOnlyNotice';
 
 const PAGE_LIMIT = 20;
 const MAX_ASSIGN_STUDENTS = 200;
@@ -43,16 +47,17 @@ const InstituteInterviewAssignmentsPage: React.FC = () => {
   const { organizationId } = useParams<{ organizationId: string }>();
   const navigate = useNavigate();
   const {
-    activeOrganizationId,
     activeOrganization,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
   const [assignments, setAssignments] = useState<StudentInterviewAssignment[]>([]);
   const [students, setStudents] = useState<InstituteStudent[]>([]);
+  const [studentsTotal, setStudentsTotal] = useState(0);
+  // Server-side matches for the assign picker, used only when the roster lookup is truncated (QA-BL-140).
+  const [remoteStudentMatches, setRemoteStudentMatches] = useState<InstituteStudent[] | null>(null);
+  const [studentDirectory, setStudentDirectory] = useState<Record<string, InstituteStudent>>({});
   const [templates, setTemplates] = useState<InstituteInterviewTemplate[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -74,35 +79,48 @@ const InstituteInterviewAssignmentsPage: React.FC = () => {
   const [assignError, setAssignError] = useState<string | null>(null);
   const [assignResult, setAssignResult] = useState<AssignInterviewResult | null>(null);
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
-
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
-  const canView = hasPermission('interviews:view');
-  const canManage = hasPermission('interviews:manage') && activeOrganization?.status !== 'archived';
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
+  // QA-BL-434: student assignment records need candidates:view too (owner, admin, trainer — not a plain member).
+  const canView = hasPermission('interviews:view') && hasPermission('candidates:view');
+  const canManage = hasPermission('interviews:manage') && !isOrganizationReadOnly(activeOrganization?.status);
+  // QA-BL-361: the template list requires question-sets:view (a plain member gets 403); rows carry their own names.
+  const canViewTemplates = hasPermission('question-sets:view');
   const totalPages = Math.max(1, Math.ceil(total / PAGE_LIMIT));
   const studentLabel = (id: string) => {
-    const s = students.find((st) => st.id === id);
+    const s = studentDirectory[id];
     return s ? `${s.firstName} ${s.lastName || ''}`.trim() : id;
   };
   const templateName = (id: string) => templates.find((t) => t.id === id)?.name || id;
+  // List rows carry their own names (QA-BL-140); the roster/template lookups are only a fallback.
+  const rowStudentName = (a: StudentInterviewAssignment) => a.studentName || studentLabel(a.studentId);
+  const rowTemplateName = (a: StudentInterviewAssignment) => a.templateName || templateName(a.templateId);
+  const rosterTruncated = studentsTotal > students.length;
+
+  const rememberStudents = useCallback((list: InstituteStudent[]) => {
+    setStudentDirectory((prev) => {
+      const next = { ...prev };
+      for (const st of list) next[st.id] = st;
+      return next;
+    });
+  }, []);
 
   const fetchOptions = useCallback(async () => {
     if (!organizationId) return;
-    try {
-      const [studentsResponse, templatesResponse] = await Promise.all([
-        instituteApi.listStudents(organizationId, { limit: 200, status: 'active' }),
-        instituteApi.listTemplates(organizationId, { limit: 100, status: 'active' }),
-      ]);
-      setStudents(studentsResponse.data.students);
-      setTemplates(templatesResponse.data.templates);
-    } catch {
-      // Non-fatal — name resolution/form options just won't populate.
+    // The backend caps list endpoints at 100 per page; a larger limit is rejected with 400, which previously
+    // dropped both lookups and left raw ids in the table. Each lookup now fails independently.
+    const [studentsResult, templatesResult] = await Promise.allSettled([
+      instituteApi.listStudents(organizationId, { limit: 100, status: 'active' }),
+      canViewTemplates ? instituteApi.listTemplates(organizationId, { limit: 100, status: 'active' }) : Promise.resolve(null),
+    ]);
+    // Non-fatal — name resolution/form options just won't populate for a lookup that failed.
+    if (studentsResult.status === 'fulfilled') {
+      setStudents(studentsResult.value.data.students);
+      setStudentsTotal(studentsResult.value.data.pagination.total);
+      rememberStudents(studentsResult.value.data.students);
     }
-  }, [organizationId]);
+    if (templatesResult.status === 'fulfilled' && templatesResult.value) setTemplates(templatesResult.value.data.templates);
+  }, [organizationId, rememberStudents, canViewTemplates]);
 
   const fetchAssignments = useCallback(async () => {
     if (!organizationId) return;
@@ -130,7 +148,6 @@ const InstituteInterviewAssignmentsPage: React.FC = () => {
       fetchOptions();
       fetchAssignments();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isSyncing, activeOrganization, canView, fetchOptions, fetchAssignments]);
 
   const toggleStudent = (id: string) => {
@@ -142,9 +159,37 @@ const InstituteInterviewAssignmentsPage: React.FC = () => {
     });
   };
 
-  const filteredStudentsForAssign = students.filter((s) =>
-    `${s.firstName} ${s.lastName || ''} ${s.email || ''}`.toLowerCase().includes(studentSearch.toLowerCase())
-  );
+  // The roster lookup is capped at 100 active students. When the institute has more, a search term is also
+  // sent to the students list's own search so every active student can be found and assigned (QA-BL-140).
+  const studentSearchRequestId = useRef(0);
+  useEffect(() => {
+    const term = studentSearch.trim();
+    const requestId = ++studentSearchRequestId.current;
+    if (!organizationId || !showAssign || !rosterTruncated || !term) {
+      setRemoteStudentMatches(null);
+      return;
+    }
+    const timer = window.setTimeout(async () => {
+      try {
+        const response = await instituteApi.listStudents(organizationId, { search: term, status: 'active', limit: 100 });
+        if (requestId !== studentSearchRequestId.current) return;
+        setRemoteStudentMatches(response.data.students);
+        rememberStudents(response.data.students);
+      } catch {
+        // Non-fatal — the picker keeps showing the matches from the loaded roster.
+        if (requestId === studentSearchRequestId.current) setRemoteStudentMatches(null);
+      }
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [organizationId, showAssign, rosterTruncated, studentSearch, rememberStudents]);
+
+  const filteredStudentsForAssign = useMemo(() => {
+    const term = studentSearch.toLowerCase();
+    const local = students.filter((s) => `${s.firstName} ${s.lastName || ''} ${s.email || ''}`.toLowerCase().includes(term));
+    if (!remoteStudentMatches) return local;
+    const seen = new Set(local.map((s) => s.id));
+    return [...local, ...remoteStudentMatches.filter((s) => !seen.has(s.id))];
+  }, [students, studentSearch, remoteStudentMatches]);
 
   const handleAssign = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -192,7 +237,7 @@ const InstituteInterviewAssignmentsPage: React.FC = () => {
 
   const handleCancel = async (assignment: StudentInterviewAssignment) => {
     if (!organizationId) return;
-    if (!window.confirm(`Cancel this interview assignment for ${studentLabel(assignment.studentId)}?`)) return;
+    if (!window.confirm(`Cancel this interview assignment for ${rowStudentName(assignment)}?`)) return;
     setActionError(null);
     setActionLoadingId(assignment.assignmentId);
     try {
@@ -205,7 +250,7 @@ const InstituteInterviewAssignmentsPage: React.FC = () => {
     }
   };
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -218,7 +263,7 @@ const InstituteInterviewAssignmentsPage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -275,23 +320,25 @@ const InstituteInterviewAssignmentsPage: React.FC = () => {
           <p className="page-subtitle">Assign and track interview templates for students at {activeOrganization.name}.</p>
         </div>
 
+        {/* QA-BL-362 (QA-5B): say why the write controls are missing (policy D6). */}
+        <OrganizationReadOnlyNotice status={activeOrganization.status} detail="Assignments remain viewable, but assigning, starting or cancelling interviews is disabled." />
+
         <div className="flex flex-wrap items-center gap-3 mb-4">
-          <select
+          {/* QA-5: a server-backed search, so students beyond the first 100 of the roster can be filtered on. */}
+          <StudentSearchCombobox
+            organizationId={organizationId || ''}
+            label="Filter by student"
+            allLabel="All students"
+            status="active"
             value={studentFilter}
-            onChange={(e) => {
-              setStudentFilter(e.target.value);
+            selectedName={studentFilter ? studentLabel(studentFilter) : undefined}
+            onChange={(id, student) => {
+              if (student) rememberStudents([student]);
+              setStudentFilter(id);
               setPage(1);
             }}
-            className="input w-auto"
-          >
-            <option value="">All students</option>
-            {students.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.firstName} {s.lastName}
-              </option>
-            ))}
-          </select>
-          <select
+          />
+          <select aria-label="Filter by template"
             value={templateFilter}
             onChange={(e) => {
               setTemplateFilter(e.target.value);
@@ -306,7 +353,7 @@ const InstituteInterviewAssignmentsPage: React.FC = () => {
               </option>
             ))}
           </select>
-          <select
+          <select aria-label="Filter by status"
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value as StudentInterviewAssignmentStatus | '');
@@ -338,14 +385,14 @@ const InstituteInterviewAssignmentsPage: React.FC = () => {
         {showAssign && (
           <form onSubmit={handleAssign} className="card mb-4 space-y-4">
             {assignError && (
-              <div className="flex items-start gap-2 bg-red-50 dark:bg-future-error/10 border border-red-200 dark:border-future-error/20 rounded-lg p-3">
-                <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
-                <p className="text-sm text-mentor-error">{assignError}</p>
+              <div className="alert alert-danger" role="alert">
+                <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                <p>{assignError}</p>
               </div>
             )}
             <div>
-              <label className="label">Template</label>
-              <select value={assignTemplateId} onChange={(e) => setAssignTemplateId(e.target.value)} className="input">
+              <label htmlFor="f-institute-interview-assignments-template" className="label">Template</label>
+              <select id="f-institute-interview-assignments-template" value={assignTemplateId} onChange={(e) => setAssignTemplateId(e.target.value)} className="input">
                 <option value="">Select a template</option>
                 {templates.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -355,10 +402,11 @@ const InstituteInterviewAssignmentsPage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="label">
+              <label htmlFor="f-institute-interview-assignments-students" className="label">
                 Students ({selectedStudentIds.size} selected, max {MAX_ASSIGN_STUDENTS})
               </label>
               <input
+                id="f-institute-interview-assignments-students"
                 type="text"
                 value={studentSearch}
                 onChange={(e) => setStudentSearch(e.target.value)}
@@ -382,13 +430,14 @@ const InstituteInterviewAssignmentsPage: React.FC = () => {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="label">Due Date (optional)</label>
-                <input type="date" value={dueAt} onChange={(e) => setDueAt(e.target.value)} className="input" />
+                <label htmlFor="f-institute-interview-assignments-due-date" className="label">Due Date (optional)</label>
+                <input id="f-institute-interview-assignments-due-date" type="date" value={dueAt} onChange={(e) => setDueAt(e.target.value)} className="input" />
               </div>
             </div>
             <div>
-              <label className="label">Instructions (optional)</label>
+              <label htmlFor="f-institute-interview-assignments-instructions" className="label">Instructions (optional)</label>
               <textarea
+                id="f-institute-interview-assignments-instructions"
                 value={instructions}
                 onChange={(e) => setInstructions(e.target.value)}
                 className="input"
@@ -427,9 +476,9 @@ const InstituteInterviewAssignmentsPage: React.FC = () => {
         )}
 
         {actionError && (
-          <div className="flex items-start gap-2 bg-red-50 dark:bg-future-error/10 border border-red-200 dark:border-future-error/20 rounded-lg p-3 mb-4">
-            <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
-            <p className="text-sm text-mentor-error">{actionError}</p>
+          <div className="alert alert-danger mb-4" role="alert">
+            <AlertCircle size={16} className="mt-0.5 shrink-0" />
+            <p>{actionError}</p>
             <button onClick={() => setActionError(null)} className="ml-auto shrink-0" aria-label="Dismiss">
               <X size={14} className="text-mentor-error" />
             </button>
@@ -459,7 +508,7 @@ const InstituteInterviewAssignmentsPage: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="min-w-full">
                 <thead>
-                  <tr className="border-b border-mentor-border">
+                  <tr className="table-head border-b border-mentor-border dark:border-future-border">
                     <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-mentor-text-muted">
                       Student
                     </th>
@@ -483,9 +532,9 @@ const InstituteInterviewAssignmentsPage: React.FC = () => {
                 <tbody className="divide-y divide-mentor-border">
                   {assignments.map((assignment) => (
                     <tr key={assignment.assignmentId}>
-                      <td className="px-6 py-3 text-sm text-mentor-text">{studentLabel(assignment.studentId)}</td>
+                      <td className="px-6 py-3 text-sm text-mentor-text">{rowStudentName(assignment)}</td>
                       <td className="px-6 py-3">
-                        <div className="text-sm text-mentor-text">{templateName(assignment.templateId)}</div>
+                        <div className="text-sm text-mentor-text">{rowTemplateName(assignment)}</div>
                         {assignment.instructions && (
                           <div className="text-xs text-mentor-text-muted truncate max-w-xs">{assignment.instructions}</div>
                         )}

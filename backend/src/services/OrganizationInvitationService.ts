@@ -2,7 +2,8 @@ import crypto from 'crypto';
 import { Types } from 'mongoose';
 import Organization, { IOrganization } from '../models/Organization.model';
 import OrganizationMember from '../models/OrganizationMember.model';
-import OrganizationInvitation, { IOrganizationInvitation } from '../models/OrganizationInvitation.model';
+import OrganizationInvitation, { IOrganizationInvitation, PENDING_INVITATION_UNIQUE_INDEX } from '../models/OrganizationInvitation.model';
+import { isDuplicateKeyError } from '../middleware/errorHandler';
 import { OrganizationMemberRole, OrganizationMemberStatus } from '../constants/organizationMember';
 import { OrganizationInvitationStatus, INVITATION_EXPIRY_MS } from '../constants/organizationInvitation';
 import { OrganizationStatus } from '../constants/organization';
@@ -10,8 +11,9 @@ import { OrganizationPermission, hasOrganizationPermission } from '../constants/
 import { User } from '../models/user.model';
 import { USER_PRIVATE_FIELDS } from '../constants/userPrivateFields';
 import { userIdentityService, normalizeEmail } from './UserIdentityService';
-import { organizationMemberService } from './OrganizationMemberService';
+import { organizationMemberService, assertMemberRoleAllowedForOrganization, ownerRequiredForAdminChangeError } from './OrganizationMemberService';
 import { authSessionService } from './AuthSessionService';
+import { authSecurityEventService } from './AuthSecurityEventService';
 import { ApiError } from '../utils/ApiError';
 import { transactionalEmailService } from './TransactionalEmailService';
 import { renderOrganizationInvitationEmail } from '../emails/templates';
@@ -30,6 +32,16 @@ interface ListInvitationsParams {
   limit: number;
   status?: OrganizationInvitationStatus;
   role?: OrganizationMemberRole;
+}
+
+const MAX_PENDING_INVITATION_ATTEMPTS = 3;
+
+/** E11000 on the one-pending-invitation-per-email index (QA-BL-092) — not any other duplicate (e.g. tokenHash). */
+function isPendingInvitationConflict(error: unknown): boolean {
+  if (!isDuplicateKeyError(error)) return false;
+  const e = error as { keyPattern?: Record<string, unknown>; message?: string };
+  if (e.keyPattern) return 'email' in e.keyPattern && 'organizationId' in e.keyPattern;
+  return String(e.message ?? '').includes(PENDING_INVITATION_UNIQUE_INDEX);
 }
 
 /**
@@ -52,9 +64,15 @@ export class OrganizationInvitationService {
     if (params.role === OrganizationMemberRole.OWNER) {
       throw new ApiError(400, 'Cannot invite a user as owner');
     }
+    // QA-BL-008 (QA-5C): only the owner may grant the admin role, including by invitation.
+    if (params.role === OrganizationMemberRole.ADMIN && actingRole !== OrganizationMemberRole.OWNER) {
+      throw ownerRequiredForAdminChangeError();
+    }
 
     const organization = await this.getOrganizationById(organizationId);
     this.assertOrganizationMutable(organization);
+    // QA-BL-014 (QA-5C): the invited role must exist for this organization type.
+    assertMemberRoleAllowedForOrganization(organization, params.role);
 
     const normalizedEmail = normalizeEmail(params.email);
 
@@ -152,35 +170,50 @@ export class OrganizationInvitationService {
     const expiresAt = new Date(Date.now() + INVITATION_EXPIRY_MS);
     const invitedByObjectId = new Types.ObjectId(invitedByUserId);
 
-    const existingPending = await OrganizationInvitation.findOne({
-      organizationId: organization._id,
-      email: normalizedEmail,
-      status: OrganizationInvitationStatus.PENDING,
-    });
+    // QA-BL-092: the partial unique index {organizationId, email} (status pending) guarantees one pending row. When
+    // a simultaneous request inserts first, our insert fails with E11000 and we loop once more to rotate the row that
+    // won — so every caller still gets a working answer (the latest rotation's link is the live one), never a 500.
+    for (let attempt = 1; ; attempt += 1) {
+      const existingPending = await OrganizationInvitation.findOne({
+        organizationId: organization._id,
+        email: normalizedEmail,
+        status: OrganizationInvitationStatus.PENDING,
+      });
 
-    if (existingPending) {
-      existingPending.tokenHash = tokenHash;
-      existingPending.expiresAt = expiresAt;
-      existingPending.role = role;
-      existingPending.invitedByUserId = invitedByObjectId;
-      await existingPending.save();
+      if (existingPending) {
+        existingPending.tokenHash = tokenHash;
+        existingPending.expiresAt = expiresAt;
+        existingPending.role = role;
+        existingPending.invitedByUserId = invitedByObjectId;
+        await existingPending.save();
 
-      await this.sendInvitationEmail(organization, existingPending, token, invitedByObjectId);
-      return { invitation: existingPending, token };
+        await this.sendInvitationEmail(organization, existingPending, token, invitedByObjectId);
+        return { invitation: existingPending, token };
+      }
+
+      let invitation: IOrganizationInvitation;
+      try {
+        invitation = await OrganizationInvitation.create({
+          organizationId: organization._id,
+          email: normalizedEmail,
+          role,
+          status: OrganizationInvitationStatus.PENDING,
+          invitedByUserId: invitedByObjectId,
+          tokenHash,
+          expiresAt,
+        });
+      } catch (error) {
+        if (!isPendingInvitationConflict(error)) throw error;
+        if (attempt >= MAX_PENDING_INVITATION_ATTEMPTS) {
+          // The pending row keeps changing under us (it won the race, then was accepted/revoked before we could rotate it). A clean, retryable conflict.
+          throw new ApiError(409, 'An invitation for this email was just created or changed. Please try again.', undefined, 'INVITATION_CONFLICT');
+        }
+        continue;
+      }
+
+      await this.sendInvitationEmail(organization, invitation, token, invitedByObjectId);
+      return { invitation, token };
     }
-
-    const invitation = await OrganizationInvitation.create({
-      organizationId: organization._id,
-      email: normalizedEmail,
-      role,
-      status: OrganizationInvitationStatus.PENDING,
-      invitedByUserId: invitedByObjectId,
-      tokenHash,
-      expiresAt,
-    });
-
-    await this.sendInvitationEmail(organization, invitation, token, invitedByObjectId);
-    return { invitation, token };
   }
 
   /**
@@ -252,7 +285,7 @@ export class OrganizationInvitationService {
     const skip = (params.page - 1) * params.limit;
 
     const [invitations, total] = await Promise.all([
-      OrganizationInvitation.find(filter).sort({ createdAt: -1 }).skip(skip).limit(params.limit).lean(),
+      OrganizationInvitation.find(filter).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(params.limit).lean(),
       OrganizationInvitation.countDocuments(filter),
     ]);
 
@@ -359,11 +392,25 @@ export class OrganizationInvitationService {
     if (!user.pendingPasswordActivation) {
       throw new ApiError(400, 'This account already has a password — please log in instead');
     }
+    // QA-BL-014: refuse an older mismatched-role invitation before the password is set, not after.
+    if (invitation.role !== OrganizationMemberRole.OWNER) {
+      assertMemberRoleAllowedForOrganization(organization, invitation.role, 409);
+    }
 
+    // QA-BL-372 (QA-5C): completing the emailed invitation proves control of the address, like the other verification
+    // paths — record when, and the security event, but only when this actually verifies the account.
+    const verifiesEmail = !user.isVerified;
     user.password = password;
     user.isVerified = true;
+    if (verifiesEmail) user.emailVerifiedAt = new Date();
     user.pendingPasswordActivation = false;
     await user.save();
+    if (verifiesEmail) {
+      await authSecurityEventService.record('email_verified', {
+        userId: user._id as Types.ObjectId,
+        metadata: { method: 'organization_invitation' },
+      });
+    }
 
     const acceptance = await this.applyAcceptance(invitation, organization, (user._id as Types.ObjectId).toString());
 
@@ -447,6 +494,9 @@ export class OrganizationInvitationService {
       if (userId === organization.ownerUserId.toString()) {
         throw new ApiError(409, 'You are already the organization owner');
       }
+      // QA-BL-014 (QA-5C): an invitation created before the rule for a role this organization type does not hold is
+      // refused at acceptance (409) rather than creating a mismatched membership. The invitation stays pending (revocable).
+      assertMemberRoleAllowedForOrganization(organization, invitation.role, 409);
 
       const existingMembership = await OrganizationMember.findOne({ organizationId: organization._id, userId: userObjectId });
 

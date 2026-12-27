@@ -17,6 +17,8 @@ import { MAX_UPLOADED_QUESTIONS } from '../constants/interview';
 import { InterviewService } from './InterviewService';
 import { organizationInterviewCreditService } from './OrganizationInterviewCreditService';
 import { organizationProvisioningAuditService } from './OrganizationProvisioningAuditService';
+import { ASSESSMENT_UNAVAILABLE_CODE, ASSESSMENT_UNAVAILABLE_MESSAGE } from './PublicEmployerInterviewInvitationService';
+import { systemCreditGrantMetadata } from '../constants/creditGrantAudit';
 
 // Matches InterviewController's convention: import the class, instantiate once here.
 const interviewService = new InterviewService();
@@ -62,6 +64,24 @@ interface ListAssignmentsParams {
  * already-trusted `organizationId`/`actingRole`. Institute-only: a COMPANY
  * organization gets 400 from every method here.
  */
+
+/**
+ * QA-BL-068: an institute template name (1-150 characters, validated at template create/update) becomes the
+ * Interview topic, whose schema allows 2-100 characters. A 1-character or a 101-150 character name therefore made
+ * every assignment of the template unstartable (400 at start, credit consumed then refunded). The topic is derived
+ * so it always satisfies the Interview schema: trimmed, cut to 100 characters, and a too-short name gets a
+ * descriptive suffix. The template itself (and its name everywhere else) is unchanged.
+ */
+const INTERVIEW_TOPIC_MIN_LENGTH = 2;
+const INTERVIEW_TOPIC_MAX_LENGTH = 100;
+export function deriveInterviewTopic(templateName: string | undefined | null): string {
+  const name = (templateName ?? '').trim();
+  if (!name) return 'Interview';
+  const topic = name.length >= INTERVIEW_TOPIC_MIN_LENGTH ? name : `${name} interview`;
+  const bounded = topic.slice(0, INTERVIEW_TOPIC_MAX_LENGTH).trim();
+  return bounded.length >= INTERVIEW_TOPIC_MIN_LENGTH ? bounded : 'Interview';
+}
+
 export class InstituteStudentInterviewAssignmentService {
   /**
    * The template is validated ONCE for the whole request (org-scoped,
@@ -174,6 +194,7 @@ export class InstituteStudentInterviewAssignmentService {
     pagination: { page: number; limit: number; total: number; pages: number };
   }> {
     this.assertHasPermission(actingRole, OrganizationPermission.INTERVIEWS_VIEW);
+    this.assertHasPermission(actingRole, OrganizationPermission.CANDIDATES_VIEW); // QA-BL-434
     const organization = await this.getOrganizationById(organizationId);
     this.assertIsInstitute(organization);
 
@@ -185,12 +206,34 @@ export class InstituteStudentInterviewAssignmentService {
     const skip = (params.page - 1) * params.limit;
 
     const [assignments, total] = await Promise.all([
-      InstituteStudentInterviewAssignment.find(filter).sort({ createdAt: -1 }).skip(skip).limit(params.limit).lean(),
+      InstituteStudentInterviewAssignment.find(filter).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(params.limit).lean(),
       InstituteStudentInterviewAssignment.countDocuments(filter),
     ]);
 
+    // QA-BL-140: each row carries the student's and template's display names so a client never needs a
+    // roster-wide lookup (the students list is capped at 100 per page). One batched, organization-scoped
+    // query per collection for the whole page — never a query per row, and never another tenant's records.
+    const studentIds = [...new Set(assignments.map((a) => a.studentId.toString()))];
+    const templateIds = [...new Set(assignments.map((a) => a.templateId.toString()))];
+    const [students, templates] = await Promise.all([
+      studentIds.length
+        ? InstituteStudent.find({ _id: { $in: studentIds }, organizationId: organization._id }).select('firstName lastName').lean()
+        : Promise.resolve([]),
+      templateIds.length
+        ? InstituteInterviewTemplate.find({ _id: { $in: templateIds }, organizationId: organization._id }).select('name').lean()
+        : Promise.resolve([]),
+    ]);
+    const studentNames = new Map(
+      students.map((s) => [s._id.toString(), [s.firstName, s.lastName].filter(Boolean).join(' ')])
+    );
+    const templateNames = new Map(templates.map((t) => [t._id.toString(), t.name]));
+
     return {
-      assignments: assignments.map((a) => this.toDetail(a)),
+      assignments: assignments.map((a) => ({
+        ...this.toDetail(a),
+        studentName: studentNames.get(a.studentId.toString()) ?? null,
+        templateName: templateNames.get(a.templateId.toString()) ?? null,
+      })),
       pagination: { page: params.page, limit: params.limit, total, pages: Math.ceil(total / params.limit) },
     };
   }
@@ -267,6 +310,12 @@ export class InstituteStudentInterviewAssignmentService {
     const organization = await this.getOrganizationById(target.organizationId.toString());
     this.assertIsInstitute(organization);
     this.assertOrganizationMutable(organization);
+    // QA-BL-138: a SUSPENDED institute cannot initiate a NEW assessment — checked before the claim, credit consumption
+    // and Interview creation. An assignment that already has an Interview skips this so the idempotent re-call below
+    // still returns it (an attempt already in progress is unchanged pending a product decision).
+    if (!target.interviewId) {
+      this.assertOrganizationAcceptsNewAssessments(organization);
+    }
 
     // Sole atomic claim mechanism — only one concurrent caller can win this
     // exact status transition.
@@ -367,7 +416,7 @@ export class InstituteStudentInterviewAssignmentService {
       const interview = await interviewService.createInstituteUploadedInterview({
         userId: student.userId.toString(),
         organizationId: organization._id.toString(),
-        topic: template.name,
+        topic: deriveInterviewTopic(template.name),
         difficulty: template.interviewConfig?.difficulty || 'intermediate',
         experienceYears: 0,
         interviewStyle: template.interviewConfig?.style,
@@ -411,6 +460,14 @@ export class InstituteStudentInterviewAssignmentService {
             referenceId: assignmentId,
             idempotencyKey: refundIdempotencyKey,
             description: 'Refund for failed institute interview start',
+            // QA-BL-441: automatic refunds add credits too — system actor, source, reference and reason.
+            metadata: systemCreditGrantMetadata({
+              actor: 'interview_refund',
+              grantSource: 'institute_assignment_start_failure',
+              referenceType: 'assignment',
+              referenceId: assignmentId,
+              reason: 'Refund for failed institute interview start',
+            }),
           });
         } catch (refundError) {
           // The refund itself failed — a credit is now consumed with
@@ -489,6 +546,7 @@ export class InstituteStudentInterviewAssignmentService {
     assignmentId: string
   ): Promise<Record<string, unknown>> {
     this.assertHasPermission(actingRole, OrganizationPermission.INTERVIEWS_VIEW);
+    this.assertHasPermission(actingRole, OrganizationPermission.CANDIDATES_VIEW); // QA-BL-434
     const organization = await this.getOrganizationById(organizationId);
     this.assertIsInstitute(organization);
 
@@ -541,6 +599,17 @@ export class InstituteStudentInterviewAssignmentService {
   private assertOrganizationMutable(organization: IOrganization): void {
     if (organization.status === OrganizationStatus.ARCHIVED) {
       throw new ApiError(409, 'Organization is archived');
+    }
+  }
+
+  /**
+   * QA-BL-138 — same policy and same candidate-safe 409 as the public employer assessment flow
+   * (PublicEmployerInterviewInvitationService): a SUSPENDED organization cannot initiate a new assessment, and the
+   * response never reveals that, or why, the organization is suspended.
+   */
+  private assertOrganizationAcceptsNewAssessments(organization: IOrganization): void {
+    if (organization.status === OrganizationStatus.SUSPENDED) {
+      throw new ApiError(409, ASSESSMENT_UNAVAILABLE_MESSAGE, undefined, ASSESSMENT_UNAVAILABLE_CODE);
     }
   }
 

@@ -5,7 +5,9 @@ import {
   CURRENT_ORGANIZATION_SUBSCRIPTION_STATUSES,
 } from '../models/OrganizationSubscription.model';
 import { getCompanyPlan } from '../constants/organizationBillingPlan';
+import { getInstitutePlan } from '../constants/institutePlan';
 import { ApiError } from '../utils/ApiError';
+import { BillingErrorCode } from '../constants/billing';
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -35,7 +37,7 @@ class OrganizationSubscriptionService {
     const page = Math.max(options.page ?? 1, 1);
     const [subscriptions, total] = await Promise.all([
       OrganizationSubscription.find({ organizationId })
-        .sort({ createdAt: -1 })
+        .sort({ createdAt: -1, _id: -1 })
         .skip((page - 1) * limit)
         .limit(limit),
       OrganizationSubscription.countDocuments({ organizationId }),
@@ -51,7 +53,13 @@ class OrganizationSubscriptionService {
    * current subscription is updated IN PLACE (immediate upgrade — this is
    * an MVP with no proration); otherwise a new row is created.
    */
-  async activateFromPayment(organizationId: string, planCode: string, providerPaymentId?: string): Promise<IOrganizationSubscription> {
+  async activateFromPayment(
+    organizationId: string,
+    planCode: string,
+    providerPaymentId?: string,
+    // Accepted for symmetry with the user path; the provider payment id is the idempotency reference.
+    _paymentOrderId?: string
+  ): Promise<IOrganizationSubscription> {
     const plan = getCompanyPlan(planCode);
     if (!plan) {
       throw new ApiError(500, `Unknown company plan code: ${planCode}`);
@@ -59,6 +67,12 @@ class OrganizationSubscriptionService {
 
     const now = new Date();
     const current = await this.getCurrentSubscription(organizationId);
+
+    // Idempotent per payment: a retried fulfillment of the same captured
+    // payment must not restart (and so extend) the billing period again.
+    if (current && current.source === 'payment' && providerPaymentId && current.externalReference === providerPaymentId) {
+      return current;
+    }
 
     if (current) {
       current.planCode = plan.code;
@@ -97,6 +111,10 @@ class OrganizationSubscriptionService {
     period: { start: Date; end?: Date },
     externalReference?: string
   ): Promise<IOrganizationSubscription> {
+    // QA-BL-071: only a plan from the organization plan catalogue can become a subscription.
+    if (!getCompanyPlan(planCode) && !getInstitutePlan(planCode)) {
+      throw new ApiError(400, `Plan "${planCode}" is not an organization plan`, undefined, BillingErrorCode.ORGANIZATION_PLAN_INVALID);
+    }
     const current = await this.getCurrentSubscription(organizationId);
 
     if (current) {

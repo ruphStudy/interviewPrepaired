@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
 import { useAuth } from './AuthContext';
 import organizationApi, {
   OrganizationDetail,
@@ -50,8 +50,14 @@ interface OrganizationContextType {
   hasCandidateContext: boolean;
   loading: boolean;
   error: string | null;
-  /** Pass null to switch to Personal/B2C mode. */
-  setActiveOrganization: (organizationId: string | null) => Promise<void>;
+  /**
+   * Pass null to switch to Personal/B2C mode. Resolves true when the
+   * organization is now active, false when the caller cannot access it. On
+   * failure the last valid active (or remembered) organization is kept; only
+   * when that organization itself is the inaccessible one is it cleared
+   * (Personal mode) with `error` saying why.
+   */
+  setActiveOrganization: (organizationId: string | null) => Promise<boolean>;
   /** Re-fetches the active organization's own detail/access (e.g. after an edit). */
   refreshActiveOrganization: () => Promise<void>;
   /** Re-fetches the accessible-organizations list (e.g. after creating one or accepting an invitation). */
@@ -89,7 +95,7 @@ interface OrganizationProviderProps {
  * sufficient since the backend itself reflects the new membership.
  */
 export const OrganizationProvider: React.FC<OrganizationProviderProps> = ({ children }) => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, loading: authLoading } = useAuth();
   const [organizations, setOrganizations] = useState<OrganizationOption[]>([]);
   const [activeOrganizationId, setActiveOrganizationId] = useState<string | null>(null);
   const [activeOrganization, setActiveOrganizationDetail] = useState<OrganizationDetail | null>(null);
@@ -100,8 +106,11 @@ export const OrganizationProvider: React.FC<OrganizationProviderProps> = ({ chil
   const [hasCandidateContext, setHasCandidateContext] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Mirrors activeOrganizationId synchronously, so a failed switch can tell whether it would replace a valid selection.
+  const activeIdRef = useRef<string | null>(null);
 
   const clearActive = useCallback(() => {
+    activeIdRef.current = null;
     setActiveOrganizationId(null);
     setActiveOrganizationDetail(null);
     setActiveMembershipId(null);
@@ -110,7 +119,7 @@ export const OrganizationProvider: React.FC<OrganizationProviderProps> = ({ chil
     localStorage.removeItem(ACTIVE_ORG_STORAGE_KEY);
   }, []);
 
-  const loadActiveOrganization = useCallback(async (organizationId: string) => {
+  const loadActiveOrganization = useCallback(async (organizationId: string): Promise<boolean> => {
     try {
       const [orgResponse, access] = await Promise.all([
         organizationApi.getOrganization(organizationId),
@@ -120,14 +129,28 @@ export const OrganizationProvider: React.FC<OrganizationProviderProps> = ({ chil
       setActiveMembershipId(access.membershipId);
       setActiveRole(access.role);
       setActivePermissions(access.permissions);
+      activeIdRef.current = organizationId;
       setActiveOrganizationId(organizationId);
       localStorage.setItem(ACTIVE_ORG_STORAGE_KEY, organizationId);
       setError(null);
+      return true;
     } catch (err: any) {
-      // No longer accessible (removed, archived-and-restricted, etc.) —
-      // fall back to Personal mode cleanly rather than leaving stale data.
+      // QA-5 (approved): a request for an organization the user cannot access (an unauthorized or stale
+      // /organizations/:id URL, or a switcher entry that became inaccessible) must not replace the last
+      // valid active organization. When another organization is active, or remembered and still being
+      // restored at start-up, keep it (and its stored id) untouched: the route page shows its own
+      // "Couldn't load organization" state for the inaccessible URL, and nothing of that organization is
+      // ever loaded. The context-wide error is left alone so the kept organization's pages still render.
+      const rememberedId = localStorage.getItem(ACTIVE_ORG_STORAGE_KEY);
+      const keepsOtherOrganization =
+        (activeIdRef.current !== null && activeIdRef.current !== organizationId) ||
+        (rememberedId !== null && rememberedId !== organizationId);
+      if (keepsOtherOrganization) return false;
+      // The active/remembered organization itself is no longer accessible (removed, archived-and-restricted,
+      // etc.) — fall back to Personal mode cleanly rather than leaving stale data.
       clearActive();
       setError(err.message || 'Failed to load organization');
+      return false;
     }
   }, [clearActive]);
 
@@ -187,28 +210,36 @@ export const OrganizationProvider: React.FC<OrganizationProviderProps> = ({ chil
   useEffect(() => {
     if (isAuthenticated) {
       initialize();
-    } else {
-      // Logged out (or never logged in) — reset everything and never call
-      // organization endpoints while unauthenticated.
-      setOrganizations([]);
-      clearActive();
-      setHasStudentContext(false);
-      setHasCandidateContext(false);
-      setLoading(false);
-      setError(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated]);
+
+  useEffect(() => {
+    // QA-BL-145: while the auth bootstrap is still verifying a stored token,
+    // isAuthenticated is false but nobody has signed out — clearing here would
+    // delete the remembered activeOrganizationId before initialize() reads it.
+    // The stored id is still validated against GET /organizations there.
+    if (isAuthenticated || authLoading) return;
+    // Logged out (or never logged in) — reset everything and never call
+    // organization endpoints while unauthenticated.
+    setOrganizations([]);
+    clearActive();
+    setHasStudentContext(false);
+    setHasCandidateContext(false);
+    setLoading(false);
+    setError(null);
+  }, [isAuthenticated, authLoading, clearActive]);
 
   const setActiveOrganization = useCallback(
     async (organizationId: string | null) => {
       if (organizationId === null) {
         clearActive();
-        return;
+        return true;
       }
       setLoading(true);
-      await loadActiveOrganization(organizationId);
+      const activated = await loadActiveOrganization(organizationId);
       setLoading(false);
+      return activated;
     },
     [clearActive, loadActiveOrganization]
   );

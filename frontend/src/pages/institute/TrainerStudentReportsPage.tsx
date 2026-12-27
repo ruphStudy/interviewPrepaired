@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import AuthenticatedLayout from '../../components/AuthenticatedLayout';
 import { useOrganization } from '../../contexts/OrganizationContext';
+import { useRouteOrganization } from '../../hooks/useRouteOrganization';
 import instituteApi, { TrainerReportRow } from '../../api/instituteApi';
 import { AlertCircle, Loader2, ChevronLeft, ChevronRight, ArrowLeft, FileText } from 'lucide-react';
 
@@ -26,12 +27,9 @@ const TrainerStudentReportsPage: React.FC = () => {
   const { organizationId, studentId } = useParams<{ organizationId: string; studentId: string }>();
   const navigate = useNavigate();
   const {
-    activeOrganizationId,
     activeOrganization,
     activeRole,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -41,13 +39,8 @@ const TrainerStudentReportsPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
-
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
   const isTrainer = activeRole === 'trainer';
   const canView = hasPermission('reports:view');
   const totalPages = Math.max(1, Math.ceil(total / PAGE_LIMIT));
@@ -73,7 +66,7 @@ const TrainerStudentReportsPage: React.FC = () => {
     }
   }, [isSyncing, activeOrganization, isTrainer, canView, fetchReports]);
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -86,7 +79,7 @@ const TrainerStudentReportsPage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>

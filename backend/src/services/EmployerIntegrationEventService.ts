@@ -5,6 +5,28 @@ import { employerIntegrationDeliveryService } from './EmployerIntegrationDeliver
 export const INTEGRATION_EVENT_VERSION = 'integration-event-v1';
 export const INTEGRATION_PAYLOAD_VERSION = 'integration-delivery-v1';
 
+/**
+ * QA-BL-097: milestones that happen at most once per source artifact. Their events carry a dedupeKey backed by a
+ * unique index, so a retried or concurrent emit (e.g. three simultaneous session starts converging on one Interview)
+ * stores and delivers exactly one event. Event types that may legitimately repeat for the same artifact (a
+ * regenerated report, per-transition status changes, workflow actions) are not de-duplicated here.
+ */
+export const ONCE_PER_SOURCE_ARTIFACT_EVENT_TYPES: ReadonlySet<EmployerIntegrationEventType> = new Set<EmployerIntegrationEventType>([
+  'application_created',
+  'interview_invited',
+  'interview_started',
+  'interview_completed',
+  'interview_finalized',
+  'scenario_completed',
+  'coding_completed',
+]);
+
+export function integrationEventDedupeKey(params: Pick<EmitEventParams, 'eventType' | 'sourceArtifactType' | 'sourceArtifactId'>): string | undefined {
+  if (!ONCE_PER_SOURCE_ARTIFACT_EVENT_TYPES.has(params.eventType)) return undefined;
+  if (!params.sourceArtifactType || !params.sourceArtifactId) return undefined;
+  return `${params.eventType}:${params.sourceArtifactType.trim()}:${params.sourceArtifactId.trim()}`;
+}
+
 export interface EmitEventParams {
   organizationId: Types.ObjectId | string;
   eventType: EmployerIntegrationEventType;
@@ -31,6 +53,10 @@ export class EmployerIntegrationEventService {
   async emitEvent(params: EmitEventParams): Promise<void> {
     try {
       const event = await this.recordEvent(params);
+      if (!event) {
+        // QA-BL-097: this milestone was already recorded (a retried/concurrent emit) — the first emit owns delivery.
+        return;
+      }
       // Fire-and-forget — never awaited by the caller's primary operation.
       void employerIntegrationDeliveryService.enqueueAndProcessForEvent(event).catch((error) => {
         console.error('[EmployerIntegrationEventService] Delivery fan-out failed (non-fatal)', error);
@@ -40,7 +66,20 @@ export class EmployerIntegrationEventService {
     }
   }
 
-  private async recordEvent(params: EmitEventParams): Promise<IEmployerIntegrationEvent> {
+  /** Returns null when a once-per-artifact milestone was already recorded (unique dedupeKey hit). */
+  private async recordEvent(params: EmitEventParams): Promise<IEmployerIntegrationEvent | null> {
+    const dedupeKey = integrationEventDedupeKey(params);
+    try {
+      return await this.createEvent(params, dedupeKey);
+    } catch (error) {
+      if (dedupeKey && (error as { code?: unknown } | null)?.code === 11000) {
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  private async createEvent(params: EmitEventParams, dedupeKey: string | undefined): Promise<IEmployerIntegrationEvent> {
     return EmployerIntegrationEvent.create({
       organizationId: params.organizationId,
       applicationId: params.applicationId,
@@ -53,6 +92,7 @@ export class EmployerIntegrationEventService {
       sourceArtifactType: params.sourceArtifactType,
       sourceArtifactId: params.sourceArtifactId,
       data: params.data ? new Map(Object.entries(params.data)) : undefined,
+      ...(dedupeKey ? { dedupeKey } : {}),
     });
   }
 }

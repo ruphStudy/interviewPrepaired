@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
 import { API_BASE_URL } from '../config/api.config';
+import { getApiErrorMessage } from '../utils/apiErrorMessage';
+import AuthLayout, { authInputClass, authLabelClass, authLinkClass, authSubmitClass } from '../components/AuthLayout';
 
 const GENERIC_MESSAGE = 'If an account exists for this email, password reset instructions have been sent.';
 
@@ -19,79 +21,59 @@ const ForgotPasswordPage: React.FC = () => {
       await axios.post(`${API_BASE_URL}/auth/forgot-password`, { email });
       // Always show the same generic success — never reveal account existence.
       setSubmitted(true);
-    } catch (err: any) {
+    } catch (err) {
       // Only a genuine request-level failure (network/validation) surfaces
       // an error; the backend itself never returns a 404 for "no account".
-      setError(err.response?.data?.message || 'Something went wrong. Please try again.');
+      // QA-BL-143: a validation rejection shows its field reason.
+      setError(getApiErrorMessage(err, 'Something went wrong. Please try again.'));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
-        <div>
-          <h2 className="mt-6 text-center text-4xl font-extrabold text-gray-900">Forgot your password?</h2>
-          <p className="mt-2 text-center text-sm text-gray-600">
-            Enter your email and we'll send you instructions to reset it.
-          </p>
+    <AuthLayout title="Forgot your password?" subtitle="Enter your email and we'll send you instructions to reset it.">
+      {submitted ? (
+        <div className="alert alert-success" role="status">
+          <p className="m-0 font-medium">{GENERIC_MESSAGE}</p>
         </div>
-
-        <div className="mt-8 space-y-6 bg-white rounded-2xl shadow-xl p-8">
-          {submitted ? (
-            <div className="rounded-md bg-green-50 p-4">
-              <p className="text-sm font-medium text-green-800">{GENERIC_MESSAGE}</p>
-            </div>
-          ) : (
-            <form className="space-y-6" onSubmit={handleSubmit}>
-              {error && (
-                <div className="rounded-md bg-red-50 p-4">
-                  <div className="flex">
-                    <div className="ml-3">
-                      <h3 className="text-sm font-medium text-red-800">{error}</h3>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              <div>
-                <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
-                  Email Address
-                </label>
-                <input
-                  id="email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="appearance-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
-                  placeholder="Enter your email"
-                />
+      ) : (
+        <form className="space-y-5" onSubmit={handleSubmit}>
+            {error && (
+              <div className="alert alert-danger" role="alert">
+                <p className="m-0 font-medium">{error}</p>
               </div>
+            )}
 
-              <button
-                type="submit"
-                disabled={loading}
-                className="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
-              >
-                {loading ? 'Sending...' : 'Send Reset Instructions'}
-              </button>
-            </form>
-          )}
-
-          <div className="flex items-center justify-center">
-            <div className="text-sm">
-              <Link to="/login" className="font-medium text-indigo-600 hover:text-indigo-500">
-                Back to sign in
-              </Link>
-            </div>
+          <div>
+            <label htmlFor="email" className={authLabelClass}>
+              Email Address
+            </label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className={authInputClass}
+              placeholder="Enter your email"
+            />
           </div>
-        </div>
-      </div>
-    </div>
+
+          <button type="submit" disabled={loading} className={authSubmitClass}>
+            {loading ? 'Sending...' : 'Send Reset Instructions'}
+          </button>
+        </form>
+      )}
+
+      <p className="mt-6 mb-0 text-center text-[15px]">
+        <Link to="/login" className={authLinkClass}>
+          Back to sign in
+        </Link>
+      </p>
+    </AuthLayout>
   );
 };
 

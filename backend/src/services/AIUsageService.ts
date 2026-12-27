@@ -393,7 +393,9 @@ async function aggregateUsage(matchStage: Record<string, unknown>, range?: Usage
 export async function getUserUsage(userId: string, range?: UsageDateRange) {
   if (!Types.ObjectId.isValid(userId)) return null;
   const usage = await aggregateUsage({ userId: new Types.ObjectId(userId) }, range);
-  const { userCount: _userCount, ...rest } = usage; // userId is already known — omit the redundant distinct-user count
+  // userId is already known — omit the redundant distinct-user count.
+  const { userCount, ...rest } = usage;
+  void userCount; // intentionally discarded (destructured only to exclude it from `rest`)
   return { userId, ...rest };
 }
 

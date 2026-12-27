@@ -108,7 +108,7 @@ const StudentReadinessPage: React.FC = () => {
                     </div>
                   </div>
                   {row.readinessLevel && (
-                    <span className={`badge ${READINESS_BADGE[row.readinessLevel]} shrink-0`}>
+                    <span className={`badge ${READINESS_BADGE[row.readinessLevel]} shrink-0 self-start sm:self-auto`}>
                       {READINESS_LABELS[row.readinessLevel]}
                     </span>
                   )}
@@ -130,16 +130,36 @@ const StudentReadinessPage: React.FC = () => {
                   )
                 )}
 
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-5">
-                  {(Object.keys(COMPONENT_LABELS) as Array<keyof ReadinessComponents>).map((key) => (
-                    <div key={key} className="stat-tile">
-                      <div className="stat-tile-value">
-                        {row.components[key] !== null ? row.components[key]!.toFixed(0) : '—'}
-                      </div>
-                      <div className="stat-tile-label">{COMPONENT_LABELS[key]}</div>
-                    </div>
-                  ))}
-                </div>
+                <ul className="space-y-3 mb-5" aria-label="Readiness components">
+                  {(Object.keys(COMPONENT_LABELS) as Array<keyof ReadinessComponents>).map((key) => {
+                    const value = row.components[key];
+                    return (
+                      <li key={key}>
+                        <div className="flex items-baseline justify-between gap-3 mb-1">
+                          <span className="text-sm font-medium text-mentor-text">{COMPONENT_LABELS[key]}</span>
+                          <span className="text-sm font-semibold text-mentor-text">
+                            {value !== null ? (
+                              <>
+                                {value.toFixed(0)}
+                                <span className="text-xs font-medium text-mentor-text-muted"> / 100</span>
+                              </>
+                            ) : (
+                              <span className="text-mentor-text-muted">—</span>
+                            )}
+                          </span>
+                        </div>
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-mentor-surface dark:bg-future-elevated">
+                          {value !== null && value > 0 && (
+                            <div
+                              className="h-full rounded-full bg-primary-600 dark:bg-future-violet"
+                              style={{ width: `${Math.min(100, value)}%` }}
+                            />
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
 
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-xs text-mentor-text-muted">
                   <span>{row.interviewsCompleted} interviews completed</span>

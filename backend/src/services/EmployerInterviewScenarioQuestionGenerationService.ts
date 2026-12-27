@@ -18,6 +18,7 @@ import { OrganizationType, OrganizationStatus } from '../constants/organization'
 import { OrganizationMemberRole } from '../constants/organizationMember';
 import { OrganizationPermission, hasOrganizationPermission } from '../constants/organizationPermissions';
 import { ApiError } from '../utils/ApiError';
+import { toClientSafeAIError } from '../utils/aiProviderHttpError';
 
 const GENERATION_VERSION = 'scenario-question-generation-v1';
 const MIN_QUESTIONS = 3;
@@ -218,7 +219,7 @@ export class EmployerInterviewScenarioQuestionGenerationService {
         { _id: claimed._id },
         { $set: { status: 'failed', errorMessage: this.safeErrorMessage(error) } }
       );
-      throw error;
+      throw toClientSafeAIError(error);
     }
   }
 

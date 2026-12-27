@@ -4,18 +4,46 @@ import InstituteBranch from '../models/InstituteBranch.model';
 import InstituteCourse from '../models/InstituteCourse.model';
 import InstituteBatch from '../models/InstituteBatch.model';
 import InstituteStudent from '../models/InstituteStudent.model';
+import { User } from '../models/user.model';
 import { userIdentityService } from './UserIdentityService';
 import { accountActivationService } from './AccountActivationService';
 import { organizationProvisioningAuditService } from './OrganizationProvisioningAuditService';
 import { InstituteStudentStatus } from '../constants/instituteStudent';
+import { InstituteBatchStatus } from '../constants/instituteBatch';
+import { InstituteCourseStatus } from '../constants/instituteCourse';
+import { InstituteBranchStatus } from '../constants/instituteBranch';
 import { OrganizationType, OrganizationStatus } from '../constants/organization';
-import { OrganizationMemberRole } from '../constants/organizationMember';
+import { OrganizationMemberRole, OrganizationMembershipErrorCode } from '../constants/organizationMember';
+import { OrganizationProvisioningAudit } from '../models/OrganizationProvisioningAudit.model';
 import { OrganizationPermission, hasOrganizationPermission } from '../constants/organizationPermissions';
 import { ApiError } from '../utils/ApiError';
+
+/** QA-BL-009: shown when a student record would be linked to a person's own existing account. */
+const EXISTING_ACCOUNT_LINK_MESSAGE =
+  'This email belongs to an existing EnterSkill account that this institute did not create. It cannot be linked without the account holder\'s consent, so the student record stays unlinked. Send a link invitation from the student\'s page to ask for it.';
 
 interface BatchRef {
   _id: Types.ObjectId;
   courseId: Types.ObjectId;
+  branchId?: Types.ObjectId;
+  status?: InstituteBatchStatus;
+}
+
+interface CourseRef {
+  _id: Types.ObjectId;
+  branchId?: Types.ObjectId;
+  status?: InstituteCourseStatus;
+}
+
+interface BranchRef {
+  _id: Types.ObjectId;
+  status?: InstituteBranchStatus;
+}
+
+/** The student's CURRENT references — a reference equal to the current one is "kept", anything else is "newly assigned". */
+interface CurrentRelationships {
+  batchId?: Types.ObjectId;
+  courseId?: Types.ObjectId;
   branchId?: Types.ObjectId;
 }
 
@@ -43,11 +71,13 @@ interface ListStudentsParams {
 
 interface StudentFields {
   firstName?: string;
-  lastName?: string;
-  email?: string;
-  phone?: string;
-  enrollmentNumber?: string;
-  graduationYear?: number;
+  // QA-BL-069: the institute forms send a blank optional field as null. null = "not provided" on create and
+  // "clear" on update; undefined = leave unchanged.
+  lastName?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  enrollmentNumber?: string | null;
+  graduationYear?: number | null;
   // undefined = leave unchanged, null = clear, a string = set/change
   // (revalidated for same-org membership and mutual consistency).
   batchId?: string | null;
@@ -58,8 +88,8 @@ interface StudentFields {
 /** Per-request memoization for bulkCreateStudents (11D) — many rows commonly share the same batch/course/branch, so this avoids re-fetching the same referenced document on every row. Unused (undefined) by the single-row create/update paths, which are unaffected. */
 interface RelationshipCache {
   batches: Map<string, BatchRef>;
-  courses: Map<string, { _id: Types.ObjectId }>;
-  branches: Map<string, { _id: Types.ObjectId }>;
+  courses: Map<string, CourseRef>;
+  branches: Map<string, BranchRef>;
 }
 
 const MAX_BULK_STUDENTS = 200;
@@ -112,6 +142,7 @@ export class InstituteStudentService {
     pagination: { page: number; limit: number; total: number; pages: number };
   }> {
     this.assertHasPermission(actingRole, OrganizationPermission.ORGANIZATION_VIEW);
+    this.assertHasPermission(actingRole, OrganizationPermission.CANDIDATES_VIEW); // QA-BL-434
     const organization = await this.getOrganizationById(organizationId);
     this.assertIsInstitute(organization);
 
@@ -132,7 +163,7 @@ export class InstituteStudentService {
     const skip = (params.page - 1) * params.limit;
 
     const [students, total] = await Promise.all([
-      InstituteStudent.find(filter).sort({ createdAt: -1 }).skip(skip).limit(params.limit).lean(),
+      InstituteStudent.find(filter).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(params.limit).lean(),
       InstituteStudent.countDocuments(filter),
     ]);
 
@@ -148,6 +179,7 @@ export class InstituteStudentService {
     studentId: string
   ): Promise<Record<string, unknown>> {
     this.assertHasPermission(actingRole, OrganizationPermission.ORGANIZATION_VIEW);
+    this.assertHasPermission(actingRole, OrganizationPermission.CANDIDATES_VIEW); // QA-BL-434
     const organization = await this.getOrganizationById(organizationId);
     this.assertIsInstitute(organization);
 
@@ -197,7 +229,11 @@ export class InstituteStudentService {
     actingRole: OrganizationMemberRole,
     fields: StudentFields,
     actorUserId?: string
-  ): Promise<{ student: Record<string, unknown>; accountLinkStatus: 'linked_new_user' | 'linked_existing_user' | 'not_linked' | 'link_failed'; linkError?: string }> {
+  ): Promise<{
+    student: Record<string, unknown>;
+    accountLinkStatus: 'linked_new_user' | 'linked_existing_user' | 'not_linked' | 'link_failed' | 'consent_required';
+    linkError?: string;
+  }> {
     const student = await this.createStudent(organizationId, actingRole, fields, actorUserId);
 
     const email = fields.email?.trim();
@@ -211,6 +247,19 @@ export class InstituteStudentService {
       if (!user) {
         const name = `${fields.firstName ?? ''} ${fields.lastName ?? ''}`.trim();
         user = await userIdentityService.createUserAwaitingActivation(email, name);
+        // QA-BL-009: provenance — this institute created the account, so it may link it directly (now and later).
+        await OrganizationProvisioningAudit.create({
+          action: 'student_account_provisioned',
+          status: 'success',
+          actorUserId,
+          organizationId,
+          targetUserId: user._id,
+          metadata: { studentId: student.id },
+        });
+      } else if (!(await this.isAccountProvisionedByOrganization(organizationId, user._id as Types.ObjectId))) {
+        // QA-BL-009 (QA-5C, approved): a person's own existing account is never linked without their consent. The
+        // roster row is kept, unlinked.
+        return { student, accountLinkStatus: 'consent_required', linkError: EXISTING_ACCOUNT_LINK_MESSAGE };
       }
 
       const linked = await this.linkUser(organizationId, actingRole, student.id as string, (user._id as Types.ObjectId).toString());
@@ -359,7 +408,7 @@ export class InstituteStudentService {
         email: fields.email?.trim().toLowerCase() || undefined,
         phone: fields.phone?.trim() || undefined,
         enrollmentNumber: fields.enrollmentNumber?.trim() || undefined,
-        graduationYear: fields.graduationYear,
+        graduationYear: fields.graduationYear ?? undefined,
         status: InstituteStudentStatus.ACTIVE,
       });
 
@@ -406,11 +455,15 @@ export class InstituteStudentService {
       }
       student.firstName = trimmed;
     }
-    if (fields.lastName !== undefined) student.lastName = fields.lastName.trim() || undefined;
-    if (fields.email !== undefined) student.email = fields.email.trim().toLowerCase() || undefined;
-    if (fields.phone !== undefined) student.phone = fields.phone.trim() || undefined;
-    if (fields.enrollmentNumber !== undefined) student.enrollmentNumber = fields.enrollmentNumber.trim() || undefined;
-    if (fields.graduationYear !== undefined) student.graduationYear = fields.graduationYear;
+    if (fields.lastName !== undefined) student.lastName = fields.lastName?.trim() || undefined;
+    if (fields.email !== undefined) {
+      const nextEmail = fields.email?.trim().toLowerCase() || undefined;
+      if (nextEmail !== student.email) await this.assertEmailChangeKeepsLink(student, nextEmail);
+      student.email = nextEmail;
+    }
+    if (fields.phone !== undefined) student.phone = fields.phone?.trim() || undefined;
+    if (fields.enrollmentNumber !== undefined) student.enrollmentNumber = fields.enrollmentNumber?.trim() || undefined;
+    if (fields.graduationYear !== undefined) student.graduationYear = fields.graduationYear ?? undefined;
 
     const relationshipChanged = fields.batchId !== undefined || fields.courseId !== undefined || fields.branchId !== undefined;
     if (relationshipChanged) {
@@ -504,6 +557,12 @@ export class InstituteStudentService {
       throw new ApiError(409, 'This student is already linked to a different user account');
     }
 
+    // QA-BL-009 (QA-5C, approved): only an account this institute created for a student may be linked directly. A
+    // person's own existing account needs their consent, and no consent flow for student links exists yet.
+    if (!(await this.isAccountProvisionedByOrganization(organizationId, targetUser._id))) {
+      throw new ApiError(409, EXISTING_ACCOUNT_LINK_MESSAGE, undefined, OrganizationMembershipErrorCode.EXISTING_ACCOUNT_CONSENT_REQUIRED);
+    }
+
     // Same org + user cannot be linked to two student records.
     const existingLinkForUser = await InstituteStudent.findOne({
       organizationId: organization._id,
@@ -557,6 +616,16 @@ export class InstituteStudentService {
     return this.toDetail(student.toObject());
   }
 
+  /** QA-BL-009: true when this institute created the account for a student (provenance recorded at creation). */
+  private async isAccountProvisionedByOrganization(organizationId: string, userId: Types.ObjectId): Promise<boolean> {
+    const provenance = await OrganizationProvisioningAudit.exists({
+      organizationId,
+      targetUserId: userId,
+      action: 'student_account_provisioned',
+    });
+    return !!provenance;
+  }
+
   private async loadActiveUserById(userId: string): Promise<{ _id: Types.ObjectId; email: string }> {
     const user = await userIdentityService.findActiveUserById(userId);
     if (!user) {
@@ -577,6 +646,26 @@ export class InstituteStudentService {
   }
 
   /**
+   * QA-BL-101: the email-match invariant that linkUser enforces must also hold afterwards. While the roster row is
+   * linked to an account, its email may only change to that account's own email (e.g. to correct a mismatch) —
+   * never to another address or to blank, which would show one person on the roster while another account holds
+   * the student's access. Unlinking is a separate, explicit operation. Refused with 409; nothing is saved.
+   */
+  private async assertEmailChangeKeepsLink(student: { userId?: Types.ObjectId }, nextEmail: string | undefined): Promise<void> {
+    if (!student.userId) return;
+    const linkedUser = await User.findById(student.userId).select('email').lean();
+    const linkedEmail = linkedUser?.email?.trim().toLowerCase();
+    if (!linkedEmail || nextEmail !== linkedEmail) {
+      throw new ApiError(
+        409,
+        "This student is linked to an account; the email can only match the linked account's email",
+        undefined,
+        'STUDENT_LINKED_EMAIL_MISMATCH'
+      );
+    }
+  }
+
+  /**
    * Shared by updateStudent and bulkAssignStudents: merges a partial
    * batch/course/branch assignment onto a student's CURRENT values —
    * explicitly supplied fields win (including `null` to clear), omitted
@@ -586,7 +675,7 @@ export class InstituteStudentService {
    * so update and bulk assignment can never drift apart on that semantic.
    */
   private async resolveEffectiveRelationships(
-    organizationId: unknown,
+    organizationId: Types.ObjectId,
     student: { batchId?: Types.ObjectId; courseId?: Types.ObjectId; branchId?: Types.ObjectId },
     assignment: { batchId?: string | null; courseId?: string | null; branchId?: string | null },
     cache?: RelationshipCache
@@ -601,7 +690,8 @@ export class InstituteStudentService {
     return this.resolveRelationships(
       organizationId,
       { batchId: effectiveBatchId, courseId: effectiveCourseId, branchId: effectiveBranchId },
-      cache
+      cache,
+      student
     );
   }
 
@@ -692,15 +782,39 @@ export class InstituteStudentService {
    * individually organization-scoped references.
    */
   private async resolveRelationships(
-    organizationId: unknown,
+    organizationId: Types.ObjectId,
     input: RelationshipInput,
-    cache?: RelationshipCache
+    cache?: RelationshipCache,
+    current: CurrentRelationships = {}
   ): Promise<ResolvedRelationships> {
+    // QA-BL-100: a NEWLY assigned batch/course/branch must be active (a deactivated one accepts no new enrolments).
+    // A reference the student already has is kept even if its parent was deactivated later, so unrelated edits of
+    // that student keep working.
+    const isNew = (id: string | undefined, currentId?: Types.ObjectId): boolean => !!id && currentId?.toString() !== id;
+
     if (!input.batchId) {
       const [course, branch] = await Promise.all([
         input.courseId ? this.loadCourseCached(organizationId, input.courseId, cache) : undefined,
         input.branchId ? this.loadBranchCached(organizationId, input.branchId, cache) : undefined,
       ]);
+      const courseIsNew = isNew(input.courseId, current.courseId);
+      const branchIsNew = isNew(input.branchId, current.branchId);
+      if (course && courseIsNew && course.status !== undefined && course.status !== InstituteCourseStatus.ACTIVE) {
+        throw new ApiError(400, 'Course is not active');
+      }
+      if (branch && branchIsNew && branch.status !== undefined && branch.status !== InstituteBranchStatus.ACTIVE) {
+        throw new ApiError(400, 'Branch is not active');
+      }
+      // QA-BL-112: same rule the batch API applies (InstituteBatchService.assertBranchMatchesCourse) — a
+      // branch-scoped course can only be combined with its own branch. Checked when either side is being assigned.
+      if (
+        course?.branchId &&
+        branch &&
+        (courseIsNew || branchIsNew) &&
+        course.branchId.toString() !== (branch._id as Types.ObjectId).toString()
+      ) {
+        throw new ApiError(400, "branchId does not match the selected course's branch");
+      }
       return {
         courseId: course?._id as Types.ObjectId | undefined,
         branchId: branch?._id as Types.ObjectId | undefined,
@@ -708,6 +822,9 @@ export class InstituteStudentService {
     }
 
     const batch = await this.loadBatchCached(organizationId, input.batchId, cache);
+    if (isNew(input.batchId, current.batchId) && batch.status !== undefined && batch.status !== InstituteBatchStatus.ACTIVE) {
+      throw new ApiError(400, 'Batch is not active');
+    }
 
     if (input.courseId && input.courseId !== batch.courseId.toString()) {
       throw new ApiError(400, "courseId does not match the selected batch's course");
@@ -721,13 +838,16 @@ export class InstituteStudentService {
       // The batch itself isn't branch-scoped — an independently supplied
       // branch is allowed, still validated against the same organization.
       const branch = await this.loadBranchCached(organizationId, input.branchId, cache);
+      if (isNew(input.branchId, current.branchId) && branch.status !== undefined && branch.status !== InstituteBranchStatus.ACTIVE) {
+        throw new ApiError(400, 'Branch is not active');
+      }
       branchId = branch._id as Types.ObjectId;
     }
 
     return { batchId: batch._id, courseId: batch.courseId, branchId };
   }
 
-  private async loadBatchCached(organizationId: unknown, batchId: string, cache?: RelationshipCache): Promise<BatchRef> {
+  private async loadBatchCached(organizationId: Types.ObjectId, batchId: string, cache?: RelationshipCache): Promise<BatchRef> {
     const cached = cache?.batches.get(batchId);
     if (cached) return cached;
     const batch = await this.loadBatchInOrganization(organizationId, batchId);
@@ -735,7 +855,7 @@ export class InstituteStudentService {
     return batch;
   }
 
-  private async loadCourseCached(organizationId: unknown, courseId: string, cache?: RelationshipCache) {
+  private async loadCourseCached(organizationId: Types.ObjectId, courseId: string, cache?: RelationshipCache): Promise<CourseRef> {
     const cached = cache?.courses.get(courseId);
     if (cached) return cached;
     const course = await this.loadCourseInOrganization(organizationId, courseId);
@@ -743,7 +863,7 @@ export class InstituteStudentService {
     return course;
   }
 
-  private async loadBranchCached(organizationId: unknown, branchId: string, cache?: RelationshipCache) {
+  private async loadBranchCached(organizationId: Types.ObjectId, branchId: string, cache?: RelationshipCache): Promise<BranchRef> {
     const cached = cache?.branches.get(branchId);
     if (cached) return cached;
     const branch = await this.loadBranchInOrganization(organizationId, branchId);
@@ -752,8 +872,8 @@ export class InstituteStudentService {
   }
 
   /** A supplied batchId must belong to the SAME organization — a cross-org or nonexistent batch both return 404, never a distinguishable leak. */
-  private async loadBatchInOrganization(organizationId: unknown, batchId: string): Promise<BatchRef> {
-    const batch = await InstituteBatch.findOne({ _id: batchId, organizationId }).select('_id courseId branchId');
+  private async loadBatchInOrganization(organizationId: Types.ObjectId, batchId: string): Promise<BatchRef> {
+    const batch = await InstituteBatch.findOne({ _id: batchId, organizationId }).select('_id courseId branchId status');
     if (!batch) {
       throw new ApiError(404, 'Batch not found');
     }
@@ -761,25 +881,26 @@ export class InstituteStudentService {
       _id: batch._id as Types.ObjectId,
       courseId: batch.courseId as Types.ObjectId,
       branchId: batch.branchId as Types.ObjectId | undefined,
+      status: batch.status,
     };
   }
 
   /** A supplied courseId must belong to the SAME organization — a cross-org or nonexistent course both return 404, never a distinguishable leak. */
-  private async loadCourseInOrganization(organizationId: unknown, courseId: string) {
-    const course = await InstituteCourse.findOne({ _id: courseId, organizationId }).select('_id');
+  private async loadCourseInOrganization(organizationId: Types.ObjectId, courseId: string): Promise<CourseRef> {
+    const course = await InstituteCourse.findOne({ _id: courseId, organizationId }).select('_id branchId status');
     if (!course) {
       throw new ApiError(404, 'Course not found');
     }
-    return course;
+    return { _id: course._id as Types.ObjectId, branchId: course.branchId as Types.ObjectId | undefined, status: course.status };
   }
 
   /** A supplied branchId must belong to the SAME organization — a cross-org or nonexistent branch both return 404, never a distinguishable leak. */
-  private async loadBranchInOrganization(organizationId: unknown, branchId: string) {
-    const branch = await InstituteBranch.findOne({ _id: branchId, organizationId }).select('_id');
+  private async loadBranchInOrganization(organizationId: Types.ObjectId, branchId: string): Promise<BranchRef> {
+    const branch = await InstituteBranch.findOne({ _id: branchId, organizationId }).select('_id status');
     if (!branch) {
       throw new ApiError(404, 'Branch not found');
     }
-    return branch;
+    return { _id: branch._id as Types.ObjectId, status: branch.status };
   }
 
   /** Access is already verified by the RBAC middleware — this just loads by ID (trusted organizationId). */

@@ -73,7 +73,7 @@ export class QuestionSetController {
     }
 
     const { id } = req.params;
-    const { name, description, questions } = req.body;
+    const { name, description, questions, version } = req.body;
 
     const questionSet = await questionSetService.updateQuestionSet({
       userId,
@@ -81,6 +81,8 @@ export class QuestionSetController {
       name,
       description,
       questions,
+      // QA-BL-087 follow-up — optional expected version (optimistic concurrency).
+      version,
     });
 
     res.status(200).json(successResponse('Question set updated successfully', questionSet));

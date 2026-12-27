@@ -94,6 +94,8 @@ const SettingsPage: React.FC = () => {
   const [deletePassword, setDeletePassword] = useState('');
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+  // QA-BL-301: organizations the user owns alone, returned when deletion is refused (SOLE_OWNER_ORGANIZATIONS).
+  const [deleteBlockingOrganizations, setDeleteBlockingOrganizations] = useState<Array<{ id: string; name: string }>>([]);
   const [deleteRequested, setDeleteRequested] = useState(false);
   const [showDeleteFlow, setShowDeleteFlow] = useState(false);
 
@@ -163,6 +165,7 @@ const SettingsPage: React.FC = () => {
   const handleDeleteAccount = async (e: React.FormEvent) => {
     e.preventDefault();
     setDeleteError('');
+    setDeleteBlockingOrganizations([]);
 
     if (deleteConfirmationInput !== 'DELETE') {
       setDeleteError('Type DELETE (all caps) to confirm');
@@ -187,6 +190,8 @@ const SettingsPage: React.FC = () => {
       }, 2500);
     } catch (err: any) {
       setDeleteError(err.response?.data?.message || 'Failed to delete account');
+      const blocking = err.response?.data?.code === 'SOLE_OWNER_ORGANIZATIONS' ? err.response?.data?.errors?.organizations : undefined;
+      setDeleteBlockingOrganizations(Array.isArray(blocking) ? blocking : []);
     } finally {
       setDeletingAccount(false);
     }
@@ -367,8 +372,9 @@ const SettingsPage: React.FC = () => {
                   <form onSubmit={handleChangePassword} className="space-y-3">
                     {passwordError && <p className="text-sm text-mentor-error">{passwordError}</p>}
                     <div>
-                      <label className="label mb-1 block">Current Password</label>
+                      <label htmlFor="settings-current-password" className="label mb-1 block">Current Password</label>
                       <input
+                        id="settings-current-password"
                         type="password"
                         autoComplete="current-password"
                         required
@@ -378,8 +384,9 @@ const SettingsPage: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="label mb-1 block">New Password</label>
+                      <label htmlFor="settings-new-password" className="label mb-1 block">New Password</label>
                       <input
+                        id="settings-new-password"
                         type="password"
                         autoComplete="new-password"
                         required
@@ -390,8 +397,9 @@ const SettingsPage: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="label mb-1 block">Confirm New Password</label>
+                      <label htmlFor="settings-confirm-new-password" className="label mb-1 block">Confirm New Password</label>
                       <input
+                        id="settings-confirm-new-password"
                         type="password"
                         autoComplete="new-password"
                         required
@@ -524,9 +532,17 @@ const SettingsPage: React.FC = () => {
                 ) : (
                   <form onSubmit={handleDeleteAccount} className="space-y-3">
                     {deleteError && <p className="text-sm text-mentor-error">{deleteError}</p>}
+                    {deleteBlockingOrganizations.length > 0 && (
+                      <ul aria-label="Organizations you own alone" className="list-disc pl-5 text-sm text-mentor-text-muted">
+                        {deleteBlockingOrganizations.map((organization) => (
+                          <li key={organization.id}>{organization.name}</li>
+                        ))}
+                      </ul>
+                    )}
                     <div>
-                      <label className="label mb-1 block">Current Password</label>
+                      <label htmlFor="settings-delete-password" className="label mb-1 block">Current Password</label>
                       <input
+                        id="settings-delete-password"
                         type="password"
                         autoComplete="current-password"
                         required
@@ -536,8 +552,9 @@ const SettingsPage: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="label mb-1 block">Type DELETE to confirm</label>
+                      <label htmlFor="settings-delete-confirmation" className="label mb-1 block">Type DELETE to confirm</label>
                       <input
+                        id="settings-delete-confirmation"
                         type="text"
                         required
                         value={deleteConfirmationInput}
@@ -550,7 +567,7 @@ const SettingsPage: React.FC = () => {
                       <button
                         type="submit"
                         disabled={deletingAccount || deleteConfirmationInput !== 'DELETE'}
-                        className="btn btn-primary bg-mentor-error hover:bg-mentor-error/90"
+                        className="btn btn-danger"
                       >
                         {deletingAccount ? 'Deleting...' : 'Permanently Delete Account'}
                       </button>

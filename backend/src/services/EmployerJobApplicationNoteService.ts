@@ -16,6 +16,9 @@ import { ApiError } from '../utils/ApiError';
 const MAX_BODY_LENGTH = 3000;
 const MAX_MENTIONS = 10;
 
+/** QA-BL-135: stable code when a mention/collaborator target's role cannot read candidate data. */
+export const TARGET_LACKS_CANDIDATE_ACCESS_ERROR_CODE = 'TARGET_LACKS_CANDIDATE_ACCESS';
+
 /**
  * Internal employer collaboration notes (24A) — discussion/context only.
  * Immutable after creation; no edit/delete endpoint. Never affects scores,
@@ -90,6 +93,12 @@ export class EmployerJobApplicationNoteService {
    * never an external/user id. Unknown/invalid ids are silently dropped
    * rather than rejecting the whole note (the note body itself is always
    * the authoritative content).
+   *
+   * QA-BL-135 (Phase 2D candidate policy): a mention exposes the note body and
+   * the candidate's name in the recipient's inbox, so an ACTIVE same-org
+   * target whose role lacks `candidates:view` is REJECTED (400
+   * TARGET_LACKS_CANDIDATE_ACCESS) instead of silently dropped — the author
+   * must know that member will not be notified.
    */
   private async validateMentions(organizationId: Types.ObjectId, mentionMembershipIds: unknown): Promise<Types.ObjectId[]> {
     if (!Array.isArray(mentionMembershipIds) || mentionMembershipIds.length === 0) {
@@ -111,8 +120,18 @@ export class EmployerJobApplicationNoteService {
       organizationId,
       status: OrganizationMemberStatus.ACTIVE,
     })
-      .select('_id')
+      .select('_id role')
       .lean();
+
+    const lackingAccess = activeMembers.filter((m) => !hasOrganizationPermission(m.role, OrganizationPermission.CANDIDATES_VIEW));
+    if (lackingAccess.length > 0) {
+      throw new ApiError(
+        400,
+        'One or more mentioned members do not have permission to view candidate data',
+        { membershipIds: lackingAccess.map((m) => (m._id as Types.ObjectId).toString()) },
+        TARGET_LACKS_CANDIDATE_ACCESS_ERROR_CODE
+      );
+    }
 
     return activeMembers.map((m) => m._id as Types.ObjectId);
   }
@@ -147,6 +166,12 @@ export class EmployerJobApplicationNoteService {
    * ORGANIZATION_VIEW. Notes where the ACTING membership appears in
    * `mentionMembershipIds`, newest-first, paginated. Safe context only —
    * never resume/contact/assessment internals.
+   *
+   * QA-BL-135: the route stays on ORGANIZATION_VIEW (a member can still see
+   * that they were mentioned), but when the acting role lacks
+   * `candidates:view` (plain member, or a recruiter later demoted) the
+   * candidate-derived content — note body and candidate name — is withheld
+   * and the item carries `candidateDetailsRestricted: true`.
    */
   async getMentionsForMember(
     organizationId: string,
@@ -162,7 +187,7 @@ export class EmployerJobApplicationNoteService {
     const filter = { organizationId: organization._id, mentionMembershipIds: new Types.ObjectId(actingMembershipId) };
     const skip = (page - 1) * limit;
     const [notes, total] = await Promise.all([
-      EmployerJobApplicationNote.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+      EmployerJobApplicationNote.find(filter).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit).lean(),
       EmployerJobApplicationNote.countDocuments(filter),
     ]);
 
@@ -170,10 +195,13 @@ export class EmployerJobApplicationNoteService {
       return { mentions: [], pagination: { page, limit, total, pages: Math.ceil(total / limit) } };
     }
 
+    const canViewCandidates = hasOrganizationPermission(actingRole, OrganizationPermission.CANDIDATES_VIEW);
     const candidateIds = [...new Set(notes.map((n) => n.candidateId.toString()))].map((id) => new Types.ObjectId(id));
     const jobIds = [...new Set(notes.map((n) => n.jobId.toString()))].map((id) => new Types.ObjectId(id));
     const [candidates, jobs] = await Promise.all([
-      EmployerCandidate.find({ organizationId: organization._id, _id: { $in: candidateIds } }).select('firstName lastName').lean(),
+      canViewCandidates
+        ? EmployerCandidate.find({ organizationId: organization._id, _id: { $in: candidateIds } }).select('firstName lastName').lean()
+        : Promise.resolve([]),
       EmployerJob.find({ organizationId: organization._id, _id: { $in: jobIds } }).select('title').lean(),
     ]);
     const candidateById = new Map(candidates.map((c) => [c._id.toString(), c]));
@@ -188,15 +216,21 @@ export class EmployerJobApplicationNoteService {
       mentions: notes.map((n) => {
         const candidate = candidateById.get(n.candidateId.toString());
         const authorMembershipId = n.createdByMembershipId.toString();
-        return {
+        const base = {
           noteId: n._id.toString(),
-          body: n.body,
           applicationId: n.applicationId.toString(),
           jobId: n.jobId.toString(),
           jobTitle: jobById.get(n.jobId.toString())?.title,
-          candidate: candidate ? { firstName: candidate.firstName, lastName: candidate.lastName } : undefined,
           author: { membershipId: authorMembershipId, displayName: displayNames.get(authorMembershipId) },
           createdAt: n.createdAt,
+        };
+        if (!canViewCandidates) {
+          return { ...base, candidateDetailsRestricted: true };
+        }
+        return {
+          ...base,
+          body: n.body,
+          candidate: candidate ? { firstName: candidate.firstName, lastName: candidate.lastName } : undefined,
         };
       }),
       pagination: { page, limit, total, pages: Math.ceil(total / limit) },

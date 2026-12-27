@@ -21,6 +21,10 @@ import {
   getPaymentOrderAdmin,
   reconcilePaymentOrderAdmin,
   refundPaymentOrderAdmin,
+  listRefundCreditReviewsAdmin,
+  resolveRefundCreditReviewAdmin,
+  adjustOrganizationCreditsAdmin,
+  getOrganizationCreditsAdmin,
   listEmailDeliveriesAdmin,
   getEmailDeliveryAdmin,
   runStorageOrphanScanAdmin,
@@ -54,6 +58,7 @@ import {
   reactivateOrganizationAdmin,
   changeOwnerAdmin,
 } from '../controllers/organizationProvisioning.controller';
+import { retryInterviewReportAdmin } from '../controllers/adminReportRetry.controller';
 import { protect, authorize } from '../middleware/auth';
 import { validate } from '../middleware/validation';
 import { PlanCode } from '../constants/subscription';
@@ -116,7 +121,7 @@ router.get(
   [
     query('page').optional().isInt({ min: 1 }).withMessage('Page must be a positive integer'),
     query('limit').optional().isInt({ min: 1, max: 100 }).withMessage('Limit must be between 1 and 100'),
-    query('search').optional().isString().trim(),
+    query('search').optional().isString().trim().isLength({ max: 200 }).withMessage('Search must be at most 200 characters'),
     query('role').optional().isIn(['user', 'admin']).withMessage('Invalid role'),
   ],
   validate,
@@ -160,7 +165,7 @@ router.get(
       .optional()
       .isIn(['created', 'in-progress', 'paused', 'completed', 'evaluated'])
       .withMessage('Invalid status'),
-    query('topic').optional().isString().trim(),
+    query('topic').optional().isString().trim().isLength({ max: 200 }).withMessage('Topic must be at most 200 characters'),
   ],
   validate,
   getAllInterviews
@@ -211,23 +216,21 @@ router.post(
   cancelUserSubscriptionAdmin
 );
 
+// QA-BL-296 (QA-5, approved): the user adjustment uses exactly the organization adjustment rules below
+// (shared validators): non-zero integer within +/-1,000,000, reason 5-300 (trimmed), idempotency key 8-200.
+const creditAdjustmentBodyValidation = [
+  body('amount')
+    .isInt({ min: -1000000, max: 1000000 })
+    .withMessage('amount must be an integer between -1000000 and 1000000')
+    .custom((value) => Number(value) !== 0)
+    .withMessage('amount must not be zero'),
+  body('reason').isString().withMessage('reason is required').trim().isLength({ min: 5, max: 300 }).withMessage('reason must be 5-300 characters'),
+  body('idempotencyKey').isString().withMessage('idempotencyKey is required').trim().isLength({ min: 8, max: 200 }).withMessage('idempotencyKey must be 8-200 characters'),
+];
+
 router.post(
   '/users/:userId/credits/adjust',
-  [
-    ...userIdParamValidation,
-    body('amount')
-      .isInt()
-      .withMessage('amount must be an integer')
-      .custom((value) => Number(value) !== 0)
-      .withMessage('amount must not be zero'),
-    body('reason')
-      .trim()
-      .notEmpty()
-      .withMessage('reason is required')
-      .isLength({ max: 300 })
-      .withMessage('reason must be at most 300 characters'),
-    body('idempotencyKey').optional().isString().trim().isLength({ max: 200 }),
-  ],
+  [...userIdParamValidation, ...creditAdjustmentBodyValidation],
   validate,
   adjustUserCreditsAdmin
 );
@@ -252,6 +255,39 @@ router.get(
   ],
   validate,
   listPaymentOrdersAdmin
+);
+
+// Refund credit reviews (Phase 2D, QA-BL-072 policy). Registered before '/payment-orders/:orderId' so the
+// literal path is never captured as an order id.
+router.get(
+  '/payment-orders/refund-credit-reviews',
+  [
+    query('state').optional().isIn(['open', 'resolved']).withMessage('state must be open or resolved'),
+    query('page').optional().isInt({ min: 1 }).withMessage('page must be a positive integer'),
+    query('limit').optional().isInt({ min: 1, max: 100 }).withMessage('limit must be between 1 and 100'),
+  ],
+  validate,
+  listRefundCreditReviewsAdmin
+);
+
+router.post(
+  '/payment-orders/:orderId/refund-credit-review/resolve',
+  [
+    ...orderIdParamValidation,
+    body('resolution').isIn(['remove_credits', 'no_credit_change']).withMessage('resolution must be remove_credits or no_credit_change'),
+    body('credits')
+      .if(body('resolution').equals('remove_credits'))
+      .isInt({ min: 1 })
+      .withMessage('credits must be a positive integer when removing credits'),
+    body('credits')
+      .if(body('resolution').equals('no_credit_change'))
+      .not()
+      .exists()
+      .withMessage('credits is not allowed with no_credit_change'),
+    body('reason').isString().withMessage('reason is required').trim().isLength({ min: 5, max: 500 }).withMessage('reason must be 5-500 characters'),
+  ],
+  validate,
+  resolveRefundCreditReviewAdmin
 );
 
 router.get('/payment-orders/:orderId', orderIdParamValidation, validate, getPaymentOrderAdmin);
@@ -295,6 +331,29 @@ router.get('/storage/orphan-scan', runStorageOrphanScanAdmin);
 // already-active contract is rejected (CONTRACT_ALREADY_ACTIVE) rather than double-granting credits/subscription.
 const orgIdParamValidation = [param('organizationId').isMongoId().withMessage('Invalid organization ID')];
 const contractIdParamValidation = [param('contractId').isMongoId().withMessage('Invalid contract ID')];
+
+// Audited Super Admin organization credit adjustment (Phase 2D, QA-BL-018 policy): no organization membership
+// needed; reason and idempotency key are mandatory; never below zero; every adjustment is audited.
+router.get(
+  '/organizations/:organizationId/interview-credits',
+  [
+    ...orgIdParamValidation,
+    query('page').optional().isInt({ min: 1 }).withMessage('page must be a positive integer'),
+    query('limit').optional().isInt({ min: 1, max: 100 }).withMessage('limit must be between 1 and 100'),
+  ],
+  validate,
+  getOrganizationCreditsAdmin
+);
+
+router.post(
+  '/organizations/:organizationId/interview-credits/adjust',
+  [
+    ...orgIdParamValidation,
+    ...creditAdjustmentBodyValidation,
+  ],
+  validate,
+  adjustOrganizationCreditsAdmin
+);
 
 router.post(
   '/organizations/:organizationId/contracts',
@@ -494,5 +553,18 @@ router.get(
 // Deeper ops diagnostics (PR-OPS-4) — DB ping + job-poller health + provider
 // configured/not-configured flags. Never makes a live third-party network call.
 router.get('/ops/diagnostics', getOpsDiagnosticsAdmin);
+
+// QA-BL-433 (QA-6C approved policy): Super Admin manual retry of a final report that is terminal after the automatic
+// attempts — audited (InterviewReportRetryAudit), rate-limited from those rows, duplicate-protected. API only: no
+// existing Super Admin screen shows interview/report status.
+router.post(
+  '/interviews/:interviewId/report/retry',
+  [
+    param('interviewId').isMongoId().withMessage('Invalid interview ID'),
+    body('reason').isString().withMessage('reason is required').trim().isLength({ min: 5, max: 300 }).withMessage('reason must be 5-300 characters'),
+  ],
+  validate,
+  retryInterviewReportAdmin
+);
 
 export default router;

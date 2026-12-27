@@ -88,7 +88,7 @@ export const getContractAdmin = catchAsync(async (req: AuthRequest, res: Respons
 });
 
 export const activateContractAdmin = catchAsync(async (req: AuthRequest, res: Response) => {
-  const contract = await organizationContractService.activateContract(req.params.organizationId, req.params.contractId);
+  const contract = await organizationContractService.activateContract(req.params.organizationId, req.params.contractId, req.user!.id);
   res.status(200).json(successResponse('Contract activated successfully', toContractRow(contract)));
 });
 

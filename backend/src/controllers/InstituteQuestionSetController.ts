@@ -64,12 +64,13 @@ export class InstituteQuestionSetController {
     }
 
     const { questionSetId } = req.params;
-    const { name, description, questions } = req.body;
+    const { name, description, questions, version } = req.body;
     const questionSet = await instituteQuestionSetService.updateQuestionSet(
       context.organizationId,
       context.role,
       questionSetId,
-      { name, description, questions }
+      // QA-BL-087 follow-up — optional expected version, validated by the service.
+      { name, description, questions, version }
     );
 
     res.status(200).json(successResponse('Question set updated successfully', { questionSet }));

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import AuthenticatedLayout from '../../components/AuthenticatedLayout';
 import { useOrganization } from '../../contexts/OrganizationContext';
+import { useRouteOrganization } from '../../hooks/useRouteOrganization';
 import instituteApi, { TrainerBatchAnalytics, InstituteBatch } from '../../api/instituteApi';
 import { AlertCircle, Loader2, ArrowLeft, Target, Gauge } from 'lucide-react';
 
@@ -22,12 +23,9 @@ const TrainerBatchAnalyticsPage: React.FC = () => {
   const { organizationId, batchId } = useParams<{ organizationId: string; batchId: string }>();
   const navigate = useNavigate();
   const {
-    activeOrganizationId,
     activeOrganization,
     activeRole,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -36,13 +34,8 @@ const TrainerBatchAnalyticsPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
-
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
   const isTrainer = activeRole === 'trainer';
   const canView = hasPermission('analytics:view');
 
@@ -74,7 +67,7 @@ const TrainerBatchAnalyticsPage: React.FC = () => {
     }
   }, [isSyncing, activeOrganization, isTrainer, canView, fetchAnalytics]);
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -87,7 +80,7 @@ const TrainerBatchAnalyticsPage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -245,7 +238,7 @@ const TrainerBatchAnalyticsPage: React.FC = () => {
                 <div className="overflow-x-auto">
                   <table className="min-w-full">
                     <thead>
-                      <tr className="border-b border-mentor-border">
+                      <tr className="table-head border-b border-mentor-border dark:border-future-border">
                         <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-mentor-text-muted">
                           Student
                         </th>

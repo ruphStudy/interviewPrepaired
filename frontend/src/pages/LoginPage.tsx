@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { consumeSessionExpiredMessage } from '../utils/authExpiry';
+import AuthLayout, { authInputClass, authLabelClass, authLinkClass, authSubmitClass } from '../components/AuthLayout';
 
 const LoginPage: React.FC = () => {
   const navigate = useNavigate();
@@ -39,106 +40,72 @@ const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
-        {/* Header */}
+    <AuthLayout title="Welcome back" subtitle="Sign in to continue your practice.">
+      <form className="space-y-5" onSubmit={handleSubmit}>
+        {notice && (
+          <div className="alert alert-warning" role="status">
+            <p className="m-0 font-medium">{notice}</p>
+          </div>
+        )}
+        {error && (
+          <div className="alert alert-danger" role="alert">
+            <p className="m-0 font-medium">{error}</p>
+          </div>
+        )}
+
+        {/* Email */}
         <div>
-          <h2 className="mt-6 text-center text-4xl font-extrabold text-gray-900">
-            AI Interview Coach
-          </h2>
-          <p className="mt-2 text-center text-sm text-gray-600">
-            Sign in to your account
-          </p>
+          <label htmlFor="email" className={authLabelClass}>
+            Email Address
+          </label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className={authInputClass}
+            placeholder="Enter your email"
+          />
         </div>
 
-        {/* Login Form */}
-        <form className="mt-8 space-y-6 bg-white rounded-2xl shadow-xl p-8" onSubmit={handleSubmit}>
-          {notice && (
-            <div className="rounded-md bg-amber-50 p-4">
-              <div className="flex">
-                <div className="ml-3">
-                  <h3 className="text-sm font-medium text-amber-800">{notice}</h3>
-                </div>
-              </div>
-            </div>
-          )}
-          {error && (
-            <div className="rounded-md bg-red-50 p-4">
-              <div className="flex">
-                <div className="ml-3">
-                  <h3 className="text-sm font-medium text-red-800">{error}</h3>
-                </div>
-              </div>
-            </div>
-          )}
-
-          <div className="space-y-4">
-            {/* Email */}
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
-                Email Address
-              </label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="appearance-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
-                placeholder="Enter your email"
-              />
-            </div>
-
-            {/* Password */}
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label htmlFor="password" className="block text-sm font-medium text-gray-700">
-                  Password
-                </label>
-                <Link to="/forgot-password" className="text-sm font-medium text-indigo-600 hover:text-indigo-500">
-                  Forgot password?
-                </Link>
-              </div>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="appearance-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
-                placeholder="Enter your password"
-              />
-            </div>
+        {/* Password */}
+        <div>
+          <div className="flex items-center justify-between gap-3 mb-2">
+            <label htmlFor="password" className={`${authLabelClass} mb-0`}>
+              Password
+            </label>
+            <Link to="/forgot-password" className={`text-sm ${authLinkClass}`}>
+              Forgot password?
+            </Link>
           </div>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className={authInputClass}
+            placeholder="Enter your password"
+          />
+        </div>
 
-          <div>
-            <button
-              type="submit"
-              disabled={loading}
-              className="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
-            >
-              {loading ? 'Signing in...' : 'Sign in'}
-            </button>
-          </div>
+        <button type="submit" disabled={loading} className={authSubmitClass}>
+          {loading ? 'Signing in...' : 'Sign in'}
+        </button>
 
-          <div className="flex items-center justify-center">
-            <div className="text-sm">
-              <span className="text-gray-600">Don't have an account? </span>
-              <Link
-                to="/register"
-                className="font-medium text-indigo-600 hover:text-indigo-500"
-              >
-                Sign up
-              </Link>
-            </div>
-          </div>
-        </form>
-      </div>
-    </div>
+        <p className="m-0 text-center text-[15px] text-mentor-text-secondary dark:text-future-secondary">
+          Don't have an account?{' '}
+          <Link to="/register" className={authLinkClass}>
+            Sign up
+          </Link>
+        </p>
+      </form>
+    </AuthLayout>
   );
 };
 

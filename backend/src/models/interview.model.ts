@@ -249,6 +249,40 @@ export interface IFinalReport {
   generatedAt: Date;
 }
 
+/**
+ * QA-BL-074 follow-up (Phase 2D) — persisted failure marker and generation
+ * claim for the lazily generated final report (see
+ * constants/interviewReportGeneration.ts). `claimToken`/`claimedUntil` are the
+ * atomic, cross-process guard against parallel provider calls.
+ */
+export interface IReportGenerationState {
+  failedAttempts: number;
+  lastFailedAt?: Date;
+  nextRetryAt?: Date;
+  lastErrorCode?: string;
+  claimToken?: string;
+  claimedUntil?: Date;
+}
+
+/**
+ * QA-BL-130 (QA-6B, approved policy) — AI evaluation and report work of an organization-owned interview held while
+ * its organization is SUSPENDED (or ARCHIVED). Answers are still saved; nothing is sent to AI and no report is
+ * generated while held. `held` -> `releasing` (one worker's time-limited claim) -> `released` after the organization
+ * is reactivated (InterviewService.releaseHeldEvaluation, OperationalJob INTERVIEW_HELD_EVALUATION_RELEASE keyed on
+ * `holdId`). An ARCHIVED organization is never reactivated, so its held work stays held.
+ */
+export type InterviewEvaluationHoldStatus = 'held' | 'releasing' | 'released';
+export type InterviewEvaluationHoldReason = 'organization_suspended' | 'organization_archived';
+export interface IInterviewEvaluationHold {
+  status: InterviewEvaluationHoldStatus;
+  reason: InterviewEvaluationHoldReason;
+  /** Rotated on every new hold so each release is its own idempotent job. */
+  holdId: string;
+  heldAt: Date;
+  releaseClaimedUntil?: Date;
+  releasedAt?: Date;
+}
+
 export interface IInterview extends Document {
   // Required for every existing (personal/B2C, institute-assigned) interview.
   // Absent ONLY for `purpose: 'hiring_assessment'` sessions (20E) — an
@@ -332,6 +366,10 @@ export interface IInterview extends Document {
   interviewLanguage?: SupportedLanguageCode;
   questions: IQuestion[];
   finalReport?: IFinalReport;
+  // QA-BL-074 follow-up (Phase 2D) — bounded final-report retry state. Absent
+  // until a generation attempt is claimed; cleared once the report is saved.
+  reportGeneration?: IReportGenerationState;
+  evaluationHold?: IInterviewEvaluationHold;
   // Absent entirely for interviews that predate this feature — never defaulted, so
   // "not tracked" is distinguishable from "tracked, zero cost".
   aiUsage?: IAIUsage;
@@ -623,7 +661,19 @@ const questionSchema = new Schema<IQuestion>(
       type: String,
       required: [true, 'Question text is required'],
       trim: true,
-      minlength: [10, 'Question must be at least 10 characters'],
+      // The 10-character floor guards against malformed AI-generated
+      // questions. A user-supplied (uploaded / saved question set) question is
+      // authoritative content — the parser and question-set validators accept
+      // any non-empty question (e.g. 'Why Go?'), so it must also be startable
+      // (QA-BL-063 / TC-QSET-051: such a set could never be started).
+      validate: {
+        validator: function (v: string) {
+          const question = this as unknown as { questionSource?: string } | undefined;
+          if (question && question.questionSource === 'uploaded') return typeof v === 'string' && v.length >= 1;
+          return typeof v === 'string' && v.length >= 10;
+        },
+        message: 'Question must be at least 10 characters',
+      },
       maxlength: [1000, 'Question cannot exceed 1000 characters'],
     },
     questionType: {
@@ -773,6 +823,30 @@ const knowledgeContextProvenanceSchema = new Schema<IKnowledgeContextProvenance>
   { _id: false }
 );
 
+const reportGenerationSchema = new Schema<IReportGenerationState>(
+  {
+    failedAttempts: { type: Number, min: 0, default: 0 },
+    lastFailedAt: { type: Date },
+    nextRetryAt: { type: Date },
+    lastErrorCode: { type: String, maxlength: 100 },
+    claimToken: { type: String, maxlength: 100 },
+    claimedUntil: { type: Date },
+  },
+  { _id: false }
+);
+
+const evaluationHoldSchema = new Schema<IInterviewEvaluationHold>(
+  {
+    status: { type: String, enum: ['held', 'releasing', 'released'], required: true },
+    reason: { type: String, enum: ['organization_suspended', 'organization_archived'], required: true },
+    holdId: { type: String, required: true, maxlength: 100 },
+    heldAt: { type: Date, required: true },
+    releaseClaimedUntil: { type: Date },
+    releasedAt: { type: Date },
+  },
+  { _id: false }
+);
+
 const finalReportSchema = new Schema<IFinalReport>(
   {
     overallScore: {
@@ -913,7 +987,10 @@ const interviewSchema = new Schema<IInterview, IInterviewModel>(
       type: String,
       required: [true, 'Topic is required'],
       trim: true,
-      minlength: [3, 'Topic must be at least 3 characters'],
+      // QA-BL-086: aligned with the start-route validator (2–100) — short
+      // technology names such as 'Go' or 'C#'-style 2-character topics are
+      // legitimate practice topics.
+      minlength: [2, 'Topic must be at least 2 characters'],
       maxlength: [100, 'Topic cannot exceed 100 characters'],
       index: true,
     },
@@ -1021,14 +1098,22 @@ const interviewSchema = new Schema<IInterview, IInterviewModel>(
       type: [questionSchema],
       default: [],
       validate: {
-        validator: function (this: IInterview, v: IQuestion[]) {
-          return v.length <= this.totalQuestions;
+        validator: function (v: unknown) {
+          return (v as IQuestion[]).length <= (this as unknown as IInterview).totalQuestions;
         },
         message: 'Number of questions cannot exceed totalQuestions',
       },
     },
     finalReport: {
       type: finalReportSchema,
+    },
+    reportGeneration: {
+      type: reportGenerationSchema,
+      required: false,
+    },
+    evaluationHold: {
+      type: evaluationHoldSchema,
+      required: false,
     },
     aiUsage: {
       type: aiUsageSchema,
@@ -1078,6 +1163,8 @@ interviewSchema.index({ 'finalReport.overallScore': -1 });
 // duplicate the existing personal `userId`/`status` indexes above.
 interviewSchema.index({ organizationId: 1, userId: 1, createdAt: -1 });
 interviewSchema.index({ organizationId: 1, status: 1, createdAt: -1 });
+// QA-BL-130: finds an organization's held work on reactivation (sparse: only interviews that were ever held).
+interviewSchema.index({ organizationId: 1, 'evaluationHold.status': 1 }, { sparse: true, name: 'organization_evaluation_hold' });
 
 // Employer hiring-assessment (20E) — exactly one session per accepted
 // invitation, ever. Partial: only documents that actually have this field
@@ -1362,7 +1449,7 @@ interviewSchema.statics.findByDifficulty = function (
   this: IInterviewModel,
   difficulty: string
 ): Promise<IInterview[]> {
-  return this.find({ difficulty }).sort({ createdAt: -1 });
+  return this.find({ difficulty: difficulty as IInterview['difficulty'] }).sort({ createdAt: -1 }) as unknown as Promise<IInterview[]>;
 };
 
 interviewSchema.statics.findInProgress = function (
@@ -1426,25 +1513,28 @@ interviewSchema.statics.getStatistics = async function (
 // ============================================================================
 
 // Pre-save validation
-interviewSchema.pre('save', function (next) {
+interviewSchema.pre('save', function (this: IInterview) {
   // Validate status transition
   if (this.isModified('status') && !this.isNew) {
     const originalStatus = (this as any)._original?.status;
     if (originalStatus && !this.canTransitionTo(this.status, originalStatus)) {
-      return next(new Error(`Cannot transition from ${originalStatus} to ${this.status}`));
+      throw new Error(`Cannot transition from ${originalStatus} to ${this.status}`);
     }
   }
 
-  // Auto-complete if all questions are answered
+  // Auto-complete if all questions are answered — practice and institute interviews only.
+  // A hiring assessment completes ONLY through its explicit submit
+  // (PublicEmployerInterviewInvitationService.completeSession), which records
+  // completedAt, moves the application to "interview" and emits
+  // interview_completed (QA-BL-050).
   if (
+    this.purpose !== InterviewPurpose.HIRING_ASSESSMENT &&
     this.status === InterviewStatus.IN_PROGRESS &&
     this.questions.length === this.totalQuestions &&
     this.questions.every((q) => q.answerText)
   ) {
     this.status = InterviewStatus.COMPLETED;
   }
-
-  next();
 });
 
 // Post-init to store original document
@@ -1453,9 +1543,8 @@ interviewSchema.post('init', function (doc) {
 });
 
 // Pre-update hook
-interviewSchema.pre('findOneAndUpdate', function (next) {
+interviewSchema.pre('findOneAndUpdate', function () {
   this.set({ updatedAt: new Date() });
-  next();
 });
 
 // ============================================================================

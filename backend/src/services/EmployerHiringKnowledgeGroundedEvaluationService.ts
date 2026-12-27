@@ -22,6 +22,7 @@ import { OrganizationType, OrganizationStatus } from '../constants/organization'
 import { OrganizationMemberRole } from '../constants/organizationMember';
 import { OrganizationPermission, hasOrganizationPermission } from '../constants/organizationPermissions';
 import { ApiError } from '../utils/ApiError';
+import { toClientSafeAIError } from '../utils/aiProviderHttpError';
 
 const EVALUATION_VERSION = 'knowledge-grounded-evaluation-v1';
 const MAX_CLAIMS = 10;
@@ -276,7 +277,7 @@ export class EmployerHiringKnowledgeGroundedEvaluationService {
         { _id: claimed._id },
         { $set: { status: 'failed', errorMessage: this.safeErrorMessage(error) } }
       );
-      throw error;
+      throw toClientSafeAIError(error);
     }
   }
 

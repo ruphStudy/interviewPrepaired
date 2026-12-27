@@ -50,7 +50,10 @@ export class ResumeTextExtractionService {
         break;
       }
       case '.pdf': {
-        const data = await pdfParse(buffer);
+        // QA-BL-341 (same root cause as QA-BL-075): a small file read from disk is a slice of Node's shared Buffer
+        // pool, and pdf-parse 1.x makes pdf.js read the pool's ArrayBuffer from offset 0 ("bad XRef entry"). A
+        // Uint8Array copy owns its own ArrayBuffer, so every valid PDF résumé parses. No dependency change.
+        const data = await pdfParse(new Uint8Array(buffer));
         raw = data?.text || '';
         break;
       }

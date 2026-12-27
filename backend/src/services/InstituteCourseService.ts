@@ -3,6 +3,7 @@ import Organization, { IOrganization } from '../models/Organization.model';
 import InstituteBranch from '../models/InstituteBranch.model';
 import InstituteCourse from '../models/InstituteCourse.model';
 import { InstituteCourseStatus } from '../constants/instituteCourse';
+import { InstituteBranchStatus } from '../constants/instituteBranch';
 import { OrganizationType, OrganizationStatus } from '../constants/organization';
 import { OrganizationMemberRole } from '../constants/organizationMember';
 import { OrganizationPermission, hasOrganizationPermission } from '../constants/organizationPermissions';
@@ -20,9 +21,11 @@ interface CourseFields {
   // undefined = leave unchanged, null = clear the branch association,
   // a string = set/change it (revalidated against the same organization).
   branchId?: string | null;
-  code?: string;
-  description?: string;
-  durationMonths?: number;
+  // QA-BL-069: the institute forms send a blank optional field as null. null = "not provided" on create and
+  // "clear" on update; undefined = leave unchanged.
+  code?: string | null;
+  description?: string | null;
+  durationMonths?: number | null;
 }
 
 /**
@@ -53,7 +56,7 @@ export class InstituteCourseService {
     const skip = (params.page - 1) * params.limit;
 
     const [courses, total] = await Promise.all([
-      InstituteCourse.find(filter).sort({ createdAt: -1 }).skip(skip).limit(params.limit).lean(),
+      InstituteCourse.find(filter).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(params.limit).lean(),
       InstituteCourse.countDocuments(filter),
     ]);
 
@@ -97,7 +100,7 @@ export class InstituteCourseService {
     this.assertOrganizationMutable(organization);
 
     const branchObjectId = fields.branchId
-      ? await this.assertBranchInOrganization(organization._id, fields.branchId)
+      ? await this.assertBranchInOrganization(organization._id, fields.branchId, { requireActive: true })
       : undefined;
 
     try {
@@ -107,7 +110,7 @@ export class InstituteCourseService {
         name,
         code: this.normalizeCode(fields.code),
         description: fields.description?.trim() || undefined,
-        durationMonths: fields.durationMonths,
+        durationMonths: fields.durationMonths ?? undefined,
         status: InstituteCourseStatus.ACTIVE,
       });
       return this.toDetail(course.toObject());
@@ -148,12 +151,16 @@ export class InstituteCourseService {
       course.name = trimmedName;
     }
     if (fields.branchId !== undefined) {
+      // QA-BL-100: moving a course to a branch requires an ACTIVE branch; keeping its current branch never fails.
+      const unchanged = fields.branchId !== null && course.branchId?.toString() === fields.branchId;
       course.branchId =
-        fields.branchId === null ? undefined : await this.assertBranchInOrganization(organization._id, fields.branchId);
+        fields.branchId === null
+          ? undefined
+          : await this.assertBranchInOrganization(organization._id, fields.branchId, { requireActive: !unchanged });
     }
     if (fields.code !== undefined) course.code = this.normalizeCode(fields.code);
-    if (fields.description !== undefined) course.description = fields.description.trim() || undefined;
-    if (fields.durationMonths !== undefined) course.durationMonths = fields.durationMonths;
+    if (fields.description !== undefined) course.description = fields.description?.trim() || undefined;
+    if (fields.durationMonths !== undefined) course.durationMonths = fields.durationMonths ?? undefined;
 
     try {
       await course.save();
@@ -186,16 +193,24 @@ export class InstituteCourseService {
   }
 
   /** A supplied branchId must belong to the SAME organization — a cross-org branch id is treated identically to a nonexistent one (404), never leaked as a distinguishable error. */
-  private async assertBranchInOrganization(organizationId: unknown, branchId: string): Promise<Types.ObjectId> {
-    const branch = await InstituteBranch.findOne({ _id: branchId, organizationId }).select('_id');
+  private async assertBranchInOrganization(
+    organizationId: Types.ObjectId,
+    branchId: string,
+    options: { requireActive?: boolean } = {}
+  ): Promise<Types.ObjectId> {
+    const branch = await InstituteBranch.findOne({ _id: branchId, organizationId }).select('_id status');
     if (!branch) {
       throw new ApiError(404, 'Branch not found');
+    }
+    // QA-BL-100: a deactivated (soft-deleted) branch accepts no new courses.
+    if (options.requireActive && branch.status !== InstituteBranchStatus.ACTIVE) {
+      throw new ApiError(400, 'Branch is not active');
     }
     return branch._id as Types.ObjectId;
   }
 
-  private normalizeCode(code?: string): string | undefined {
-    if (code === undefined) return undefined;
+  private normalizeCode(code?: string | null): string | undefined {
+    if (code === undefined || code === null) return undefined;
     return code.trim().toUpperCase() || undefined;
   }
 

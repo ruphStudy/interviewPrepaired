@@ -66,15 +66,15 @@ export function jobToFormState(job: EmployerJob): JobFormState {
     location: job.location || '',
     workplaceType: job.workplaceType || '',
     employmentType: job.employmentType || '',
-    experienceMinYears: job.experienceMinYears !== undefined ? String(job.experienceMinYears) : '',
-    experienceMaxYears: job.experienceMaxYears !== undefined ? String(job.experienceMaxYears) : '',
-    openings: job.openings !== undefined ? String(job.openings) : '',
+    experienceMinYears: job.experienceMinYears != null ? String(job.experienceMinYears) : '',
+    experienceMaxYears: job.experienceMaxYears != null ? String(job.experienceMaxYears) : '',
+    openings: job.openings != null ? String(job.openings) : '',
     description: job.description || '',
     responsibilitiesText: formatListText(job.responsibilities),
     requiredSkillsText: formatListText(job.requiredSkills),
     preferredSkillsText: formatListText(job.preferredSkills),
-    salaryMin: job.salaryMin !== undefined ? String(job.salaryMin) : '',
-    salaryMax: job.salaryMax !== undefined ? String(job.salaryMax) : '',
+    salaryMin: job.salaryMin != null ? String(job.salaryMin) : '',
+    salaryMax: job.salaryMax != null ? String(job.salaryMax) : '',
     salaryCurrency: job.salaryCurrency || '',
     applicationDeadline: job.applicationDeadline ? job.applicationDeadline.slice(0, 10) : '',
   };
@@ -100,5 +100,34 @@ export function jobFormToPayload(form: JobFormState): EmployerJobPayload {
     salaryMax: form.salaryMax === '' ? undefined : Number(form.salaryMax),
     salaryCurrency: form.salaryCurrency.trim() || undefined,
     applicationDeadline: form.applicationDeadline || undefined,
+  };
+}
+
+/** Edit-form number: a blank input is the explicit clear value `null` (QA-5). */
+const numberOrNull = (value: string): number | null => (value.trim() === '' ? null : Number(value));
+
+/**
+ * Edit-form payload. An update only changes the fields it names, so a cleared
+ * optional field must be sent with an explicit clear value instead of being
+ * dropped like on create: '' for text fields and the deadline (QA-BL-159), and
+ * `null` for the optional selections and numbers (QA-5). The backend stores
+ * both as unset; the mandatory title is still required.
+ */
+export function jobFormToUpdatePayload(form: JobFormState): EmployerJobPayload {
+  return {
+    ...jobFormToPayload(form),
+    jobCode: form.jobCode.trim(),
+    department: form.department.trim(),
+    location: form.location.trim(),
+    description: form.description.trim(),
+    salaryCurrency: form.salaryCurrency.trim(),
+    applicationDeadline: form.applicationDeadline,
+    workplaceType: form.workplaceType || null,
+    employmentType: form.employmentType || null,
+    experienceMinYears: numberOrNull(form.experienceMinYears),
+    experienceMaxYears: numberOrNull(form.experienceMaxYears),
+    openings: numberOrNull(form.openings),
+    salaryMin: numberOrNull(form.salaryMin),
+    salaryMax: numberOrNull(form.salaryMax),
   };
 }

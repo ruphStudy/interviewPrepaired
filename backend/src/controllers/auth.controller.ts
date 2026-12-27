@@ -15,6 +15,7 @@ import { env } from '../config/environment';
 import { authSessionService } from '../services/AuthSessionService';
 import { authSecurityEventService } from '../services/AuthSecurityEventService';
 import { emailVerificationService } from '../services/EmailVerificationService';
+import { resetLinkEmailHash } from '../services/AccountActivationService';
 import { LOGIN_LOCKOUT_DURATION_MS, shouldLockAccount } from '../constants/authSecurity';
 import { userConsentService } from '../services/UserConsentService';
 
@@ -274,6 +275,7 @@ export const forgotPassword = catchAsync(
 
       user.resetPasswordToken = resetPasswordToken;
       user.resetPasswordExpire = new Date(Date.now() + PASSWORD_RESET_EXPIRY_MS);
+      user.resetPasswordEmailHash = resetLinkEmailHash(user.email); // QA-BL-351: the address this link is emailed to
       await user.save({ validateBeforeSave: false });
 
       const resetUrl = `${env.frontendUrl.replace(/\/$/, '')}/reset-password/${resetToken}`;
@@ -319,7 +321,7 @@ export const resetPassword = catchAsync(
     const user = await User.findOne({
       resetPasswordToken,
       resetPasswordExpire: { $gt: Date.now() },
-    }).select('+resetPasswordToken');
+    }).select('+resetPasswordToken +resetPasswordEmailHash');
 
     if (!user) {
       throw new ApiError(400, 'Invalid or expired reset token', undefined, 'PASSWORD_RESET_INVALID');
@@ -334,10 +336,34 @@ export const resetPassword = catchAsync(
     // explicit login is still required either way.
     const wasFirstActivation = user.pendingPasswordActivation === true;
 
+    // QA-BL-351: a first activation completed with the set-up link proves ownership of the address the link was
+    // emailed to — the same proof as an organization-invitation activation — so the email becomes verified. Only when
+    // the link is bound to the account's CURRENT address (an address changed after the link was sent is never
+    // verified this way, nor is a link issued before this binding existed). An ordinary password reset of an already
+    // activated account does not change the verification state.
+    const linkEmailHash = user.resetPasswordEmailHash;
+    const verifiesEmail =
+      wasFirstActivation &&
+      !user.isVerified &&
+      typeof linkEmailHash === 'string' &&
+      typeof user.email === 'string' &&
+      linkEmailHash === resetLinkEmailHash(user.email);
+
     user.password = req.body.password;
     user.resetPasswordToken = undefined;
     user.resetPasswordExpire = undefined;
+    user.resetPasswordEmailHash = undefined;
     user.pendingPasswordActivation = false;
+    if (verifiesEmail) {
+      user.isVerified = true;
+      user.emailVerifiedAt = new Date();
+      // The separate verification challenge is no longer needed (mirrors EmailVerificationService.verifyToken).
+      user.emailVerificationTokenHash = undefined;
+      user.emailVerificationExpire = undefined;
+      user.emailVerificationCodeHash = undefined;
+      user.emailVerificationCodeExpire = undefined;
+      user.emailVerificationCodeAttempts = 0;
+    }
     user.tokensInvalidBefore = new Date(); // QA-BL-040: also kills tokens that have no AuthSession
     await user.save();
 
@@ -345,6 +371,9 @@ export const resetPassword = catchAsync(
     // otherwise a stolen JWT would remain usable after the password changes.
     await authSessionService.revokeAllSessions(user._id.toString(), 'password_reset');
     await authSecurityEventService.record('password_reset', { userId: user._id, userAgent: req.headers['user-agent'] });
+    if (verifiesEmail) {
+      await authSecurityEventService.record('email_verified', { userId: user._id, metadata: { method: 'account_setup_link' } });
+    }
 
     const message = wasFirstActivation
       ? 'Your account is now active. Please sign in with your new password.'

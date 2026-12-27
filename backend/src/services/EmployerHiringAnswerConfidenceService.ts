@@ -20,6 +20,7 @@ import { OrganizationType, OrganizationStatus } from '../constants/organization'
 import { OrganizationMemberRole } from '../constants/organizationMember';
 import { OrganizationPermission, hasOrganizationPermission } from '../constants/organizationPermissions';
 import { ApiError } from '../utils/ApiError';
+import { toClientSafeAIError } from '../utils/aiProviderHttpError';
 
 const MAX_CLAIMS = 8;
 const MAX_CLAIM_SUMMARY_LENGTH = 250;
@@ -156,7 +157,7 @@ export class EmployerHiringAnswerConfidenceService {
         applicationId: interview.employerApplicationId,
         interviewId: interview._id,
         questionIndex,
-        reasoningSignalId: reasoningSignal?._id,
+        reasoningSignalId: reasoningSignal?._id as string | undefined,
         rubricId: rubric._id,
         status: 'processing',
         strengths: [],
@@ -209,7 +210,7 @@ export class EmployerHiringAnswerConfidenceService {
         { _id: claimed._id },
         { $set: { status: 'failed', errorMessage: this.safeErrorMessage(error) } }
       );
-      throw error;
+      throw toClientSafeAIError(error);
     }
   }
 

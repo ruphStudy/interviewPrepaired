@@ -1,10 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import AuthenticatedLayout from '../../components/AuthenticatedLayout';
+import Modal from '../../components/Modal';
 import { useOrganization } from '../../contexts/OrganizationContext';
+import { useRouteOrganization } from '../../hooks/useRouteOrganization';
 import employerApi, { EmployerRecruiter, OrganizationMemberStatus, RecruiterInvitation } from '../../api/employerApi';
 import organizationApi from '../../api/organizationApi';
 import { AlertCircle, Loader2, Search, ChevronLeft, ChevronRight, UserPlus, X, RotateCw, Ban } from 'lucide-react';
+import { isOrganizationReadOnly, organizationReadOnlyLabel } from '../../utils/organizationReadOnly';
 
 const PAGE_LIMIT = 20;
 
@@ -36,46 +39,44 @@ const InviteRecruiterModal: React.FC<InviteRecruiterModalProps> = ({ organizatio
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-      <div className="card max-w-md w-full" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="section-title text-lg">Invite Recruiter</h2>
-          <button onClick={onClose} className="text-mentor-text-muted hover:text-mentor-text" aria-label="Close">
-            <X size={18} />
+    <Modal labelledBy="invite-recruiter-title" onClose={onClose} dismissible={!submitting} className="card max-w-md w-full">
+      <div className="flex items-center justify-between mb-4">
+        <h2 id="invite-recruiter-title" className="section-title text-lg">Invite Recruiter</h2>
+        <button onClick={onClose} className="text-mentor-text-muted hover:text-mentor-text" aria-label="Close">
+          <X size={18} />
+        </button>
+      </div>
+      <p className="text-sm text-mentor-text-secondary mb-4">
+        We'll email an invitation. They join as a recruiter once they accept it; if the email has no EnterSkill account yet, the
+        invitation also lets them set a password.
+      </p>
+      <form onSubmit={handleSubmit} className="space-y-3">
+        <div>
+          <label htmlFor="recruiter-invite-name" className="block text-xs font-medium text-mentor-text-muted mb-1">Name (optional)</label>
+          <input id="recruiter-invite-name" type="text" autoFocus value={name} onChange={(e) => setName(e.target.value)} className="input w-full" maxLength={50} />
+        </div>
+        <div>
+          <label htmlFor="recruiter-invite-email" className="block text-xs font-medium text-mentor-text-muted mb-1">Email</label>
+          <input id="recruiter-invite-email"
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="input w-full"
+            maxLength={254}
+          />
+        </div>
+        {error && <p className="text-sm text-mentor-error">{error}</p>}
+        <div className="flex justify-end gap-2 pt-2">
+          <button type="button" onClick={onClose} className="btn btn-secondary">
+            Cancel
+          </button>
+          <button type="submit" disabled={submitting || !email.trim()} className="btn btn-primary">
+            {submitting ? 'Sending...' : 'Send Invite'}
           </button>
         </div>
-        <p className="text-sm text-mentor-text-secondary mb-4">
-          If this email already has an EnterSkill account, they'll be added directly. Otherwise a new account is created and they'll
-          receive a set-password link.
-        </p>
-        <form onSubmit={handleSubmit} className="space-y-3">
-          <div>
-            <label className="block text-xs font-medium text-mentor-text-muted mb-1">Name (optional)</label>
-            <input type="text" value={name} onChange={(e) => setName(e.target.value)} className="input w-full" maxLength={50} />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-mentor-text-muted mb-1">Email</label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="input w-full"
-              maxLength={254}
-            />
-          </div>
-          {error && <p className="text-sm text-mentor-error">{error}</p>}
-          <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={onClose} className="btn btn-secondary">
-              Cancel
-            </button>
-            <button type="submit" disabled={submitting || !email.trim()} className="btn btn-primary">
-              {submitting ? 'Sending...' : 'Send Invite'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+      </form>
+    </Modal>
   );
 };
 
@@ -83,11 +84,8 @@ const EmployerRecruitersPage: React.FC = () => {
   const { organizationId } = useParams<{ organizationId: string }>();
   const navigate = useNavigate();
   const {
-    activeOrganizationId,
     activeOrganization,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -101,7 +99,11 @@ const EmployerRecruitersPage: React.FC = () => {
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [pendingInvitations, setPendingInvitations] = useState<RecruiterInvitation[]>([]);
   const [invitationsLoading, setInvitationsLoading] = useState(true);
-  const canManage = hasPermission('members:manage');
+  const [resendingInvitationId, setResendingInvitationId] = useState<string | null>(null);
+  const [invitationNotice, setInvitationNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
+  // QA-BL-311: an archived or suspended organization is read-only (the backend refuses inviting, resending and revoking with 409,
+  // and the invitations list needs members:manage, which it also refuses), so none of it is offered.
+  const canManage = hasPermission('members:manage') && !isOrganizationReadOnly(activeOrganization?.status);
 
   const fetchPendingInvitations = useCallback(async () => {
     if (!organizationId) return;
@@ -119,23 +121,39 @@ const EmployerRecruitersPage: React.FC = () => {
     }
   }, [organizationId]);
 
-  const handleRevokeInvitation = async (invitationId: string) => {
+  // QA-BL-161: Resend reports its outcome (the server's reason on failure) instead of
+  // failing silently with an unhandled rejection.
+  const handleResendInvitation = async (invitation: RecruiterInvitation) => {
     if (!organizationId) return;
+    setResendingInvitationId(invitation.id);
+    setInvitationNotice(null);
     try {
-      await organizationApi.revokeInvitation(organizationId, invitationId);
+      await employerApi.resendRecruiterInvitation(organizationId, invitation.email);
+      setInvitationNotice({ kind: 'success', text: `Invitation resent to ${invitation.email}.` });
       fetchPendingInvitations();
-    } catch (err: any) {
-      setError(err.message || 'Failed to revoke invitation');
+    } catch (err: unknown) {
+      setInvitationNotice({ kind: 'error', text: (err instanceof Error && err.message) || 'Failed to resend invitation' });
+    } finally {
+      setResendingInvitationId(null);
     }
   };
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
+  // A failed revoke is an invitation-action error: it is shown inline in the
+  // Invitations card and must not replace the recruiter list with a load error
+  // (the employer counterpart of QA-BL-173).
+  const handleRevokeInvitation = async (invitationId: string) => {
+    if (!organizationId) return;
+    setInvitationNotice(null);
+    try {
+      await organizationApi.revokeInvitation(organizationId, invitationId);
+      fetchPendingInvitations();
+    } catch (err: unknown) {
+      setInvitationNotice({ kind: 'error', text: (err instanceof Error && err.message) || 'Failed to revoke invitation' });
     }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
+  };
 
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
   const canView = hasPermission('members:view');
   const totalPages = Math.max(1, Math.ceil(total / PAGE_LIMIT));
 
@@ -178,7 +196,7 @@ const EmployerRecruitersPage: React.FC = () => {
     fetchRecruiters();
   };
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -191,7 +209,7 @@ const EmployerRecruitersPage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -245,7 +263,7 @@ const EmployerRecruitersPage: React.FC = () => {
           <div>
             <h1 className="page-title">Recruiters</h1>
             <p className="page-subtitle">
-              Recruiters &amp; hiring managers for {activeOrganization.name}. An existing EnterSkill user can also be added directly on
+              Recruiters &amp; hiring managers for {activeOrganization.name}. Other teammates join through an email invitation on
               the Members page; per-job Hiring Manager assignment happens on that job's page.
             </p>
           </div>
@@ -257,14 +275,31 @@ const EmployerRecruitersPage: React.FC = () => {
           )}
         </div>
 
+        {isOrganizationReadOnly(activeOrganization.status) && (
+          <div className="flex items-start gap-2.5 bg-amber-50 dark:bg-future-warning/10 border border-amber-200 dark:border-future-warning/20 rounded-lg p-4 mb-6">
+            <AlertCircle size={18} className="text-mentor-warning mt-0.5 shrink-0" />
+            <p className="text-sm text-amber-800 dark:text-future-warning">
+              This organization is {organizationReadOnlyLabel(activeOrganization.status)}. Recruiters remain viewable, but inviting or managing recruiters is disabled.
+            </p>
+          </div>
+        )}
+
         {canManage && !invitationsLoading && pendingInvitations.length > 0 && (
           <div className="card mb-4">
             <h2 className="text-sm font-semibold text-mentor-text mb-3">Invitations ({pendingInvitations.length})</h2>
+            {invitationNotice && (
+              <p
+                role={invitationNotice.kind === 'error' ? 'alert' : 'status'}
+                className={`text-sm mb-2 ${invitationNotice.kind === 'error' ? 'text-mentor-error' : 'text-mentor-success'}`}
+              >
+                {invitationNotice.text}
+              </p>
+            )}
             <div className="divide-y divide-mentor-border">
               {pendingInvitations.map((invitation) => (
-                <div key={invitation.id} className="flex items-center justify-between py-2.5">
-                  <div>
-                    <div className="text-sm font-medium text-mentor-text flex items-center gap-2">
+                <div key={invitation.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2.5">
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium text-mentor-text flex flex-wrap items-center gap-2 break-all">
                       {invitation.email}
                       <span className={`badge ${invitation.status === 'expired' ? 'badge-neutral' : 'badge-warning'} capitalize`}>
                         {invitation.status}
@@ -276,11 +311,12 @@ const EmployerRecruitersPage: React.FC = () => {
                   </div>
                   <div className="flex items-center gap-2">
                     <button
-                      onClick={() => employerApi.resendRecruiterInvitation(organizationId!, invitation.email).then(fetchPendingInvitations)}
+                      onClick={() => handleResendInvitation(invitation)}
+                      disabled={resendingInvitationId === invitation.id}
                       className="btn btn-secondary px-3 py-1.5 text-xs"
                       title="Resend"
                     >
-                      <RotateCw size={13} />
+                      <RotateCw size={13} className={resendingInvitationId === invitation.id ? 'animate-spin' : undefined} />
                       Resend
                     </button>
                     {invitation.status === 'pending' && (
@@ -316,6 +352,7 @@ const EmployerRecruitersPage: React.FC = () => {
             />
           </div>
           <select
+            aria-label="Filter by status"
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value as OrganizationMemberStatus | '');
@@ -352,10 +389,10 @@ const EmployerRecruitersPage: React.FC = () => {
               <p className="text-sm text-mentor-text-secondary">No recruiters match these filters.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div tabIndex={0} role="region" aria-label="Scrollable content" className="overflow-x-auto">
               <table className="min-w-full">
                 <thead>
-                  <tr className="border-b border-mentor-border">
+                  <tr className="table-head border-b border-mentor-border dark:border-future-border">
                     <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-mentor-text-muted">
                       Recruiter
                     </th>

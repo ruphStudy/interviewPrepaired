@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { User } from '../models/user.model';
 import { Interview } from '../models/interview.model';
+import { InterviewStatus } from '../constants/interview';
 import { ApiError } from '../utils/ApiError';
 import { successResponse } from '../utils/ApiResponse';
 import { catchAsync } from '../utils/catchAsync';
@@ -19,6 +20,10 @@ import { storageDiagnosticsService } from '../services/StorageDiagnosticsService
 import { accountDeletionService } from '../services/AccountDeletionService';
 import { PrivacyActionAudit } from '../models/PrivacyActionAudit.model';
 import { getEventTypeCountsSince, getInterviewPathSummary } from '../services/InterviewConversationAnalyticsService';
+import { platformAdminGuardService } from '../services/PlatformAdminGuardService';
+import { authSessionService } from '../services/AuthSessionService';
+import { emailVerificationService } from '../services/EmailVerificationService';
+import { escapeRegExp } from '../utils/escapeRegExp';
 
 /** Shared by the three usage endpoints — malformed from/to must fail clearly rather than silently produce a wrong range. */
 function parseUsageDateRange(query: Record<string, unknown>): UsageDateRange {
@@ -48,8 +53,8 @@ export const getDashboardStats = catchAsync(
     
     // Total interviews
     const totalInterviews = await Interview.countDocuments();
-    const completedInterviews = await Interview.countDocuments({ status: 'completed' });
-    const evaluatedInterviews = await Interview.countDocuments({ status: 'evaluated' });
+    const completedInterviews = await Interview.countDocuments({ status: InterviewStatus.COMPLETED });
+    const evaluatedInterviews = await Interview.countDocuments({ status: InterviewStatus.EVALUATED });
     
     // Average score across all interviews
     const scoreAggregation = await Interview.aggregate([
@@ -126,10 +131,9 @@ export const getAllUsers = catchAsync(async (req: AuthRequest, res: Response) =>
   const query: any = {};
   
   if (search) {
-    query.$or = [
-      { name: new RegExp(search, 'i') },
-      { email: new RegExp(search, 'i') },
-    ];
+    // QA-BL-078: literal, case-insensitive match — raw input must never be compiled as a pattern.
+    const literal = new RegExp(escapeRegExp(search), 'i');
+    query.$or = [{ name: literal }, { email: literal }];
   }
   
   if (role && ['user', 'admin'].includes(role)) {
@@ -139,7 +143,7 @@ export const getAllUsers = catchAsync(async (req: AuthRequest, res: Response) =>
   const total = await User.countDocuments(query);
   const users = await User.find(query)
     .select('-password')
-    .sort({ createdAt: -1 })
+    .sort({ createdAt: -1, _id: -1 })
     .skip((page - 1) * limit)
     .limit(limit)
     .lean();
@@ -207,23 +211,69 @@ export const getUserById = catchAsync(async (req: AuthRequest, res: Response) =>
  */
 export const updateUser = catchAsync(async (req: AuthRequest, res: Response) => {
   const { name, email, role, isActive } = req.body;
-  
-  const user = await User.findByIdAndUpdate(
-    req.params.id,
-    {
-      name,
-      email,
-      role,
-      isActive,
-      updatedAt: new Date(),
-    },
-    { new: true, runValidators: true }
-  ).select('-password');
+
+  // QA-BL-371: an email change must never leave the NEW address marked verified. Mirrors PUT /users/:id and
+  // PUT /auth/profile: the address is normalized (trim + lower case, as the schema stores it); only a real change
+  // resets verification and sends a fresh challenge to the new address. Same address in other case/whitespace
+  // is not a change. Outstanding reset/set-up links are bound to the old address (QA-BL-351), so they can no
+  // longer verify the account.
+  const nextEmail = typeof email === 'string' ? email.trim().toLowerCase() : undefined;
+  let emailChanged = false;
+  if (nextEmail !== undefined) {
+    const current = await User.findById(req.params.id).select('email');
+    if (!current) {
+      throw new ApiError(404, 'User not found');
+    }
+    emailChanged = nextEmail !== current.email;
+  }
+  const verificationReset = emailChanged
+    ? {
+        isVerified: false,
+        emailVerificationCodeAttempts: 0,
+        $unset: {
+          emailVerifiedAt: 1,
+          emailVerificationTokenHash: 1,
+          emailVerificationExpire: 1,
+          emailVerificationCodeHash: 1,
+          emailVerificationCodeExpire: 1,
+        },
+      }
+    : {};
+
+  const apply = () =>
+    User.findByIdAndUpdate(
+      req.params.id,
+      {
+        name,
+        email: nextEmail,
+        role,
+        isActive,
+        updatedAt: new Date(),
+        ...verificationReset,
+      },
+      { new: true, runValidators: true }
+    ).select('-password');
+
+  // QA-BL-055: a demotion or deactivation can never remove the last active Super Admin.
+  const removesAdminAccess = role === 'user' || isActive === false;
+  const user = removesAdminAccess ? await platformAdminGuardService.runAdminRemoval(req.params.id, apply) : await apply();
   
   if (!user) {
     throw new ApiError(404, 'User not found');
   }
-  
+
+  // QA-BL-300: deactivation revokes every session/token issued before it, so a later reactivation restores nothing.
+  if (isActive !== undefined && user.isActive === false) {
+    await authSessionService.revokeForAccountDeactivation(user._id.toString(), req.user!.id);
+  }
+
+  // QA-BL-371: fresh verification challenge to the new address (same service and template as the other paths).
+  if (emailChanged) {
+    await emailVerificationService.sendVerificationEmail(user);
+    user.emailVerificationTokenHash = undefined;
+    user.emailVerificationCodeHash = undefined;
+  }
+
   res.status(200).json(successResponse('User updated successfully', user));
 });
 
@@ -266,13 +316,13 @@ export const getAllInterviews = catchAsync(
     }
     
     if (topic) {
-      query.topic = new RegExp(topic, 'i');
+      query.topic = new RegExp(escapeRegExp(topic), 'i'); // QA-BL-078
     }
     
     const total = await Interview.countDocuments(query);
     const interviews = await Interview.find(query)
       .populate('userId', 'name email')
-      .sort({ createdAt: -1 })
+      .sort({ createdAt: -1, _id: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
       .lean();
@@ -346,7 +396,9 @@ export const getAnalytics = catchAsync(async (_req: AuthRequest, res: Response) 
     {
       $bucket: {
         groupBy: '$finalReport.averageOverallScore',
-        boundaries: [0, 2, 4, 6, 8, 10],
+        // QA-BL-103: $bucket boundaries are upper-exclusive, so the top bucket (_id 8, labelled 8-10) must extend just
+        // past 10 for a perfect score to be counted in it rather than in "Other".
+        boundaries: [0, 2, 4, 6, 8, 10.000001],
         default: 'Other',
         output: {
           count: { $sum: 1 },
@@ -529,69 +581,26 @@ export const changeUserPlanAdmin = catchAsync(async (req: AuthRequest, res: Resp
  * POST /api/admin/users/:userId/credits/adjust
  */
 export const adjustUserCreditsAdmin = catchAsync(async (req: AuthRequest, res: Response) => {
-  const { userId } = req.params;
   const { amount, reason, idempotencyKey } = req.body;
-
-  const userExists = await User.exists({ _id: userId });
-  if (!userExists) {
-    throw new ApiError(404, 'User not found');
-  }
-
-  const transaction = await interviewCreditService.adjustCredits({
-    userId,
-    amount,
+  // QA-BL-295/296 (QA-5): audited like the organization adjustment, with the same validation and key rules.
+  const transaction = await billingAdminService.adjustUserCredits(req.params.userId, req.user!.id, {
+    amount: Number(amount),
     reason,
-    adminUserId: req.user?.id,
-    idempotencyKey: idempotencyKey ? String(idempotencyKey) : undefined,
+    idempotencyKey: String(idempotencyKey),
   });
-
-  res.status(200).json(
-    successResponse('Credit adjustment applied successfully', {
-      type: transaction.type,
-      amount: transaction.amount,
-      balanceAfter: transaction.balanceAfter,
-      description: transaction.description,
-      createdAt: transaction.createdAt,
-    })
-  );
+  res.status(200).json(successResponse('Credit adjustment applied successfully', transaction));
 });
 
 /**
- * Get a user's credit balance + paginated transaction history.
+ * Get a user's credit balance + paginated transaction history (with the acting
+ * Super Admin of each adjustment, QA-BL-295).
  * GET /api/admin/users/:userId/credits?page=&limit=
  */
 export const getUserCreditsAdmin = catchAsync(async (req: AuthRequest, res: Response) => {
-  const { userId } = req.params;
-
-  const userExists = await User.exists({ _id: userId });
-  if (!userExists) {
-    throw new ApiError(404, 'User not found');
-  }
-
   const page = req.query.page ? parseInt(req.query.page as string, 10) : 1;
   const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 20;
-
-  const [balance, ledgerPage] = await Promise.all([
-    interviewCreditService.getBalance(userId),
-    interviewCreditService.getLedger(userId, { page, limit }),
-  ]);
-
-  res.status(200).json(
-    successResponse('User credit history retrieved successfully', {
-      balance,
-      page: ledgerPage.page,
-      limit: ledgerPage.limit,
-      total: ledgerPage.total,
-      transactions: ledgerPage.transactions.map((tx) => ({
-        type: tx.type,
-        amount: tx.amount,
-        balanceAfter: tx.balanceAfter,
-        description: tx.description,
-        referenceType: tx.referenceType,
-        createdAt: tx.createdAt,
-      })),
-    })
-  );
+  const result = await billingAdminService.getUserCredits(req.params.userId, { page, limit });
+  res.status(200).json(successResponse('User credit history retrieved successfully', result));
 });
 
 /**
@@ -658,6 +667,52 @@ export const refundPaymentOrderAdmin = catchAsync(async (req: AuthRequest, res: 
 });
 
 /**
+ * Refund credit reviews (Phase 2D, QA-BL-072 policy): refunds whose credits could
+ * not be reconciled automatically wait for an audited Super Admin decision.
+ * GET  /api/v1/admin/payment-orders/refund-credit-reviews?state=open|resolved
+ * POST /api/v1/admin/payment-orders/:orderId/refund-credit-review/resolve
+ */
+export const listRefundCreditReviewsAdmin = catchAsync(async (req: AuthRequest, res: Response) => {
+  const state = req.query.state === 'resolved' ? 'resolved' : 'open';
+  const page = req.query.page ? Number(req.query.page) : undefined;
+  const limit = req.query.limit ? Number(req.query.limit) : undefined;
+  const result = await billingAdminService.listRefundCreditReviews({ state, page, limit });
+  res.status(200).json(successResponse('Refund credit reviews retrieved successfully', result));
+});
+
+export const resolveRefundCreditReviewAdmin = catchAsync(async (req: AuthRequest, res: Response) => {
+  const { resolution, credits, reason } = req.body;
+  const review = await billingAdminService.resolveRefundCreditReview(req.params.orderId, req.user!.id, {
+    resolution,
+    credits: credits === undefined ? undefined : Number(credits),
+    reason,
+  });
+  res.status(200).json(successResponse('Refund credit review resolved', review));
+});
+
+/**
+ * Audited Super Admin organization credit adjustment (Phase 2D, QA-BL-018 policy).
+ * POST /api/v1/admin/organizations/:organizationId/interview-credits/adjust
+ * GET  /api/v1/admin/organizations/:organizationId/interview-credits
+ */
+export const adjustOrganizationCreditsAdmin = catchAsync(async (req: AuthRequest, res: Response) => {
+  const { amount, reason, idempotencyKey } = req.body;
+  const transaction = await billingAdminService.adjustOrganizationCredits(req.params.organizationId, req.user!.id, {
+    amount: Number(amount),
+    reason,
+    idempotencyKey: String(idempotencyKey),
+  });
+  res.status(200).json(successResponse('Organization credit adjustment applied successfully', transaction));
+});
+
+export const getOrganizationCreditsAdmin = catchAsync(async (req: AuthRequest, res: Response) => {
+  const page = req.query.page ? Number(req.query.page) : undefined;
+  const limit = req.query.limit ? Number(req.query.limit) : undefined;
+  const result = await billingAdminService.getOrganizationCredits(req.params.organizationId, { page, limit });
+  res.status(200).json(successResponse('Organization credit history retrieved successfully', result));
+});
+
+/**
  * Minimal admin-safe transactional-email delivery visibility (PR-COMM-6) —
  * masked recipient only, never the rendered body/token.
  */
@@ -701,7 +756,7 @@ export const listPrivacyAuditAdmin = catchAsync(async (req: AuthRequest, res: Re
   const [rows, total] = await Promise.all([
     PrivacyActionAudit.find(filter)
       .select('action actorUserId subjectUserId organizationId candidateId status requestedAt completedAt retainedCategories failureCode createdAt')
-      .sort({ createdAt: -1 })
+      .sort({ createdAt: -1, _id: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
       .lean(),

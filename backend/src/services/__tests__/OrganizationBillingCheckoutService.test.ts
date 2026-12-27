@@ -12,7 +12,9 @@ jest.mock('../../models/Organization.model', () => ({
 }));
 jest.mock('../../models/PaymentOrder.model', () => ({
   __esModule: true,
-  PaymentOrder: { findOne: jest.fn(), create: jest.fn() },
+  // findOneAndUpdate/findById back the atomic provider-order claim (QA-BL-060); the default implementation applies
+  // the update's $set to an order that is in the expected state.
+  PaymentOrder: { findOne: jest.fn(), create: jest.fn(), findOneAndUpdate: jest.fn(), findById: jest.fn(), updateOne: jest.fn() },
 }));
 jest.mock('../OrganizationSubscriptionService', () => ({
   __esModule: true,
@@ -33,6 +35,15 @@ import { BillingErrorCode } from '../../constants/billing';
 const mockOrganizationFindById = Organization.findById as jest.Mock;
 const mockPaymentOrderFindOne = PaymentOrder.findOne as jest.Mock;
 const mockPaymentOrderCreate = PaymentOrder.create as jest.Mock;
+// Minimal in-memory stand-in for the claim/store updates on the single order a test creates.
+let claimStore: Record<string, any> | null = null;
+(PaymentOrder.findOneAndUpdate as jest.Mock).mockImplementation(async (_filter: unknown, update: { $set?: Record<string, unknown>; $unset?: Record<string, unknown> }) => {
+  if (!claimStore) return null;
+  Object.assign(claimStore, update.$set ?? {});
+  for (const key of Object.keys(update.$unset ?? {})) delete claimStore[key];
+  return claimStore;
+});
+(PaymentOrder.findById as jest.Mock).mockImplementation(async () => claimStore);
 const mockGetCurrentSubscription = organizationSubscriptionService.getCurrentSubscription as jest.Mock;
 const mockGetPaymentProvider = getPaymentProvider as jest.Mock;
 
@@ -97,11 +108,12 @@ describe('OrganizationBillingCheckoutService', () => {
       let createdArgs: any;
       mockPaymentOrderCreate.mockImplementation(async (args: any) => {
         createdArgs = args;
-        return {
+        claimStore = {
           ...args,
           _id: 'order1',
           save: jest.fn().mockResolvedValue(undefined),
         };
+        return claimStore;
       });
       mockGetPaymentProvider.mockReturnValue({
         publicKeyId: 'key_test',

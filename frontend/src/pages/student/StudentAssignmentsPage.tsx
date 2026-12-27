@@ -119,7 +119,7 @@ const StudentAssignmentsPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-3 mb-4">
-          <select value={organizationId} onChange={(e) => updateFilter('organizationId', e.target.value)} className="input w-auto">
+          <select aria-label="Filter by institute" value={organizationId} onChange={(e) => updateFilter('organizationId', e.target.value)} className="input w-auto">
             <option value="">All institutes</option>
             {institutes.map((org) => (
               <option key={org.id} value={org.id}>
@@ -127,7 +127,7 @@ const StudentAssignmentsPage: React.FC = () => {
               </option>
             ))}
           </select>
-          <select value={statusFilter} onChange={(e) => updateFilter('status', e.target.value)} className="input w-auto">
+          <select aria-label="Filter by status" value={statusFilter} onChange={(e) => updateFilter('status', e.target.value)} className="input w-auto">
             <option value="">All statuses</option>
             <option value="assigned">Assigned</option>
             <option value="in_progress">In Progress</option>
@@ -137,9 +137,9 @@ const StudentAssignmentsPage: React.FC = () => {
         </div>
 
         {actionError && (
-          <div className="flex items-start gap-2 bg-red-50 dark:bg-future-error/10 border border-red-200 dark:border-future-error/20 rounded-lg p-3 mb-4">
-            <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
-            <p className="text-sm text-mentor-error">{actionError}</p>
+          <div className="alert alert-danger mb-4" role="alert">
+            <AlertCircle size={16} className="mt-0.5 shrink-0" />
+            <p>{actionError}</p>
           </div>
         )}
 
@@ -166,7 +166,7 @@ const StudentAssignmentsPage: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="min-w-full">
                 <thead>
-                  <tr className="border-b border-mentor-border">
+                  <tr className="table-head border-b border-mentor-border dark:border-future-border">
                     <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-mentor-text-muted">
                       Institute
                     </th>

@@ -1,10 +1,14 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import AuthenticatedLayout from '../../components/AuthenticatedLayout';
+import Modal from '../../components/Modal';
 import { useOrganization } from '../../contexts/OrganizationContext';
+import { useRouteOrganization } from '../../hooks/useRouteOrganization';
 import instituteApi, { Trainer, InstituteEntityStatus, TrainerInvitation } from '../../api/instituteApi';
 import organizationApi from '../../api/organizationApi';
 import { AlertCircle, Loader2, Search, ChevronLeft, ChevronRight, UserPlus, X, RotateCw, Ban } from 'lucide-react';
+import { isOrganizationReadOnly } from '../../utils/organizationReadOnly';
+import OrganizationReadOnlyNotice from '../../components/OrganizationReadOnlyNotice';
 
 const PAGE_LIMIT = 20;
 
@@ -36,46 +40,45 @@ const InviteTrainerModal: React.FC<InviteTrainerModalProps> = ({ organizationId,
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-      <div className="card max-w-md w-full" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="section-title text-lg">Invite Trainer</h2>
-          <button onClick={onClose} className="text-mentor-text-muted hover:text-mentor-text" aria-label="Close">
-            <X size={18} />
+    <Modal labelledBy="invite-trainer-title" onClose={onClose} dismissible={!submitting} className="card max-w-md w-full">
+      <div className="flex items-center justify-between mb-4">
+        <h2 id="invite-trainer-title" className="section-title text-lg">Invite Trainer</h2>
+        <button onClick={onClose} className="text-mentor-text-muted hover:text-mentor-text" aria-label="Close">
+          <X size={18} />
+        </button>
+      </div>
+      <p className="text-sm text-mentor-text-secondary mb-4">
+        We'll email an invitation. They join as a trainer once they accept it; if the email has no EnterSkill account yet, the
+        invitation also lets them set a password.
+      </p>
+      <form onSubmit={handleSubmit} className="space-y-3">
+        <div>
+          <label htmlFor="f-institute-trainers-name" className="block text-xs font-medium text-mentor-text-muted mb-1">Name (optional)</label>
+          <input id="f-institute-trainers-name" type="text" value={name} onChange={(e) => setName(e.target.value)} className="input w-full" maxLength={50} />
+        </div>
+        <div>
+          <label htmlFor="f-institute-trainers-email" className="block text-xs font-medium text-mentor-text-muted mb-1">Email</label>
+          <input
+            id="f-institute-trainers-email"
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="input w-full"
+            maxLength={254}
+          />
+        </div>
+        {error && <p className="text-sm text-mentor-error">{error}</p>}
+        <div className="flex justify-end gap-2 pt-2">
+          <button type="button" onClick={onClose} className="btn btn-secondary">
+            Cancel
+          </button>
+          <button type="submit" disabled={submitting || !email.trim()} className="btn btn-primary">
+            {submitting ? 'Sending...' : 'Send Invite'}
           </button>
         </div>
-        <p className="text-sm text-mentor-text-secondary mb-4">
-          If this email already has an EnterSkill account, they'll be added directly. Otherwise a new account is created and they'll
-          receive a set-password link.
-        </p>
-        <form onSubmit={handleSubmit} className="space-y-3">
-          <div>
-            <label className="block text-xs font-medium text-mentor-text-muted mb-1">Name (optional)</label>
-            <input type="text" value={name} onChange={(e) => setName(e.target.value)} className="input w-full" maxLength={50} />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-mentor-text-muted mb-1">Email</label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="input w-full"
-              maxLength={254}
-            />
-          </div>
-          {error && <p className="text-sm text-mentor-error">{error}</p>}
-          <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={onClose} className="btn btn-secondary">
-              Cancel
-            </button>
-            <button type="submit" disabled={submitting || !email.trim()} className="btn btn-primary">
-              {submitting ? 'Sending...' : 'Send Invite'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+      </form>
+    </Modal>
   );
 };
 
@@ -83,11 +86,8 @@ const InstituteTrainersPage: React.FC = () => {
   const { organizationId } = useParams<{ organizationId: string }>();
   const navigate = useNavigate();
   const {
-    activeOrganizationId,
     activeOrganization,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -101,7 +101,14 @@ const InstituteTrainersPage: React.FC = () => {
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [pendingInvitations, setPendingInvitations] = useState<TrainerInvitation[]>([]);
   const [invitationsLoading, setInvitationsLoading] = useState(true);
-  const canManage = hasPermission('members:manage');
+  // Invitation Resend/Revoke failures are shown next to the invitations, not
+  // through the list-load `error`, which would replace the trainer table (QA-BL-173).
+  const [invitationActionError, setInvitationActionError] = useState<string | null>(null);
+  // QA-BL-291/294: an archived or suspended institute is read-only (the backend refuses invite/resend/revoke with 409), so its
+  // invitation actions are not offered. The invitation list itself needs members:manage (QA-BL-038), which the
+  // backend also refuses with 409 for a read-only institute, so it is not requested either; trainers stay listed.
+  const isReadOnly = isOrganizationReadOnly(activeOrganization?.status);
+  const canManage = hasPermission('members:manage') && !isReadOnly;
 
   const fetchPendingInvitations = useCallback(async () => {
     if (!organizationId) return;
@@ -121,26 +128,38 @@ const InstituteTrainersPage: React.FC = () => {
 
   const handleRevokeInvitation = async (invitationId: string) => {
     if (!organizationId) return;
+    setInvitationActionError(null);
     try {
       await organizationApi.revokeInvitation(organizationId, invitationId);
       fetchPendingInvitations();
     } catch (err: any) {
-      setError(err.message || 'Failed to revoke invitation');
+      setInvitationActionError(err.message || 'Failed to revoke invitation');
     }
   };
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
+  const handleResendInvitation = async (email: string) => {
+    if (!organizationId) return;
+    setInvitationActionError(null);
+    try {
+      await instituteApi.resendTrainerInvitation(organizationId, email);
+      fetchPendingInvitations();
+    } catch (err: unknown) {
+      setInvitationActionError((err instanceof Error && err.message) || 'Failed to resend invitation');
     }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
+  };
 
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
   const canView = hasPermission('members:view');
   const totalPages = Math.max(1, Math.ceil(total / PAGE_LIMIT));
 
+  // Search runs per keystroke; only the latest request may update the list (QA-BL-174).
+  const trainersRequestId = useRef(0);
+
   const fetchTrainers = useCallback(async () => {
     if (!organizationId) return;
+    const requestId = ++trainersRequestId.current;
+    const isLatest = () => requestId === trainersRequestId.current;
     setLoading(true);
     setError(null);
     try {
@@ -150,12 +169,14 @@ const InstituteTrainersPage: React.FC = () => {
         status: statusFilter || undefined,
         search: search || undefined,
       });
+      if (!isLatest()) return;
       setTrainers(response.data.trainers);
       setTotal(response.data.pagination.total);
     } catch (err: any) {
+      if (!isLatest()) return;
       setError(err.message || 'Failed to load trainers');
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
   }, [organizationId, page, statusFilter, search]);
 
@@ -178,7 +199,7 @@ const InstituteTrainersPage: React.FC = () => {
     fetchTrainers();
   };
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -191,7 +212,7 @@ const InstituteTrainersPage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -245,8 +266,8 @@ const InstituteTrainersPage: React.FC = () => {
           <div>
             <h1 className="page-title">Trainers</h1>
             <p className="page-subtitle">
-              Institute trainers for {activeOrganization.name}. An existing EnterSkill user can also be added directly on the Members
-              page.
+              Institute trainers for {activeOrganization.name}. Trainers join through an email invitation, whether or not they
+              already have an EnterSkill account.
             </p>
           </div>
           {canManage && (
@@ -257,14 +278,23 @@ const InstituteTrainersPage: React.FC = () => {
           )}
         </div>
 
+        {/* QA-BL-362 (QA-5B): say why the write controls are missing (policy D6). */}
+        <OrganizationReadOnlyNotice status={activeOrganization.status} detail="Trainers remain viewable, but inviting or managing trainers is disabled." />
+
         {canManage && !invitationsLoading && pendingInvitations.length > 0 && (
           <div className="card mb-4">
             <h2 className="text-sm font-semibold text-mentor-text mb-3">Invitations ({pendingInvitations.length})</h2>
+            {invitationActionError && (
+              <div className="alert alert-danger mb-3" role="alert">
+                <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                <p>{invitationActionError}</p>
+              </div>
+            )}
             <div className="divide-y divide-mentor-border">
               {pendingInvitations.map((invitation) => (
-                <div key={invitation.id} className="flex items-center justify-between py-2.5">
-                  <div>
-                    <div className="text-sm font-medium text-mentor-text flex items-center gap-2">
+                <div key={invitation.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium text-mentor-text flex flex-wrap items-center gap-2 break-all">
                       {invitation.email}
                       <span className={`badge ${invitation.status === 'expired' ? 'badge-neutral' : 'badge-warning'} capitalize`}>
                         {invitation.status}
@@ -276,7 +306,7 @@ const InstituteTrainersPage: React.FC = () => {
                   </div>
                   <div className="flex items-center gap-2">
                     <button
-                      onClick={() => instituteApi.resendTrainerInvitation(organizationId!, invitation.email).then(fetchPendingInvitations)}
+                      onClick={() => handleResendInvitation(invitation.email)}
                       className="btn btn-secondary px-3 py-1.5 text-xs"
                       title="Resend"
                     >
@@ -315,7 +345,7 @@ const InstituteTrainersPage: React.FC = () => {
               className="input pl-9 w-64"
             />
           </div>
-          <select
+          <select aria-label="Filter by status"
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value as InstituteEntityStatus | '');
@@ -352,10 +382,10 @@ const InstituteTrainersPage: React.FC = () => {
               <p className="text-sm text-mentor-text-secondary">No trainers match these filters.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Trainers">
               <table className="min-w-full">
                 <thead>
-                  <tr className="border-b border-mentor-border">
+                  <tr className="table-head border-b border-mentor-border dark:border-future-border">
                     <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-mentor-text-muted">
                       Trainer
                     </th>

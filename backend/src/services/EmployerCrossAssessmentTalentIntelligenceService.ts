@@ -116,6 +116,7 @@ export class EmployerCrossAssessmentTalentIntelligenceService {
   /** GET .../candidates/:candidateId/cross-assessment-intelligence — requires ANALYTICS_VIEW. Read-only; never builds. */
   async getIntelligence(organizationId: string, actingRole: OrganizationMemberRole, candidateId: string): Promise<Record<string, unknown>> {
     this.assertHasPermission(actingRole, OrganizationPermission.ANALYTICS_VIEW);
+    this.assertHasPermission(actingRole, OrganizationPermission.CANDIDATES_VIEW); // QA-BL-421
     const organization = await this.getOrganizationById(organizationId);
     this.assertIsCompany(organization);
     const candidate = await this.getCandidate(organization, candidateId);

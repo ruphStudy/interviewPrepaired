@@ -1,0 +1,1160 @@
+{
+  "$comment": "Frontend functionality inventory (QA Phase 3). One entry per routed page (from frontend/src/App.tsx) and per non-route unit (contexts, components, hooks, utils, API clients). roles are the account roles that can reach the screen (organization screens additionally gate actions by permission). Legacy files that no route or active module imports are listed separately and excluded from testing. docs.js links each source file to the test files that import it and to their catalogued cases.",
+  "routes": [
+    {
+      "path": "/login",
+      "page": "LoginPage",
+      "source": "frontend/src/pages/LoginPage.tsx",
+      "guard": "guest",
+      "module": "M01",
+      "roles": [
+        "GUEST"
+      ]
+    },
+    {
+      "path": "/register",
+      "page": "RegisterPage",
+      "source": "frontend/src/pages/RegisterPage.tsx",
+      "guard": "guest",
+      "module": "M01",
+      "roles": [
+        "GUEST"
+      ]
+    },
+    {
+      "path": "/terms",
+      "page": "TermsOfServicePage",
+      "source": "frontend/src/pages/TermsOfServicePage.tsx",
+      "guard": "public",
+      "module": "M01",
+      "roles": [
+        "GUEST",
+        "ANY"
+      ]
+    },
+    {
+      "path": "/privacy",
+      "page": "PrivacyPolicyPage",
+      "source": "frontend/src/pages/PrivacyPolicyPage.tsx",
+      "guard": "public",
+      "module": "M01",
+      "roles": [
+        "GUEST",
+        "ANY"
+      ]
+    },
+    {
+      "path": "/forgot-password",
+      "page": "ForgotPasswordPage",
+      "source": "frontend/src/pages/ForgotPasswordPage.tsx",
+      "guard": "public",
+      "module": "M01",
+      "roles": [
+        "GUEST",
+        "ANY"
+      ]
+    },
+    {
+      "path": "/reset-password/:token",
+      "page": "ResetPasswordPage",
+      "source": "frontend/src/pages/ResetPasswordPage.tsx",
+      "guard": "public",
+      "module": "M01",
+      "roles": [
+        "GUEST",
+        "ANY"
+      ]
+    },
+    {
+      "path": "/verify-email/:token",
+      "page": "VerifyEmailPage",
+      "source": "frontend/src/pages/VerifyEmailPage.tsx",
+      "guard": "public",
+      "module": "M01",
+      "roles": [
+        "GUEST",
+        "ANY"
+      ]
+    },
+    {
+      "path": "/accept-invite/:token",
+      "page": "AcceptInvitationPage",
+      "source": "frontend/src/pages/AcceptInvitationPage.tsx",
+      "guard": "public",
+      "module": "M06",
+      "roles": [
+        "GUEST",
+        "ANY"
+      ]
+    },
+    {
+      "path": "/candidate/interview-invite/:token",
+      "page": "EmployerInterviewInvitePage",
+      "source": "frontend/src/pages/EmployerInterviewInvitePage.tsx",
+      "guard": "public",
+      "module": "M15",
+      "roles": [
+        "GUEST",
+        "ANY"
+      ]
+    },
+    {
+      "path": "/",
+      "page": "Navigate",
+      "source": null,
+      "guard": "public",
+      "module": "M19",
+      "roles": [
+        "GUEST",
+        "ANY"
+      ]
+    },
+    {
+      "path": "/dashboard",
+      "page": "DashboardPage",
+      "source": "frontend/src/pages/DashboardPage.tsx",
+      "guard": "protected",
+      "module": "M02",
+      "roles": [
+        "INDIVIDUAL_USER",
+        "ANY_SIGNED_IN"
+      ]
+    },
+    {
+      "path": "/setup",
+      "page": "InterviewSetupPage",
+      "source": "frontend/src/pages/InterviewSetupPage.tsx",
+      "guard": "protected",
+      "module": "M02",
+      "roles": [
+        "INDIVIDUAL_USER",
+        "ANY_SIGNED_IN"
+      ]
+    },
+    {
+      "path": "/interview/:interviewId",
+      "page": "InterviewScreen",
+      "source": "frontend/src/pages/InterviewScreen.tsx",
+      "guard": "protected",
+      "module": "M02",
+      "roles": [
+        "INDIVIDUAL_USER",
+        "ANY_SIGNED_IN"
+      ]
+    },
+    {
+      "path": "/report/:interviewId",
+      "page": "ReportDashboard",
+      "source": "frontend/src/pages/ReportDashboard.tsx",
+      "guard": "protected",
+      "module": "M02",
+      "roles": [
+        "INDIVIDUAL_USER",
+        "ANY_SIGNED_IN"
+      ]
+    },
+    {
+      "path": "/history",
+      "page": "HistoryPage",
+      "source": "frontend/src/pages/HistoryPage.tsx",
+      "guard": "protected",
+      "module": "M02",
+      "roles": [
+        "INDIVIDUAL_USER",
+        "ANY_SIGNED_IN"
+      ]
+    },
+    {
+      "path": "/pricing",
+      "page": "PricingPage",
+      "source": "frontend/src/pages/PricingPage.tsx",
+      "guard": "protected",
+      "module": "M04",
+      "roles": [
+        "INDIVIDUAL_USER",
+        "ANY_SIGNED_IN"
+      ]
+    },
+    {
+      "path": "/account",
+      "page": "AccountPage",
+      "source": "frontend/src/pages/AccountPage.tsx",
+      "guard": "protected",
+      "module": "M04",
+      "roles": [
+        "INDIVIDUAL_USER",
+        "ANY_SIGNED_IN"
+      ]
+    },
+    {
+      "path": "/account/credits",
+      "page": "CreditHistoryPage",
+      "source": "frontend/src/pages/CreditHistoryPage.tsx",
+      "guard": "protected",
+      "module": "M04",
+      "roles": [
+        "INDIVIDUAL_USER",
+        "ANY_SIGNED_IN"
+      ]
+    },
+    {
+      "path": "/billing/history",
+      "page": "BillingHistoryPage",
+      "source": "frontend/src/pages/BillingHistoryPage.tsx",
+      "guard": "protected",
+      "module": "M04",
+      "roles": [
+        "INDIVIDUAL_USER",
+        "ANY_SIGNED_IN"
+      ]
+    },
+    {
+      "path": "/billing/orders/:id/receipt",
+      "page": "ReceiptPage",
+      "source": "frontend/src/pages/ReceiptPage.tsx",
+      "guard": "protected",
+      "module": "M04",
+      "roles": [
+        "INDIVIDUAL_USER",
+        "ANY_SIGNED_IN"
+      ]
+    },
+    {
+      "path": "/profile",
+      "page": "ProfilePage",
+      "source": "frontend/src/pages/ProfilePage.tsx",
+      "guard": "protected",
+      "module": "M01",
+      "roles": [
+        "INDIVIDUAL_USER",
+        "ANY_SIGNED_IN"
+      ]
+    },
+    {
+      "path": "/settings",
+      "page": "SettingsPage",
+      "source": "frontend/src/pages/SettingsPage.tsx",
+      "guard": "protected",
+      "module": "M05",
+      "roles": [
+        "INDIVIDUAL_USER",
+        "ANY_SIGNED_IN"
+      ]
+    },
+    {
+      "path": "/organizations/new",
+      "page": "CreateOrganizationPage",
+      "source": "frontend/src/pages/CreateOrganizationPage.tsx",
+      "guard": "protected",
+      "module": "M06",
+      "roles": [
+        "COMPANY_OWNER",
+        "COMPANY_ADMIN",
+        "RECRUITER",
+        "ORG_MEMBER",
+        "INSTITUTE_OWNER",
+        "INSTITUTE_ADMIN",
+        "TRAINER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/dashboard",
+      "page": "OrganizationDashboardPage",
+      "source": "frontend/src/pages/OrganizationDashboardPage.tsx",
+      "guard": "protected",
+      "module": "M06",
+      "roles": [
+        "COMPANY_OWNER",
+        "COMPANY_ADMIN",
+        "RECRUITER",
+        "ORG_MEMBER",
+        "INSTITUTE_OWNER",
+        "INSTITUTE_ADMIN",
+        "TRAINER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/profile",
+      "page": "OrganizationProfilePage",
+      "source": "frontend/src/pages/OrganizationProfilePage.tsx",
+      "guard": "protected",
+      "module": "M06",
+      "roles": [
+        "COMPANY_OWNER",
+        "COMPANY_ADMIN",
+        "RECRUITER",
+        "ORG_MEMBER",
+        "INSTITUTE_OWNER",
+        "INSTITUTE_ADMIN",
+        "TRAINER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/members",
+      "page": "OrganizationMembersPage",
+      "source": "frontend/src/pages/OrganizationMembersPage.tsx",
+      "guard": "protected",
+      "module": "M06",
+      "roles": [
+        "COMPANY_OWNER",
+        "COMPANY_ADMIN",
+        "RECRUITER",
+        "ORG_MEMBER",
+        "INSTITUTE_OWNER",
+        "INSTITUTE_ADMIN",
+        "TRAINER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/settings",
+      "page": "OrganizationSettingsPage",
+      "source": "frontend/src/pages/OrganizationSettingsPage.tsx",
+      "guard": "protected",
+      "module": "M06",
+      "roles": [
+        "COMPANY_OWNER",
+        "COMPANY_ADMIN",
+        "RECRUITER",
+        "ORG_MEMBER",
+        "INSTITUTE_OWNER",
+        "INSTITUTE_ADMIN",
+        "TRAINER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/institute/profile",
+      "page": "InstituteProfilePage",
+      "source": "frontend/src/pages/institute/InstituteProfilePage.tsx",
+      "guard": "protected",
+      "module": "M07",
+      "roles": [
+        "INSTITUTE_OWNER",
+        "INSTITUTE_ADMIN",
+        "TRAINER",
+        "ORG_MEMBER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/institute/branches",
+      "page": "InstituteBranchesPage",
+      "source": "frontend/src/pages/institute/InstituteBranchesPage.tsx",
+      "guard": "protected",
+      "module": "M07",
+      "roles": [
+        "INSTITUTE_OWNER",
+        "INSTITUTE_ADMIN",
+        "TRAINER",
+        "ORG_MEMBER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/institute/courses",
+      "page": "InstituteCoursesPage",
+      "source": "frontend/src/pages/institute/InstituteCoursesPage.tsx",
+      "guard": "protected",
+      "module": "M07",
+      "roles": [
+        "INSTITUTE_OWNER",
+        "INSTITUTE_ADMIN",
+        "TRAINER",
+        "ORG_MEMBER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/institute/batches",
+      "page": "InstituteBatchesPage",
+      "source": "frontend/src/pages/institute/InstituteBatchesPage.tsx",
+      "guard": "protected",
+      "module": "M07",
+      "roles": [
+        "INSTITUTE_OWNER",
+        "INSTITUTE_ADMIN",
+        "TRAINER",
+        "ORG_MEMBER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/institute/students",
+      "page": "InstituteStudentsPage",
+      "source": "frontend/src/pages/institute/InstituteStudentsPage.tsx",
+      "guard": "protected",
+      "module": "M07",
+      "roles": [
+        "INSTITUTE_OWNER",
+        "INSTITUTE_ADMIN",
+        "TRAINER",
+        "ORG_MEMBER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/institute/students/:studentId",
+      "page": "InstituteStudentDetailPage",
+      "source": "frontend/src/pages/institute/InstituteStudentDetailPage.tsx",
+      "guard": "protected",
+      "module": "M07",
+      "roles": [
+        "INSTITUTE_OWNER",
+        "INSTITUTE_ADMIN",
+        "TRAINER",
+        "ORG_MEMBER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/institute/trainers",
+      "page": "InstituteTrainersPage",
+      "source": "frontend/src/pages/institute/InstituteTrainersPage.tsx",
+      "guard": "protected",
+      "module": "M07",
+      "roles": [
+        "INSTITUTE_OWNER",
+        "INSTITUTE_ADMIN",
+        "TRAINER",
+        "ORG_MEMBER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/institute/trainers/:membershipId",
+      "page": "InstituteTrainerDetailPage",
+      "source": "frontend/src/pages/institute/InstituteTrainerDetailPage.tsx",
+      "guard": "protected",
+      "module": "M07",
+      "roles": [
+        "INSTITUTE_OWNER",
+        "INSTITUTE_ADMIN",
+        "TRAINER",
+        "ORG_MEMBER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/institute/templates",
+      "page": "InstituteTemplatesPage",
+      "source": "frontend/src/pages/institute/InstituteTemplatesPage.tsx",
+      "guard": "protected",
+      "module": "M07",
+      "roles": [
+        "INSTITUTE_OWNER",
+        "INSTITUTE_ADMIN",
+        "TRAINER",
+        "ORG_MEMBER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/institute/interview-assignments",
+      "page": "InstituteInterviewAssignmentsPage",
+      "source": "frontend/src/pages/institute/InstituteInterviewAssignmentsPage.tsx",
+      "guard": "protected",
+      "module": "M07",
+      "roles": [
+        "INSTITUTE_OWNER",
+        "INSTITUTE_ADMIN",
+        "TRAINER",
+        "ORG_MEMBER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/employer/profile",
+      "page": "EmployerProfilePage",
+      "source": "frontend/src/pages/employer/EmployerProfilePage.tsx",
+      "guard": "protected",
+      "module": "M09",
+      "roles": [
+        "COMPANY_OWNER",
+        "COMPANY_ADMIN",
+        "RECRUITER",
+        "ORG_MEMBER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/employer/jobs",
+      "page": "EmployerJobsPage",
+      "source": "frontend/src/pages/employer/EmployerJobsPage.tsx",
+      "guard": "protected",
+      "module": "M09",
+      "roles": [
+        "COMPANY_OWNER",
+        "COMPANY_ADMIN",
+        "RECRUITER",
+        "ORG_MEMBER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/employer/jobs/new",
+      "page": "EmployerJobFormPage",
+      "source": "frontend/src/pages/employer/EmployerJobFormPage.tsx",
+      "guard": "protected",
+      "module": "M09",
+      "roles": [
+        "COMPANY_OWNER",
+        "COMPANY_ADMIN",
+        "RECRUITER",
+        "ORG_MEMBER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/employer/jobs/:jobId",
+      "page": "EmployerJobDetailPage",
+      "source": "frontend/src/pages/employer/EmployerJobDetailPage.tsx",
+      "guard": "protected",
+      "module": "M09",
+      "roles": [
+        "COMPANY_OWNER",
+        "COMPANY_ADMIN",
+        "RECRUITER",
+        "ORG_MEMBER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/employer/jobs/:jobId/jd",
+      "page": "EmployerJobDescriptionPage",
+      "source": "frontend/src/pages/employer/EmployerJobDescriptionPage.tsx",
+      "guard": "protected",
+      "module": "M09",
+      "roles": [
+        "COMPANY_OWNER",
+        "COMPANY_ADMIN",
+        "RECRUITER",
+        "ORG_MEMBER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/employer/candidates",
+      "page": "EmployerCandidatesPage",
+      "source": "frontend/src/pages/employer/EmployerCandidatesPage.tsx",
+      "guard": "protected",
+      "module": "M10",
+      "roles": [
+        "COMPANY_OWNER",
+        "COMPANY_ADMIN",
+        "RECRUITER",
+        "ORG_MEMBER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/employer/recruiters",
+      "page": "EmployerRecruitersPage",
+      "source": "frontend/src/pages/employer/EmployerRecruitersPage.tsx",
+      "guard": "protected",
+      "module": "M10",
+      "roles": [
+        "COMPANY_OWNER",
+        "COMPANY_ADMIN",
+        "RECRUITER",
+        "ORG_MEMBER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/employer/talent-intelligence",
+      "page": "EmployerTalentIntelligenceDashboardPage",
+      "source": "frontend/src/pages/employer/EmployerTalentIntelligenceDashboardPage.tsx",
+      "guard": "protected",
+      "module": "M13",
+      "roles": [
+        "COMPANY_OWNER",
+        "COMPANY_ADMIN",
+        "RECRUITER",
+        "ORG_MEMBER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/employer/mentions",
+      "page": "EmployerMentionsPage",
+      "source": "frontend/src/pages/employer/EmployerMentionsPage.tsx",
+      "guard": "protected",
+      "module": "M13",
+      "roles": [
+        "COMPANY_OWNER",
+        "COMPANY_ADMIN",
+        "RECRUITER",
+        "ORG_MEMBER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/employer/talent-skills",
+      "page": "EmployerTalentSkillsPage",
+      "source": "frontend/src/pages/employer/EmployerTalentSkillsPage.tsx",
+      "guard": "protected",
+      "module": "M13",
+      "roles": [
+        "COMPANY_OWNER",
+        "COMPANY_ADMIN",
+        "RECRUITER",
+        "ORG_MEMBER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/employer/knowledge-base",
+      "page": "EmployerKnowledgeBasesPage",
+      "source": "frontend/src/pages/employer/EmployerKnowledgeBasesPage.tsx",
+      "guard": "protected",
+      "module": "M13",
+      "roles": [
+        "COMPANY_OWNER",
+        "COMPANY_ADMIN",
+        "RECRUITER",
+        "ORG_MEMBER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/employer/knowledge-base/:knowledgeBaseId",
+      "page": "EmployerKnowledgeBaseDetailPage",
+      "source": "frontend/src/pages/employer/EmployerKnowledgeBaseDetailPage.tsx",
+      "guard": "protected",
+      "module": "M13",
+      "roles": [
+        "COMPANY_OWNER",
+        "COMPANY_ADMIN",
+        "RECRUITER",
+        "ORG_MEMBER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/employer/coding-questions",
+      "page": "EmployerCodingQuestionsPage",
+      "source": "frontend/src/pages/employer/EmployerCodingQuestionsPage.tsx",
+      "guard": "protected",
+      "module": "M12",
+      "roles": [
+        "COMPANY_OWNER",
+        "COMPANY_ADMIN",
+        "RECRUITER",
+        "ORG_MEMBER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/employer/coding-questions/:codingQuestionId",
+      "page": "EmployerCodingQuestionDetailPage",
+      "source": "frontend/src/pages/employer/EmployerCodingQuestionDetailPage.tsx",
+      "guard": "protected",
+      "module": "M12",
+      "roles": [
+        "COMPANY_OWNER",
+        "COMPANY_ADMIN",
+        "RECRUITER",
+        "ORG_MEMBER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/employer/integrations",
+      "page": "EmployerIntegrationsPage",
+      "source": "frontend/src/pages/employer/EmployerIntegrationsPage.tsx",
+      "guard": "protected",
+      "module": "M13",
+      "roles": [
+        "COMPANY_OWNER",
+        "COMPANY_ADMIN",
+        "RECRUITER",
+        "ORG_MEMBER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/employer/billing",
+      "page": "EmployerBillingPage",
+      "source": "frontend/src/pages/employer/EmployerBillingPage.tsx",
+      "guard": "protected",
+      "module": "M14",
+      "roles": [
+        "COMPANY_OWNER",
+        "COMPANY_ADMIN",
+        "RECRUITER",
+        "ORG_MEMBER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/employer/notifications",
+      "page": "EmployerNotificationsPage",
+      "source": "frontend/src/pages/employer/EmployerNotificationsPage.tsx",
+      "guard": "protected",
+      "module": "M13",
+      "roles": [
+        "COMPANY_OWNER",
+        "COMPANY_ADMIN",
+        "RECRUITER",
+        "ORG_MEMBER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/employer/candidates/new",
+      "page": "EmployerCandidateFormPage",
+      "source": "frontend/src/pages/employer/EmployerCandidateFormPage.tsx",
+      "guard": "protected",
+      "module": "M10",
+      "roles": [
+        "COMPANY_OWNER",
+        "COMPANY_ADMIN",
+        "RECRUITER",
+        "ORG_MEMBER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/employer/candidates/:candidateId",
+      "page": "EmployerCandidateDetailPage",
+      "source": "frontend/src/pages/employer/EmployerCandidateDetailPage.tsx",
+      "guard": "protected",
+      "module": "M10",
+      "roles": [
+        "COMPANY_OWNER",
+        "COMPANY_ADMIN",
+        "RECRUITER",
+        "ORG_MEMBER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/employer/applications/:applicationId",
+      "page": "EmployerApplicationDetailPage",
+      "source": "frontend/src/pages/employer/EmployerApplicationDetailPage.tsx",
+      "guard": "protected",
+      "module": "M11",
+      "roles": [
+        "COMPANY_OWNER",
+        "COMPANY_ADMIN",
+        "RECRUITER",
+        "ORG_MEMBER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/institute/readiness",
+      "page": "InstituteReadinessPage",
+      "source": "frontend/src/pages/institute/InstituteReadinessPage.tsx",
+      "guard": "protected",
+      "module": "M07",
+      "roles": [
+        "INSTITUTE_OWNER",
+        "INSTITUTE_ADMIN",
+        "TRAINER",
+        "ORG_MEMBER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/institute/billing",
+      "page": "InstituteBillingPage",
+      "source": "frontend/src/pages/institute/InstituteBillingPage.tsx",
+      "guard": "protected",
+      "module": "M14",
+      "roles": [
+        "INSTITUTE_OWNER",
+        "INSTITUTE_ADMIN",
+        "TRAINER",
+        "ORG_MEMBER"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/trainer",
+      "page": "TrainerDashboardPage",
+      "source": "frontend/src/pages/institute/TrainerDashboardPage.tsx",
+      "guard": "protected",
+      "module": "M07",
+      "roles": [
+        "TRAINER",
+        "INSTITUTE_OWNER",
+        "INSTITUTE_ADMIN"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/trainer/students/:studentId/reports",
+      "page": "TrainerStudentReportsPage",
+      "source": "frontend/src/pages/institute/TrainerStudentReportsPage.tsx",
+      "guard": "protected",
+      "module": "M07",
+      "roles": [
+        "TRAINER",
+        "INSTITUTE_OWNER",
+        "INSTITUTE_ADMIN"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/trainer/students/:studentId/reports/:assignmentId",
+      "page": "TrainerStudentReportDetailPage",
+      "source": "frontend/src/pages/institute/TrainerStudentReportDetailPage.tsx",
+      "guard": "protected",
+      "module": "M07",
+      "roles": [
+        "TRAINER",
+        "INSTITUTE_OWNER",
+        "INSTITUTE_ADMIN"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/trainer/batches/:batchId/analytics",
+      "page": "TrainerBatchAnalyticsPage",
+      "source": "frontend/src/pages/institute/TrainerBatchAnalyticsPage.tsx",
+      "guard": "protected",
+      "module": "M07",
+      "roles": [
+        "TRAINER",
+        "INSTITUTE_OWNER",
+        "INSTITUTE_ADMIN"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/trainer/batches/:batchId/skill-gaps",
+      "page": "TrainerBatchSkillGapsPage",
+      "source": "frontend/src/pages/institute/TrainerBatchSkillGapsPage.tsx",
+      "guard": "protected",
+      "module": "M07",
+      "roles": [
+        "TRAINER",
+        "INSTITUTE_OWNER",
+        "INSTITUTE_ADMIN"
+      ]
+    },
+    {
+      "path": "/organizations/:organizationId/trainer/batches/:batchId/readiness",
+      "page": "TrainerBatchReadinessPage",
+      "source": "frontend/src/pages/institute/TrainerBatchReadinessPage.tsx",
+      "guard": "protected",
+      "module": "M07",
+      "roles": [
+        "TRAINER",
+        "INSTITUTE_OWNER",
+        "INSTITUTE_ADMIN"
+      ]
+    },
+    {
+      "path": "/candidate-portal",
+      "page": "CandidatePortalPage",
+      "source": "frontend/src/pages/CandidatePortalPage.tsx",
+      "guard": "protected",
+      "module": "M16",
+      "roles": [
+        "CANDIDATE"
+      ]
+    },
+    {
+      "path": "/student",
+      "page": "StudentDashboardPage",
+      "source": "frontend/src/pages/student/StudentDashboardPage.tsx",
+      "guard": "protected",
+      "module": "M08",
+      "roles": [
+        "STUDENT"
+      ]
+    },
+    {
+      "path": "/student/assignments",
+      "page": "StudentAssignmentsPage",
+      "source": "frontend/src/pages/student/StudentAssignmentsPage.tsx",
+      "guard": "protected",
+      "module": "M08",
+      "roles": [
+        "STUDENT"
+      ]
+    },
+    {
+      "path": "/student/assignments/:assignmentId",
+      "page": "StudentAssignmentDetailPage",
+      "source": "frontend/src/pages/student/StudentAssignmentDetailPage.tsx",
+      "guard": "protected",
+      "module": "M08",
+      "roles": [
+        "STUDENT"
+      ]
+    },
+    {
+      "path": "/student/assignments/:assignmentId/result",
+      "page": "StudentAssignmentResultPage",
+      "source": "frontend/src/pages/student/StudentAssignmentResultPage.tsx",
+      "guard": "protected",
+      "module": "M08",
+      "roles": [
+        "STUDENT"
+      ]
+    },
+    {
+      "path": "/student/history",
+      "page": "StudentHistoryPage",
+      "source": "frontend/src/pages/student/StudentHistoryPage.tsx",
+      "guard": "protected",
+      "module": "M08",
+      "roles": [
+        "STUDENT"
+      ]
+    },
+    {
+      "path": "/student/readiness",
+      "page": "StudentReadinessPage",
+      "source": "frontend/src/pages/student/StudentReadinessPage.tsx",
+      "guard": "protected",
+      "module": "M08",
+      "roles": [
+        "STUDENT"
+      ]
+    },
+    {
+      "path": "/admin",
+      "page": "AdminDashboard",
+      "source": "frontend/src/pages/AdminDashboard.tsx",
+      "guard": "adminOnly",
+      "module": "M17",
+      "roles": [
+        "SUPER_ADMIN"
+      ]
+    },
+    {
+      "path": "/admin/organizations",
+      "page": "OrganizationsAdminPage",
+      "source": "frontend/src/pages/OrganizationsAdminPage.tsx",
+      "guard": "adminOnly",
+      "module": "M17",
+      "roles": [
+        "SUPER_ADMIN"
+      ]
+    },
+    {
+      "path": "*",
+      "page": "NotFoundPage",
+      "source": "frontend/src/pages/NotFoundPage.tsx",
+      "guard": "public",
+      "module": "M19",
+      "roles": [
+        "GUEST",
+        "ANY"
+      ]
+    }
+  ],
+  "units": [
+    {
+      "source": "frontend/src/api/billingApi.ts",
+      "module": "M04"
+    },
+    {
+      "source": "frontend/src/api/candidatePortalApi.ts",
+      "module": "M16"
+    },
+    {
+      "source": "frontend/src/api/employerApi.ts",
+      "module": "M10"
+    },
+    {
+      "source": "frontend/src/api/instituteApi.ts",
+      "module": "M07"
+    },
+    {
+      "source": "frontend/src/api/interviewApi.ts",
+      "module": "M02"
+    },
+    {
+      "source": "frontend/src/api/organizationApi.ts",
+      "module": "M06"
+    },
+    {
+      "source": "frontend/src/api/organizationBillingApi.ts",
+      "module": "M14"
+    },
+    {
+      "source": "frontend/src/api/publicEmployerInterviewInvitationApi.ts",
+      "module": "M15"
+    },
+    {
+      "source": "frontend/src/api/studentPortalApi.ts",
+      "module": "M08"
+    },
+    {
+      "source": "frontend/src/api/subscriptionApi.ts",
+      "module": "M04"
+    },
+    {
+      "source": "frontend/src/components/AppShell.tsx",
+      "module": "M19"
+    },
+    {
+      "source": "frontend/src/components/AuthLayout.tsx",
+      "module": "M19"
+    },
+    {
+      "source": "frontend/src/components/AuthenticatedLayout.tsx",
+      "module": "M19"
+    },
+    {
+      "source": "frontend/src/components/BrandMark.tsx",
+      "module": "M19"
+    },
+    {
+      "source": "frontend/src/components/GuestRoute.tsx",
+      "module": "M01"
+    },
+    {
+      "source": "frontend/src/components/Header.tsx",
+      "module": "M19"
+    },
+    {
+      "source": "frontend/src/components/InterviewAvatar/AvatarState.ts",
+      "module": "M19"
+    },
+    {
+      "source": "frontend/src/components/InterviewerAvatar.tsx",
+      "module": "M19"
+    },
+    {
+      "source": "frontend/src/components/OrganizationSwitcher.tsx",
+      "module": "M19"
+    },
+    {
+      "source": "frontend/src/components/ProtectedRoute.tsx",
+      "module": "M01"
+    },
+    {
+      "source": "frontend/src/components/ReadinessSummary.tsx",
+      "module": "M19"
+    },
+    {
+      "source": "frontend/src/components/Sidebar.tsx",
+      "module": "M19"
+    },
+    {
+      "source": "frontend/src/components/UnverifiedEmailBanner.tsx",
+      "module": "M19"
+    },
+    {
+      "source": "frontend/src/config/api.config.ts",
+      "module": "M02"
+    },
+    {
+      "source": "frontend/src/config/brand.ts",
+      "module": "M19"
+    },
+    {
+      "source": "frontend/src/config/chartTheme.ts",
+      "module": "M19"
+    },
+    {
+      "source": "frontend/src/config/interviewPhrases.ts",
+      "module": "M02"
+    },
+    {
+      "source": "frontend/src/config/languages.ts",
+      "module": "M02"
+    },
+    {
+      "source": "frontend/src/config/latencyTiers.ts",
+      "module": "M02"
+    },
+    {
+      "source": "frontend/src/config/voiceDynamics.ts",
+      "module": "M02"
+    },
+    {
+      "source": "frontend/src/contexts/AuthContext.tsx",
+      "module": "M01"
+    },
+    {
+      "source": "frontend/src/contexts/OrganizationContext.tsx",
+      "module": "M01"
+    },
+    {
+      "source": "frontend/src/features/interview/avatar/avatarReactionManager.ts",
+      "module": "M02"
+    },
+    {
+      "source": "frontend/src/features/interview/avatar/avatarVideoConfig.ts",
+      "module": "M02"
+    },
+    {
+      "source": "frontend/src/hooks/useAudioPlaybackQueue.ts",
+      "module": "M02"
+    },
+    {
+      "source": "frontend/src/hooks/useAvatarPresentationController.ts",
+      "module": "M02"
+    },
+    {
+      "source": "frontend/src/hooks/useClientTelemetry.ts",
+      "module": "M02"
+    },
+    {
+      "source": "frontend/src/hooks/useInterviewPresentationState.ts",
+      "module": "M02"
+    },
+    {
+      "source": "frontend/src/hooks/useSpeechInterview.ts",
+      "module": "M02"
+    },
+    {
+      "source": "frontend/src/pages/employer/candidateFormUtils.ts",
+      "module": "M10"
+    },
+    {
+      "source": "frontend/src/pages/employer/jobFormUtils.ts",
+      "module": "M09"
+    },
+    {
+      "source": "frontend/src/services/api.ts",
+      "module": "M18"
+    },
+    {
+      "source": "frontend/src/services/voice.service.ts",
+      "module": "M02"
+    },
+    {
+      "source": "frontend/src/store/index.ts",
+      "module": "M19"
+    },
+    {
+      "source": "frontend/src/types/index.ts",
+      "module": "M19"
+    },
+    {
+      "source": "frontend/src/utils/audioPlanBuilder.ts",
+      "module": "M02"
+    },
+    {
+      "source": "frontend/src/utils/authExpiry.ts",
+      "module": "M01"
+    },
+    {
+      "source": "frontend/src/utils/avatarSemanticState.ts",
+      "module": "M02"
+    },
+    {
+      "source": "frontend/src/utils/clientTelemetry.ts",
+      "module": "M02"
+    },
+    {
+      "source": "frontend/src/utils/conceptRegistry.ts",
+      "module": "M02"
+    },
+    {
+      "source": "frontend/src/utils/listVoices.ts",
+      "module": "M02"
+    },
+    {
+      "source": "frontend/src/utils/microBehaviorScheduler.ts",
+      "module": "M02"
+    },
+    {
+      "source": "frontend/src/utils/predictiveBranches.ts",
+      "module": "M02"
+    },
+    {
+      "source": "frontend/src/utils/rateLimit.ts",
+      "module": "M18"
+    },
+    {
+      "source": "frontend/src/utils/razorpayCheckout.ts",
+      "module": "M04"
+    },
+    {
+      "source": "frontend/src/utils/reducedMotion.ts",
+      "module": "M02"
+    },
+    {
+      "source": "frontend/src/utils/ttsCache.ts",
+      "module": "M02"
+    }
+  ],
+  "legacyUnrouted": [
+    "frontend/src/components/Interview/SpeechControls.tsx",
+    "frontend/src/components/Interview/TranscriptViewer.tsx",
+    "frontend/src/components/Interview/VoiceRecorder.tsx",
+    "frontend/src/components/Interview/examples.tsx",
+    "frontend/src/components/Interview/hooks/useSpeechRecognition.ts",
+    "frontend/src/components/Interview/index.ts",
+    "frontend/src/components/InterviewAvatar/InterviewAvatar.tsx",
+    "frontend/src/components/InterviewAvatar/index.ts",
+    "frontend/src/components/InterviewAvatar/useAvatarState.ts",
+    "frontend/src/components/Layout.tsx",
+    "frontend/src/pages/Dashboard.tsx",
+    "frontend/src/pages/InterviewHistory.tsx",
+    "frontend/src/pages/InterviewScreen_BACKUP.tsx",
+    "frontend/src/pages/InterviewSetup.tsx"
+  ]
+}

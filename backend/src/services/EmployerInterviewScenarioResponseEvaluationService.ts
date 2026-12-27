@@ -21,6 +21,7 @@ import { OrganizationType, OrganizationStatus } from '../constants/organization'
 import { OrganizationMemberRole } from '../constants/organizationMember';
 import { OrganizationPermission, hasOrganizationPermission } from '../constants/organizationPermissions';
 import { ApiError } from '../utils/ApiError';
+import { toClientSafeAIError } from '../utils/aiProviderHttpError';
 
 const EVALUATION_VERSION = 'scenario-response-evaluation-v1';
 const ALLOWED_EVIDENCE_STATES: EmployerScenarioEvidenceState[] = ['strong', 'sufficient', 'partial', 'insufficient', 'not_observed'];
@@ -263,7 +264,7 @@ export class EmployerInterviewScenarioResponseEvaluationService {
         { _id: claimed._id },
         { $set: { status: 'failed', errorMessage: this.safeErrorMessage(error) } }
       );
-      throw error;
+      throw toClientSafeAIError(error);
     }
   }
 

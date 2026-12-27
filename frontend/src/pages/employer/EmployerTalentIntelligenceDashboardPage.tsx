@@ -2,8 +2,10 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import AuthenticatedLayout from '../../components/AuthenticatedLayout';
 import { useOrganization } from '../../contexts/OrganizationContext';
+import { useRouteOrganization } from '../../hooks/useRouteOrganization';
 import employerApi, { EmployerTalentIntelligenceDashboard, EmployerOutcomeQualityAnalytics } from '../../api/employerApi';
 import { AlertCircle, Loader2, LayoutDashboard } from 'lucide-react';
+import { isOrganizationReadOnly } from '../../utils/organizationReadOnly';
 
 const labelize = (value?: string) => (value ? value.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : '—');
 const formatDateTime = (value?: string) => (value ? new Date(value).toLocaleString() : '—');
@@ -19,11 +21,8 @@ const EmployerTalentIntelligenceDashboardPage: React.FC = () => {
   const { organizationId } = useParams<{ organizationId: string }>();
   const navigate = useNavigate();
   const {
-    activeOrganizationId,
     activeOrganization,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -37,15 +36,10 @@ const EmployerTalentIntelligenceDashboardPage: React.FC = () => {
   const [buildingAnalytics, setBuildingAnalytics] = useState(false);
   const [buildAnalyticsError, setBuildAnalyticsError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
-
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
   const canView = hasPermission('analytics:view');
-  const canManage = hasPermission('interviews:manage') && activeOrganization?.status !== 'archived';
+  const canManage = hasPermission('interviews:manage') && !isOrganizationReadOnly(activeOrganization?.status);
 
   const fetchDashboard = useCallback(async () => {
     if (!organizationId) return;
@@ -102,7 +96,7 @@ const EmployerTalentIntelligenceDashboardPage: React.FC = () => {
     }
   };
 
-  if (contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -115,7 +109,7 @@ const EmployerTalentIntelligenceDashboardPage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -244,7 +238,7 @@ const EmployerTalentIntelligenceDashboardPage: React.FC = () => {
                   No talent profiles have been built yet.
                 </p>
               ) : (
-                <div className="overflow-x-auto">
+                <div tabIndex={0} role="region" aria-label="Scrollable content" className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="text-left text-xs text-mentor-text-muted border-b border-mentor-border">
@@ -275,7 +269,7 @@ const EmployerTalentIntelligenceDashboardPage: React.FC = () => {
               {dashboard.skillsLandscape.length === 0 ? (
                 <p className="text-sm text-mentor-text-secondary text-center py-4">No skill evidence has been captured yet.</p>
               ) : (
-                <div className="overflow-x-auto">
+                <div tabIndex={0} role="region" aria-label="Scrollable content" className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="text-left text-xs text-mentor-text-muted border-b border-mentor-border">
@@ -298,7 +292,7 @@ const EmployerTalentIntelligenceDashboardPage: React.FC = () => {
               )}
               <p className="text-xs text-mentor-text-muted mt-3">
                 Looking for candidates with a specific skill?{' '}
-                <Link to={`/organizations/${organizationId}/employer/talent-skills`} className="text-primary-600 hover:underline">
+                <Link to={`/organizations/${organizationId}/employer/talent-skills`} className="text-primary-600 underline hover:no-underline">
                   Search Talent Skills
                 </Link>
                 .
@@ -569,7 +563,7 @@ const EmployerTalentIntelligenceDashboardPage: React.FC = () => {
                   <p className="text-xs text-mentor-text-muted mb-2">
                     Descriptive coverage only — this does not indicate that any assessment type caused an outcome.
                   </p>
-                  <div className="overflow-x-auto">
+                  <div tabIndex={0} role="region" aria-label="Scrollable content" className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="text-left text-xs text-mentor-text-muted border-b border-mentor-border">

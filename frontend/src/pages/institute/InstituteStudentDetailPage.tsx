@@ -2,24 +2,25 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import AuthenticatedLayout from '../../components/AuthenticatedLayout';
 import { useOrganization } from '../../contexts/OrganizationContext';
+import { useRouteOrganization } from '../../hooks/useRouteOrganization';
 import instituteApi, {
   InstituteStudent,
   InstituteCourse,
   InstituteBranch,
   InstituteBatch,
   StudentPayload,
+  StudentLinkInvitation,
 } from '../../api/instituteApi';
-import { AlertCircle, Loader2, ArrowLeft, CheckCircle2, Link2, Unlink, Trash2 } from 'lucide-react';
+import { AlertCircle, Loader2, ArrowLeft, CheckCircle2, Link2, Unlink, Trash2, Mail } from 'lucide-react';
+import { isOrganizationReadOnly } from '../../utils/organizationReadOnly';
+import OrganizationReadOnlyNotice from '../../components/OrganizationReadOnlyNotice';
 
 const InstituteStudentDetailPage: React.FC = () => {
   const { organizationId, studentId } = useParams<{ organizationId: string; studentId: string }>();
   const navigate = useNavigate();
   const {
-    activeOrganizationId,
     activeOrganization,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -39,14 +40,17 @@ const InstituteStudentDetailPage: React.FC = () => {
   const [linkSubmitting, setLinkSubmitting] = useState(false);
   const [linkError, setLinkError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
+  // QA-6B consent flow: the latest link invitation for this record (null = never sent).
+  const [linkInvitation, setLinkInvitation] = useState<StudentLinkInvitation | null>(null);
+  const [invitationBusy, setInvitationBusy] = useState(false);
+  const [invitationError, setInvitationError] = useState<string | null>(null);
+  const [invitationNotice, setInvitationNotice] = useState<string | null>(null);
 
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
-  const canEdit = hasPermission('organization:update') && activeOrganization?.status !== 'archived';
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
+  const canEdit = hasPermission('organization:update') && !isOrganizationReadOnly(activeOrganization?.status);
+  // QA-BL-434: student records are for owner, admin and trainers (candidates:view) — a plain member gets 403.
+  const canView = hasPermission('candidates:view');
   const selectedBatch = batches.find((b) => b.id === form.batchId);
 
   const applyStudent = (s: InstituteStudent) => {
@@ -87,8 +91,8 @@ const InstituteStudentDetailPage: React.FC = () => {
   }, [organizationId, studentId]);
 
   useEffect(() => {
-    if (!isSyncing && activeOrganization?.type === 'institute') fetchAll();
-  }, [isSyncing, activeOrganization, fetchAll]);
+    if (!isSyncing && activeOrganization?.type === 'institute' && canView) fetchAll();
+  }, [isSyncing, activeOrganization, canView, fetchAll]);
 
   const handleBatchChange = (batchId: string) => {
     const batch = batches.find((b) => b.id === batchId);
@@ -159,6 +163,38 @@ const InstituteStudentDetailPage: React.FC = () => {
     }
   };
 
+  const fetchLinkInvitation = useCallback(async () => {
+    if (!organizationId || !studentId) return;
+    try {
+      const response = await instituteApi.getStudentLinkInvitation(organizationId, studentId);
+      setLinkInvitation(response.data.invitation);
+    } catch {
+      // Best-effort: the card still offers sending; the server reports any real problem on the action.
+      setLinkInvitation(null);
+    }
+  }, [organizationId, studentId]);
+
+  useEffect(() => {
+    if (student && !student.accountLinked) fetchLinkInvitation();
+  }, [student, fetchLinkInvitation]);
+
+  const handleInvitationAction = async (action: 'send' | 'resend' | 'revoke') => {
+    if (!organizationId || !studentId) return;
+    if (action === 'revoke' && !window.confirm('Revoke this link invitation? The emailed link will stop working.')) return;
+    setInvitationBusy(true);
+    setInvitationError(null);
+    setInvitationNotice(null);
+    try {
+      const response = await instituteApi.sendStudentLinkInvitation(organizationId, studentId, action);
+      setLinkInvitation(response.data.invitation);
+      setInvitationNotice(response.message || null);
+    } catch (err) {
+      setInvitationError((err as Error).message || 'Failed to update the link invitation');
+    } finally {
+      setInvitationBusy(false);
+    }
+  };
+
   const handleUnlink = async () => {
     if (!organizationId || !studentId) return;
     if (!window.confirm('Unlink this student from their user account?')) return;
@@ -171,7 +207,7 @@ const InstituteStudentDetailPage: React.FC = () => {
     }
   };
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -184,7 +220,7 @@ const InstituteStudentDetailPage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -199,6 +235,36 @@ const InstituteStudentDetailPage: React.FC = () => {
             </button>
           </div>
         </div>
+      </AuthenticatedLayout>
+    );
+  }
+
+  // Detail data is only fetched for institutes; without this branch a company
+  // organization would show the loading state forever (QA-BL-172).
+  if (activeOrganization.type !== 'institute') {
+    return (
+      <AuthenticatedLayout>
+        <main className="page-container py-8">
+          <div className="card max-w-md mx-auto text-center">
+            <AlertCircle className="w-12 h-12 text-mentor-warning mx-auto mb-4" />
+            <h2 className="section-title text-lg mb-2">Not available</h2>
+            <p className="text-sm text-mentor-text-secondary">Students are only available for institute organizations.</p>
+          </div>
+        </main>
+      </AuthenticatedLayout>
+    );
+  }
+
+  if (!canView) {
+    return (
+      <AuthenticatedLayout>
+        <main className="page-container py-8">
+          <div className="card max-w-md mx-auto text-center">
+            <AlertCircle className="w-12 h-12 text-mentor-warning mx-auto mb-4" />
+            <h2 className="section-title text-lg mb-2">No access</h2>
+            <p className="text-sm text-mentor-text-secondary">You don't have permission to view student records.</p>
+          </div>
+        </main>
       </AuthenticatedLayout>
     );
   }
@@ -242,11 +308,14 @@ const InstituteStudentDetailPage: React.FC = () => {
               </span>
             </div>
 
+            {/* QA-BL-362 (QA-5B): say why the write controls are missing (policy D6). */}
+            <OrganizationReadOnlyNotice status={activeOrganization.status} detail="Student details remain viewable, but editing is disabled." />
+
             <div className="card mb-6">
               {saveError && (
-                <div className="flex items-start gap-2 bg-red-50 dark:bg-future-error/10 border border-red-200 dark:border-future-error/20 rounded-lg p-3 mb-5">
-                  <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
-                  <p className="text-sm text-mentor-error">{saveError}</p>
+                <div className="alert alert-danger mb-5" role="alert">
+                  <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                  <p>{saveError}</p>
                 </div>
               )}
               {saved && (
@@ -259,8 +328,9 @@ const InstituteStudentDetailPage: React.FC = () => {
               <div className="space-y-5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="label">First Name</label>
+                    <label htmlFor="f-institute-student-detail-first-name" className="label">First Name</label>
                     <input
+                      id="f-institute-student-detail-first-name"
                       type="text"
                       value={form.firstName || ''}
                       onChange={(e) => setForm((f) => ({ ...f, firstName: e.target.value }))}
@@ -270,8 +340,9 @@ const InstituteStudentDetailPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="label">Last Name</label>
+                    <label htmlFor="f-institute-student-detail-last-name" className="label">Last Name</label>
                     <input
+                      id="f-institute-student-detail-last-name"
                       type="text"
                       value={form.lastName || ''}
                       onChange={(e) => setForm((f) => ({ ...f, lastName: e.target.value }))}
@@ -283,8 +354,9 @@ const InstituteStudentDetailPage: React.FC = () => {
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="label">Email</label>
+                    <label htmlFor="f-institute-student-detail-email" className="label">Email</label>
                     <input
+                      id="f-institute-student-detail-email"
                       type="email"
                       value={form.email || ''}
                       onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
@@ -294,8 +366,9 @@ const InstituteStudentDetailPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="label">Phone</label>
+                    <label htmlFor="f-institute-student-detail-phone" className="label">Phone</label>
                     <input
+                      id="f-institute-student-detail-phone"
                       type="text"
                       value={form.phone || ''}
                       onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
@@ -307,8 +380,9 @@ const InstituteStudentDetailPage: React.FC = () => {
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="label">Enrollment Number</label>
+                    <label htmlFor="f-institute-student-detail-enrollment-number" className="label">Enrollment Number</label>
                     <input
+                      id="f-institute-student-detail-enrollment-number"
                       type="text"
                       value={form.enrollmentNumber || ''}
                       onChange={(e) => setForm((f) => ({ ...f, enrollmentNumber: e.target.value }))}
@@ -318,8 +392,9 @@ const InstituteStudentDetailPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="label">Graduation Year</label>
+                    <label htmlFor="f-institute-student-detail-graduation-year" className="label">Graduation Year</label>
                     <input
+                      id="f-institute-student-detail-graduation-year"
                       type="number"
                       value={form.graduationYear ?? ''}
                       onChange={(e) =>
@@ -332,8 +407,9 @@ const InstituteStudentDetailPage: React.FC = () => {
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
-                    <label className="label">Batch</label>
+                    <label htmlFor="f-institute-student-detail-batch" className="label">Batch</label>
                     <select
+                      id="f-institute-student-detail-batch"
                       value={form.batchId || ''}
                       onChange={(e) => handleBatchChange(e.target.value)}
                       disabled={!canEdit}
@@ -348,8 +424,9 @@ const InstituteStudentDetailPage: React.FC = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="label">Course {selectedBatch ? '(set by batch)' : ''}</label>
+                    <label htmlFor="f-institute-student-detail-course" className="label">Course {selectedBatch ? '(set by batch)' : ''}</label>
                     <select
+                      id="f-institute-student-detail-course"
                       value={form.courseId || ''}
                       onChange={(e) => setForm((f) => ({ ...f, courseId: e.target.value }))}
                       disabled={!canEdit || !!selectedBatch}
@@ -364,8 +441,9 @@ const InstituteStudentDetailPage: React.FC = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="label">Branch {selectedBatch?.branchId ? '(set by batch)' : ''}</label>
+                    <label htmlFor="f-institute-student-detail-branch" className="label">Branch {selectedBatch?.branchId ? '(set by batch)' : ''}</label>
                     <select
+                      id="f-institute-student-detail-branch"
                       value={form.branchId || ''}
                       onChange={(e) => setForm((f) => ({ ...f, branchId: e.target.value }))}
                       disabled={!canEdit || !!selectedBatch?.branchId}
@@ -402,15 +480,15 @@ const InstituteStudentDetailPage: React.FC = () => {
               <h2 className="section-title mb-4">User Account</h2>
 
               {linkError && (
-                <div className="flex items-start gap-2 bg-red-50 dark:bg-future-error/10 border border-red-200 dark:border-future-error/20 rounded-lg p-3 mb-4">
-                  <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
-                  <p className="text-sm text-mentor-error">{linkError}</p>
+                <div className="alert alert-danger mb-4" role="alert">
+                  <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                  <p>{linkError}</p>
                 </div>
               )}
 
               {student.accountLinked ? (
-                <div className="flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2 min-w-0">
                     <span className="badge badge-info">
                       <Link2 size={11} />
                       Linked
@@ -427,8 +505,9 @@ const InstituteStudentDetailPage: React.FC = () => {
               ) : canEdit ? (
                 <form onSubmit={handleLink} className="space-y-3">
                   <p className="helper-text">
-                    Link this student to an existing, active user account. Provide the account's User ID, or leave blank
-                    to try matching by the student's email on file{student.email ? ` (${student.email})` : ''}.
+                    Link this student to an active account this institute created for them. Provide the account's User ID,
+                    or leave blank to match by the student's email on file{student.email ? ` (${student.email})` : ''}. A
+                    person's own EnterSkill account cannot be linked without their consent.
                   </p>
                   <div className="flex items-center gap-3">
                     <input
@@ -445,6 +524,79 @@ const InstituteStudentDetailPage: React.FC = () => {
                 </form>
               ) : (
                 <p className="text-sm text-mentor-text-secondary">Not linked to a user account.</p>
+              )}
+
+              {!student.accountLinked && (
+                <div className="mt-5 pt-4 border-t border-mentor-border dark:border-future-border" data-testid="student-link-invitation">
+                  <h3 className="text-sm font-semibold text-mentor-text mb-2 flex items-center gap-2">
+                    <Mail size={14} />
+                    Link invitation
+                  </h3>
+                  <p className="helper-text mb-3">
+                    If this student already has their own EnterSkill account, send them a link invitation. It is emailed to
+                    the student's address on file and links the account only after they sign in with that address and accept.
+                  </p>
+
+                  {invitationError && (
+                    <div className="alert alert-danger mb-3" role="alert">
+                      <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                      <p>{invitationError}</p>
+                    </div>
+                  )}
+                  {invitationNotice && (
+                    <div className="alert alert-success mb-3" role="status">
+                      <CheckCircle2 size={16} className="mt-0.5 shrink-0" />
+                      <p>{invitationNotice}</p>
+                    </div>
+                  )}
+
+                  {linkInvitation ? (
+                    <div className="flex flex-wrap items-center gap-2 mb-3 text-sm text-mentor-text-secondary">
+                      <span
+                        className={`badge ${
+                          linkInvitation.status === 'pending'
+                            ? 'badge-warning'
+                            : linkInvitation.status === 'accepted'
+                              ? 'badge-success'
+                              : 'badge-neutral'
+                        } capitalize`}
+                      >
+                        {linkInvitation.status}
+                      </span>
+                      <span>Sent to {linkInvitation.email}</span>
+                      {linkInvitation.lastSentAt && <span>&middot; last sent {new Date(linkInvitation.lastSentAt).toLocaleDateString()}</span>}
+                      {linkInvitation.status === 'pending' && (
+                        <span>&middot; expires {new Date(linkInvitation.expiresAt).toLocaleDateString()}</span>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-mentor-text-secondary mb-3">No link invitation has been sent.</p>
+                  )}
+
+                  {canEdit && (
+                    <div className="flex flex-wrap gap-2">
+                      {linkInvitation?.status === 'pending' ? (
+                        <>
+                          <button type="button" onClick={() => handleInvitationAction('resend')} disabled={invitationBusy} className="btn btn-secondary">
+                            Resend Invitation
+                          </button>
+                          <button type="button" onClick={() => handleInvitationAction('revoke')} disabled={invitationBusy} className="btn btn-secondary">
+                            Revoke Invitation
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleInvitationAction('send')}
+                          disabled={invitationBusy || !student.email}
+                          className="btn btn-primary"
+                        >
+                          {invitationBusy ? 'Sending...' : 'Send Link Invitation'}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
               )}
             </div>
           </>

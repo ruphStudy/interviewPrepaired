@@ -1,3 +1,4 @@
+import { Types } from 'mongoose';
 import Organization, { IOrganization } from '../models/Organization.model';
 import Interview, { IInterview, IQuestion } from '../models/interview.model';
 import { InterviewPurpose } from '../constants/interview';
@@ -18,8 +19,11 @@ import { OrganizationType, OrganizationStatus } from '../constants/organization'
 import { OrganizationMemberRole } from '../constants/organizationMember';
 import { OrganizationPermission, hasOrganizationPermission } from '../constants/organizationPermissions';
 import { ApiError } from '../utils/ApiError';
+import { toClientSafeAIError } from '../utils/aiProviderHttpError';
 
 const MAX_FOLLOWUP_QUESTION_LENGTH = 500;
+/** Same minimum as the Interview question schema (`questionText` minlength). */
+const MIN_FOLLOWUP_QUESTION_LENGTH = 10;
 const ALLOWED_DECISIONS: EmployerInterviewFollowUpDecision[] = ['follow_up', 'continue'];
 const ALLOWED_REASON_TYPES: EmployerInterviewFollowUpReasonType[] = [
   'insufficient_evidence',
@@ -276,16 +280,23 @@ export class EmployerInterviewFollowUpRouteService {
       // Atomic append — safe under concurrency for OTHER source questions
       // routing at the same time; this exact source question is already
       // serialized by the unique-index claim above.
+      const followUpQuestion = {
+        questionText: validated.followUpQuestion,
+        competencyNames: [validated.targetCompetencyName],
+        dynamicFollowUp: true,
+        followUpSourceQuestionIndex: sourceQuestionIndex,
+      };
+      // QA-BL-067: a raw $push skips Mongoose validation, so validate the question subdocument against the Interview
+      // schema first — an invalid AI question is refused (502) and nothing is appended.
+      const invalid = (interview.questions as unknown as Types.DocumentArray<IQuestion>).create(followUpQuestion).validateSync();
+      if (invalid) {
+        throw new ApiError(502, 'Generated follow-up question was structurally invalid');
+      }
       const updatedInterview = await Interview.findOneAndUpdate(
         { _id: interview._id },
         {
           $push: {
-            questions: {
-              questionText: validated.followUpQuestion,
-              competencyNames: [validated.targetCompetencyName],
-              dynamicFollowUp: true,
-              followUpSourceQuestionIndex: sourceQuestionIndex,
-            },
+            questions: followUpQuestion,
           },
           $inc: { totalQuestions: 1 },
         },
@@ -318,7 +329,7 @@ export class EmployerInterviewFollowUpRouteService {
         { _id: claimed._id },
         { $set: { status: 'failed', errorMessage: this.safeErrorMessage(error) } }
       );
-      throw error;
+      throw toClientSafeAIError(error);
     }
   }
 
@@ -439,6 +450,11 @@ Return JSON only.`;
     const followUpQuestion = typeof source?.followUpQuestion === 'string' ? source.followUpQuestion.trim().slice(0, MAX_FOLLOWUP_QUESTION_LENGTH) : '';
     if (!followUpQuestion) {
       throw new ApiError(502, 'Follow-up question was empty');
+    }
+    // QA-BL-067: the appended question must satisfy the Interview question schema (minimum length), otherwise the
+    // interview could never be saved again.
+    if (followUpQuestion.length < MIN_FOLLOWUP_QUESTION_LENGTH) {
+      throw new ApiError(502, 'Generated follow-up question was too short');
     }
     if (existingQuestionTexts.has(followUpQuestion.toLowerCase())) {
       throw new ApiError(502, 'Generated follow-up question duplicates an existing question');

@@ -44,6 +44,8 @@ export interface CurrentSubscription {
   autoRenew: boolean;
   source: SubscriptionSource;
   pendingPlanCode?: string;
+  /** QA-BL-284: catalog display name of the scheduled plan (absent for an unknown code). */
+  pendingPlanName?: string;
   pendingPlanEffectiveAt?: string;
 }
 

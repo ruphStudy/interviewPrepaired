@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AuthenticatedLayout from '../components/AuthenticatedLayout';
+import { planDisplayName } from '../utils/planLabel';
 import billingApi, { PaymentOrder } from '../api/billingApi';
 import { ArrowLeft, AlertCircle, Loader2, ChevronLeft, ChevronRight, Receipt } from 'lucide-react';
 
@@ -10,7 +11,9 @@ const formatDate = (value?: string) =>
   value ? new Date(value).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
 
 const formatPurchase = (order: PaymentOrder) =>
-  order.purchaseType === 'subscription' ? `Plan: ${order.planCode}` : `Credits: ${order.creditPackCode}`;
+  order.purchaseType === 'subscription'
+    ? `Plan: ${planDisplayName(order.planCode, { name: order.planName })}`
+    : `Credits: ${planDisplayName(order.creditPackCode, { name: order.creditPackName })}`;
 
 const STATUS_BADGE: Record<string, string> = {
   paid: 'badge-success',
@@ -66,7 +69,7 @@ const BillingHistoryPage: React.FC = () => {
 
   return (
     <AuthenticatedLayout>
-      <main className="page-container py-8">
+      <div className="page-container py-8">
         <div className="page-header">
           <button
             onClick={() => navigate('/account')}
@@ -104,7 +107,7 @@ const BillingHistoryPage: React.FC = () => {
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Purchases">
               <table className="min-w-full">
                 <thead>
                   <tr className="border-b border-mentor-border">
@@ -192,7 +195,7 @@ const BillingHistoryPage: React.FC = () => {
             </div>
           )}
         </div>
-      </main>
+      </div>
     </AuthenticatedLayout>
   );
 };

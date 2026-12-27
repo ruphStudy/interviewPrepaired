@@ -84,8 +84,18 @@ class FileStorageService {
    * perspective; control flow here is unchanged.
    */
   async deleteFileBestEffort(objectKey: string, context?: string): Promise<void> {
+    await this.deleteFileOrScheduleRetry(objectKey, context);
+  }
+
+  /**
+   * Same as deleteFileBestEffort (never throws, schedules a retry on
+   * failure) but reports what happened, for callers that must not claim a
+   * cleanup succeeded when it did not (candidate privacy deletion, Phase 2B).
+   */
+  async deleteFileOrScheduleRetry(objectKey: string, context?: string): Promise<'deleted' | 'retry_scheduled' | 'failed'> {
     try {
       await this.deleteFile(objectKey);
+      return 'deleted';
     } catch (error) {
       // This path never rethrows (best-effort), so unlike upload/delete
       // above, the global error handler never sees this failure — this is
@@ -107,6 +117,7 @@ class FileStorageService {
           payload: { objectKey },
           idempotencyKey: `storage-delete-retry:${objectKey}`,
         });
+        return 'retry_scheduled';
       } catch (enqueueError) {
         const normalizedEnqueueError = enqueueError instanceof Error ? enqueueError : new Error(String(enqueueError));
         logError('[FileStorageService] Failed to enqueue STORAGE_DELETE_RETRY job — orphaned object may require manual cleanup', {
@@ -114,6 +125,7 @@ class FileStorageService {
           error: normalizedEnqueueError.message,
         });
         captureException(normalizedEnqueueError, { objectKey, scope: 'deleteFileBestEffort.enqueueRetry' });
+        return 'failed';
       }
     }
   }

@@ -68,6 +68,7 @@ import { getAIService } from '../../ai';
 import { interviewCreditService } from '../InterviewCreditService';
 import { InterviewStatus } from '../../constants/interview';
 import { InterviewService } from '../InterviewService';
+import { starAnalysisService } from '../STARAnalysisService';
 
 const mockFindOne = Interview.findOne as jest.Mock;
 const mockGetAIService = getAIService as jest.Mock;
@@ -229,7 +230,6 @@ describe('14D-3c — a duplicate/retried deferred-enrichment job never records a
     jest.clearAllMocks();
     const mockFindById = Interview.findById as jest.Mock;
     const mockUpdateOne = Interview.updateOne as jest.Mock;
-    const { starAnalysisService } = require('../STARAnalysisService');
     const mockAnalyzeSTAR = starAnalysisService.analyzeSTAR as jest.Mock;
     mockUpdateOne.mockResolvedValue({ acknowledged: true });
 

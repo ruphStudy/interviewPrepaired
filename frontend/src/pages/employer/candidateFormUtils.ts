@@ -73,13 +73,13 @@ export function candidateToFormState(candidate: EmployerCandidate): CandidateFor
     currentCompany: candidate.currentCompany || '',
     currentTitle: candidate.currentTitle || '',
     location: candidate.location || '',
-    totalExperienceYears: candidate.totalExperienceYears !== undefined ? String(candidate.totalExperienceYears) : '',
+    totalExperienceYears: candidate.totalExperienceYears != null ? String(candidate.totalExperienceYears) : '',
     linkedinUrl: candidate.linkedinUrl || '',
     portfolioUrl: candidate.portfolioUrl || '',
     githubUrl: candidate.githubUrl || '',
-    noticePeriodDays: candidate.noticePeriodDays !== undefined ? String(candidate.noticePeriodDays) : '',
-    currentSalary: candidate.currentSalary !== undefined ? String(candidate.currentSalary) : '',
-    expectedSalary: candidate.expectedSalary !== undefined ? String(candidate.expectedSalary) : '',
+    noticePeriodDays: candidate.noticePeriodDays != null ? String(candidate.noticePeriodDays) : '',
+    currentSalary: candidate.currentSalary != null ? String(candidate.currentSalary) : '',
+    expectedSalary: candidate.expectedSalary != null ? String(candidate.expectedSalary) : '',
     salaryCurrency: candidate.salaryCurrency || '',
     source: candidate.source || '',
     notes: candidate.notes || '',
@@ -109,5 +109,36 @@ export function candidateFormToPayload(form: CandidateFormState): EmployerCandid
     source: form.source || undefined,
     notes: form.notes.trim() || undefined,
     tags: parseTagsText(form.tagsText),
+  };
+}
+
+/** Edit-form number: a blank input is the explicit clear value `null` (QA-5). */
+const numberOrNull = (value: string): number | null => (value.trim() === '' ? null : Number(value));
+
+/**
+ * Edit-form payload. An update only changes the fields it names, so a cleared
+ * optional field must be sent with an explicit clear value instead of being
+ * dropped like on create: '' for text and URL fields (QA-BL-159) and `null`
+ * for the optional numbers (QA-5). The backend stores both as unset. `source`
+ * is mandatory (the backend refuses a cleared source), so it keeps the create
+ * mapping; firstName/lastName/email stay required.
+ */
+export function candidateFormToUpdatePayload(form: CandidateFormState): EmployerCandidatePayload {
+  return {
+    ...candidateFormToPayload(form),
+    linkedinUrl: form.linkedinUrl.trim(),
+    portfolioUrl: form.portfolioUrl.trim(),
+    githubUrl: form.githubUrl.trim(),
+    totalExperienceYears: numberOrNull(form.totalExperienceYears),
+    noticePeriodDays: numberOrNull(form.noticePeriodDays),
+    currentSalary: numberOrNull(form.currentSalary),
+    expectedSalary: numberOrNull(form.expectedSalary),
+    phone: form.phone.trim(),
+    headline: form.headline.trim(),
+    currentCompany: form.currentCompany.trim(),
+    currentTitle: form.currentTitle.trim(),
+    location: form.location.trim(),
+    salaryCurrency: form.salaryCurrency.trim(),
+    notes: form.notes.trim(),
   };
 }

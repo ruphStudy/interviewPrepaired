@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import AuthenticatedLayout from '../../components/AuthenticatedLayout';
 import { useOrganization } from '../../contexts/OrganizationContext';
+import { useRouteOrganization } from '../../hooks/useRouteOrganization';
 import employerApi, {
   EmployerCodingQuestion,
   EmployerCodingTestCase,
@@ -12,6 +13,7 @@ import employerApi, {
   EmployerCodingTestCaseType,
 } from '../../api/employerApi';
 import { AlertCircle, Loader2, ChevronLeft, Plus, Trash2 } from 'lucide-react';
+import { isOrganizationReadOnly } from '../../utils/organizationReadOnly';
 
 const STATUS_BADGE: Record<string, string> = { draft: 'badge-neutral', ready: 'badge-success', archived: 'badge-neutral' };
 
@@ -29,11 +31,8 @@ const EmployerCodingQuestionDetailPage: React.FC = () => {
   const { organizationId, codingQuestionId } = useParams<{ organizationId: string; codingQuestionId: string }>();
   const navigate = useNavigate();
   const {
-    activeOrganizationId,
     activeOrganization,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -76,15 +75,10 @@ const EmployerCodingQuestionDetailPage: React.FC = () => {
   const [addTestCaseError, setAddTestCaseError] = useState<string | null>(null);
   const [archivingTestCaseId, setArchivingTestCaseId] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
-
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
   const canView = hasPermission('organization:view');
-  const canManage = hasPermission('interviews:manage') && activeOrganization?.status !== 'archived';
+  const canManage = hasPermission('interviews:manage') && !isOrganizationReadOnly(activeOrganization?.status);
 
   const hydrateForm = (q: EmployerCodingQuestion) => {
     setTitle(q.title);
@@ -145,6 +139,9 @@ const EmployerCodingQuestionDetailPage: React.FC = () => {
   }, [isSyncing, activeOrganization, canView, fetchTestCases]);
 
   const isDraft = question?.status === 'draft';
+  // QA-BL-168: every write control needs the same rights the backend checks for PATCH and test-case
+  // POST/DELETE (interviews:manage in a non-archived organization), not only a draft status.
+  const canEdit = canManage && isDraft;
 
   const toggleLanguage = (lang: string) => {
     setLanguages((prev) => (prev.includes(lang) ? prev.filter((l) => l !== lang) : [...prev, lang]));
@@ -245,7 +242,7 @@ const EmployerCodingQuestionDetailPage: React.FC = () => {
     }
   };
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -255,7 +252,7 @@ const EmployerCodingQuestionDetailPage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -315,29 +312,29 @@ const EmployerCodingQuestionDetailPage: React.FC = () => {
             <div className="card mb-6 space-y-4">
               <h2 className="section-title mb-1">Problem Definition</h2>
               <div>
-                <label className="label">Title</label>
-                <input value={title} onChange={(e) => setTitle(e.target.value)} disabled={!isDraft} className="input" maxLength={200} />
+                <label htmlFor="f-codingquestiondetail-title" className="label">Title</label>
+                <input id="f-codingquestiondetail-title" value={title} onChange={(e) => setTitle(e.target.value)} disabled={!canEdit} className="input" maxLength={200} />
               </div>
               <div>
-                <label className="label">Description</label>
-                <textarea value={description} onChange={(e) => setDescription(e.target.value)} disabled={!isDraft} className="input" rows={6} maxLength={8000} />
+                <label htmlFor="f-codingquestiondetail-description" className="label">Description</label>
+                <textarea id="f-codingquestiondetail-description" value={description} onChange={(e) => setDescription(e.target.value)} disabled={!canEdit} className="input" rows={6} maxLength={8000} />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="label">Difficulty</label>
-                  <select value={difficulty} onChange={(e) => setDifficulty(e.target.value as EmployerCodingQuestionDifficulty)} disabled={!isDraft} className="input">
+                  <label htmlFor="f-codingquestiondetail-difficulty" className="label">Difficulty</label>
+                  <select id="f-codingquestiondetail-difficulty" value={difficulty} onChange={(e) => setDifficulty(e.target.value as EmployerCodingQuestionDifficulty)} disabled={!canEdit} className="input">
                     <option value="easy">Easy</option>
                     <option value="medium">Medium</option>
                     <option value="hard">Hard</option>
                   </select>
                 </div>
                 <div>
-                  <label className="label">Time Limit (ms)</label>
-                  <input type="number" min={500} max={10000} value={timeLimitMs} onChange={(e) => setTimeLimitMs(Number(e.target.value))} disabled={!isDraft} className="input" />
+                  <label htmlFor="f-codingquestiondetail-time-limit-ms" className="label">Time Limit (ms)</label>
+                  <input id="f-codingquestiondetail-time-limit-ms" type="number" min={500} max={10000} value={timeLimitMs} onChange={(e) => setTimeLimitMs(Number(e.target.value))} disabled={!canEdit} className="input" />
                 </div>
                 <div>
-                  <label className="label">Memory Limit (MB)</label>
-                  <input type="number" min={16} max={1024} value={memoryLimitMb} onChange={(e) => setMemoryLimitMb(Number(e.target.value))} disabled={!isDraft} className="input" />
+                  <label htmlFor="f-codingquestiondetail-memory-limit-mb" className="label">Memory Limit (MB)</label>
+                  <input id="f-codingquestiondetail-memory-limit-mb" type="number" min={16} max={1024} value={memoryLimitMb} onChange={(e) => setMemoryLimitMb(Number(e.target.value))} disabled={!canEdit} className="input" />
                 </div>
               </div>
               <div>
@@ -345,7 +342,7 @@ const EmployerCodingQuestionDetailPage: React.FC = () => {
                 <div className="flex items-center gap-4">
                   {CODING_SUPPORTED_LANGUAGES.map((lang) => (
                     <label key={lang} className="flex items-center gap-1.5 text-sm text-mentor-text capitalize">
-                      <input type="checkbox" checked={languages.includes(lang)} onChange={() => toggleLanguage(lang)} disabled={!isDraft} />
+                      <input type="checkbox" checked={languages.includes(lang)} onChange={() => toggleLanguage(lang)} disabled={!canEdit} />
                       {lang}
                     </label>
                   ))}
@@ -353,23 +350,23 @@ const EmployerCodingQuestionDetailPage: React.FC = () => {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="label">Competency Names (one per line)</label>
-                  <textarea value={competencyNames} onChange={(e) => setCompetencyNames(e.target.value)} disabled={!isDraft} className="input" rows={3} />
+                  <label htmlFor="f-codingquestiondetail-competency-names-one-per-line" className="label">Competency Names (one per line)</label>
+                  <textarea id="f-codingquestiondetail-competency-names-one-per-line" value={competencyNames} onChange={(e) => setCompetencyNames(e.target.value)} disabled={!canEdit} className="input" rows={3} />
                 </div>
                 <div>
-                  <label className="label">Skills (one per line)</label>
-                  <textarea value={skills} onChange={(e) => setSkills(e.target.value)} disabled={!isDraft} className="input" rows={3} />
+                  <label htmlFor="f-codingquestiondetail-skills-one-per-line" className="label">Skills (one per line)</label>
+                  <textarea id="f-codingquestiondetail-skills-one-per-line" value={skills} onChange={(e) => setSkills(e.target.value)} disabled={!canEdit} className="input" rows={3} />
                 </div>
               </div>
               <div>
-                <label className="label">Constraints (one per line)</label>
-                <textarea value={constraints} onChange={(e) => setConstraints(e.target.value)} disabled={!isDraft} className="input" rows={3} />
+                <label htmlFor="f-codingquestiondetail-constraints-one-per-line" className="label">Constraints (one per line)</label>
+                <textarea id="f-codingquestiondetail-constraints-one-per-line" value={constraints} onChange={(e) => setConstraints(e.target.value)} disabled={!canEdit} className="input" rows={3} />
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="label mb-0">Examples</label>
-                  {isDraft && (
+                  {canEdit && (
                     <button
                       type="button"
                       onClick={() => setExamples((prev) => [...prev, { input: '', output: '', explanation: '' }])}
@@ -385,7 +382,7 @@ const EmployerCodingQuestionDetailPage: React.FC = () => {
                       <textarea
                         value={ex.input}
                         onChange={(e) => setExamples((prev) => prev.map((p, idx) => (idx === i ? { ...p, input: e.target.value } : p)))}
-                        disabled={!isDraft}
+                        disabled={!canEdit}
                         placeholder="Input"
                         className="input"
                         rows={2}
@@ -393,7 +390,7 @@ const EmployerCodingQuestionDetailPage: React.FC = () => {
                       <textarea
                         value={ex.output}
                         onChange={(e) => setExamples((prev) => prev.map((p, idx) => (idx === i ? { ...p, output: e.target.value } : p)))}
-                        disabled={!isDraft}
+                        disabled={!canEdit}
                         placeholder="Output"
                         className="input"
                         rows={2}
@@ -402,13 +399,13 @@ const EmployerCodingQuestionDetailPage: React.FC = () => {
                         <textarea
                           value={ex.explanation || ''}
                           onChange={(e) => setExamples((prev) => prev.map((p, idx) => (idx === i ? { ...p, explanation: e.target.value } : p)))}
-                          disabled={!isDraft}
+                          disabled={!canEdit}
                           placeholder="Explanation (optional)"
                           className="input flex-1"
                           rows={2}
                         />
-                        {isDraft && (
-                          <button type="button" onClick={() => setExamples((prev) => prev.filter((_, idx) => idx !== i))} className="text-mentor-error shrink-0">
+                        {canEdit && (
+                          <button type="button" onClick={() => setExamples((prev) => prev.filter((_, idx) => idx !== i))} aria-label={`Remove example ${i + 1}`} className="text-mentor-error shrink-0 p-1">
                             <Trash2 size={16} />
                           </button>
                         )}
@@ -427,7 +424,8 @@ const EmployerCodingQuestionDetailPage: React.FC = () => {
                       <textarea
                         value={starterCode[lang] || ''}
                         onChange={(e) => setStarterCode((prev) => ({ ...prev, [lang]: e.target.value }))}
-                        disabled={!isDraft}
+                        disabled={!canEdit}
+                        aria-label={`Starter code (${lang})`}
                         className="input font-mono text-xs"
                         rows={4}
                         maxLength={10000}
@@ -440,8 +438,8 @@ const EmployerCodingQuestionDetailPage: React.FC = () => {
               <div>
                 <label className="label mb-1.5">Function Signature (optional)</label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
-                  <input value={functionName} onChange={(e) => setFunctionName(e.target.value)} disabled={!isDraft} placeholder="Function name" className="input" />
-                  <input value={returnType} onChange={(e) => setReturnType(e.target.value)} disabled={!isDraft} placeholder="Return type (optional)" className="input" />
+                  <input value={functionName} onChange={(e) => setFunctionName(e.target.value)} disabled={!canEdit} placeholder="Function name" className="input" />
+                  <input value={returnType} onChange={(e) => setReturnType(e.target.value)} disabled={!canEdit} placeholder="Return type (optional)" className="input" />
                 </div>
                 <div className="space-y-1.5">
                   {parameters.map((p, i) => (
@@ -449,25 +447,25 @@ const EmployerCodingQuestionDetailPage: React.FC = () => {
                       <input
                         value={p.name}
                         onChange={(e) => setParameters((prev) => prev.map((x, idx) => (idx === i ? { ...x, name: e.target.value } : x)))}
-                        disabled={!isDraft}
+                        disabled={!canEdit}
                         placeholder="Parameter name"
                         className="input"
                       />
                       <input
                         value={p.type || ''}
                         onChange={(e) => setParameters((prev) => prev.map((x, idx) => (idx === i ? { ...x, type: e.target.value } : x)))}
-                        disabled={!isDraft}
+                        disabled={!canEdit}
                         placeholder="Type (optional)"
                         className="input"
                       />
-                      {isDraft && (
-                        <button type="button" onClick={() => setParameters((prev) => prev.filter((_, idx) => idx !== i))} className="text-mentor-error shrink-0">
+                      {canEdit && (
+                        <button type="button" onClick={() => setParameters((prev) => prev.filter((_, idx) => idx !== i))} aria-label={`Remove parameter ${i + 1}`} className="text-mentor-error shrink-0 p-1">
                           <Trash2 size={16} />
                         </button>
                       )}
                     </div>
                   ))}
-                  {isDraft && (
+                  {canEdit && (
                     <button type="button" onClick={() => setParameters((prev) => [...prev, { name: '', type: '' }])} className="btn btn-secondary px-2 py-1 text-xs">
                       <Plus size={12} /> Add Parameter
                     </button>
@@ -475,7 +473,7 @@ const EmployerCodingQuestionDetailPage: React.FC = () => {
                 </div>
               </div>
 
-              {isDraft && (
+              {canEdit && (
                 <div className="pt-2 border-t border-mentor-border flex items-center gap-3 flex-wrap">
                   {saveError && <p className="text-sm text-mentor-error">{saveError}</p>}
                   <button onClick={handleSave} disabled={saving} className="btn btn-primary">
@@ -499,7 +497,7 @@ const EmployerCodingQuestionDetailPage: React.FC = () => {
                   {testCases.length === 0 ? (
                     <p className="text-sm text-mentor-text-secondary mb-4">No test cases yet.</p>
                   ) : (
-                    <div className="overflow-x-auto mb-4">
+                    <div tabIndex={0} role="region" aria-label="Scrollable content" className="overflow-x-auto mb-4">
                       <table className="w-full text-sm">
                         <thead>
                           <tr className="text-left text-xs text-mentor-text-muted border-b border-mentor-border">
@@ -508,7 +506,7 @@ const EmployerCodingQuestionDetailPage: React.FC = () => {
                             <th className="py-2 pr-3">Input</th>
                             <th className="py-2 pr-3">Expected Output</th>
                             <th className="py-2 pr-3">Weight</th>
-                            {isDraft && <th className="py-2 pr-3" />}
+                            {canEdit && <th className="py-2 pr-3" />}
                           </tr>
                         </thead>
                         <tbody>
@@ -523,7 +521,7 @@ const EmployerCodingQuestionDetailPage: React.FC = () => {
                               <td className="py-2 pr-3 text-mentor-text font-mono text-xs max-w-[200px] whitespace-pre-wrap">{t.input}</td>
                               <td className="py-2 pr-3 text-mentor-text font-mono text-xs max-w-[200px] whitespace-pre-wrap">{t.expectedOutput}</td>
                               <td className="py-2 pr-3 text-mentor-text-secondary">{t.weight}</td>
-                              {isDraft && (
+                              {canEdit && (
                                 <td className="py-2 pr-3">
                                   <button
                                     onClick={() => handleArchiveTestCase(t.id)}
@@ -541,15 +539,15 @@ const EmployerCodingQuestionDetailPage: React.FC = () => {
                     </div>
                   )}
 
-                  {isDraft && (
+                  {canEdit && (
                     <form onSubmit={handleAddTestCase} className="surface-muted p-4 space-y-2">
                       <p className="text-sm font-medium text-mentor-text">Add Test Case</p>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <select value={tcType} onChange={(e) => setTcType(e.target.value as EmployerCodingTestCaseType)} className="input">
+                        <select aria-label="Test case type" value={tcType} onChange={(e) => setTcType(e.target.value as EmployerCodingTestCaseType)} className="input">
                           <option value="sample">Sample (candidate-visible)</option>
                           <option value="hidden">Hidden (employer-only)</option>
                         </select>
-                        <input type="number" min={0} max={100} value={tcWeight} onChange={(e) => setTcWeight(Number(e.target.value))} className="input" placeholder="Weight" />
+                        <input type="number" min={0} max={100} value={tcWeight} onChange={(e) => setTcWeight(Number(e.target.value))} className="input" placeholder="Weight" aria-label="Weight" />
                       </div>
                       <textarea value={tcInput} onChange={(e) => setTcInput(e.target.value)} placeholder="Input" className="input font-mono text-xs" rows={2} maxLength={4000} />
                       <textarea

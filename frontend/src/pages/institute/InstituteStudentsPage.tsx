@@ -1,7 +1,9 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import AuthenticatedLayout from '../../components/AuthenticatedLayout';
+import Modal from '../../components/Modal';
 import { useOrganization } from '../../contexts/OrganizationContext';
+import { useRouteOrganization } from '../../hooks/useRouteOrganization';
 import instituteApi, {
   InstituteStudent,
   InstituteCourse,
@@ -29,6 +31,8 @@ import {
   Download,
   X,
 } from 'lucide-react';
+import { isOrganizationReadOnly } from '../../utils/organizationReadOnly';
+import OrganizationReadOnlyNotice from '../../components/OrganizationReadOnlyNotice';
 
 const PAGE_LIMIT = 20;
 const MAX_BULK_ROWS = 200;
@@ -149,137 +153,153 @@ const PeopleFileImportModal: React.FC<PeopleFileImportModalProps> = ({ organizat
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-      <div className="card max-w-2xl w-full max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="section-title text-lg">Import Trainers &amp; Students</h2>
-          <button onClick={onClose} className="text-mentor-text-muted hover:text-mentor-text" aria-label="Close">
-            <X size={18} />
-          </button>
-        </div>
-
-        <button type="button" onClick={handleDownloadTemplate} className="btn btn-secondary mb-4">
-          <Download size={16} />
-          Download Template
+    <Modal
+      labelledBy="institute-people-import-title"
+      onClose={onClose}
+      dismissible={!previewing && !committing}
+      className="card max-w-2xl w-full max-h-[85vh] overflow-y-auto"
+    >
+      <div className="flex items-center justify-between mb-4">
+        <h2 id="institute-people-import-title" className="section-title text-lg">Import Trainers &amp; Students</h2>
+        <button onClick={onClose} className="text-mentor-text-muted hover:text-mentor-text" aria-label="Close">
+          <X size={18} />
         </button>
-
-        <div className="mb-4">
-          <input type="file" accept=".csv,.xlsx" onChange={handleFileChange} className="input w-full" />
-          <p className="text-xs text-mentor-text-muted mt-1.5">
-            Columns: name, email, userType (TRAINER or STUDENT). Up to 200 rows per file.
-          </p>
-        </div>
-
-        {error && (
-          <div className="flex items-start gap-2 bg-red-50 dark:bg-future-error/10 border border-red-200 dark:border-future-error/20 rounded-lg p-3 mb-4">
-            <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
-            <p className="text-sm text-mentor-error">{error}</p>
-          </div>
-        )}
-
-        {!result && (
-          <div className="flex justify-end gap-2 mb-4">
-            <button type="button" onClick={handlePreview} disabled={!file || previewing} className="btn btn-secondary">
-              {previewing ? 'Previewing...' : 'Preview'}
-            </button>
-            {preview && (
-              <button type="button" onClick={handleCommit} disabled={committing || preview.validRows === 0} className="btn btn-primary">
-                {committing ? 'Importing...' : `Confirm Import (${preview.validRows} row${preview.validRows === 1 ? '' : 's'})`}
-              </button>
-            )}
-          </div>
-        )}
-
-        {preview && !result && (
-          <div>
-            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 mb-4 text-center">
-              {[
-                ['Total', preview.totalRows],
-                ['Valid', preview.validRows],
-                ['Invalid', preview.invalidRows],
-                ['New users', preview.newUsers],
-                ['Existing users', preview.existingUsers],
-                ['Duplicates', preview.duplicateRows],
-                ['Trainers', preview.userTypeCounts.TRAINER || 0],
-                ['Students', preview.userTypeCounts.STUDENT || 0],
-              ].map(([label, value]) => (
-                <div key={label as string} className="rounded-lg border border-mentor-border px-2 py-2">
-                  <div className="text-lg font-semibold text-mentor-text">{value}</div>
-                  <div className="text-[11px] text-mentor-text-muted">{label}</div>
-                </div>
-              ))}
-            </div>
-            <div className="overflow-x-auto border border-mentor-border rounded-lg max-h-64 overflow-y-auto">
-              <table className="min-w-full text-sm">
-                <thead>
-                  <tr className="border-b border-mentor-border bg-mentor-surface dark:bg-future-elevated">
-                    <th className="px-3 py-2 text-left text-xs font-semibold text-mentor-text-muted">Name</th>
-                    <th className="px-3 py-2 text-left text-xs font-semibold text-mentor-text-muted">Email</th>
-                    <th className="px-3 py-2 text-left text-xs font-semibold text-mentor-text-muted">Type</th>
-                    <th className="px-3 py-2 text-left text-xs font-semibold text-mentor-text-muted">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-mentor-border">
-                  {preview.rows.map((row) => (
-                    <tr key={row.index}>
-                      <td className="px-3 py-1.5 text-mentor-text">{row.name}</td>
-                      <td className="px-3 py-1.5 text-mentor-text-secondary">{row.email}</td>
-                      <td className="px-3 py-1.5 text-mentor-text-secondary">{row.userType || '—'}</td>
-                      <td className="px-3 py-1.5">
-                        <span
-                          className={`badge ${
-                            row.status === 'valid_new_user' || row.status === 'valid_existing_user'
-                              ? 'badge-success'
-                              : row.status === 'already_existed'
-                              ? 'badge-info'
-                              : 'badge-neutral'
-                          }`}
-                          title={row.reason}
-                        >
-                          {PEOPLE_IMPORT_ROW_STATUS_LABEL[row.status] || row.status}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {result && (
-          <div>
-            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 mb-4 text-center">
-              {[
-                ['Total', result.total],
-                ['Created', result.created],
-                ['Linked', result.linkedExisting],
-                ['Invited', result.invited],
-                ['Already existed', result.alreadyExisted],
-                ['Conflicts', result.conflict],
-                ['Failed', result.failed],
-              ].map(([label, value]) => (
-                <div key={label as string} className="rounded-lg border border-mentor-border px-2 py-2">
-                  <div className="text-lg font-semibold text-mentor-text">{value}</div>
-                  <div className="text-[11px] text-mentor-text-muted">{label}</div>
-                </div>
-              ))}
-            </div>
-            {(result.failed > 0 || result.conflict > 0) && (
-              <p className="text-xs text-mentor-text-muted mb-3">
-                Failed/conflicting rows were not imported. Fix and re-upload the corrected rows — successfully imported rows will not be
-                duplicated.
-              </p>
-            )}
-            <div className="flex justify-end">
-              <button type="button" onClick={onClose} className="btn btn-primary">
-                Done
-              </button>
-            </div>
-          </div>
-        )}
       </div>
-    </div>
+
+      <button type="button" onClick={handleDownloadTemplate} className="btn btn-secondary mb-4">
+        <Download size={16} />
+        Download Template
+      </button>
+
+      <div className="mb-4">
+        <input
+          type="file"
+          accept=".csv,.xlsx"
+          aria-label="People file (CSV or XLSX)"
+          onChange={handleFileChange}
+          className="input w-full"
+        />
+        <p className="text-xs text-mentor-text-muted mt-1.5">
+          Columns: name, email, userType (TRAINER or STUDENT). Up to 200 rows per file.
+        </p>
+      </div>
+
+      {error && (
+        <div className="alert alert-danger mb-4" role="alert">
+          <AlertCircle size={16} className="mt-0.5 shrink-0" />
+          <p>{error}</p>
+        </div>
+      )}
+
+      {!result && (
+        <div className="flex justify-end gap-2 mb-4">
+          <button type="button" onClick={handlePreview} disabled={!file || previewing} className="btn btn-secondary">
+            {previewing ? 'Previewing...' : 'Preview'}
+          </button>
+          {preview && (
+            <button type="button" onClick={handleCommit} disabled={committing || preview.validRows === 0} className="btn btn-primary">
+              {committing ? 'Importing...' : `Confirm Import (${preview.validRows} row${preview.validRows === 1 ? '' : 's'})`}
+            </button>
+          )}
+        </div>
+      )}
+
+      {preview && !result && (
+        <div>
+          <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 mb-4 text-center">
+            {[
+              ['Total', preview.totalRows],
+              ['Valid', preview.validRows],
+              ['Invalid', preview.invalidRows],
+              ['New users', preview.newUsers],
+              ['Existing users', preview.existingUsers],
+              ['Duplicates', preview.duplicateRows],
+              ['Trainers', preview.userTypeCounts.TRAINER || 0],
+              ['Students', preview.userTypeCounts.STUDENT || 0],
+            ].map(([label, value]) => (
+              <div key={label as string} className="rounded-lg border border-mentor-border px-2 py-2">
+                <div className="text-lg font-semibold text-mentor-text">{value}</div>
+                <div className="text-[11px] text-mentor-text-muted">{label}</div>
+              </div>
+            ))}
+          </div>
+          <div className="overflow-x-auto border border-mentor-border rounded-lg max-h-64 overflow-y-auto">
+            <table className="min-w-full text-sm">
+              <thead>
+                <tr className="table-head border-b border-mentor-border dark:border-future-border">
+                  <th className="px-3 py-2 text-left text-xs font-semibold text-mentor-text-muted">Name</th>
+                  <th className="px-3 py-2 text-left text-xs font-semibold text-mentor-text-muted">Email</th>
+                  <th className="px-3 py-2 text-left text-xs font-semibold text-mentor-text-muted">Type</th>
+                  <th className="px-3 py-2 text-left text-xs font-semibold text-mentor-text-muted">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-mentor-border">
+                {preview.rows.map((row) => (
+                  <tr key={row.index}>
+                    <td className="px-3 py-1.5 text-mentor-text">{row.name}</td>
+                    <td className="px-3 py-1.5 text-mentor-text-secondary">{row.email}</td>
+                    <td className="px-3 py-1.5 text-mentor-text-secondary">{row.userType || '—'}</td>
+                    <td className="px-3 py-1.5">
+                      <span
+                        className={`badge ${
+                          row.status === 'valid_new_user' || row.status === 'valid_existing_user'
+                            ? 'badge-success'
+                            : row.status === 'already_existed'
+                            ? 'badge-info'
+                            : 'badge-neutral'
+                        }`}
+                        title={row.reason}
+                      >
+                        {PEOPLE_IMPORT_ROW_STATUS_LABEL[row.status] || row.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {result && (
+        <div>
+          <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 mb-4 text-center">
+            {[
+              ['Total', result.total],
+              ['Created', result.created],
+              ['Linked', result.linkedExisting],
+              ['Invited', result.invited],
+              ['Already existed', result.alreadyExisted],
+              ['Conflicts', result.conflict],
+              ['Failed', result.failed],
+            ].map(([label, value]) => (
+              <div key={label as string} className="rounded-lg border border-mentor-border px-2 py-2">
+                <div className="text-lg font-semibold text-mentor-text">{value}</div>
+                <div className="text-[11px] text-mentor-text-muted">{label}</div>
+              </div>
+            ))}
+          </div>
+          {(result.notLinked ?? 0) > 0 && (
+            <p className="text-xs text-mentor-text-muted mb-3">
+              {result.notLinked} student {result.notLinked === 1 ? 'record was' : 'records were'} created without a linked account: the
+              email belongs to an existing EnterSkill account this institute did not create, which cannot be linked without the
+              account holder&apos;s consent.
+            </p>
+          )}
+          {(result.failed > 0 || result.conflict > 0) && (
+            <p className="text-xs text-mentor-text-muted mb-3">
+              Failed/conflicting rows were not imported. Fix and re-upload the corrected rows — successfully imported rows will not be
+              duplicated.
+            </p>
+          )}
+          <div className="flex justify-end">
+            <button type="button" onClick={onClose} className="btn btn-primary">
+              Done
+            </button>
+          </div>
+        </div>
+      )}
+    </Modal>
   );
 };
 
@@ -287,11 +307,8 @@ const InstituteStudentsPage: React.FC = () => {
   const { organizationId } = useParams<{ organizationId: string }>();
   const navigate = useNavigate();
   const {
-    activeOrganizationId,
     activeOrganization,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -331,14 +348,11 @@ const InstituteStudentsPage: React.FC = () => {
   const [assignError, setAssignError] = useState<string | null>(null);
   const [assignResult, setAssignResult] = useState<BulkAssignStudentsResult | null>(null);
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
-
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
-  const canEdit = hasPermission('organization:update') && activeOrganization?.status !== 'archived';
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
+  const canEdit = hasPermission('organization:update') && !isOrganizationReadOnly(activeOrganization?.status);
+  // QA-BL-434: student records are for owner, admin and trainers (candidates:view) — a plain member gets 403.
+  const canView = hasPermission('candidates:view');
   const totalPages = Math.max(1, Math.ceil(total / PAGE_LIMIT));
   const courseName = (id?: string) => courses.find((c) => c.id === id)?.name;
   const branchName = (id?: string) => branches.find((b) => b.id === id)?.name;
@@ -361,8 +375,15 @@ const InstituteStudentsPage: React.FC = () => {
     }
   }, [organizationId]);
 
+  // Each keystroke in the search box (and each filter change) starts a new
+  // request; only the latest one may update the list, so a slower response
+  // for an earlier term never overwrites the current result (QA-BL-174).
+  const studentsRequestId = useRef(0);
+
   const fetchStudents = useCallback(async () => {
     if (!organizationId) return;
+    const requestId = ++studentsRequestId.current;
+    const isLatest = () => requestId === studentsRequestId.current;
     setLoading(true);
     setError(null);
     try {
@@ -375,22 +396,24 @@ const InstituteStudentsPage: React.FC = () => {
         courseId: courseFilter || undefined,
         batchId: batchFilter || undefined,
       });
+      if (!isLatest()) return;
       setStudents(response.data.students);
       setTotal(response.data.pagination.total);
       setSelectedIds(new Set());
     } catch (err: any) {
+      if (!isLatest()) return;
       setError(err.message || 'Failed to load students');
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
   }, [organizationId, page, search, statusFilter, branchFilter, courseFilter, batchFilter]);
 
   useEffect(() => {
-    if (!isSyncing && activeOrganization?.type === 'institute') {
+    if (!isSyncing && activeOrganization?.type === 'institute' && canView) {
       fetchOptions();
       fetchStudents();
     }
-  }, [isSyncing, activeOrganization, fetchOptions, fetchStudents]);
+  }, [isSyncing, activeOrganization, canView, fetchOptions, fetchStudents]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -443,7 +466,7 @@ const InstituteStudentsPage: React.FC = () => {
 
   const handleDeactivate = async (student: InstituteStudent) => {
     if (!organizationId) return;
-    if (!window.confirm(`Deactivate ${student.firstName} ${student.lastName || ''}?`.trim() + '?')) return;
+    if (!window.confirm(`Deactivate ${[student.firstName, student.lastName].filter(Boolean).join(' ')}?`)) return;
     setActionError(null);
     try {
       await instituteApi.deactivateStudent(organizationId, student.id);
@@ -532,7 +555,7 @@ const InstituteStudentsPage: React.FC = () => {
     }
   };
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -545,7 +568,7 @@ const InstituteStudentsPage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -578,6 +601,20 @@ const InstituteStudentsPage: React.FC = () => {
     );
   }
 
+  if (!canView) {
+    return (
+      <AuthenticatedLayout>
+        <main className="page-container py-8">
+          <div className="card max-w-md mx-auto text-center">
+            <AlertCircle className="w-12 h-12 text-mentor-warning mx-auto mb-4" />
+            <h2 className="section-title text-lg mb-2">No access</h2>
+            <p className="text-sm text-mentor-text-secondary">You don't have permission to view student records.</p>
+          </div>
+        </main>
+      </AuthenticatedLayout>
+    );
+  }
+
   return (
     <AuthenticatedLayout>
       <main className="page-container py-8">
@@ -585,6 +622,9 @@ const InstituteStudentsPage: React.FC = () => {
           <h1 className="page-title">Students</h1>
           <p className="page-subtitle">Manage the student roster for {activeOrganization.name}.</p>
         </div>
+
+        {/* QA-BL-362 (QA-5B): say why the write controls are missing (policy D6). */}
+        <OrganizationReadOnlyNotice status={activeOrganization.status} detail="Students remain viewable, but adding, importing or editing students is disabled." />
 
         <form onSubmit={handleSearchSubmit} className="flex flex-wrap items-center gap-3 mb-4">
           <div className="relative">
@@ -597,7 +637,7 @@ const InstituteStudentsPage: React.FC = () => {
               className="input pl-9 w-64"
             />
           </div>
-          <select
+          <select aria-label="Filter by branch"
             value={branchFilter}
             onChange={(e) => {
               setBranchFilter(e.target.value);
@@ -612,7 +652,7 @@ const InstituteStudentsPage: React.FC = () => {
               </option>
             ))}
           </select>
-          <select
+          <select aria-label="Filter by course"
             value={courseFilter}
             onChange={(e) => {
               setCourseFilter(e.target.value);
@@ -627,7 +667,7 @@ const InstituteStudentsPage: React.FC = () => {
               </option>
             ))}
           </select>
-          <select
+          <select aria-label="Filter by batch"
             value={batchFilter}
             onChange={(e) => {
               setBatchFilter(e.target.value);
@@ -642,7 +682,7 @@ const InstituteStudentsPage: React.FC = () => {
               </option>
             ))}
           </select>
-          <select
+          <select aria-label="Filter by status"
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value as InstituteEntityStatus | '');
@@ -659,7 +699,7 @@ const InstituteStudentsPage: React.FC = () => {
           </button>
 
           {canEdit && (
-            <div className="flex items-center gap-2 ml-auto">
+            <div className="flex flex-wrap items-center gap-2 ml-auto">
               {selectedIds.size > 0 && (
                 <button
                   type="button"
@@ -709,15 +749,16 @@ const InstituteStudentsPage: React.FC = () => {
         {showCreate && (
           <form onSubmit={handleCreateSubmit} className="card mb-4 space-y-4">
             {formError && (
-              <div className="flex items-start gap-2 bg-red-50 dark:bg-future-error/10 border border-red-200 dark:border-future-error/20 rounded-lg p-3">
-                <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
-                <p className="text-sm text-mentor-error">{formError}</p>
+              <div className="alert alert-danger" role="alert">
+                <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                <p>{formError}</p>
               </div>
             )}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="label">First Name</label>
+                <label htmlFor="f-institute-students-first-name" className="label">First Name</label>
                 <input
+                  id="f-institute-students-first-name"
                   type="text"
                   value={form.firstName || ''}
                   onChange={(e) => setForm((f) => ({ ...f, firstName: e.target.value }))}
@@ -726,8 +767,9 @@ const InstituteStudentsPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="label">Last Name (optional)</label>
+                <label htmlFor="f-institute-students-last-name" className="label">Last Name (optional)</label>
                 <input
+                  id="f-institute-students-last-name"
                   type="text"
                   value={form.lastName || ''}
                   onChange={(e) => setForm((f) => ({ ...f, lastName: e.target.value }))}
@@ -738,8 +780,9 @@ const InstituteStudentsPage: React.FC = () => {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="label">Email (optional)</label>
+                <label htmlFor="f-institute-students-email" className="label">Email (optional)</label>
                 <input
+                  id="f-institute-students-email"
                   type="email"
                   value={form.email || ''}
                   onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
@@ -748,8 +791,9 @@ const InstituteStudentsPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="label">Phone (optional)</label>
+                <label htmlFor="f-institute-students-phone" className="label">Phone (optional)</label>
                 <input
+                  id="f-institute-students-phone"
                   type="text"
                   value={form.phone || ''}
                   onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
@@ -760,8 +804,9 @@ const InstituteStudentsPage: React.FC = () => {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="label">Enrollment Number (optional)</label>
+                <label htmlFor="f-institute-students-enrollment-number" className="label">Enrollment Number (optional)</label>
                 <input
+                  id="f-institute-students-enrollment-number"
                   type="text"
                   value={form.enrollmentNumber || ''}
                   onChange={(e) => setForm((f) => ({ ...f, enrollmentNumber: e.target.value }))}
@@ -770,8 +815,9 @@ const InstituteStudentsPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="label">Graduation Year (optional)</label>
+                <label htmlFor="f-institute-students-graduation-year" className="label">Graduation Year (optional)</label>
                 <input
+                  id="f-institute-students-graduation-year"
                   type="number"
                   value={form.graduationYear ?? ''}
                   onChange={(e) =>
@@ -783,8 +829,8 @@ const InstituteStudentsPage: React.FC = () => {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="label">Batch (optional)</label>
-                <select value={form.batchId || ''} onChange={(e) => handleBatchChangeInForm(e.target.value)} className="input">
+                <label htmlFor="f-institute-students-batch" className="label">Batch (optional)</label>
+                <select id="f-institute-students-batch" value={form.batchId || ''} onChange={(e) => handleBatchChangeInForm(e.target.value)} className="input">
                   <option value="">No batch</option>
                   {batches.map((b) => (
                     <option key={b.id} value={b.id}>
@@ -794,8 +840,9 @@ const InstituteStudentsPage: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="label">Course {selectedBatch ? '(set by batch)' : '(optional)'}</label>
+                <label htmlFor="f-institute-students-course" className="label">Course {selectedBatch ? '(set by batch)' : '(optional)'}</label>
                 <select
+                  id="f-institute-students-course"
                   value={form.courseId || ''}
                   onChange={(e) => setForm((f) => ({ ...f, courseId: e.target.value }))}
                   disabled={!!selectedBatch}
@@ -810,8 +857,9 @@ const InstituteStudentsPage: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="label">Branch {selectedBatch?.branchId ? '(set by batch)' : '(optional)'}</label>
+                <label htmlFor="f-institute-students-branch" className="label">Branch {selectedBatch?.branchId ? '(set by batch)' : '(optional)'}</label>
                 <select
+                  id="f-institute-students-branch"
                   value={form.branchId || ''}
                   onChange={(e) => setForm((f) => ({ ...f, branchId: e.target.value }))}
                   disabled={!!selectedBatch?.branchId}
@@ -847,9 +895,9 @@ const InstituteStudentsPage: React.FC = () => {
               </p>
             </div>
             {bulkError && (
-              <div className="flex items-start gap-2 bg-red-50 dark:bg-future-error/10 border border-red-200 dark:border-future-error/20 rounded-lg p-3">
-                <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
-                <p className="text-sm text-mentor-error">{bulkError}</p>
+              <div className="alert alert-danger" role="alert">
+                <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                <p>{bulkError}</p>
               </div>
             )}
             <textarea
@@ -897,15 +945,16 @@ const InstituteStudentsPage: React.FC = () => {
               anything left blank keeps that student's current value.
             </p>
             {assignError && (
-              <div className="flex items-start gap-2 bg-red-50 dark:bg-future-error/10 border border-red-200 dark:border-future-error/20 rounded-lg p-3">
-                <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
-                <p className="text-sm text-mentor-error">{assignError}</p>
+              <div className="alert alert-danger" role="alert">
+                <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                <p>{assignError}</p>
               </div>
             )}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="label">Batch</label>
+                <label htmlFor="f-institute-students-batch-2" className="label">Batch</label>
                 <select
+                  id="f-institute-students-batch-2"
                   value={assignForm.batchId}
                   onChange={(e) => setAssignForm((f) => ({ ...f, batchId: e.target.value }))}
                   className="input"
@@ -919,8 +968,9 @@ const InstituteStudentsPage: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="label">Course</label>
+                <label htmlFor="f-institute-students-course-2" className="label">Course</label>
                 <select
+                  id="f-institute-students-course-2"
                   value={assignForm.courseId}
                   onChange={(e) => setAssignForm((f) => ({ ...f, courseId: e.target.value }))}
                   className="input"
@@ -934,8 +984,9 @@ const InstituteStudentsPage: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="label">Branch</label>
+                <label htmlFor="f-institute-students-branch-2" className="label">Branch</label>
                 <select
+                  id="f-institute-students-branch-2"
                   value={assignForm.branchId}
                   onChange={(e) => setAssignForm((f) => ({ ...f, branchId: e.target.value }))}
                   className="input"
@@ -980,9 +1031,9 @@ const InstituteStudentsPage: React.FC = () => {
         )}
 
         {actionError && (
-          <div className="flex items-start gap-2 bg-red-50 dark:bg-future-error/10 border border-red-200 dark:border-future-error/20 rounded-lg p-3 mb-4">
-            <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
-            <p className="text-sm text-mentor-error">{actionError}</p>
+          <div className="alert alert-danger mb-4" role="alert">
+            <AlertCircle size={16} className="mt-0.5 shrink-0" />
+            <p>{actionError}</p>
           </div>
         )}
 
@@ -1009,7 +1060,7 @@ const InstituteStudentsPage: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="min-w-full">
                 <thead>
-                  <tr className="border-b border-mentor-border">
+                  <tr className="table-head border-b border-mentor-border dark:border-future-border">
                     {canEdit && <th className="px-4 py-3 w-8"></th>}
                     <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-mentor-text-muted">
                       Student
@@ -1040,6 +1091,7 @@ const InstituteStudentsPage: React.FC = () => {
                         <td className="px-4 py-3">
                           <input
                             type="checkbox"
+                            aria-label={`Select ${[student.firstName, student.lastName].filter(Boolean).join(' ')}`}
                             checked={selectedIds.has(student.id)}
                             onChange={() => toggleSelected(student.id)}
                           />

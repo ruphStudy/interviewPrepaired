@@ -1,8 +1,10 @@
 import { PaymentOrder } from '../models/PaymentOrder.model';
+import { SETTLEABLE_STATUSES } from './BillingSettlementService';
 import { getPaymentProvider } from '../payments';
 import { billingSettlementService, SettlementResult } from './BillingSettlementService';
 import { ApiError } from '../utils/ApiError';
 import { BillingErrorCode } from '../constants/billing';
+import { toProviderError } from './providerErrors';
 
 export interface VerifyPaymentInput {
   paymentOrderId: string;
@@ -53,31 +55,37 @@ class BillingVerificationService {
       signature: input.razorpaySignature,
     });
     if (!signatureValid) {
-      order.status = 'failed';
-      order.failureCode = 'SIGNATURE_INVALID';
-      order.failureMessage = 'Payment signature verification failed';
-      await order.save();
+      // Recorded for support; recoverable (QA-BL-048): the genuine callback or webhook can still settle it.
+      await this.markAttemptFailed(order._id, 'SIGNATURE_INVALID', 'Payment signature verification failed');
       throw new ApiError(400, 'Payment verification failed', undefined, BillingErrorCode.PAYMENT_SIGNATURE_INVALID);
     }
 
     // Never trust the client-declared amount/currency — confirm directly
     // against the provider's own record of the payment.
-    const providerPayment = await provider.fetchPayment(input.razorpayPaymentId);
+    let providerPayment: Awaited<ReturnType<typeof provider.fetchPayment>>;
+    try {
+      providerPayment = await provider.fetchPayment(input.razorpayPaymentId);
+    } catch (error) {
+      throw toProviderError(error, 'fetchPayment');
+    }
     if (providerPayment.orderId !== order.providerOrderId) {
       throw new ApiError(400, 'Payment order does not match', undefined, BillingErrorCode.PAYMENT_ORDER_MISMATCH);
     }
     if (providerPayment.amountPaise !== order.amountPaise || providerPayment.currency !== order.currency) {
-      order.status = 'failed';
-      order.failureCode = 'AMOUNT_MISMATCH';
-      order.failureMessage = 'Payment amount or currency did not match the order';
-      await order.save();
+      await this.markAttemptFailed(order._id, 'AMOUNT_MISMATCH', 'Payment amount or currency did not match the order');
       throw new ApiError(400, 'Payment verification failed', undefined, BillingErrorCode.PAYMENT_VERIFICATION_FAILED);
     }
-    if (!['captured', 'authorized'].includes(providerPayment.status)) {
-      order.status = 'failed';
-      order.failureCode = providerPayment.status;
-      order.failureMessage = 'Payment was not completed';
-      await order.save();
+    if (providerPayment.status === 'authorized') {
+      // Authorized is not captured: the provider may still auto-refund it. Never grant entitlement on it
+      // (QA-BL-048). The order stays open; the payment.captured webhook (or a later verify) settles it.
+      await PaymentOrder.updateOne(
+        { _id: order._id, status: { $in: ['created', 'provider_created'] } },
+        { $set: { status: 'payment_pending' } }
+      );
+      throw new ApiError(409, 'Payment is authorized but not yet captured', undefined, BillingErrorCode.PAYMENT_PENDING_CAPTURE);
+    }
+    if (providerPayment.status !== 'captured') {
+      await this.markAttemptFailed(order._id, String(providerPayment.status).slice(0, 100), 'Payment was not completed');
       throw new ApiError(400, 'Payment was not completed', undefined, BillingErrorCode.PAYMENT_FAILED);
     }
 
@@ -85,6 +93,14 @@ class BillingVerificationService {
       providerPaymentId: providerPayment.id,
       source: 'verify',
     });
+  }
+
+  /** Records a failed attempt without ever touching a settled order (paid/refunded): conditional on a pre-settlement status. */
+  private async markAttemptFailed(orderId: unknown, failureCode: string, failureMessage: string): Promise<void> {
+    await PaymentOrder.updateOne(
+      { _id: orderId as string, status: { $in: SETTLEABLE_STATUSES } },
+      { $set: { status: 'failed', failureCode, failureMessage } }
+    );
   }
 }
 

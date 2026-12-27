@@ -6,34 +6,35 @@ How much of each module is covered today, by existing automated tests and by cat
 
 ## Baseline
 
-Recorded 2026-12-22 on branch `manual-setOfQuestion` at commit `9c30972` (with uncommitted changes: yes).
+Recorded 2026-12-23 on branch `manual-setOfQuestion` at commit `32fccc9` (with uncommitted changes: yes).
 
 | Suite | Files | Tests | Passed | Failed |
 | --- | --- | --- | --- | --- |
-| Backend Jest | 114 | 1565 | 1565 | 0 |
+| Backend Jest | 229 | 3125 | 3123 | 2 |
 | QA safety (node:test) | 1 | 9 | 9 | 0 |
 
 ### Backend code coverage (Jest, statement/branch/function/line)
 
 | Scope | Statements | Branches | Functions | Lines |
 | --- | --- | --- | --- | --- |
-| **All backend source** | **45.6%** | **24.1%** | **39.4%** | **47.2%** |
-| `src/(root)` | 22.1% | 5.3% | 6.3% | 22.1% |
-| `src/ai` | 52.3% | 30.8% | 17.2% | 51.2% |
-| `src/config` | 41.5% | 71.6% | 28.6% | 40.8% |
-| `src/constants` | 88.6% | 86.0% | 84.0% | 89.0% |
-| `src/controllers` | 61.4% | 30.6% | 63.4% | 61.8% |
-| `src/emails` | 74.0% | 41.7% | 71.4% | 73.1% |
-| `src/execution` | 30.0% | 0.0% | 0.0% | 30.0% |
-| `src/integrations` | 19.2% | 0.0% | 0.0% | 20.0% |
-| `src/middleware` | 84.4% | 77.2% | 83.9% | 84.2% |
-| `src/models` | 78.8% | 12.3% | 21.0% | 80.2% |
-| `src/payments` | 57.9% | 10.0% | 44.4% | 58.3% |
-| `src/routes` | 93.4% | 59.7% | 75.9% | 93.6% |
-| `src/services` | 35.7% | 20.1% | 33.6% | 37.3% |
-| `src/storage` | 81.6% | 80.0% | 68.8% | 82.7% |
+| **All backend source** | **84.6%** | **65.0%** | **86.9%** | **85.9%** |
+| `src/(root)` | 22.2% | 5.3% | 8.8% | 22.2% |
+| `src/ai` | 93.9% | 70.1% | 86.2% | 93.8% |
+| `src/config` | 44.4% | 76.6% | 42.9% | 43.8% |
+| `src/constants` | 92.3% | 92.8% | 90.7% | 92.5% |
+| `src/controllers` | 91.0% | 53.8% | 99.5% | 91.5% |
+| `src/emails` | 83.4% | 61.6% | 87.0% | 82.7% |
+| `src/execution` | 80.0% | 100.0% | 60.0% | 80.0% |
+| `src/integrations` | 46.2% | 0.0% | 35.3% | 48.0% |
+| `src/middleware` | 89.0% | 75.7% | 87.8% | 89.3% |
+| `src/migrations` | 95.4% | 76.8% | 91.4% | 97.2% |
+| `src/models` | 88.0% | 55.3% | 60.4% | 89.0% |
+| `src/payments` | 75.6% | 57.1% | 63.6% | 73.0% |
+| `src/routes` | 97.8% | 82.1% | 100.0% | 97.7% |
+| `src/services` | 83.6% | 65.4% | 88.2% | 85.1% |
+| `src/storage` | 82.9% | 80.0% | 75.0% | 84.0% |
 | `src/types` | 0.0% | 0.0% | 0.0% | 0.0% |
-| `src/utils` | 41.9% | 26.3% | 37.2% | 43.1% |
+| `src/utils` | 71.5% | 58.8% | 72.0% | 73.9% |
 | `src/validators` | 0.0% | 100.0% | 100.0% | 0.0% |
 
 ### Change against earlier baselines
@@ -43,34 +44,102 @@ Recorded 2026-12-22 on branch `manual-setOfQuestion` at commit `9c30972` (with u
 | Phase 0 (unit tests only) | 2026-12-22 | `149cb7e` | 954 | 32.3% | 16.4% | 18.6% | 33.2% |
 | Phase 1 (unit + API tests) | 2026-12-22 | `45a895d` | 1520 | 45.0% | 23.8% | 38.6% | 46.7% |
 | Phase 1A (defect fixes, unit + api) | 2026-12-22 | `fd814d7` | 1558 | 45.2% | 24.0% | 39.0% | 46.8% |
-| **Phase 1B (security closure, unit + api)** | 2026-12-22 | `9c30972` | 1574 | **45.6%** | **24.1%** | **39.4%** | **47.2%** |
+| Phase 1B (security closure, unit + api) | 2026-12-22 | `9c30972` | 1574 | 45.6% | 24.1% | 39.4% | 47.2% |
+| Phase 2 (module-wise API coverage) | 2026-12-22 | `32fccc9` | 2677 | 82.4% | 60.9% | 84.2% | 83.8% |
+| Phase 2A (unit + api, after six launch-blocker fixes) | 2026-12-22 | `32fccc9` | 2718 | 82.6% | 61.4% | 84.5% | 84.1% |
+| Phase 2B: financial integrity, webhooks, checkout, tenant isolation, admin protection | 2026-12-23 | `32fccc9` | 2770 | 82.7% | 61.6% | 84.6% | 84.2% |
+| Phase 2C | 2026-12-23 | `32fccc9` | 2923 | 82.9% | 62.5% | 84.9% | 84.4% |
+| Phase 2D: final backend stabilization (policies, review fixes, 470 routes) | 2026-12-23 | `32fccc9` | 3111 | 84.5% | 64.5% | 86.8% | 85.8% |
+| **QA-3A (defect fixes QA-BL-140, 142-176)** | 2026-12-23 | `32fccc9` | 3134 | **84.6%** | **65.0%** | **86.9%** | **85.9%** |
 
 Coverage counts every backend source file, including the many with no tests. It measures code executed by mocked unit tests; it is not evidence that workflows work end to end (see the audit, section 3). The high statement figures for `routes` and `models` come mostly from route and schema definitions running when the modules load, not from requests or queries; their branch and function figures (under 10% and 17%) are the better guide.
+
+## Frontend baseline (QA Phase 3)
+
+Recorded 2026-12-26 at commit `32fccc9` (with uncommitted changes): QA-5B: frontend regression after the approved closure fixes.
+
+| Suite | Files | Tests | Passed | Failed | Skipped | Duration |
+| --- | --- | --- | --- | --- | --- | --- |
+| Frontend Vitest | 85 | 1489 | 1489 | 0 | 0 | 81s |
+| Frontend defect regressions | 31 | 54 | 54 | 0 | 0 | 12s |
+
+### Frontend code coverage (Vitest v8, statement/branch/function/line)
+
+| Scope | Statements | Branches | Functions | Lines |
+| --- | --- | --- | --- | --- |
+| **All frontend source** | **77.1%** | **83.3%** | **73.3%** | **77.1%** |
+| `src/(root)` | 100.0% | 100.0% | 100.0% | 100.0% |
+| `src/api` | 73.0% | 69.2% | 77.9% | 73.0% |
+| `src/components` | 47.7% | 94.1% | 86.2% | 47.7% |
+| `src/config` | 96.3% | 96.0% | 66.7% | 96.3% |
+| `src/contexts` | 97.0% | 88.5% | 100.0% | 97.0% |
+| `src/features` | 99.5% | 94.7% | 100.0% | 99.5% |
+| `src/hooks` | 97.6% | 93.1% | 100.0% | 97.6% |
+| `src/pages` | 92.3% | 86.9% | 86.1% | 92.3% |
+| `src/pages/employer` | 66.9% | 78.5% | 56.2% | 66.9% |
+| `src/pages/institute` | 92.2% | 84.4% | 72.9% | 92.2% |
+| `src/pages/student` | 99.4% | 90.2% | 90.7% | 99.4% |
+| `src/services` | 55.9% | 93.2% | 72.2% | 55.9% |
+| `src/store` | 70.2% | 92.9% | 23.5% | 70.2% |
+| `src/types` | 0.0% | 0.0% | 0.0% | 0.0% |
+| `src/utils` | 95.7% | 95.8% | 96.3% | 95.7% |
+
+Frontend coverage counts every file under `frontend/src` except tests, the test harness, `main.tsx` and type declarations; unused legacy files (listed in [frontend-inventory.md](frontend-inventory.md)) are included and count as uncovered. Tests run in jsdom against an MSW fake backend: they verify UI behaviour and the requests the UI sends, not the real API, browser layout or real speech and payment providers (see the gaps in [test-execution.md](test-execution.md)).
+
+## Browser UI baseline (QA Phase 4)
+
+Recorded 2026-12-24 at commit `32fccc9` (with uncommitted changes): QA-4 consolidated visual and accessibility regression. Playwright Chromium against the production build with an in-process fake API (`qa/ui`).
+
+| Suite | Spec files | Tests | Passed | Failed | Skipped | Duration |
+| --- | --- | --- | --- | --- | --- | --- |
+| UI visual / responsive / accessibility | 4 | 2210 | 2210 | 0 | 0 | 739s |
+
+| Viewport project | Tests | Passed | Failed | Baseline screenshots |
+| --- | --- | --- | --- | --- |
+| `mobile-360` | 274 | 274 | 0 | 0 |
+| `mobile-390` | 554 | 554 | 0 | 96 |
+| `tablet-768` | 554 | 554 | 0 | 96 |
+| `desktop-1280` | 274 | 274 | 0 | 0 |
+| `desktop-1440` | 554 | 554 | 0 | 96 |
+
+Screenshot baselines: **288** (light and dark) in `qa/ui/baselines`. They are never rewritten by a normal run.
+## Full-stack end-to-end baseline (QA Phase 5)
+
+Recorded 2026-12-26 at commit `32fccc9` (with uncommitted changes): QA-5B: consolidated full-stack E2E after the approved closure fixes (1 worker). Playwright Chromium drives the production build against the real backend and an isolated in-memory MongoDB (`qa/ui/e2e`); only OpenAI, Razorpay and email are stood in for. Journeys verify saved database state.
+
+| Spec files | Tests | Passed | Expected failures (open defects) | Failed | Blocked | Skipped | Duration |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 22 | 90 | 89 | 0 | 0 | 1 | 0 | 365s |
+
+| Project | Tests | Passed | Failed | Skipped |
+| --- | --- | --- | --- | --- |
+| `e2e-desktop` | 87 | 86 | 0 | 1 |
+| `e2e-mobile` | 3 | 3 | 0 | 0 |
 
 ## Coverage by module
 
 | Module | Today | Test files | Tests (baseline) | Catalogued cases automated / total | Planned cases | Biggest gaps |
 | --- | --- | --- | --- | --- | --- | --- |
-| M01 Authentication and account | Strong (API); Phase 1A fixes verified | 12 | 126 | 64 / 69 | 105 | Frontend auth tests (Phase 3); OAuth/social login not present; JWT_EXPIRE per environment unverified |
-| M02 Practice interview (B2C) | Logic (strong) | 28 | 470 | 1 / 3 | 125 | Start to report over HTTP; credit consumption and refund with a real database; voice and typed answering in a browser; PDF export |
-| M03 Personal question sets | None | 0 | 0 | 1 / 1 | 23 | All CRUD and file parsing |
-| M04 Subscription, credits and B2C billing | Partial | 3 | 14 | 1 / 2 | 90 | Checkout, verify, webhook and settlement against a real database; downgrade and cancel; receipts; Razorpay modal in the browser |
-| M05 Privacy and consent | Logic | 6 | 27 | 1 / 2 | 39 | Export download, consent history, delete-account flow end to end |
-| M06 Organizations, members and invitations | Strong (API); onboarding journeys covered | 17 | 597 | 43 / 45 | 105 | Allowed mutations only proven statically |
-| M07 Institute management | Logic (imports) + trainer invitation API | 7 | 45 | 2 / 3 | 230 | Branch, course, batch, template, assignment and trainer-view services have no tests |
-| M08 Student portal | Minimal | 2 | 7 | 0 / 0 | 43 | Assignment start, resume, result; inactive and unlinked students |
-| M09 Employer jobs and job descriptions | Minimal | 0 | 0 | 1 / 1 | 112 | Jobs and JD analysis services untested |
-| M10 Employer candidates and people import | Minimal | 6 | 43 | 1 / 1 | 102 | Candidate CRUD, screening and resume flows over HTTP |
-| M11 Applications and hiring assessments | Minimal | 3 | 9 | 3 / 3 | 185 | Applications, screening and assessments; Assessment-invitation token gate covered over HTTP; candidate opening the assessment needs a blueprint fixture (Phase 2) |
-| M12 Interview intelligence, scenarios, coding, proctoring, calendar | Minimal | 1 | 2 | 0 / 0 | 160 | Scenarios, coding, proctoring, calendar |
-| M13 Knowledge base, workflows, integrations, talent analytics, collaboration | Minimal | 0 | 0 | 0 / 0 | 125 | Knowledge base, workflows, integrations, talent analytics |
-| M14 Organization billing | Logic | 4 | 23 | 0 / 0 | 49 | Checkout and subscription for organizations over HTTP |
-| M15 Public candidate assessment | Minimal | 1 | 3 | 0 / 1 | 82 | The full token flow, expiry, revocation, consent, coding and proctoring |
-| M16 Candidate portal | Strong (API); S1 fixed | 4 | 32 | 10 / 10 | 24 | Durable user-ID linking and identity-reuse risks (QA-BL-046/047); frontend portal states untested (Phase 3) |
-| M17 Super Admin | Partial (API) | 3 | 21 | 6 / 8 | 140 | Admin billing, contracts, payments and usage endpoints only covered by the generated matrix |
-| M18 Platform and operations | Partial; duplicate-key handling covered | 19 | 127 | 7 / 7 | 50 | Validation middleware, readiness endpoint, job polling, webhook dedupe with a real database |
-| M19 Shared UI | None | 0 | 0 | 0 / 2 | 85 | Everything: navigation per role, responsive layouts, themes, accessibility |
-| QA QA safety and test infrastructure | Covered | 4 | 28 | 28 / 28 | 0 | Per-module case files moved to Phase 2 |
+| M01 Authentication and account | Strong (API); Phase 1A fixes verified | 38 | 144 | 289 / 289 | 105 | Frontend auth tests (Phase 3); OAuth/social login not present; JWT_EXPIRE per environment unverified |
+| M02 Practice interview (B2C) | Logic (strong) | 55 | 629 | 435 / 435 | 125 | Start to report over HTTP; credit consumption and refund with a real database; voice and typed answering in a browser; PDF export |
+| M03 Personal question sets | None | 13 | 203 | 77 / 77 | 23 | All CRUD and file parsing |
+| M04 Subscription, credits and B2C billing | Partial | 22 | 166 | 284 / 284 | 90 | Checkout, verify, webhook and settlement against a real database; downgrade and cancel; receipts; Razorpay modal in the browser |
+| M05 Privacy and consent | Logic | 16 | 61 | 111 / 111 | 39 | Export download, consent history, delete-account flow end to end |
+| M06 Organizations, members and invitations | Strong (API); onboarding journeys covered | 46 | 707 | 336 / 336 | 105 | Allowed mutations only proven statically |
+| M07 Institute management | Logic (imports) + trainer invitation API | 44 | 151 | 507 / 507 | 230 | Branch, course, batch, template, assignment and trainer-view services have no tests |
+| M08 Student portal | Minimal | 5 | 13 | 120 / 120 | 43 | Assignment start, resume, result; inactive and unlinked students |
+| M09 Employer jobs and job descriptions | Minimal | 21 | 178 | 190 / 190 | 112 | Jobs and JD analysis services untested |
+| M10 Employer candidates and people import | Minimal | 14 | 65 | 210 / 210 | 102 | Candidate CRUD, screening and resume flows over HTTP |
+| M11 Applications and hiring assessments | Minimal | 15 | 97 | 157 / 157 | 185 | Applications, screening and assessments; Assessment-invitation token gate covered over HTTP; candidate opening the assessment needs a blueprint fixture (Phase 2) |
+| M12 Interview intelligence, scenarios, coding, proctoring, calendar | Minimal | 15 | 165 | 195 / 195 | 160 | Scenarios, coding, proctoring, calendar |
+| M13 Knowledge base, workflows, integrations, talent analytics, collaboration | Minimal | 17 | 65 | 281 / 281 | 125 | Knowledge base, workflows, integrations, talent analytics |
+| M14 Organization billing | Logic | 8 | 23 | 147 / 147 | 49 | Checkout and subscription for organizations over HTTP |
+| M15 Public candidate assessment | Minimal | 6 | 14 | 113 / 113 | 82 | The full token flow, expiry, revocation, consent, coding and proctoring |
+| M16 Candidate portal | Strong (API); S1 fixed | 10 | 32 | 55 / 55 | 24 | Durable user-ID linking and identity-reuse risks (QA-BL-046/047); frontend portal states untested (Phase 3) |
+| M17 Super Admin | Partial (API) | 25 | 140 | 208 / 209 | 140 | Admin billing, contracts, payments and usage endpoints only covered by the generated matrix |
+| M18 Platform and operations | Partial; duplicate-key handling covered | 36 | 253 | 115 / 115 | 50 | Validation middleware, readiness endpoint, job polling, webhook dedupe with a real database |
+| M19 Shared UI | None | 6 | 0 | 84 / 84 | 85 | Everything: navigation per role, responsive layouts, themes, accessibility |
+| QA QA safety and test infrastructure | Covered | 29 | 28 | 45 / 45 | 0 | Per-module case files moved to Phase 2 |
 
 HTTP API tests against a real (in-memory) MongoDB started in Phase 1 for authentication, organization access, invitations, the candidate portal and Super Admin; frontend and end-to-end coverage start in Phases 3 and 4.
 
@@ -86,12 +155,38 @@ HTTP API tests against a real (in-memory) MongoDB started in Phase 1 for authent
 | `backend/src/controllers/__tests__/auth.controller.verifyEmailCode.test.ts` | jest | mocked unit | 4 |
 | `backend/src/controllers/__tests__/emailChangeVerificationReset.test.ts` | jest | mocked unit | 7 |
 | `backend/src/middleware/__tests__/auth.globalRole.test.ts` | jest | mocked unit | 5 |
+| `backend/src/middleware/__tests__/mockAuth.test.ts` | jest | unit | not in baseline |
+| `backend/src/middleware/__tests__/validation.noValueEcho.test.ts` | jest (unit) | unit (mocked req/res, captured logger) | 4 |
 | `backend/src/services/__tests__/EmailVerificationService.dualVerification.test.ts` | jest | mocked unit | 27 |
 | `backend/src/services/__tests__/UserIdentityService.test.ts` | jest | mocked unit | 8 |
+| `backend/test/api/account/emailWebhook.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 5 |
+| `backend/test/api/account/profile.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 9 |
 | `backend/test/api/auth/authHardening.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 10 |
 | `backend/test/api/auth/authLifecycle.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 38 |
 | `backend/test/api/auth/rateLimits.api.test.ts` | jest api | HTTP, real limiters, faked clock (strong) | 15 |
 | `backend/test/defects/authHardening.defect.test.ts` | jest defects | defect regression (fixed; guards against recurrence) | not in baseline |
+| `backend/test/defects/validationValueEcho.defect.test.ts` | jest | defect regression (HTTP API, in-memory MongoDB) | not in baseline |
+| `frontend/src/__tests__/defects/ws1-auth-validation-error-detail.test.tsx` | vitest | defect regression (jsdom + MSW) | not in baseline |
+| `frontend/src/__tests__/defects/ws1-login-with-token-refetch.test.tsx` | vitest | defect regression (jsdom + MSW) | not in baseline |
+| `frontend/src/__tests__/defects/ws1-verification-banner-messages.test.tsx` | vitest | defect regression (jsdom + MSW) | not in baseline |
+| `frontend/src/__tests__/defects/ws1-verify-email-stale-user.test.tsx` | vitest | defect regression (jsdom + MSW) | not in baseline |
+| `frontend/src/__tests__/defects/ws3-settings-labels.test.tsx` | vitest | defect regression (jsdom + MSW) | not in baseline |
+| `frontend/src/__tests__/ws1/AuthContext.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws1/LoginPage.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws1/PasswordRecovery.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws1/RegisterPage.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws1/RouteGuards.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws1/SessionRaces.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws1/UnverifiedEmailBanner.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws1/VerifyEmailPage.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws1/authExpiry.test.ts` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws1/rateLimit.test.ts` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws3/SettingsProfile.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws3/qa5c-profile-name-edit.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `qa/ui/specs/individualAccount.spec.ts` | playwright | browser visual, responsive and accessibility regression (production build + fake API) | not in baseline |
+| `qa/ui/specs/public.spec.ts` | playwright | browser visual, responsive and accessibility regression (production build + fake API) | not in baseline |
+| `qa/ui/specs/shell.spec.ts` | playwright | browser visual, responsive and accessibility regression (production build + fake API) | not in baseline |
+| `qa/ui/specs/tokenPages.spec.ts` | playwright | browser visual, responsive and accessibility regression (production build + fake API) | not in baseline |
 
 ### M02 Practice interview (B2C)
 
@@ -106,7 +201,7 @@ HTTP API tests against a real (in-memory) MongoDB started in Phase 1 for authent
 | `backend/src/services/__tests__/AudioRoutingService.test.ts` | jest | mocked unit | 12 |
 | `backend/src/services/__tests__/ConversationHumanizerService.test.ts` | jest | pure unit (strong) | 29 |
 | `backend/src/services/__tests__/DifficultyManagerService.test.ts` | jest | mocked unit | 8 |
-| `backend/src/services/__tests__/InterviewAnswerOrchestratorService.test.ts` | jest | mocked unit | 14 |
+| `backend/src/services/__tests__/InterviewAnswerOrchestratorService.test.ts` | jest | mocked unit | 16 |
 | `backend/src/services/__tests__/InterviewConversationAnalyticsService.test.ts` | jest | mocked unit | 24 |
 | `backend/src/services/__tests__/InterviewMemoryService.test.ts` | jest | mocked unit | 10 |
 | `backend/src/services/__tests__/InterviewService.getInterviewReport.starRecovery.test.ts` | jest | mocked unit | 4 |
@@ -121,10 +216,55 @@ HTTP API tests against a real (in-memory) MongoDB started in Phase 1 for authent
 | `backend/src/services/__tests__/interview.e2e.employerInstitute.test.ts` | jest | mocked unit (named e2e; partly source regex) | 18 |
 | `backend/src/services/__tests__/interview.e2e.practice.test.ts` | jest | mocked unit (named e2e) | 7 |
 | `backend/src/services/__tests__/interview.regression.legacy.test.ts` | jest | mixed (partly source regex) | 21 |
+| `backend/src/services/__tests__/interview.voiceAudio.behaviour.test.ts` | jest | Phase 2D fix regression | 10 |
 | `backend/src/services/__tests__/interview.voiceAudioHardening.test.ts` | jest | structural (source regex) | 33 |
+| `backend/src/services/__tests__/phase2cInterviewHelpers.test.ts` | jest | Phase 2C fix regression | 5 |
 | `backend/src/utils/__tests__/phraseSelector.multilingual.test.ts` | jest | pure unit | 16 |
 | `backend/src/utils/__tests__/phraseSelector.test.ts` | jest | pure unit | 20 |
 | `backend/src/utils/__tests__/spokenQuestionRewriter.test.ts` | jest | pure unit | 17 |
+| `backend/test/api/interview/phase2cInterview.api.test.ts` | jest api | Phase 2C fix regression | 20 |
+| `backend/test/api/interview/phase2dInterview.api.test.ts` | jest api | Phase 2D policy | 19 |
+| `backend/test/api/interview/practiceAnswers.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 31 |
+| `backend/test/api/interview/practiceReports.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 19 |
+| `backend/test/api/interview/practiceSessionIsolation.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 19 |
+| `backend/test/api/interview/practiceStart.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 26 |
+| `backend/test/api/security/pdfRendering.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 8 |
+| `backend/test/defects/phase2-C.defect.test.ts` | jest defects | defect regression (open; fails until fixed) | not in baseline |
+| `frontend/src/__tests__/defects/ws2-report-zero-duration.test.tsx` | vitest | defect regression (jsdom + MSW) | not in baseline |
+| `frontend/src/__tests__/ws2/DashboardPage.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws2/HistoryPage.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws2/InterviewReload.qa5.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws2/InterviewScreen.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws2/InterviewSetupPage.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws2/InterviewerAvatar.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws2/ReportDashboard.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws2/audioPlan.test.ts` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws2/avatarBehaviour.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws2/conceptsAndTelemetry.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws2/presentationState.test.ts` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws2/useSpeechInterview.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws2/voiceService.test.ts` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `qa/ui/e2e/specs/individual-media.e2e.spec.ts` | playwright e2e | full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email) | not in baseline |
+| `qa/ui/specs/individual.spec.ts` | playwright | browser visual, responsive and accessibility regression (production build + fake API) | not in baseline |
+| `qa/ui/specs/interviewRoom.spec.ts` | playwright | browser visual, responsive and accessibility regression (production build + fake API) | not in baseline |
+
+### M03 Personal question sets
+
+| Test file | Runner | Style | Tests |
+| --- | --- | --- | --- |
+| `backend/test/api/questions/codingEvaluationReport.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 8 |
+| `backend/test/api/questions/codingExecution.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 13 |
+| `backend/test/api/questions/codingQuestions.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 31 |
+| `backend/test/api/questions/codingSession.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 16 |
+| `backend/test/api/questions/interviewTemplates.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 23 |
+| `backend/test/api/questions/orgQuestionSets.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 20 |
+| `backend/test/api/questions/personalQuestionSets.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 32 |
+| `backend/test/api/questions/phase2cQuestionSets.api.test.ts` | jest api | Phase 2C fix regression | 12 |
+| `backend/test/api/questions/phase2dQuestionSets.api.test.ts` | jest api | Phase 2D fix regression | 14 |
+| `backend/test/api/questions/questionFileImport.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 19 |
+| `backend/test/api/questions/questionSetInterviewStart.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 15 |
+| `backend/test/defects/phase2-D.defect.test.ts` | jest defects | defect regression (open; fails until fixed) | not in baseline |
+| `qa/ui/e2e/specs/individual-questions.e2e.spec.ts` | playwright e2e | full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email) | not in baseline |
 
 ### M04 Subscription, credits and B2C billing
 
@@ -133,6 +273,25 @@ HTTP API tests against a real (in-memory) MongoDB started in Phase 1 for authent
 | `backend/src/payments/__tests__/RazorpayPaymentProvider.test.ts` | jest | unit with real signature checks | 7 |
 | `backend/src/services/__tests__/RazorpayWebhookService.failureVisibility.test.ts` | jest | mocked unit | 2 |
 | `backend/src/services/__tests__/interview.regression.creditUsage.test.ts` | jest | mocked unit | 5 |
+| `backend/test/api/billing/checkout.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 16 |
+| `backend/test/api/billing/creditIdempotency.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 8 |
+| `backend/test/api/billing/financialIntegrity.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 25 |
+| `backend/test/api/billing/indexMigrations.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 11 |
+| `backend/test/api/billing/payments.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 21 |
+| `backend/test/api/billing/phase2cFinancial.api.test.ts` | jest api | Phase 2C fix regression | 29 |
+| `backend/test/api/billing/phase2dFinancial.api.test.ts` | jest api | Phase 2D policy | 11 |
+| `backend/test/api/billing/phase2dReviewFixes.api.test.ts` | jest api | Phase 2D review fix | 9 |
+| `backend/test/api/billing/settlementRecovery.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 8 |
+| `backend/test/api/billing/subscription.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 14 |
+| `backend/test/defects/phase2-B.defect.test.ts` | jest defects | defect regression (open; fails until fixed) | not in baseline |
+| `backend/test/defects/phase2B-financialAudit.defect.test.ts` | jest defects | defect regression (open; fails until fixed) | not in baseline |
+| `frontend/src/__tests__/defects/ws3-pricing-concurrent-checkout.test.tsx` | vitest | defect regression (jsdom + MSW) | not in baseline |
+| `frontend/src/__tests__/ws3/AccountPage.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws3/BillingHistory.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws3/PricingPage.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws3/billingClients.test.ts` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws3/razorpayCheckout.test.ts` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `qa/ui/specs/individualBilling.spec.ts` | playwright | browser visual, responsive and accessibility regression (production build + fake API) | not in baseline |
 
 ### M05 Privacy and consent
 
@@ -144,12 +303,23 @@ HTTP API tests against a real (in-memory) MongoDB started in Phase 1 for authent
 | `backend/src/services/__tests__/AccountDeletionService.test.ts` | jest | mocked unit | 9 |
 | `backend/src/services/__tests__/PrivacyExportService.test.ts` | jest | mocked unit | 5 |
 | `backend/src/services/__tests__/UserConsentService.test.ts` | jest | mocked unit | 3 |
+| `backend/src/utils/__tests__/deletionPlaceholder.test.ts` | jest | Phase 2D fix regression | 2 |
+| `backend/test/api/account/phase2dPrivacy.api.test.ts` | jest api | Phase 2D fix regression | 20 |
+| `backend/test/api/account/privacy.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 12 |
+| `backend/test/api/admin/qa5CreditAdjustmentAudit.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | not in baseline |
+| `backend/test/api/admin/qa5bCreditAdjustmentRules.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | not in baseline |
+| `backend/test/api/billing/qa5PlanNames.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | not in baseline |
+| `backend/test/api/billing/qa6c2AutomatedGrantAudit.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | not in baseline |
+| `frontend/src/__tests__/ws1/LegalPages.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws3/OrganizationCreditAdjustment.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws4/qa5-employer-improvements.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
 
 ### M06 Organizations, members and invitations
 
 | Test file | Runner | Style | Tests |
 | --- | --- | --- | --- |
 | `backend/src/constants/__tests__/organizationFoundation.test.ts` | jest | mocked unit | 11 |
+| `backend/src/emails/templates/__tests__/templates.escaping.test.ts` | jest | pure unit (strong) | 7 |
 | `backend/src/middleware/__tests__/organizationAccess.foundation.test.ts` | jest | mocked unit | 6 |
 | `backend/src/middleware/__tests__/organizationAccess.suspended.test.ts` | jest | mocked unit | 6 |
 | `backend/src/services/__tests__/OrganizationInvitationService.createInvitation.regression.test.ts` | jest | mocked unit | 6 |
@@ -160,12 +330,40 @@ HTTP API tests against a real (in-memory) MongoDB started in Phase 1 for authent
 | `backend/src/services/__tests__/peopleLifecycle.audit.test.ts` | jest | mocked unit | 10 |
 | `backend/src/services/__tests__/peopleLifecycle.multiContext.test.ts` | jest | mocked unit | 4 |
 | `backend/src/utils/__tests__/invitationTokenExposure.test.ts` | jest | pure unit (strong) | 12 |
+| `backend/test/api/employer/qa3aOptionalFieldClear.api.test.ts` | jest (api) | HTTP API against in-memory MongoDB | 4 |
 | `backend/test/api/invitations/onboardingJourneys.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 8 |
 | `backend/test/api/invitations/organizationInvitations.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 17 |
+| `backend/test/api/organizations/orgBillingCheckout.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 12 |
+| `backend/test/api/organizations/orgBillingSettlement.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 11 |
+| `backend/test/api/organizations/orgInterviewCredits.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 13 |
+| `backend/test/api/organizations/orgInvitationsManagement.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 6 |
+| `backend/test/api/organizations/orgLifecycle.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 17 |
+| `backend/test/api/organizations/orgMembers.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 13 |
+| `backend/test/api/organizations/orgSubscription.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 8 |
+| `backend/test/api/organizations/phase2C-organizationFixes.api.test.ts` | jest api | Phase 2C fix regression | 14 |
 | `backend/test/api/people/staffInvitations.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 5 |
 | `backend/test/api/security/dataIsolation.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 17 |
-| `backend/test/api/security/permissionMatrix.api.test.ts` | jest api | generated route matrix over HTTP (strong) | 469 |
+| `backend/test/api/security/permissionMatrix.api.test.ts` | jest api | generated route matrix over HTTP (strong) | 474 |
 | `backend/test/defects/organizationLifecycle.defect.test.ts` | jest defects | defect regression (fixed; guards against recurrence) | not in baseline |
+| `backend/test/defects/phase2-E.defect.test.ts` | jest defects | defect regression (open; fails until fixed) | not in baseline |
+| `frontend/src/__tests__/defects/ws1-active-org-not-restored.test.tsx` | vitest | defect regression (jsdom + MSW) | not in baseline |
+| `frontend/src/__tests__/defects/ws3-org-panel-stale-detail.test.tsx` | vitest | defect regression (jsdom + MSW) | not in baseline |
+| `frontend/src/__tests__/defects/ws3-org-search-stale.test.tsx` | vitest | defect regression (jsdom + MSW) | not in baseline |
+| `frontend/src/__tests__/defects/ws4-employer-ui-feedback-a11y.test.tsx` | vitest | defect regression (jsdom + MSW) | not in baseline |
+| `frontend/src/__tests__/defects/ws4-inaccessible-org-members.test.tsx` | vitest | defect regression (jsdom + MSW) | not in baseline |
+| `frontend/src/__tests__/defects/ws4-optional-field-clear.test.tsx` | vitest | defect regression (jsdom + MSW) | not in baseline |
+| `frontend/src/__tests__/ws1/OrganizationContext.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws3/OrganizationsAdminPage.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws4/AcceptInvitation.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws4/CreateOrganization.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws4/EmployerProfileRecruiters.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws4/OrganizationMembers.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws4/OrganizationPages.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws4/qa5-archived-readonly.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `qa/ui/e2e/specs/employer-org.e2e.spec.ts` | playwright e2e | full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email) | not in baseline |
+| `qa/ui/e2e/specs/roles.e2e.spec.ts` | playwright e2e | full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email) | not in baseline |
+| `qa/ui/e2e/specs/security-isolation.e2e.spec.ts` | playwright e2e | full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email) | not in baseline |
+| `qa/ui/specs/organization.spec.ts` | playwright | browser visual, responsive and accessibility regression (production build + fake API) | not in baseline |
 
 ### M07 Institute management
 
@@ -178,6 +376,43 @@ HTTP API tests against a real (in-memory) MongoDB started in Phase 1 for authent
 | `backend/src/services/__tests__/InstituteTrainerService.inviteTrainer.test.ts` | jest | mocked unit | 6 |
 | `backend/src/services/__tests__/ReadinessService.test.ts` | jest | pure unit | 4 |
 | `backend/src/services/__tests__/assignmentAudit.test.ts` | jest | mocked unit | 2 |
+| `backend/test/api/institute/instituteStructure.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 28 |
+| `backend/test/api/institute/instituteStudents.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 20 |
+| `backend/test/api/institute/instituteTrainers.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 17 |
+| `backend/test/api/institute/phase2C-instituteFixes.api.test.ts` | jest api | Phase 2C fix regression | 15 |
+| `backend/test/api/institute/qa3aInstituteAssignmentsAndImport.api.test.ts` | jest (api) | HTTP API against in-memory MongoDB | 6 |
+| `backend/test/api/institute/qa3aPlacementEmailClear.api.test.ts` | jest (api) | HTTP API against in-memory MongoDB | 4 |
+| `backend/test/api/institute/qa5aOptionalNumberSelectClear.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | not in baseline |
+| `backend/test/api/institute/qa5cAssignmentPagination.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | not in baseline |
+| `backend/test/api/institute/qa6cStudentRecordAccess.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | not in baseline |
+| `backend/test/api/institute/studentPortal.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 16 |
+| `backend/test/defects/phase2-I.defect.test.ts` | jest defects | defect regression (open; fails until fixed) | not in baseline |
+| `frontend/src/__tests__/defects/ws6-deactivate-confirm-text.test.tsx` | vitest | defect regression (jsdom + MSW) | not in baseline |
+| `frontend/src/__tests__/defects/ws6-detail-pages-company-guard.test.tsx` | vitest | defect regression (jsdom + MSW) | not in baseline |
+| `frontend/src/__tests__/defects/ws6-people-import-multipart.test.tsx` | vitest | defect regression (jsdom + MSW) | not in baseline |
+| `frontend/src/__tests__/defects/ws6-stale-responses.test.tsx` | vitest | defect regression (jsdom + MSW) | not in baseline |
+| `frontend/src/__tests__/defects/ws6-trainer-invitation-actions-errors.test.tsx` | vitest | defect regression (jsdom + MSW) | not in baseline |
+| `frontend/src/__tests__/defects/ws6-trainer-profile-clear.test.tsx` | vitest | defect regression (jsdom + MSW) | not in baseline |
+| `frontend/src/__tests__/ws6/InstituteBatches.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws6/InstituteBranches.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws6/InstituteCourses.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws6/InstituteInterviewAssignments.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws6/InstituteInterviewAssignmentsNames.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws6/InstituteProfile.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws6/InstituteReadiness.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws6/InstituteStudentDetail.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws6/InstituteStudents.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws6/InstituteTemplates.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws6/InstituteTrainerDetail.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws6/InstituteTrainers.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws6/ReadinessSummary.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws6/TrainerPortal.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws6/qa5-institute-archived-readonly.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws6/qa5-institute-optional-clear.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws6/qa5-student-filter-combobox.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `qa/ui/e2e/specs/security-readonly.e2e.spec.ts` | playwright e2e | full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email) | not in baseline |
+| `qa/ui/specs/institute.spec.ts` | playwright | browser visual, responsive and accessibility regression (production build + fake API) | not in baseline |
+| `qa/ui/specs/trainer.spec.ts` | playwright | browser visual, responsive and accessibility regression (production build + fake API) | not in baseline |
 
 ### M08 Student portal
 
@@ -185,6 +420,35 @@ HTTP API tests against a real (in-memory) MongoDB started in Phase 1 for authent
 | --- | --- | --- | --- |
 | `backend/src/models/__tests__/participantSafety.structural.test.ts` | jest | structural (source regex) | 4 |
 | `backend/src/services/__tests__/StudentPortalService.tenantIsolation.test.ts` | jest | mocked unit | 3 |
+| `backend/test/api/institute/phase2dSuspendedInstitute.api.test.ts` | jest api | Phase 2D review fix | 6 |
+| `frontend/src/__tests__/ws6/StudentPortal.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `qa/ui/specs/student.spec.ts` | playwright | browser visual, responsive and accessibility regression (production build + fake API) | not in baseline |
+
+### M09 Employer jobs and job descriptions
+
+| Test file | Runner | Style | Tests |
+| --- | --- | --- | --- |
+| `backend/test/api/employer/candidates.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 28 |
+| `backend/test/api/employer/companyProfile.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 15 |
+| `backend/test/api/employer/jobDescriptions.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 20 |
+| `backend/test/api/employer/jobs.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 56 |
+| `backend/test/api/employer/peopleImport.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 12 |
+| `backend/test/api/employer/phase2dJobsIntegrations.api.test.ts` | jest api | Phase 2D policy | 12 |
+| `backend/test/api/employer/qa5EmployerImprovements.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | not in baseline |
+| `backend/test/api/employer/qa6bEmployerPagination.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | not in baseline |
+| `backend/test/api/employer/qa6bJobReopen.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | not in baseline |
+| `backend/test/api/employer/qa6bWorkflowRulesArchivedJob.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | not in baseline |
+| `backend/test/api/employer/recruiters.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 10 |
+| `backend/test/api/employer/resumes.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 15 |
+| `backend/test/api/employer/talent.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 10 |
+| `backend/test/defects/phase2-F.defect.test.ts` | jest defects | defect regression (open; fails until fixed) | not in baseline |
+| `frontend/src/__tests__/ws4/EmployerJobDescription.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws4/EmployerJobDetail.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws4/EmployerJobs.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws4/qa5-e6-forbidden-lookups.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `qa/ui/e2e/specs/employer-jobs.e2e.spec.ts` | playwright e2e | full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email) | not in baseline |
+| `qa/ui/specs/employer-admin.spec.ts` | playwright | browser visual, responsive and accessibility regression (production build + fake API) | not in baseline |
+| `qa/ui/specs/employer-hiring.spec.ts` | playwright | browser visual, responsive and accessibility regression (production build + fake API) | not in baseline |
 
 ### M10 Employer candidates and people import
 
@@ -196,6 +460,14 @@ HTTP API tests against a real (in-memory) MongoDB started in Phase 1 for authent
 | `backend/src/services/__tests__/EmployerCandidateService.privacy.test.ts` | jest | mocked unit | 3 |
 | `backend/src/services/__tests__/EmployerPeopleImportService.test.ts` | jest | mocked unit | 19 |
 | `backend/src/services/__tests__/EmployerRecruiterService.inviteRecruiter.test.ts` | jest | mocked unit | 6 |
+| `backend/test/api/employer/candidateAnonymization.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 9 |
+| `backend/test/api/employer/phase2dCandidatePermissions.api.test.ts` | jest api | Phase 2D policy | 9 |
+| `backend/test/api/employer/qa3aMultipartUpload.api.test.ts` | jest (api) | HTTP API against in-memory MongoDB (browser-encoded multipart) | 4 |
+| `backend/test/api/employer/qa5cAnonymizedCandidateWrites.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | not in baseline |
+| `frontend/src/__tests__/defects/ws4-employer-multipart-upload.test.tsx` | vitest | defect regression (jsdom + MSW) | not in baseline |
+| `frontend/src/__tests__/ws4/EmployerCandidateDetail.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws4/EmployerCandidates.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `qa/ui/e2e/specs/employer-candidates.e2e.spec.ts` | playwright e2e | full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email) | not in baseline |
 
 ### M11 Applications and hiring assessments
 
@@ -203,13 +475,61 @@ HTTP API tests against a real (in-memory) MongoDB started in Phase 1 for authent
 | --- | --- | --- | --- |
 | `backend/src/services/__tests__/EmployerInterviewInvitationService.bulkCreateInvitations.test.ts` | jest | mocked unit | 5 |
 | `backend/src/services/__tests__/EmployerInterviewInvitationService.createInvitation.audit.test.ts` | jest | mocked unit | 1 |
+| `backend/test/api/assessments/applicationPipeline.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 25 |
+| `backend/test/api/assessments/assessmentInvitations.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 15 |
+| `backend/test/api/assessments/assessmentReports.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 12 |
+| `backend/test/api/assessments/candidatePortalAssessments.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 6 |
+| `backend/test/api/assessments/publicAssessment.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 17 |
+| `backend/test/api/assessments/screeningAndBlueprint.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 13 |
 | `backend/test/api/invitations/assessmentInvitationToken.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 3 |
+| `backend/test/defects/phase2-G.defect.test.ts` | jest defects | defect regression (open; fails until fixed) | not in baseline |
+| `backend/test/defects/phase2C-E-concurrency.defect.test.ts` | jest defects | defect regression (fixed in Phase 2C; passes) | not in baseline |
+| `frontend/src/__tests__/defects/ws5-archived-assessment-generation.test.tsx` | vitest | defect regression (jsdom + MSW) | not in baseline |
+| `frontend/src/__tests__/defects/ws5-finalization-checklist-stale.test.tsx` | vitest | defect regression (jsdom + MSW) | not in baseline |
+| `frontend/src/__tests__/ws5/ApplicationDetail.assessment.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws5/ApplicationDetail.core.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
 
 ### M12 Interview intelligence, scenarios, coding, proctoring, calendar
 
 | Test file | Runner | Style | Tests |
 | --- | --- | --- | --- |
 | `backend/src/services/__tests__/AnswerSignalService.scenarioEndToEnd.test.ts` | jest | mocked unit (named end to end) | 2 |
+| `backend/src/utils/__tests__/aiProviderHttpError.test.ts` | jest | Phase 2C fix regression | 2 |
+| `backend/test/api/intelligence/collaboration.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 11 |
+| `backend/test/api/intelligence/integrations.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 17 |
+| `backend/test/api/intelligence/interviewAssignments.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 12 |
+| `backend/test/api/intelligence/interviewFollowUpKnowledge.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 9 |
+| `backend/test/api/intelligence/interviewGraph.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 20 |
+| `backend/test/api/intelligence/interviewSignals.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 18 |
+| `backend/test/api/intelligence/outcomeQuality.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 8 |
+| `backend/test/api/intelligence/proctoringCalendar.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 26 |
+| `backend/test/api/intelligence/scenarioExecution.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 10 |
+| `backend/test/api/intelligence/scenarios.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 18 |
+| `backend/test/api/routeCoverage/phase2dRouteCoverage.api.test.ts` | jest api | Phase 2D coverage | 12 |
+| `frontend/src/__tests__/defects/ws5-coding-question-member-edit.test.tsx` | vitest | defect regression (jsdom + MSW) | not in baseline |
+| `frontend/src/__tests__/ws5/CodingQuestions.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+
+### M13 Knowledge base, workflows, integrations, talent analytics, collaboration
+
+| Test file | Runner | Style | Tests |
+| --- | --- | --- | --- |
+| `backend/src/utils/__tests__/listPaging.test.ts` | jest | Phase 2C fix regression | 9 |
+| `backend/test/api/employer/phase2dReviewFixes.api.test.ts` | jest api | Phase 2D review fix | 8 |
+| `backend/test/api/intelligence/integrationTenantIsolation.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 6 |
+| `backend/test/api/knowledge/knowledgeBases.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 22 |
+| `backend/test/api/knowledge/knowledgeIndexRetrieval.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 13 |
+| `backend/test/api/knowledge/storage.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 7 |
+| `backend/test/defects/knowledgeIndexRace.defect.test.ts` | jest defects | defect regression (open; fails until fixed) | not in baseline |
+| `backend/test/defects/phase2-H.defect.test.ts` | jest defects | defect regression (open; fails until fixed) | not in baseline |
+| `backend/test/defects/phase2C-E-integrity.defect.test.ts` | jest defects | defect regression (fixed in Phase 2C; passes) | not in baseline |
+| `frontend/src/__tests__/defects/ws5-inaccessible-org-spinner.test.tsx` | vitest | defect regression (jsdom + MSW) | not in baseline |
+| `frontend/src/__tests__/defects/ws5-notifications-restricted-crash.test.tsx` | vitest | defect regression (jsdom + MSW) | not in baseline |
+| `frontend/src/__tests__/ws5/CollaborationMentions.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws5/CollaborationNotifications.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws5/Integrations.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws5/KnowledgeBases.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws5/TalentIntelligence.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `qa/ui/specs/employer-intelligence.spec.ts` | playwright | browser visual, responsive and accessibility regression (production build + fake API) | not in baseline |
 
 ### M14 Organization billing
 
@@ -219,12 +539,21 @@ HTTP API tests against a real (in-memory) MongoDB started in Phase 1 for authent
 | `backend/src/services/__tests__/OrganizationBillingCheckoutService.test.ts` | jest | mocked unit | 9 |
 | `backend/src/services/__tests__/OrganizationContractService.test.ts` | jest | mocked unit | 4 |
 | `backend/src/services/__tests__/OrganizationSubscriptionService.test.ts` | jest | mocked unit | 6 |
+| `backend/test/api/employer/qa6c2IntegrationDisconnect.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | not in baseline |
+| `frontend/src/__tests__/defects/ws3-contract-value-paise.test.tsx` | vitest | defect regression (jsdom + MSW) | not in baseline |
+| `frontend/src/__tests__/ws4/EmployerBilling.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws6/InstituteBilling.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
 
 ### M15 Public candidate assessment
 
 | Test file | Runner | Style | Tests |
 | --- | --- | --- | --- |
 | `backend/src/services/__tests__/PublicEmployerInterviewInvitationService.answerSignal.test.ts` | jest | mocked unit | 3 |
+| `backend/test/api/assessments/hiringCompletion.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 6 |
+| `backend/test/api/assessments/phase2dSuspendedOrg.api.test.ts` | jest api | Phase 2D policy | 4 |
+| `backend/test/api/security/phase2cRateLimits.api.test.ts` | jest api | Phase 2C fix regression | 1 |
+| `frontend/src/__tests__/defects/ws4-public-invite-consent-and-copy.test.tsx` | vitest | defect regression (jsdom + MSW) | not in baseline |
+| `frontend/src/__tests__/ws4/EmployerInterviewInvite.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
 
 ### M16 Candidate portal
 
@@ -233,7 +562,13 @@ HTTP API tests against a real (in-memory) MongoDB started in Phase 1 for authent
 | `backend/src/routes/__tests__/candidatePortal.routes.security.test.ts` | jest | structural (middleware list) | 5 |
 | `backend/src/services/__tests__/CandidatePortalService.test.ts` | jest | mocked unit | 19 |
 | `backend/test/api/portal/candidatePortal.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 8 |
+| `backend/test/api/portal/qa6bCandidateIdentityLinking.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | not in baseline |
+| `backend/test/api/portal/qa6c2ReissuedInvitationClaim.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | not in baseline |
 | `backend/test/defects/s1CandidateLinking.defect.test.ts` | jest defects | defect regression (fixed; guards against recurrence) | not in baseline |
+| `frontend/src/__tests__/ws4/CandidatePortal.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `qa/ui/e2e/specs/candidate-claim.e2e.spec.ts` | playwright e2e | full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email) | not in baseline |
+| `qa/ui/e2e/specs/candidate.e2e.spec.ts` | playwright e2e | full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email) | not in baseline |
+| `qa/ui/specs/candidatePortal.spec.ts` | playwright | browser visual, responsive and accessibility regression (production build + fake API) | not in baseline |
 
 ### M17 Super Admin
 
@@ -242,14 +577,39 @@ HTTP API tests against a real (in-memory) MongoDB started in Phase 1 for authent
 | `backend/src/controllers/__tests__/adminUserDeletion.privacy.test.ts` | jest | mocked unit | 3 |
 | `backend/src/routes/__tests__/organizationProvisioning.routes.security.test.ts` | jest | structural (middleware list) | 4 |
 | `backend/src/services/__tests__/OrganizationProvisioningService.test.ts` | jest | mocked unit | 14 |
+| `backend/src/utils/__tests__/escapeRegExp.test.ts` | jest | Phase 2C fix regression | 1 |
+| `backend/src/utils/__tests__/setupAdminScript.test.ts` | jest | Phase 2C fix regression | 9 |
+| `backend/test/api/admin/adminAccessControl.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 4 |
+| `backend/test/api/admin/adminContracts.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 16 |
+| `backend/test/api/admin/adminDashboardAnalytics.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 7 |
+| `backend/test/api/admin/adminEmailPrivacyStorage.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 5 |
+| `backend/test/api/admin/adminOrganizations.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 20 |
+| `backend/test/api/admin/adminPaymentOrders.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 11 |
+| `backend/test/api/admin/adminUserBilling.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 16 |
+| `backend/test/api/admin/adminUsers.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 24 |
+| `backend/test/api/admin/lastSuperAdmin.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 6 |
+| `backend/test/api/admin/qa5cAdminEmailChange.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | not in baseline |
+| `backend/test/api/admin/qa6cReportRetry.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | not in baseline |
+| `backend/test/defects/phase2-A.defect.test.ts` | jest defects | defect regression (open; fails until fixed) | not in baseline |
+| `frontend/src/__tests__/defects/ws3-admin-email-filter-encoding.test.tsx` | vitest | defect regression (jsdom + MSW) | not in baseline |
+| `frontend/src/__tests__/defects/ws3-admin-search-typing.test.tsx` | vitest | defect regression (jsdom + MSW) | not in baseline |
+| `frontend/src/__tests__/defects/ws3-admin-stale-error.test.tsx` | vitest | defect regression (jsdom + MSW) | not in baseline |
+| `frontend/src/__tests__/defects/ws3-admin-users-search-page.test.tsx` | vitest | defect regression (jsdom + MSW) | not in baseline |
+| `frontend/src/__tests__/ws3/AdminCreditAdjustment.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws3/AdminDashboard.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `qa/ui/e2e/specs/admin.e2e.spec.ts` | playwright e2e | full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email) | not in baseline |
+| `qa/ui/specs/admin.spec.ts` | playwright | browser visual, responsive and accessibility regression (production build + fake API) | not in baseline |
 
 ### M18 Platform and operations
 
 | Test file | Runner | Style | Tests |
 | --- | --- | --- | --- |
 | `backend/src/ai/__tests__/errorClassification.test.ts` | jest | mocked unit | 16 |
+| `backend/src/config/__tests__/deploymentFiles.test.ts` | jest | unit | not in baseline |
 | `backend/src/config/__tests__/environment.test.ts` | jest | pure unit | 10 |
 | `backend/src/constants/__tests__/email.test.ts` | jest | mocked unit | 4 |
+| `backend/src/middleware/__tests__/abuseRateLimits.test.ts` | jest | Phase 2C fix regression | 3 |
+| `backend/src/middleware/__tests__/errorHandler.clientErrors.test.ts` | jest | Phase 2C fix regression | 6 |
 | `backend/src/middleware/__tests__/errorHandler.duplicateKey.test.ts` | jest | mocked unit | 3 |
 | `backend/src/middleware/__tests__/rateLimitHandler.test.ts` | jest | real HTTP (throwaway app) | 18 |
 | `backend/src/middleware/__tests__/requestId.test.ts` | jest | unit | 4 |
@@ -264,14 +624,64 @@ HTTP API tests against a real (in-memory) MongoDB started in Phase 1 for authent
 | `backend/src/storage/__tests__/storageFactory.test.ts` | jest | unit | 4 |
 | `backend/src/utils/__tests__/ApiError.test.ts` | jest | pure unit | 3 |
 | `backend/src/utils/__tests__/logRedaction.test.ts` | jest | pure unit (strong) | 5 |
+| `backend/test/api/notifications/transactionalEmail.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 13 |
+| `backend/test/api/ops/aiUsage.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 7 |
+| `backend/test/api/ops/emailRetry.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 6 |
+| `backend/test/api/ops/healthReadiness.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 8 |
+| `backend/test/api/ops/migrationReadiness.api.test.ts` | jest api | Phase 2D coverage | 37 |
+| `backend/test/api/ops/operationalJobs.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 11 |
+| `backend/test/api/ops/phase2cPlatformAccounts.api.test.ts` | jest api | Phase 2C fix regression | 25 |
+| `backend/test/api/ops/qa6bCandidateLinkBackfill.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | not in baseline |
+| `backend/test/api/ops/qa6cHeldEvaluationRecovery.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | not in baseline |
+| `backend/test/api/ops/qa6cMigrationValidation.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | not in baseline |
+| `backend/test/api/ops/qa6cRateLimitStore.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | not in baseline |
+| `backend/test/api/security/phase2dBehaviouralGuards.api.test.ts` | jest api | Phase 2D fix regression | 9 |
+| `backend/test/api/security/phase2dRateLimitLogging.api.test.ts` | jest api | Phase 2D fix regression | 1 |
 | `backend/test/defects/duplicateRecords.defect.test.ts` | jest defects | defect regression (fixed; guards against recurrence) | not in baseline |
+| `backend/test/defects/helpers/raceBarrier.ts` | jest defects (helper) | deterministic race barrier (Mongoose boundary) | not in baseline |
 | `backend/test/defects/routeShadowing.defect.test.ts` | jest defects | defect regression (fixed; guards against recurrence) | not in baseline |
+
+### M19 Shared UI
+
+| Test file | Runner | Style | Tests |
+| --- | --- | --- | --- |
+| `backend/test/api/account/qa6cEmailSuppression.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | not in baseline |
+| `frontend/src/__tests__/ws1/CommonComponents.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws1/HeaderAndShell.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws1/NavigationByRole.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws1/Theme.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws2/configLanguageChart.test.ts` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
 
 ### QA QA safety and test infrastructure
 
 | Test file | Runner | Style | Tests |
 | --- | --- | --- | --- |
+| `backend/test/api/account/qa6bPolicyFollowups.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | not in baseline |
+| `backend/test/api/auth/qa5bAccountSecurity.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | not in baseline |
+| `backend/test/api/auth/qa5cOwnerDeletionAndVerification.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | not in baseline |
 | `backend/test/api/harness/harness.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 5 |
+| `backend/test/api/institute/qa5-branchContactEmail.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | not in baseline |
+| `backend/test/api/institute/qa6bStudentLinkInvitation.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | not in baseline |
+| `backend/test/api/institute/qa6bSuspendedEvaluationHold.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | not in baseline |
 | `backend/test/api/openai/openaiMock.api.test.ts` | jest api | official SDK against local mock (strong) | 6 |
+| `backend/test/api/organizations/qa5cMembershipRoles.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | not in baseline |
+| `backend/test/api/security/qa6bListPagination.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | not in baseline |
 | `backend/test/safety/qaSafetyGuard.test.ts` | jest | real modules + guard (strong) | 8 |
+| `frontend/src/__tests__/harness/harness.test.tsx` | vitest | harness self-test | not in baseline |
+| `frontend/src/__tests__/ws1/Modal.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws6/qa6bResultsPending.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws6/qa6bStudentLinkInvitation.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
 | `qa/safety/guard.test.js` | node:test | unit + subprocess (strong) | 9 |
+| `qa/ui/e2e/specs/account.e2e.spec.ts` | playwright e2e | full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email) | not in baseline |
+| `qa/ui/e2e/specs/auth-session.e2e.spec.ts` | playwright e2e | full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email) | not in baseline |
+| `qa/ui/e2e/specs/auth.e2e.spec.ts` | playwright e2e | full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email) | not in baseline |
+| `qa/ui/e2e/specs/billing-org.e2e.spec.ts` | playwright e2e | full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email) | not in baseline |
+| `qa/ui/e2e/specs/billing.e2e.spec.ts` | playwright e2e | full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email) | not in baseline |
+| `qa/ui/e2e/specs/employer-hiring.e2e.spec.ts` | playwright e2e | full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email) | not in baseline |
+| `qa/ui/e2e/specs/harness.e2e.spec.ts` | playwright e2e | full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email) | not in baseline |
+| `qa/ui/e2e/specs/individual-practice.e2e.spec.ts` | playwright e2e | full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email) | not in baseline |
+| `qa/ui/e2e/specs/institute-journey.e2e.spec.ts` | playwright e2e | full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email) | not in baseline |
+| `qa/ui/e2e/specs/institute-management.e2e.spec.ts` | playwright e2e | full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email) | not in baseline |
+| `qa/ui/e2e/specs/roles-smoke.e2e.spec.ts` | playwright e2e | full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email) | not in baseline |
+| `qa/ui/e2e/specs/student-link-invitation.e2e.spec.ts` | playwright e2e | full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email) | not in baseline |
+| `qa/ui/e2e/specs/student-portal.e2e.spec.ts` | playwright e2e | full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email) | not in baseline |

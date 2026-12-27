@@ -24,7 +24,7 @@
  */
 
 import { AnswerSignalService } from '../AnswerSignalService';
-import { NextQuestionDecisionEngine, DecisionContext } from '../NextQuestionDecisionEngine';
+import { NextQuestionDecisionEngine, DecisionContext, buildMoveDirective } from '../NextQuestionDecisionEngine';
 import { DynamicEvaluationResponse } from '../OpenAIService';
 import { IVerifiableClaim } from '../../models/ClaimVerification.model';
 import { IQuestion } from '../../models/interview.model';
@@ -133,7 +133,6 @@ describe('End-to-end: AnswerSignalService.buildFastSignal -> NextQuestionDecisio
     // The generated directive genuinely reflects a production-scenario
     // framing (SCENARIO) or a trade-off framing (CHALLENGE_ASSUMPTION) —
     // never a generic/blank one.
-    const { buildMoveDirective } = require('../NextQuestionDecisionEngine');
     const directive = buildMoveDirective(move);
     expect(directive).toBeTruthy();
     expect(directive!.length).toBeGreaterThan(20);

@@ -36,6 +36,29 @@ export function isStaleSessionError(error: any): boolean {
   return match[1] !== current;
 }
 
+/**
+ * QA-BL-022: the sign-in notice that matches why the server rejected the
+ * session. A deactivated account (code ACCOUNT_INACTIVE) is told so instead of
+ * being shown "session expired"; every other 401 keeps the original message.
+ */
+type ApiErrorShape = { response?: { data?: { code?: unknown } } } | null | undefined;
+
+export function sessionRejectionMessage(error: unknown): string {
+  if ((error as ApiErrorShape)?.response?.data?.code === 'ACCOUNT_INACTIVE') {
+    return 'Your account has been deactivated. Contact support if you think this is a mistake.';
+  }
+  return 'Your session has expired. Please sign in again.';
+}
+
+/** Stores the notice for the login page to show once (see consumeSessionExpiredMessage). */
+export function rememberSessionRejection(error: unknown): void {
+  try {
+    sessionStorage.setItem(SESSION_EXPIRED_MESSAGE_KEY, sessionRejectionMessage(error));
+  } catch {
+    // sessionStorage can throw in a locked-down context — nothing else depends on it.
+  }
+}
+
 export function attachAuthExpiryHandler(instance: AxiosInstance): void {
   instance.interceptors.response.use(
     (response) => response,
@@ -43,11 +66,7 @@ export function attachAuthExpiryHandler(instance: AxiosInstance): void {
       if (error?.response?.status === 401 && !redirecting && !isStaleSessionError(error)) {
         redirecting = true;
         localStorage.removeItem('authToken');
-        try {
-          sessionStorage.setItem(SESSION_EXPIRED_MESSAGE_KEY, 'Your session has expired. Please sign in again.');
-        } catch {
-          // sessionStorage can throw in a locked-down context — the redirect itself still proceeds.
-        }
+        rememberSessionRejection(error);
         if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
           window.location.assign('/login');
         } else {

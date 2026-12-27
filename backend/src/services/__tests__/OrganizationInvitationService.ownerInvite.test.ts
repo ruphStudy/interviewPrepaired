@@ -25,9 +25,19 @@ jest.mock('../../models/user.model', () => ({
   __esModule: true,
   User: { findOne: jest.fn(), findById: jest.fn() },
 }));
-jest.mock('../OrganizationMemberService', () => ({
+jest.mock('../OrganizationMemberService', () => {
+  // QA-5C: the role-by-type and owner-only-admin guards are pure functions — keep the real ones.
+  const actual = jest.requireActual('../OrganizationMemberService');
+  return {
+    __esModule: true,
+    organizationMemberService: { ensureOwnerMembership: jest.fn().mockResolvedValue(undefined) },
+    assertMemberRoleAllowedForOrganization: actual.assertMemberRoleAllowedForOrganization,
+    ownerRequiredForAdminChangeError: actual.ownerRequiredForAdminChangeError,
+  };
+});
+jest.mock('../AuthSecurityEventService', () => ({
   __esModule: true,
-  organizationMemberService: { ensureOwnerMembership: jest.fn().mockResolvedValue(undefined) },
+  authSecurityEventService: { record: jest.fn().mockResolvedValue(undefined) },
 }));
 jest.mock('../AuthSessionService', () => ({
   __esModule: true,

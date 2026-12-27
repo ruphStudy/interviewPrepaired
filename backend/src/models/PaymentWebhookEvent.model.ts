@@ -19,6 +19,10 @@ export interface IPaymentWebhookEvent extends Document {
   processingStatus: PaymentWebhookProcessingStatus;
   processedAt?: Date;
   failureReason?: string;
+  /** Processing attempts (QA-BL-059): a transient failure is re-claimed by the provider's redelivery. */
+  attempts?: number;
+  /** false for a permanent rejection (never re-processed); absent/true means a failed attempt may be retried. */
+  retryable?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -55,6 +59,8 @@ const paymentWebhookEventSchema = new Schema<IPaymentWebhookEvent>(
       default: 'received',
     },
     processedAt: { type: Date },
+    attempts: { type: Number, min: 0 },
+    retryable: { type: Boolean },
     failureReason: {
       type: String,
       trim: true,

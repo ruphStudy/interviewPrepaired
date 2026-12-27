@@ -13,6 +13,7 @@ import { initMonitoring, captureException } from './config/monitoring';
 import { logInfo, logError } from './middleware/logger';
 import { emailRetryService } from './services/EmailRetryService';
 import { operationalJobService } from './services/OperationalJobService';
+import { billingSettlementService } from './services/BillingSettlementService';
 import { recordPollSuccess } from './utils/jobPollerHealth';
 import { createGracefulShutdown } from './utils/shutdown';
 import { JOB_POLL_INTERVAL_MS } from './constants/operationalJob';
@@ -43,6 +44,8 @@ const start = async (): Promise<void> => {
         .runOnce()
         .then(() => operationalJobService.scanForExpiredSubscriptions())
         .then(() => operationalJobService.cleanupExpiredPrivacyExports())
+        // Paid orders whose entitlement grant failed or was interrupted (QA-BL-048 audit).
+        .then(() => billingSettlementService.retryStalledFulfillments())
         .then(() => recordPollSuccess())
         .catch((error) => {
           console.error('[OperationalJobService] runOnce failed', error);

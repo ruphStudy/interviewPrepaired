@@ -3,11 +3,11 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import compression from 'compression';
-import rateLimit from 'express-rate-limit';
 import { errorHandler } from './middleware/errorHandler';
 import { logger } from './middleware/logger';
 import { requestId } from './middleware/requestId';
 import { createRateLimitHandler } from './middleware/rateLimitHandler';
+import { createRateLimiter } from './middleware/rateLimitStore';
 import healthRoutes from './routes/health.routes';
 import routes from './routes';
 import { env } from './config/environment';
@@ -52,13 +52,18 @@ if (env.nodeEnv === 'development') {
 }
 app.use(logger);
 
-const limiter = rateLimit({
-  windowMs: env.rateLimitWindowMs,
-  max: env.rateLimitMaxRequests,
-  standardHeaders: true,
-  legacyHeaders: false,
-  handler: createRateLimitHandler({ limiter: 'global', message: 'Too many requests.' }),
-});
+// QA-BL-132: shared store in production. If the store is unreachable it degrades to an in-process store with the same
+// window/max (still limited per instance, never unlimited — QA-6C2), logged as rate_limit_store_unavailable.
+const limiter = createRateLimiter(
+  {
+    windowMs: env.rateLimitWindowMs,
+    max: env.rateLimitMaxRequests,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: createRateLimitHandler({ limiter: 'global', message: 'Too many requests.' }),
+  },
+  { name: 'global', failureMode: 'fallback' }
+);
 app.use('/api', limiter);
 
 app.use('/api/v1/billing/webhooks/razorpay', express.raw({ type: '*/*', limit: '1mb' }));

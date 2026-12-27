@@ -337,6 +337,12 @@ jest.mock('../../models/InstituteStudentInterviewAssignment.model', () => ({
   __esModule: true,
   default: { updateOne: jest.fn() },
 }));
+// QA-BL-130 (QA-6B): submitAnswer now reads the owning organization's status (an ACTIVE institute here, so nothing
+// is held and the real critical path below runs unchanged).
+jest.mock('../../models/Organization.model', () => ({
+  __esModule: true,
+  default: { findById: jest.fn(() => ({ select: () => ({ lean: () => Promise.resolve({ status: 'active' }) }) })) },
+}));
 jest.mock('../InterviewConversationAnalyticsService', () => ({
   __esModule: true,
   recordEvent: jest.fn().mockResolvedValue(undefined),

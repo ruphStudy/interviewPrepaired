@@ -2,8 +2,10 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import AuthenticatedLayout from '../../components/AuthenticatedLayout';
 import { useOrganization } from '../../contexts/OrganizationContext';
+import { useRouteOrganization } from '../../hooks/useRouteOrganization';
 import instituteApi, { InstituteProfile, INSTITUTE_KINDS } from '../../api/instituteApi';
 import { AlertCircle, Loader2, Archive, CheckCircle2, Pencil } from 'lucide-react';
+import { isOrganizationReadOnly, organizationReadOnlyLabel } from '../../utils/organizationReadOnly';
 
 const EMPTY_PROFILE: InstituteProfile = {};
 
@@ -11,11 +13,8 @@ const InstituteProfilePage: React.FC = () => {
   const { organizationId } = useParams<{ organizationId: string }>();
   const navigate = useNavigate();
   const {
-    activeOrganizationId,
     activeOrganization,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -28,14 +27,9 @@ const InstituteProfilePage: React.FC = () => {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
-
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
-  const canEdit = hasPermission('organization:update') && activeOrganization?.status !== 'archived';
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
+  const canEdit = hasPermission('organization:update') && !isOrganizationReadOnly(activeOrganization?.status);
 
   const fetchProfile = useCallback(async () => {
     if (!organizationId) return;
@@ -85,11 +79,17 @@ const InstituteProfilePage: React.FC = () => {
     setForm((prev) => ({ ...prev, [key]: value }));
   };
 
+  // QA-5: a cleared optional number or selection is sent as null (the API's explicit clear value). undefined was
+  // dropped from the JSON body, so the old value silently stayed; '' for the type was refused with 400.
   const numberField = (key: keyof InstituteProfile, value: string) => {
-    setForm((prev) => ({ ...prev, [key]: value === '' ? undefined : Number(value) }));
+    setForm((prev) => ({ ...prev, [key]: value === '' ? null : Number(value) }));
   };
 
-  if (isSyncing || contextLoading) {
+  const selectField = (key: keyof InstituteProfile, value: string) => {
+    setForm((prev) => ({ ...prev, [key]: value === '' ? null : value }));
+  };
+
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -102,7 +102,7 @@ const InstituteProfilePage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -153,11 +153,11 @@ const InstituteProfilePage: React.FC = () => {
           )}
         </div>
 
-        {activeOrganization.status === 'archived' && (
+        {isOrganizationReadOnly(activeOrganization.status) && (
           <div className="flex items-start gap-2.5 bg-amber-50 dark:bg-future-warning/10 border border-amber-200 dark:border-future-warning/20 rounded-lg p-4 mb-6">
             <Archive size={18} className="text-mentor-warning mt-0.5 shrink-0" />
             <p className="text-sm text-amber-800 dark:text-future-warning">
-              This organization is archived. Its institute profile is read-only.
+              This organization is {organizationReadOnlyLabel(activeOrganization.status)}. Its institute profile is read-only.
             </p>
           </div>
         )}
@@ -180,9 +180,9 @@ const InstituteProfilePage: React.FC = () => {
           ) : (
             <>
               {saveError && (
-                <div className="flex items-start gap-2 bg-red-50 dark:bg-future-error/10 border border-red-200 dark:border-future-error/20 rounded-lg p-3 mb-5">
-                  <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
-                  <p className="text-sm text-mentor-error">{saveError}</p>
+                <div className="alert alert-danger mb-5" role="alert">
+                  <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                  <p>{saveError}</p>
                 </div>
               )}
               {saved && (
@@ -196,10 +196,11 @@ const InstituteProfilePage: React.FC = () => {
                 <div className="space-y-5">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="label">Institute Type</label>
+                      <label htmlFor="f-institute-profile-institute-type" className="label">Institute Type</label>
                       <select
+                        id="f-institute-profile-institute-type"
                         value={form.instituteKind || ''}
-                        onChange={(e) => field('instituteKind', e.target.value)}
+                        onChange={(e) => selectField('instituteKind', e.target.value)}
                         className="input"
                       >
                         <option value="">Select type</option>
@@ -211,8 +212,9 @@ const InstituteProfilePage: React.FC = () => {
                       </select>
                     </div>
                     <div>
-                      <label className="label">Institute Code</label>
+                      <label htmlFor="f-institute-profile-institute-code" className="label">Institute Code</label>
                       <input
+                        id="f-institute-profile-institute-code"
                         type="text"
                         value={form.instituteCode || ''}
                         onChange={(e) => field('instituteCode', e.target.value)}
@@ -223,8 +225,9 @@ const InstituteProfilePage: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="label">Official Name</label>
+                    <label htmlFor="f-institute-profile-official-name" className="label">Official Name</label>
                     <input
+                      id="f-institute-profile-official-name"
                       type="text"
                       value={form.officialName || ''}
                       onChange={(e) => field('officialName', e.target.value)}
@@ -235,8 +238,9 @@ const InstituteProfilePage: React.FC = () => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="label">Affiliation</label>
+                      <label htmlFor="f-institute-profile-affiliation" className="label">Affiliation</label>
                       <input
+                        id="f-institute-profile-affiliation"
                         type="text"
                         value={form.affiliation || ''}
                         onChange={(e) => field('affiliation', e.target.value)}
@@ -245,8 +249,9 @@ const InstituteProfilePage: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="label">Accreditation</label>
+                      <label htmlFor="f-institute-profile-accreditation" className="label">Accreditation</label>
                       <input
+                        id="f-institute-profile-accreditation"
                         type="text"
                         value={form.accreditation || ''}
                         onChange={(e) => field('accreditation', e.target.value)}
@@ -257,8 +262,9 @@ const InstituteProfilePage: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="label">University Name</label>
+                    <label htmlFor="f-institute-profile-university-name" className="label">University Name</label>
                     <input
+                      id="f-institute-profile-university-name"
                       type="text"
                       value={form.universityName || ''}
                       onChange={(e) => field('universityName', e.target.value)}
@@ -269,8 +275,9 @@ const InstituteProfilePage: React.FC = () => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="label">Established Year</label>
+                      <label htmlFor="f-institute-profile-established-year" className="label">Established Year</label>
                       <input
+                        id="f-institute-profile-established-year"
                         type="number"
                         value={form.establishedYear ?? ''}
                         onChange={(e) => numberField('establishedYear', e.target.value)}
@@ -278,8 +285,9 @@ const InstituteProfilePage: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="label">Student Count</label>
+                      <label htmlFor="f-institute-profile-student-count" className="label">Student Count</label>
                       <input
+                        id="f-institute-profile-student-count"
                         type="number"
                         min={0}
                         value={form.studentCount ?? ''}
@@ -290,8 +298,9 @@ const InstituteProfilePage: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="label">Description</label>
+                    <label htmlFor="f-institute-profile-description" className="label">Description</label>
                     <textarea
+                      id="f-institute-profile-description"
                       value={form.description || ''}
                       onChange={(e) => field('description', e.target.value)}
                       className="input"
@@ -301,8 +310,9 @@ const InstituteProfilePage: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="label">Website</label>
+                    <label htmlFor="f-institute-profile-website" className="label">Website</label>
                     <input
+                      id="f-institute-profile-website"
                       type="text"
                       value={form.website || ''}
                       onChange={(e) => field('website', e.target.value)}
@@ -313,8 +323,9 @@ const InstituteProfilePage: React.FC = () => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="label">Placement Email</label>
+                      <label htmlFor="f-institute-profile-placement-email" className="label">Placement Email</label>
                       <input
+                        id="f-institute-profile-placement-email"
                         type="email"
                         value={form.placementEmail || ''}
                         onChange={(e) => field('placementEmail', e.target.value)}
@@ -323,8 +334,9 @@ const InstituteProfilePage: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="label">Placement Phone</label>
+                      <label htmlFor="f-institute-profile-placement-phone" className="label">Placement Phone</label>
                       <input
+                        id="f-institute-profile-placement-phone"
                         type="text"
                         value={form.placementPhone || ''}
                         onChange={(e) => field('placementPhone', e.target.value)}

@@ -1,10 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import AuthenticatedLayout from '../../components/AuthenticatedLayout';
 import { useOrganization } from '../../contexts/OrganizationContext';
+import { useRouteOrganization } from '../../hooks/useRouteOrganization';
 import employerApi, { EMPLOYER_JOB_WORKPLACE_TYPES, EMPLOYER_JOB_EMPLOYMENT_TYPES } from '../../api/employerApi';
 import { EMPTY_JOB_FORM, JobFormState, jobFormToPayload } from './jobFormUtils';
 import { AlertCircle, Loader2, ChevronLeft } from 'lucide-react';
+import { isOrganizationReadOnly, organizationReadOnlyLabel } from '../../utils/organizationReadOnly';
 
 /**
  * Create a new job posting (16B). Always requires INTERVIEWS_MANAGE and an
@@ -15,11 +17,8 @@ const EmployerJobFormPage: React.FC = () => {
   const { organizationId } = useParams<{ organizationId: string }>();
   const navigate = useNavigate();
   const {
-    activeOrganizationId,
     activeOrganization,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -27,14 +26,9 @@ const EmployerJobFormPage: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
-
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
-  const canManage = hasPermission('interviews:manage') && activeOrganization?.status !== 'archived';
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
+  const canManage = hasPermission('interviews:manage') && !isOrganizationReadOnly(activeOrganization?.status);
 
   const field = <K extends keyof JobFormState>(key: K, value: JobFormState[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -59,7 +53,7 @@ const EmployerJobFormPage: React.FC = () => {
     }
   };
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -72,7 +66,7 @@ const EmployerJobFormPage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -113,8 +107,8 @@ const EmployerJobFormPage: React.FC = () => {
             <AlertCircle className="w-12 h-12 text-mentor-warning mx-auto mb-4" />
             <h2 className="section-title text-lg mb-2">No access</h2>
             <p className="text-sm text-mentor-text-secondary">
-              {activeOrganization.status === 'archived'
-                ? 'This organization is archived — creating jobs is disabled.'
+              {isOrganizationReadOnly(activeOrganization.status)
+                ? `This organization is ${organizationReadOnlyLabel(activeOrganization.status)} — creating jobs is disabled.`
                 : "You don't have permission to create jobs."}
             </p>
           </div>
@@ -148,18 +142,18 @@ const EmployerJobFormPage: React.FC = () => {
           )}
 
           <div>
-            <label className="label">Title</label>
-            <input type="text" value={form.title} onChange={(e) => field('title', e.target.value)} className="input" maxLength={200} />
+            <label htmlFor="job-form-title" className="label">Title</label>
+            <input id="job-form-title" type="text" value={form.title} onChange={(e) => field('title', e.target.value)} className="input" maxLength={200} />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="label">Job Code (optional)</label>
-              <input type="text" value={form.jobCode} onChange={(e) => field('jobCode', e.target.value)} className="input" maxLength={50} />
+              <label htmlFor="job-form-job-code" className="label">Job Code (optional)</label>
+              <input id="job-form-job-code" type="text" value={form.jobCode} onChange={(e) => field('jobCode', e.target.value)} className="input" maxLength={50} />
             </div>
             <div>
-              <label className="label">Department (optional)</label>
-              <input
+              <label htmlFor="job-form-department" className="label">Department (optional)</label>
+              <input id="job-form-department"
                 type="text"
                 value={form.department}
                 onChange={(e) => field('department', e.target.value)}
@@ -171,12 +165,12 @@ const EmployerJobFormPage: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="label">Location (optional)</label>
-              <input type="text" value={form.location} onChange={(e) => field('location', e.target.value)} className="input" maxLength={200} />
+              <label htmlFor="job-form-location" className="label">Location (optional)</label>
+              <input id="job-form-location" type="text" value={form.location} onChange={(e) => field('location', e.target.value)} className="input" maxLength={200} />
             </div>
             <div>
-              <label className="label">Workplace Type</label>
-              <select value={form.workplaceType} onChange={(e) => field('workplaceType', e.target.value as JobFormState['workplaceType'])} className="input">
+              <label htmlFor="job-form-workplace-type" className="label">Workplace Type</label>
+              <select id="job-form-workplace-type" value={form.workplaceType} onChange={(e) => field('workplaceType', e.target.value as JobFormState['workplaceType'])} className="input">
                 <option value="">Select</option>
                 {EMPLOYER_JOB_WORKPLACE_TYPES.map((w) => (
                   <option key={w.value} value={w.value}>
@@ -186,8 +180,8 @@ const EmployerJobFormPage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="label">Employment Type</label>
-              <select
+              <label htmlFor="job-form-employment-type" className="label">Employment Type</label>
+              <select id="job-form-employment-type"
                 value={form.employmentType}
                 onChange={(e) => field('employmentType', e.target.value as JobFormState['employmentType'])}
                 className="input"
@@ -204,8 +198,8 @@ const EmployerJobFormPage: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="label">Min Experience (years)</label>
-              <input
+              <label htmlFor="job-form-experience-min-years" className="label">Min Experience (years)</label>
+              <input id="job-form-experience-min-years"
                 type="number"
                 min={0}
                 value={form.experienceMinYears}
@@ -214,8 +208,8 @@ const EmployerJobFormPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="label">Max Experience (years)</label>
-              <input
+              <label htmlFor="job-form-experience-max-years" className="label">Max Experience (years)</label>
+              <input id="job-form-experience-max-years"
                 type="number"
                 min={0}
                 value={form.experienceMaxYears}
@@ -224,14 +218,14 @@ const EmployerJobFormPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="label">Openings</label>
-              <input type="number" min={1} value={form.openings} onChange={(e) => field('openings', e.target.value)} className="input" />
+              <label htmlFor="job-form-openings" className="label">Openings</label>
+              <input id="job-form-openings" type="number" min={1} value={form.openings} onChange={(e) => field('openings', e.target.value)} className="input" />
             </div>
           </div>
 
           <div>
-            <label className="label">Description (optional)</label>
-            <textarea
+            <label htmlFor="job-form-description" className="label">Description (optional)</label>
+            <textarea id="job-form-description"
               value={form.description}
               onChange={(e) => field('description', e.target.value)}
               className="input"
@@ -241,8 +235,8 @@ const EmployerJobFormPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="label">Responsibilities (one per line, or comma-separated)</label>
-            <textarea
+            <label htmlFor="job-form-responsibilities-text" className="label">Responsibilities (one per line, or comma-separated)</label>
+            <textarea id="job-form-responsibilities-text"
               value={form.responsibilitiesText}
               onChange={(e) => field('responsibilitiesText', e.target.value)}
               className="input"
@@ -252,8 +246,8 @@ const EmployerJobFormPage: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="label">Required Skills (one per line, or comma-separated)</label>
-              <textarea
+              <label htmlFor="job-form-required-skills-text" className="label">Required Skills (one per line, or comma-separated)</label>
+              <textarea id="job-form-required-skills-text"
                 value={form.requiredSkillsText}
                 onChange={(e) => field('requiredSkillsText', e.target.value)}
                 className="input"
@@ -261,8 +255,8 @@ const EmployerJobFormPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="label">Preferred Skills (one per line, or comma-separated)</label>
-              <textarea
+              <label htmlFor="job-form-preferred-skills-text" className="label">Preferred Skills (one per line, or comma-separated)</label>
+              <textarea id="job-form-preferred-skills-text"
                 value={form.preferredSkillsText}
                 onChange={(e) => field('preferredSkillsText', e.target.value)}
                 className="input"
@@ -273,16 +267,16 @@ const EmployerJobFormPage: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="label">Salary Min (optional)</label>
-              <input type="number" min={0} value={form.salaryMin} onChange={(e) => field('salaryMin', e.target.value)} className="input" />
+              <label htmlFor="job-form-salary-min" className="label">Salary Min (optional)</label>
+              <input id="job-form-salary-min" type="number" min={0} value={form.salaryMin} onChange={(e) => field('salaryMin', e.target.value)} className="input" />
             </div>
             <div>
-              <label className="label">Salary Max (optional)</label>
-              <input type="number" min={0} value={form.salaryMax} onChange={(e) => field('salaryMax', e.target.value)} className="input" />
+              <label htmlFor="job-form-salary-max" className="label">Salary Max (optional)</label>
+              <input id="job-form-salary-max" type="number" min={0} value={form.salaryMax} onChange={(e) => field('salaryMax', e.target.value)} className="input" />
             </div>
             <div>
-              <label className="label">Currency (optional)</label>
-              <input
+              <label htmlFor="job-form-salary-currency" className="label">Currency (optional)</label>
+              <input id="job-form-salary-currency"
                 type="text"
                 value={form.salaryCurrency}
                 onChange={(e) => field('salaryCurrency', e.target.value)}
@@ -294,8 +288,8 @@ const EmployerJobFormPage: React.FC = () => {
           </div>
 
           <div className="sm:w-1/3">
-            <label className="label">Application Deadline (optional)</label>
-            <input
+            <label htmlFor="job-form-application-deadline" className="label">Application Deadline (optional)</label>
+            <input id="job-form-application-deadline"
               type="date"
               value={form.applicationDeadline}
               onChange={(e) => field('applicationDeadline', e.target.value)}

@@ -11,7 +11,7 @@ import { catchAsync } from '../utils/catchAsync';
 export class EmployerCandidateController {
   /**
    * GET /api/v1/organizations/:organizationId/candidates
-   * Requires ORGANIZATION_VIEW.
+   * Requires CANDIDATES_VIEW (QA-BL-006).
    */
   public getCandidates = catchAsync(async (req: OrganizationAuthRequest, res: Response, _next: NextFunction) => {
     const context = req.organizationContext;
@@ -38,7 +38,7 @@ export class EmployerCandidateController {
 
   /**
    * GET /api/v1/organizations/:organizationId/candidates/:candidateId
-   * Requires ORGANIZATION_VIEW.
+   * Requires CANDIDATES_VIEW (QA-BL-006).
    */
   public getCandidate = catchAsync(async (req: OrganizationAuthRequest, res: Response, _next: NextFunction) => {
     const context = req.organizationContext;
@@ -250,7 +250,12 @@ export class EmployerCandidateController {
       candidateId
     );
 
-    res.status(200).json(successResponse('Candidate data anonymized successfully', { candidate }));
+    const cleanup = (candidate as { privacyCleanup?: { status?: string } }).privacyCleanup;
+    const message =
+      cleanup?.status === 'pending'
+        ? 'Candidate data anonymized; deletion of stored resume files is pending and will be retried'
+        : 'Candidate data anonymized successfully';
+    res.status(200).json(successResponse(message, { candidate }));
   });
 }
 

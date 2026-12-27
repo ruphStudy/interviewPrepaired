@@ -7,6 +7,7 @@ import { getAIService } from '../ai';
 import { OrganizationMemberRole } from '../constants/organizationMember';
 import { OrganizationPermission, hasOrganizationPermission } from '../constants/organizationPermissions';
 import { ApiError } from '../utils/ApiError';
+import { toClientSafeAIError } from '../utils/aiProviderHttpError';
 
 const DEFAULT_TOP_K = 5;
 const MAX_TOP_K = 10;
@@ -130,10 +131,16 @@ export class OrganizationKnowledgeRetrievalService {
     // Use the largest dimension-compatible group so the search covers as much of the index as possible.
     const [targetDimensions, comparableChunks] = [...dimensionGroups.entries()].sort((a, b) => b[1].length - a[1].length)[0];
 
-    const embeddingResult = await getAIService().generateEmbeddings(
-      { inputs: [query] },
-      { organizationId: organization._id.toString(), operation: 'organization-knowledge-retrieval-query' }
-    );
+    let embeddingResult: Awaited<ReturnType<ReturnType<typeof getAIService>['generateEmbeddings']>>;
+    try {
+      embeddingResult = await getAIService().generateEmbeddings(
+        { inputs: [query] },
+        { organizationId: organization._id.toString(), operation: 'organization-knowledge-retrieval-query' }
+      );
+    } catch (error) {
+      // QA-BL-098: an embedding-provider outage is a safe 502, never a raw 500 carrying the provider's message.
+      throw toClientSafeAIError(error);
+    }
     const queryEmbedding = embeddingResult.data.embeddings[0];
     if (!queryEmbedding || queryEmbedding.length !== targetDimensions) {
       throw new ApiError(502, 'Could not generate a compatible search embedding for this query.');

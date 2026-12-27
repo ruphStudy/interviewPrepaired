@@ -100,6 +100,8 @@ export interface PeopleImportCommitResult {
   total: number;
   created: number;
   linkedExisting: number;
+  /** QA-BL-009 (QA-5C, institute import): student rows created without a linked account (a person's own existing account needs their consent). Included in `created`. */
+  notLinked?: number;
   alreadyExisted: number;
   invited: number;
   conflict: number;

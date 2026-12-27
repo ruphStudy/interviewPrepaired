@@ -104,15 +104,51 @@ interface SettingsState {
   setSelectedVoice: (voice: string) => void;
 }
 
+/**
+ * Theme persistence (UI-1). The chosen theme is stored under the `theme` key
+ * and re-applied on load. public/theme-init.js applies the same key to <html>
+ * before the first paint, so a dark-mode user never sees a light flash; this
+ * module re-applies it in case that script did not run. Default stays light.
+ * Storage can be unavailable (private mode, blocked cookies): every access is
+ * guarded and the app then simply does not remember the choice.
+ */
+export const THEME_STORAGE_KEY = 'theme';
+
+function readStoredTheme(): 'light' | 'dark' {
+  try {
+    return window.localStorage.getItem(THEME_STORAGE_KEY) === 'dark' ? 'dark' : 'light';
+  } catch {
+    return 'light';
+  }
+}
+
+function applyTheme(theme: 'light' | 'dark'): void {
+  if (typeof document !== 'undefined') {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+  }
+}
+
+function storeTheme(theme: 'light' | 'dark'): void {
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+  } catch {
+    // Storage unavailable: the theme still applies for this visit.
+  }
+}
+
+const initialTheme = typeof window !== 'undefined' ? readStoredTheme() : 'light';
+applyTheme(initialTheme);
+
 export const useSettingsStore = create<SettingsState>((set) => ({
-  theme: 'light',
+  theme: initialTheme,
   voiceEnabled: true,
   selectedVoice: null,
   
   toggleTheme: () =>
     set((state) => {
       const newTheme = state.theme === 'light' ? 'dark' : 'light';
-      document.documentElement.classList.toggle('dark', newTheme === 'dark');
+      applyTheme(newTheme);
+      storeTheme(newTheme);
       return { theme: newTheme };
     }),
   

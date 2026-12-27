@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import AuthenticatedLayout from '../components/AuthenticatedLayout';
 import { useOrganization } from '../contexts/OrganizationContext';
+import { useRouteOrganization } from '../hooks/useRouteOrganization';
 import organizationApi, {
   OrganizationSettingsDetail,
   OrganizationDateFormat,
@@ -11,16 +12,14 @@ import organizationApi, {
 } from '../api/organizationApi';
 import { SUPPORTED_LANGUAGES } from '../config/languages';
 import { AlertCircle, Loader2, Archive, CheckCircle2 } from 'lucide-react';
+import { isOrganizationReadOnly, organizationReadOnlyLabel } from '../utils/organizationReadOnly';
 
 const OrganizationSettingsPage: React.FC = () => {
   const { organizationId } = useParams<{ organizationId: string }>();
   const navigate = useNavigate();
   const {
-    activeOrganizationId,
     activeOrganization,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -39,14 +38,9 @@ const OrganizationSettingsPage: React.FC = () => {
   const [saved, setSaved] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
-
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
-  const canEdit = hasPermission('organization:update') && activeOrganization?.status !== 'archived';
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
+  const canEdit = hasPermission('organization:update') && !isOrganizationReadOnly(activeOrganization?.status);
 
   const applySettings = (s: OrganizationSettingsDetail) => {
     setSettings(s);
@@ -135,7 +129,7 @@ const OrganizationSettingsPage: React.FC = () => {
     setSaveError(null);
   };
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -148,7 +142,7 @@ const OrganizationSettingsPage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -175,16 +169,16 @@ const OrganizationSettingsPage: React.FC = () => {
           <p className="page-subtitle">Regional and display preferences for {activeOrganization.name}.</p>
         </div>
 
-        {activeOrganization.status === 'archived' && (
+        {isOrganizationReadOnly(activeOrganization.status) && (
           <div className="flex items-start gap-2.5 bg-amber-50 dark:bg-future-warning/10 border border-amber-200 dark:border-future-warning/20 rounded-lg p-4 mb-6">
             <Archive size={18} className="text-mentor-warning mt-0.5 shrink-0" />
             <p className="text-sm text-amber-800 dark:text-future-warning">
-              This organization is archived. Settings are read-only.
+              This organization is {organizationReadOnlyLabel(activeOrganization.status)}. Settings are read-only.
             </p>
           </div>
         )}
 
-        {!canEdit && activeOrganization.status !== 'archived' && (
+        {!canEdit && !isOrganizationReadOnly(activeOrganization.status) && (
           <div className="flex items-start gap-2.5 bg-mentor-surface dark:bg-future-elevated border border-mentor-border dark:border-future-border rounded-lg p-4 mb-6">
             <AlertCircle size={18} className="text-mentor-text-muted mt-0.5 shrink-0" />
             <p className="text-sm text-mentor-text-secondary">

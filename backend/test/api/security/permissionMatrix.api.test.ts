@@ -61,7 +61,16 @@ const SERVICE_AUTHORIZED_ORG_ROUTES: Record<string, string> = {
  * must get exactly this denial, so any change in behaviour is caught. Empty since QA-BL-038 aligned the
  * recruiter and trainer invitation-list routes with their service (members:manage).
  */
-const SERVICE_STRICTER_THAN_ROUTE: Record<string, { target: string; roles: OrganizationMemberRole[]; reason: string }> = {};
+const SERVICE_STRICTER_THAN_ROUTE: Record<string, { target: string; roles: OrganizationMemberRole[]; reason: string }> = {
+  // Phase 2C: management batch readiness is owner/admin only in the service (QA-BL-077); trainers use the
+  // assignment-scoped /trainer-batches/:batchId/readiness route. No owner/admin-only view permission exists to
+  // express this at the route (organization:update would wrongly block archived-organization reads).
+  'GET /api/v1/organizations/:organizationId/batches/:batchId/readiness': {
+    target: 'institute',
+    roles: [OrganizationMemberRole.TRAINER, OrganizationMemberRole.RECRUITER],
+    reason: 'QA-BL-077: management batch readiness is owner/admin only (InstituteBatchReadinessService)',
+  },
+};
 
 /** Public path patterns that are intentionally unauthenticated. Anything else without `auth` fails. */
 const PUBLIC_ALLOWED: RegExp[] = [
@@ -72,6 +81,8 @@ const PUBLIC_ALLOWED: RegExp[] = [
   /^(GET|POST|PUT) \/api\/v1\/public\/employer-interview-invitations\/:token(\/.*)?$/,
   /^GET \/api\/v1\/organization-invitations\/:token$/,
   /^POST \/api\/v1\/organization-invitations\/:token\/activate$/,
+  // QA-6B student consent flow: only the preview is public (accept/decline require a verified sign-in).
+  /^GET \/api\/v1\/student-link-invitations\/:token$/,
   /^POST \/api\/v1\/(billing\/webhooks\/razorpay|webhooks\/email\/resend)$/,
   /^GET \/api\/v1\/(subscription\/plans|billing\/credit-packs|privacy\/policy-config)$/,
   /^GET \/api\/v1\/dev-storage\/read$/,

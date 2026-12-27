@@ -1,5 +1,5 @@
 import { renderEmailLayout, renderPlainTextFooter } from './layout';
-import { escapeHtml } from './escapeHtml';
+import { escapeHtml, singleLine } from './escapeHtml';
 import { EMAIL_FROM_NAME } from './brand';
 import { RenderedEmail } from './passwordReset';
 
@@ -24,7 +24,7 @@ export function renderEmployerInterviewInvitationEmail(params: EmployerInterview
   const roleLine = params.jobTitle ? ` for the <strong>${escapeHtml(params.jobTitle)}</strong> role` : '';
   const expiryDate = params.expiresAt.toLocaleString('en-US', { year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
-  const subject = `Your interview invitation from ${params.organizationName}`;
+  const subject = `Your interview invitation from ${singleLine(params.organizationName)}`;
 
   const messageBlock = params.invitationMessage
     ? `<p style="margin:16px 0 0;padding:12px 16px;background-color:#F8FAF9;border-radius:8px;color:#374151;font-size:14px;">${escapeHtml(params.invitationMessage)}</p>`

@@ -1,6 +1,6 @@
 import { Types } from 'mongoose';
 import Organization, { IOrganization } from '../models/Organization.model';
-import EmployerCandidate from '../models/EmployerCandidate.model';
+import EmployerCandidate, { IEmployerCandidate } from '../models/EmployerCandidate.model';
 import EmployerCandidateResumeSource from '../models/EmployerCandidateResumeSource.model';
 import { PrivacyActionAudit } from '../models/PrivacyActionAudit.model';
 import { EmployerCandidateSource, EmployerCandidateStatus, EMPLOYER_CANDIDATE_STATUS_TRANSITIONS } from '../constants/employerCandidate';
@@ -10,6 +10,18 @@ import { OrganizationPermission, hasOrganizationPermission } from '../constants/
 import { ApiError } from '../utils/ApiError';
 import { fileStorageService } from './FileStorageService';
 import { organizationProvisioningAuditService } from './OrganizationProvisioningAuditService';
+import { candidateIdentityLinkService } from './CandidateIdentityLinkService';
+import {
+  candidateAnonymizationService,
+  anonymizedCandidateEmail,
+  ANONYMIZED_FIRST_NAME,
+  ANONYMIZED_LAST_NAME,
+  isAnonymizedCandidate,
+} from './CandidateAnonymizationService';
+import { isReservedPlaceholderEmail } from '../utils/deletionPlaceholder';
+
+/** QA-BL-137: stable code for an edit refused because the candidate has been anonymized. */
+export const CANDIDATE_ANONYMIZED_ERROR_CODE = 'CANDIDATE_ANONYMIZED';
 
 const MAX_TAGS = 20;
 const MAX_TAG_LENGTH = 50;
@@ -32,13 +44,14 @@ interface CandidateFields {
   currentCompany?: string;
   currentTitle?: string;
   location?: string;
-  totalExperienceYears?: number;
+  // QA-5: `null` (update only; the create validators refuse it) clears an optional numeric field.
+  totalExperienceYears?: number | null;
   linkedinUrl?: string;
   portfolioUrl?: string;
   githubUrl?: string;
-  noticePeriodDays?: number;
-  currentSalary?: number;
-  expectedSalary?: number;
+  noticePeriodDays?: number | null;
+  currentSalary?: number | null;
+  expectedSalary?: number | null;
   salaryCurrency?: string;
   source?: EmployerCandidateSource;
   notes?: string;
@@ -50,7 +63,7 @@ interface CandidateFields {
  * exactly: the `requireOrganizationPermission` middleware (8D) resolves the
  * caller's trusted role onto the request, and these methods take that
  * already-trusted `organizationId`/`actingRole`. Company-only: an INSTITUTE
- * organization gets 400 from every method here. Reads use ORGANIZATION_VIEW;
+ * organization gets 400 from every method here. Reads use CANDIDATES_VIEW (QA-BL-006);
  * mutations use INTERVIEWS_MANAGE. No resume upload/parsing, job/application
  * linkage, screening/ranking, or AI happens here — this is manually-entered
  * candidate metadata only.
@@ -64,7 +77,7 @@ export class EmployerCandidateService {
     candidates: Array<Record<string, unknown>>;
     pagination: { page: number; limit: number; total: number; pages: number };
   }> {
-    this.assertHasPermission(actingRole, OrganizationPermission.ORGANIZATION_VIEW);
+    this.assertHasPermission(actingRole, OrganizationPermission.CANDIDATES_VIEW);
     const organization = await this.getOrganizationById(organizationId);
     this.assertIsCompany(organization);
 
@@ -90,7 +103,7 @@ export class EmployerCandidateService {
 
     const skip = (params.page - 1) * params.limit;
     const [candidates, total] = await Promise.all([
-      EmployerCandidate.find(filter).sort({ createdAt: -1 }).skip(skip).limit(params.limit).lean(),
+      EmployerCandidate.find(filter).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(params.limit).lean(),
       EmployerCandidate.countDocuments(filter),
     ]);
 
@@ -105,7 +118,7 @@ export class EmployerCandidateService {
     actingRole: OrganizationMemberRole,
     candidateId: string
   ): Promise<Record<string, unknown>> {
-    this.assertHasPermission(actingRole, OrganizationPermission.ORGANIZATION_VIEW);
+    this.assertHasPermission(actingRole, OrganizationPermission.CANDIDATES_VIEW);
     const organization = await this.getOrganizationById(organizationId);
     this.assertIsCompany(organization);
 
@@ -167,7 +180,7 @@ export class EmployerCandidateService {
         notes: fields.notes?.trim() || undefined,
         tags: this.cleanTags(fields.tags),
         createdByMembershipId: new Types.ObjectId(creatorMembershipId),
-      });
+      } as Partial<IEmployerCandidate>);
 
       await organizationProvisioningAuditService.record('candidate_added', {
         actorUserId,
@@ -189,7 +202,8 @@ export class EmployerCandidateService {
    * createdByMembershipId/timestamps are never accepted here (rejected at
    * the route validator). The dedicated status endpoint is the only status
    * transition path. An archived candidate is read-only — restore it to
-   * active first.
+   * active first. An anonymized candidate is permanently read-only here
+   * (409 CANDIDATE_ANONYMIZED, QA-BL-137).
    */
   async updateCandidate(
     organizationId: string,
@@ -211,6 +225,11 @@ export class EmployerCandidateService {
       throw new ApiError(404, 'Candidate not found');
     }
     this.assertCandidateEditable(candidate.status);
+    // QA-BL-137: an anonymized candidate is terminal for personal data — editing it would re-add personal data while
+    // the row still reports anonymized: true. Decided by the shared explicit-state check (QA-BL-128), never by email.
+    if (isAnonymizedCandidate(candidate)) {
+      throw new ApiError(409, 'This candidate has been anonymized and can no longer be edited', undefined, CANDIDATE_ANONYMIZED_ERROR_CODE);
+    }
 
     if (fields.firstName !== undefined) {
       const trimmed = fields.firstName.trim();
@@ -222,21 +241,32 @@ export class EmployerCandidateService {
       if (!trimmed) throw new ApiError(400, 'lastName cannot be empty');
       candidate.lastName = trimmed;
     }
-    if (fields.email !== undefined) {
+    // Re-submitting the stored address unchanged (e.g. a full-form save of an anonymized candidate) is not a change.
+    // QA-BL-046/047 (QA-6B): an email change moves the record away from the person who proved the old address, so
+    // the durable link is removed in the same save; the new address must claim again with a new invitation.
+    let unlinkedUserId: Types.ObjectId | undefined;
+    if (fields.email !== undefined && fields.email.trim().toLowerCase() !== candidate.email) {
       candidate.email = this.normalizeAndValidateEmail(fields.email);
+      if (candidate.linkedUserId) {
+        unlinkedUserId = candidate.linkedUserId;
+        candidate.linkedUserId = undefined;
+        candidate.linkedAt = undefined;
+        candidate.linkMethod = undefined;
+      }
     }
     if (fields.phone !== undefined) candidate.phone = fields.phone.trim() || undefined;
     if (fields.headline !== undefined) candidate.headline = fields.headline.trim() || undefined;
     if (fields.currentCompany !== undefined) candidate.currentCompany = fields.currentCompany.trim() || undefined;
     if (fields.currentTitle !== undefined) candidate.currentTitle = fields.currentTitle.trim() || undefined;
     if (fields.location !== undefined) candidate.location = fields.location.trim() || undefined;
-    if (fields.totalExperienceYears !== undefined) candidate.totalExperienceYears = fields.totalExperienceYears;
+    // QA-5: null clears the optional numeric field (stored as unset, like a cleared text field).
+    if (fields.totalExperienceYears !== undefined) candidate.totalExperienceYears = fields.totalExperienceYears ?? undefined;
     if (fields.linkedinUrl !== undefined) candidate.linkedinUrl = fields.linkedinUrl.trim() || undefined;
     if (fields.portfolioUrl !== undefined) candidate.portfolioUrl = fields.portfolioUrl.trim() || undefined;
     if (fields.githubUrl !== undefined) candidate.githubUrl = fields.githubUrl.trim() || undefined;
-    if (fields.noticePeriodDays !== undefined) candidate.noticePeriodDays = fields.noticePeriodDays;
-    if (fields.currentSalary !== undefined) candidate.currentSalary = fields.currentSalary;
-    if (fields.expectedSalary !== undefined) candidate.expectedSalary = fields.expectedSalary;
+    if (fields.noticePeriodDays !== undefined) candidate.noticePeriodDays = fields.noticePeriodDays ?? undefined;
+    if (fields.currentSalary !== undefined) candidate.currentSalary = fields.currentSalary ?? undefined;
+    if (fields.expectedSalary !== undefined) candidate.expectedSalary = fields.expectedSalary ?? undefined;
     if (fields.salaryCurrency !== undefined) candidate.salaryCurrency = fields.salaryCurrency.trim().toUpperCase() || undefined;
     if (fields.source !== undefined) candidate.source = fields.source;
     if (fields.notes !== undefined) candidate.notes = fields.notes.trim() || undefined;
@@ -252,6 +282,7 @@ export class EmployerCandidateService {
       }
       throw error;
     }
+    await candidateIdentityLinkService.recordUnlink(unlinkedUserId, { candidateId: candidate._id as Types.ObjectId, organizationId: organization._id as Types.ObjectId }, 'candidate_email_changed');
 
     return this.toDetail(candidate.toObject());
   }
@@ -323,10 +354,15 @@ export class EmployerCandidateService {
    * up scoped to `organizationId`), never a 403 that would confirm the
    * candidate exists in a different organization. Deletes every resume
    * file version (best-effort, its own retry) and anonymizes identifying
-   * fields IN PLACE — the candidate row itself is never deleted, and any
-   * `Interview` row referencing `employerCandidateId` is left completely
-   * untouched: that is the organization's own hiring-assessment business
-   * record, not the candidate's personal data to unilaterally erase.
+   * fields IN PLACE — the candidate row itself is never deleted. Every
+   * record derived from or linked to the candidate (parsed resumes, talent
+   * profile, invitations and their email delivery log, notes,
+   * communications, reports, and the organization's `Interview` rows for
+   * them) keeps its business content but loses the candidate's personal
+   * identifiers (QA-BL-053, see CandidateAnonymizationService). The related
+   * records are cleaned BEFORE the candidate row, so an interrupted run can
+   * be retried with the original identifiers still known; a repeat run is
+   * harmless.
    * Synchronous (not routed through the async job system) — this is a
    * small, single-candidate, bounded operation, and the one genuinely
    * retryable step (resume file delete) already gets its own retry via
@@ -365,12 +401,20 @@ export class EmployerCandidateService {
       candidateId: candidate._id,
     }).select('_id storedFileName storageProvider');
 
+    // Storage cleanup outcome is tracked, never assumed (Phase 2B): a file that
+    // could not be deleted is retried by STORAGE_DELETE_RETRY, but until then
+    // the anonymization is reported as partial, not as complete.
+    let storageDeletionsPending = 0;
+    let storageDeletionsFailed = 0;
     for (const source of resumeSources) {
       if (source.storageProvider) {
-        // Best-effort with its OWN retry (enqueues STORAGE_DELETE_RETRY on
-        // failure) — reused rather than a second retry mechanism.
         // eslint-disable-next-line no-await-in-loop
-        await fileStorageService.deleteFileBestEffort(source.storedFileName, `candidate privacy deletion (${candidate._id.toString()})`);
+        const outcome = await fileStorageService.deleteFileOrScheduleRetry(
+          source.storedFileName,
+          `candidate privacy deletion (${candidate._id.toString()})`
+        );
+        if (outcome === 'retry_scheduled') storageDeletionsPending += 1;
+        if (outcome === 'failed') storageDeletionsFailed += 1;
       }
       // A legacy pre-PR-STORAGE row (no storageProvider) points at local
       // disk — left as-is here, mirroring the same legacy-compatibility
@@ -380,25 +424,65 @@ export class EmployerCandidateService {
       await EmployerCandidateResumeSource.deleteMany({ organizationId: organization._id, candidateId: candidate._id });
     }
 
-    candidate.firstName = 'Deleted';
-    candidate.lastName = 'Candidate';
-    // Org-scoped irreversible placeholder — still satisfies the
-    // {organizationId, email} unique index since candidateId is unique.
-    candidate.email = `deleted.${candidate._id.toString()}@deleted.inv`;
-    candidate.phone = undefined;
-    candidate.notes = undefined;
-    candidate.linkedinUrl = undefined;
-    candidate.portfolioUrl = undefined;
-    candidate.githubUrl = undefined;
-    candidate.tags = undefined;
-    await candidate.save();
+    const auditFilter = { organizationId: organization._id, candidateId: candidate._id, action: 'candidate_anonymized' as const, requestedAt };
+    let related: Awaited<ReturnType<typeof candidateAnonymizationService.anonymizeRelatedRecords>>;
+    let anonymizedLinkUserId: Types.ObjectId | undefined;
+    try {
+      related = await candidateAnonymizationService.anonymizeRelatedRecords(candidate);
 
-    await PrivacyActionAudit.updateOne(
-      { organizationId: organization._id, candidateId: candidate._id, action: 'candidate_anonymized', requestedAt },
-      { $set: { status: 'completed', completedAt: new Date() } }
-    );
+      candidate.firstName = ANONYMIZED_FIRST_NAME;
+      candidate.lastName = ANONYMIZED_LAST_NAME;
+      // Org-scoped irreversible placeholder — still satisfies the
+      // {organizationId, email} unique index since candidateId is unique.
+      candidate.email = anonymizedCandidateEmail(candidate._id as Types.ObjectId);
+      candidate.phone = undefined;
+      candidate.headline = undefined;
+      candidate.currentCompany = undefined;
+      candidate.currentTitle = undefined;
+      candidate.location = undefined;
+      candidate.noticePeriodDays = undefined;
+      candidate.currentSalary = undefined;
+      candidate.expectedSalary = undefined;
+      candidate.salaryCurrency = undefined;
+      candidate.notes = undefined;
+      candidate.linkedinUrl = undefined;
+      candidate.portfolioUrl = undefined;
+      candidate.githubUrl = undefined;
+      candidate.tags = undefined;
+      // QA-BL-128: the explicit anonymization state, written in the same save as the placeholders. A repeat keeps the
+      // first timestamp (idempotent).
+      if (!candidate.anonymizedAt) candidate.anonymizedAt = new Date();
+      // QA-BL-046/047 (QA-6B): the portal link is removed in the same save that removes the personal data.
+      anonymizedLinkUserId = candidate.linkedUserId;
+      candidate.linkedUserId = undefined;
+      candidate.linkedAt = undefined;
+      candidate.linkMethod = undefined;
+      await candidate.save();
+    } catch (error) {
+      // Never left "processing" forever and never reported as success: the
+      // audit records the failure and the request fails, so it can be retried.
+      await PrivacyActionAudit.updateOne(auditFilter, {
+        $set: { status: 'failed', completedAt: new Date(), metadata: { stage: 'related_records', resumeFilesDeleted: resumeSources.length } },
+      });
+      throw error;
+    }
 
-    return this.toDetail(candidate.toObject());
+    await candidateIdentityLinkService.recordUnlink(anonymizedLinkUserId, { candidateId: candidate._id as Types.ObjectId, organizationId: organization._id as Types.ObjectId }, 'candidate_anonymized', actorUserId);
+
+    const cleanupComplete = storageDeletionsPending === 0 && storageDeletionsFailed === 0;
+    await PrivacyActionAudit.updateOne(auditFilter, {
+      // Counts only — never any of the removed values.
+      $set: {
+        status: cleanupComplete ? 'completed' : 'partial',
+        completedAt: new Date(),
+        metadata: { ...related, resumeFilesDeleted: resumeSources.length - storageDeletionsPending - storageDeletionsFailed, storageDeletionsPending, storageDeletionsFailed },
+      },
+    });
+
+    return {
+      ...this.toDetail(candidate.toObject()),
+      privacyCleanup: { status: cleanupComplete ? 'completed' : 'pending', storageDeletionsPending, storageDeletionsFailed },
+    };
   }
 
   /** An archived candidate is read-only through the generic update endpoint — it must be restored to active (via the status endpoint) before it can be edited again. */
@@ -413,14 +497,18 @@ export class EmployerCandidateService {
     if (!normalized || !SIMPLE_EMAIL_PATTERN.test(normalized)) {
       throw new ApiError(400, 'A valid email is required');
     }
+    // QA-BL-128: the deletion-placeholder domains are reserved, so a real candidate can never look anonymized.
+    if (isReservedPlaceholderEmail(normalized)) {
+      throw new ApiError(400, 'This email address is reserved and cannot be used for a candidate');
+    }
     return normalized;
   }
 
-  private assertSalaryIntegrity(currentSalary?: number, expectedSalary?: number): void {
-    if (currentSalary !== undefined && currentSalary < 0) {
+  private assertSalaryIntegrity(currentSalary?: number | null, expectedSalary?: number | null): void {
+    if (currentSalary != null && currentSalary < 0) {
       throw new ApiError(400, 'currentSalary cannot be negative');
     }
-    if (expectedSalary !== undefined && expectedSalary < 0) {
+    if (expectedSalary != null && expectedSalary < 0) {
       throw new ApiError(400, 'expectedSalary cannot be negative');
     }
   }
@@ -495,6 +583,9 @@ export class EmployerCandidateService {
       status: candidate.status,
       notes: candidate.notes,
       tags: candidate.tags,
+      // QA-BL-128: explicit anonymization state for clients — never infer it from the email.
+      anonymized: isAnonymizedCandidate(candidate),
+      anonymizedAt: candidate.anonymizedAt,
       createdByMembershipId: candidate.createdByMembershipId.toString(),
       createdAt: candidate.createdAt,
       updatedAt: candidate.updatedAt,

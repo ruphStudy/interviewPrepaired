@@ -453,7 +453,8 @@ export function validateEvaluation(
     validateEvaluationResult(result);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      errors.push(...error.errors.map((e) => `${e.path.join('.')}: ${e.message}`));
+      // `issues` exists in zod 3 and 4 (zod 4 removed the `errors` alias).
+      errors.push(...error.issues.map((e) => `${e.path.join('.')}: ${e.message}`));
     }
   }
 

@@ -10,6 +10,7 @@ import { instituteStudentInterviewAssignmentService } from './InstituteStudentIn
 import { InterviewService } from './InterviewService';
 import { placementReadinessService } from './PlacementReadinessService';
 import { ApiError } from '../utils/ApiError';
+import { interviewOverallScore, INTERVIEW_OVERALL_SCORE_FIELDS } from '../utils/interviewOverallScore';
 
 // Matches InterviewController's/InstituteStudentInterviewAssignmentService's convention.
 const interviewService = new InterviewService();
@@ -298,7 +299,7 @@ export class StudentPortalService {
 
     const skip = (page - 1) * limit;
     const [assignments, total] = await Promise.all([
-      InstituteStudentInterviewAssignment.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+      InstituteStudentInterviewAssignment.find(filter).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit).lean(),
       InstituteStudentInterviewAssignment.countDocuments(filter),
     ]);
 
@@ -423,7 +424,7 @@ export class StudentPortalService {
 
     const skip = (page - 1) * limit;
     const [assignments, total] = await Promise.all([
-      InstituteStudentInterviewAssignment.find(filter).sort({ updatedAt: -1, createdAt: -1 }).skip(skip).limit(limit).lean(),
+      InstituteStudentInterviewAssignment.find(filter).sort({ updatedAt: -1, createdAt: -1, _id: -1 }).skip(skip).limit(limit).lean(),
       InstituteStudentInterviewAssignment.countDocuments(filter),
     ]);
 
@@ -441,7 +442,7 @@ export class StudentPortalService {
             organizationId: { $in: organizationIds },
             userId: new Types.ObjectId(userId),
           })
-            .select('organizationId completedAt finalReport.overallScore')
+            .select(`organizationId completedAt ${INTERVIEW_OVERALL_SCORE_FIELDS}`)
             .lean()
         : [];
     // Keyed by organizationId+interviewId — a score is only ever trusted
@@ -464,7 +465,8 @@ export class StudentPortalService {
         interviewId: a.interviewId ? a.interviewId.toString() : undefined,
         dueAt: a.dueAt,
         completedAt: interview?.completedAt,
-        score: interview?.finalReport?.overallScore,
+        // QA-BL-076: a completed interview is scored from its evaluations even before its report was opened.
+        score: interview?.completedAt ? interviewOverallScore(interview) : interview?.finalReport?.overallScore,
       };
     });
 

@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import rateLimit from 'express-rate-limit';
 import { createRateLimitHandler } from '../middleware/rateLimitHandler';
+import { createRateLimiter } from '../middleware/rateLimitStore';
 import { param, body } from 'express-validator';
 import organizationInvitationController from '../controllers/OrganizationInvitationController';
 import { protect, requireVerifiedEmail } from '../middleware/auth';
@@ -23,13 +23,16 @@ const activateValidation = [
 
 // Sets a real password on an unauthenticated request (guarded only by the
 // invitation token) — same abuse-protection posture as /auth/reset-password.
-const activateLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
-  handler: createRateLimitHandler({ limiter: 'activate', message: 'Too many activation attempts.' }),
-});
+const activateLimiter = createRateLimiter(
+  {
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: createRateLimitHandler({ limiter: 'activate', message: 'Too many activation attempts.' }),
+  },
+  { name: 'activate', failureMode: 'closed' }
+);
 
 // GET /api/v1/organization-invitations/:token — public, no auth. Lets a
 // not-yet-registered invitee preview what they're accepting.

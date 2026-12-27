@@ -2,6 +2,8 @@ import { Types } from 'mongoose';
 import Organization, { IOrganization } from '../models/Organization.model';
 import EmployerCandidate from '../models/EmployerCandidate.model';
 import { EmployerCandidateStatus } from '../constants/employerCandidate';
+import { CANDIDATE_ANONYMIZATION_STATE_SELECT, isAnonymizedCandidate } from './CandidateAnonymizationService';
+import { CANDIDATE_ANONYMIZED_ERROR_CODE } from './EmployerCandidateService';
 import EmployerCandidateResumeSource from '../models/EmployerCandidateResumeSource.model';
 import { EmployerCandidateResumeSourceType, MAX_RESUME_FILE_SIZE_BYTES, MAX_RESUME_HISTORY_LIMIT } from '../constants/employerCandidateResume';
 import { OrganizationType, OrganizationStatus } from '../constants/organization';
@@ -17,6 +19,8 @@ const MAX_VERSION_CREATE_ATTEMPTS = 3;
 interface CandidateRef {
   _id: Types.ObjectId;
   status: EmployerCandidateStatus;
+  /** QA-BL-139 (7): anonymized (explicit anonymizedAt, or full legacy evidence). */
+  anonymized: boolean;
 }
 
 interface ResumeUploadInput {
@@ -36,7 +40,7 @@ export type ResumeAccess =
  * storage in PR-STORAGE-3) — NO AI parsing/text extraction happens here
  * (18C). Every operation verifies the organization exists, is a COMPANY,
  * and that the candidate belongs to that EXACT organization before
- * touching any resume row. Reads use ORGANIZATION_VIEW; the upload
+ * touching any resume row. Reads use CANDIDATES_VIEW (QA-BL-006); the upload
  * mutation uses INTERVIEWS_MANAGE. Mirrors EmployerJobDescriptionService's
  * versioning pattern exactly (17A).
  *
@@ -58,7 +62,7 @@ export class EmployerCandidateResumeService {
     actingRole: OrganizationMemberRole,
     candidateId: string
   ): Promise<{ current: Record<string, unknown> | null; history: Array<Record<string, unknown>> }> {
-    this.assertHasPermission(actingRole, OrganizationPermission.ORGANIZATION_VIEW);
+    this.assertHasPermission(actingRole, OrganizationPermission.CANDIDATES_VIEW);
     const organization = await this.getOrganizationById(organizationId);
     this.assertIsCompany(organization);
     const candidate = await this.getCandidateInOrganization(organization._id, candidateId);
@@ -81,7 +85,7 @@ export class EmployerCandidateResumeService {
     candidateId: string,
     resumeSourceId: string
   ): Promise<Record<string, unknown>> {
-    this.assertHasPermission(actingRole, OrganizationPermission.ORGANIZATION_VIEW);
+    this.assertHasPermission(actingRole, OrganizationPermission.CANDIDATES_VIEW);
     const organization = await this.getOrganizationById(organizationId);
     this.assertIsCompany(organization);
     const candidate = await this.getCandidateInOrganization(organization._id, candidateId);
@@ -107,7 +111,7 @@ export class EmployerCandidateResumeService {
     candidateId: string,
     resumeSourceId: string
   ): Promise<ResumeAccess> {
-    this.assertHasPermission(actingRole, OrganizationPermission.ORGANIZATION_VIEW);
+    this.assertHasPermission(actingRole, OrganizationPermission.CANDIDATES_VIEW);
     const organization = await this.getOrganizationById(organizationId);
     this.assertIsCompany(organization);
     const candidate = await this.getCandidateInOrganization(organization._id, candidateId);
@@ -149,7 +153,7 @@ export class EmployerCandidateResumeService {
       throw new ApiError(400, 'Uploaded file is empty');
     }
     if (input.fileSize > MAX_RESUME_FILE_SIZE_BYTES) {
-      throw new ApiError(400, `Resume file exceeds the maximum size of ${Math.floor(MAX_RESUME_FILE_SIZE_BYTES / (1024 * 1024))}MB`, undefined, 'FILE_TOO_LARGE');
+      throw new ApiError(413, `Resume file exceeds the maximum size of ${Math.floor(MAX_RESUME_FILE_SIZE_BYTES / (1024 * 1024))}MB`, undefined, 'FILE_TOO_LARGE');
     }
 
     const organization = await this.getOrganizationById(organizationId);
@@ -248,15 +252,21 @@ export class EmployerCandidateResumeService {
 
   /** Exact {_id, organizationId} match only — never findById(candidateId) alone. */
   private async getCandidateInOrganization(organizationId: Types.ObjectId, candidateId: string): Promise<CandidateRef> {
-    const candidate = await EmployerCandidate.findOne({ _id: candidateId, organizationId }).select('_id status').lean();
+    const candidate = await EmployerCandidate.findOne({ _id: candidateId, organizationId })
+      .select(`status ${CANDIDATE_ANONYMIZATION_STATE_SELECT}`)
+      .lean();
     if (!candidate) {
       throw new ApiError(404, 'Candidate not found');
     }
-    return { _id: candidate._id as Types.ObjectId, status: candidate.status };
+    return { _id: candidate._id as Types.ObjectId, status: candidate.status, anonymized: isAnonymizedCandidate(candidate) };
   }
 
   /** An archived candidate's resume history remains readable, but no new version can be uploaded — restore it to active first. */
   private assertCandidateMutable(candidate: CandidateRef): void {
+    // QA-BL-139 (7): personal data is never written back onto an anonymized candidate (same refusal as updateCandidate).
+    if (candidate.anonymized) {
+      throw new ApiError(409, 'This candidate has been anonymized — uploading a resume is disabled', undefined, CANDIDATE_ANONYMIZED_ERROR_CODE);
+    }
     if (candidate.status === EmployerCandidateStatus.ARCHIVED) {
       throw new ApiError(409, 'This candidate is archived — uploading a resume is disabled');
     }

@@ -110,6 +110,7 @@ export class InstitutePeopleImportService {
     const results: PeopleImportResultRow[] = [];
     let created = 0;
     let linkedExisting = 0;
+    let notLinked = 0;
     let alreadyExisted = 0;
     let invited = 0;
     let conflict = 0;
@@ -154,6 +155,12 @@ export class InstitutePeopleImportService {
           if (outcome.accountLinkStatus === 'linked_new_user') {
             results.push({ index: row.index, email: row.email, userType: row.userType, outcome: 'created' });
             created += 1;
+          } else if (outcome.accountLinkStatus !== 'linked_existing_user') {
+            // QA-BL-009 (QA-5C): the roster row exists but no account was linked (e.g. a person's own existing account,
+            // which needs their consent) — reported as created, with the reason, never as "linked".
+            results.push({ index: row.index, email: row.email, userType: row.userType, outcome: 'created', error: outcome.linkError });
+            created += 1;
+            notLinked += 1;
           } else {
             results.push({ index: row.index, email: row.email, userType: row.userType, outcome: 'linked_existing' });
             linkedExisting += 1;
@@ -169,10 +176,10 @@ export class InstitutePeopleImportService {
     await organizationProvisioningAuditService.record('people_import_completed', {
       actorUserId,
       organizationId,
-      metadata: { total: classified.length, created, linkedExisting, alreadyExisted, invited, conflict, failed },
+      metadata: { total: classified.length, created, linkedExisting, notLinked, alreadyExisted, invited, conflict, failed },
     });
 
-    return { total: classified.length, created, linkedExisting, alreadyExisted, invited, conflict, failed, results };
+    return { total: classified.length, created, linkedExisting, notLinked, alreadyExisted, invited, conflict, failed, results };
   }
 
   /** Generates the downloadable import template as a CSV buffer (Content-Type text/csv) — minimum columns per PR-PEOPLE-1 §6, exact allowed userType values only. */

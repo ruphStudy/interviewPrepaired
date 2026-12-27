@@ -38,7 +38,7 @@ export class EmployerInterviewSessionService {
       return null;
     }
 
-    const invitation = await EmployerInterviewInvitation.findOne({ _id: invitationDetail.id, organizationId: organization._id }).select(
+    const invitation = await EmployerInterviewInvitation.findOne({ _id: invitationDetail.id as string, organizationId: organization._id }).select(
       'interviewId'
     );
     if (!invitation?.interviewId) {
@@ -79,7 +79,7 @@ export class EmployerInterviewSessionService {
       return null;
     }
 
-    const invitation = await EmployerInterviewInvitation.findOne({ _id: invitationDetail.id, organizationId: organization._id }).select(
+    const invitation = await EmployerInterviewInvitation.findOne({ _id: invitationDetail.id as string, organizationId: organization._id }).select(
       'interviewId'
     );
     if (!invitation?.interviewId) {
@@ -118,7 +118,7 @@ export class EmployerInterviewSessionService {
       return null;
     }
 
-    const invitation = await EmployerInterviewInvitation.findOne({ _id: invitationDetail.id, organizationId: organization._id }).select(
+    const invitation = await EmployerInterviewInvitation.findOne({ _id: invitationDetail.id as string, organizationId: organization._id }).select(
       'interviewId'
     );
     if (!invitation?.interviewId) {
@@ -157,7 +157,7 @@ export class EmployerInterviewSessionService {
       throw new ApiError(404, 'Interview session not found');
     }
 
-    const invitation = await EmployerInterviewInvitation.findOne({ _id: invitationDetail.id, organizationId: organization._id }).select(
+    const invitation = await EmployerInterviewInvitation.findOne({ _id: invitationDetail.id as string, organizationId: organization._id }).select(
       'interviewId'
     );
     if (!invitation?.interviewId) {

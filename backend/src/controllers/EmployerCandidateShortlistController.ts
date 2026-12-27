@@ -28,7 +28,7 @@ export class EmployerCandidateShortlistController {
     res.status(200).json(successResponse('Candidate shortlisted successfully', { decision }));
   });
 
-  /** GET /api/v1/organizations/:organizationId/applications/:applicationId/shortlist — requires ORGANIZATION_VIEW. */
+  /** GET /api/v1/organizations/:organizationId/applications/:applicationId/shortlist — requires CANDIDATES_VIEW (QA-BL-006). */
   public getApplicationShortlist = catchAsync(async (req: OrganizationAuthRequest, res: Response, _next: NextFunction) => {
     const context = req.organizationContext;
     if (!context) {
@@ -45,7 +45,7 @@ export class EmployerCandidateShortlistController {
     res.status(200).json(successResponse('Shortlist decision retrieved successfully', { decision }));
   });
 
-  /** GET /api/v1/organizations/:organizationId/jobs/:jobId/shortlist — requires ORGANIZATION_VIEW. */
+  /** GET /api/v1/organizations/:organizationId/jobs/:jobId/shortlist — requires CANDIDATES_VIEW (QA-BL-006). */
   public getJobShortlist = catchAsync(async (req: OrganizationAuthRequest, res: Response, _next: NextFunction) => {
     const context = req.organizationContext;
     if (!context) {

@@ -167,7 +167,7 @@ export class EmployerInterviewBlueprintService {
     const gapDetail = await employerCandidateScreeningGapService.getGaps(organizationId, actingRole, applicationId);
 
     const jdSnapshot = await EmployerJobIntelligenceSnapshot.findOne({
-      _id: screeningDetail.jdSnapshotId,
+      _id: screeningDetail.jdSnapshotId as string,
       organizationId: organization._id,
       jobId: application.jobId,
     });

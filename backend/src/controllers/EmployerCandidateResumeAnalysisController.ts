@@ -30,7 +30,7 @@ export class EmployerCandidateResumeAnalysisController {
     res.status(200).json(successResponse('Resume analyzed successfully', { analysis }));
   });
 
-  /** GET /api/v1/organizations/:organizationId/candidates/:candidateId/resumes/analysis — requires ORGANIZATION_VIEW. */
+  /** GET /api/v1/organizations/:organizationId/candidates/:candidateId/resumes/analysis — requires CANDIDATES_VIEW (QA-BL-006). */
   public getCurrentAnalysis = catchAsync(async (req: OrganizationAuthRequest, res: Response, _next: NextFunction) => {
     const context = req.organizationContext;
     if (!context) {
@@ -43,7 +43,7 @@ export class EmployerCandidateResumeAnalysisController {
     res.status(200).json(successResponse('Resume analysis retrieved successfully', { analysis }));
   });
 
-  /** GET /api/v1/organizations/:organizationId/candidates/:candidateId/resumes/:resumeSourceId/analysis — requires ORGANIZATION_VIEW. */
+  /** GET /api/v1/organizations/:organizationId/candidates/:candidateId/resumes/:resumeSourceId/analysis — requires CANDIDATES_VIEW (QA-BL-006). */
   public getAnalysisForSource = catchAsync(async (req: OrganizationAuthRequest, res: Response, _next: NextFunction) => {
     const context = req.organizationContext;
     if (!context) {

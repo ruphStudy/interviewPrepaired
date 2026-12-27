@@ -66,7 +66,7 @@ class OrganizationBillingOrderService {
 
     const [orders, total] = await Promise.all([
       PaymentOrder.find({ organizationId, buyerType: 'organization' })
-        .sort({ createdAt: -1 })
+        .sort({ createdAt: -1, _id: -1 })
         .skip((page - 1) * limit)
         .limit(limit),
       PaymentOrder.countDocuments({ organizationId, buyerType: 'organization' }),

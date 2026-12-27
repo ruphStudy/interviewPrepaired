@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AuthenticatedLayout from '../components/AuthenticatedLayout';
 import subscriptionApi, { CurrentSubscription, CreditTransaction, SubscriptionPlan } from '../api/subscriptionApi';
+import { planDisplayName } from '../utils/planLabel';
 import { Wallet, CalendarClock, AlertCircle, Loader2, History, ArrowUpRight, ArrowDownRight } from 'lucide-react';
 
 const getStatusBadgeClass = (status: CurrentSubscription['status']) => {
@@ -145,7 +146,7 @@ const AccountPage: React.FC = () => {
 
   return (
     <AuthenticatedLayout>
-      <main className="page-container py-8">
+      <div className="page-container py-8">
         <div className="page-header">
           <h1 className="page-title">Account &amp; Credits</h1>
           <p className="page-subtitle">Your plan, subscription status, and interview credit balance.</p>
@@ -217,28 +218,28 @@ const AccountPage: React.FC = () => {
             )}
 
             {subscription.status === 'past_due' && (
-              <div className="mt-4 flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-lg p-3">
-                <AlertCircle size={16} className="text-mentor-warning mt-0.5 shrink-0" />
-                <p className="text-sm text-amber-800">
+              <div className="alert alert-warning mt-4" role="status">
+                <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                <p>
                   We couldn't confirm your last payment. Your plan is still active for now.
                 </p>
               </div>
             )}
 
             {subscription.cancelAtPeriodEnd && subscription.status !== 'expired' && (
-              <div className="mt-4 flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-lg p-3">
-                <AlertCircle size={16} className="text-mentor-warning mt-0.5 shrink-0" />
-                <p className="text-sm text-amber-800">
+              <div className="alert alert-warning mt-4" role="status">
+                <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                <p>
                   Your plan remains active until {formatDate(subscription.currentPeriodEnd)}.
                 </p>
               </div>
             )}
 
             {subscription.pendingPlanCode && !subscription.cancelAtPeriodEnd && (
-              <div className="mt-4 flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-lg p-3">
-                <AlertCircle size={16} className="text-mentor-warning mt-0.5 shrink-0" />
-                <p className="text-sm text-amber-800">
-                  Scheduled to move to <strong>{subscription.pendingPlanCode}</strong> on{' '}
+              <div className="alert alert-warning mt-4" role="status">
+                <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                <p>
+                  Scheduled to move to <strong>{planDisplayName(subscription.pendingPlanCode, { name: subscription.pendingPlanName })}</strong> on{' '}
                   {formatDate(subscription.pendingPlanEffectiveAt)}.
                 </p>
               </div>
@@ -314,7 +315,7 @@ const AccountPage: React.FC = () => {
             </div>
           )}
         </div>
-      </main>
+      </div>
     </AuthenticatedLayout>
   );
 };

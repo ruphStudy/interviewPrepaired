@@ -1,15 +1,21 @@
 version: '3.8'
 
+# QA-BL-452: no credentials or secrets are written in this file. Every secret comes from the shell environment or
+# an untracked .env file next to this file; `docker compose` refuses to start while a required one is missing.
+#   MONGO_ROOT_USERNAME, MONGO_ROOT_PASSWORD  - MongoDB root account created on first start of an empty volume
+#   MONGODB_URI   - the API's connection string, e.g. mongodb://<user>:<password>@mongodb:27017/interview-coach?authSource=admin
+#   JWT_SECRET    - at least 32 random characters (placeholders are refused by the production gate)
+# MongoDB publishes no host port: only containers on app-network can reach it.
+# Validate without starting anything: docker compose config --quiet
+
 services:
   mongodb:
     image: mongo:7.0
     container_name: interview-coach-mongodb
     restart: unless-stopped
-    ports:
-      - '27017:27017'
     environment:
-      MONGO_INITDB_ROOT_USERNAME: admin
-      MONGO_INITDB_ROOT_PASSWORD: password
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:?set MONGO_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?set MONGO_ROOT_PASSWORD}
       MONGO_INITDB_DATABASE: interview-coach
     volumes:
       - mongodb_data:/data/db
@@ -27,11 +33,13 @@ services:
     environment:
       NODE_ENV: production
       PORT: 5000
-      MONGODB_URI: mongodb://admin:password@mongodb:27017/interview-coach?authSource=admin
-      JWT_SECRET: your-secret-key-change-in-production
+      MONGODB_URI: ${MONGODB_URI:?set MONGODB_URI}
+      # NODE_ENV=production connects with MONGODB_URI_PROD (environment.ts); both come from the one required variable.
+      MONGODB_URI_PROD: ${MONGODB_URI:?set MONGODB_URI}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
       JWT_EXPIRE: 7d
       OPENAI_API_KEY: ${OPENAI_API_KEY}
-      CORS_ORIGIN: http://localhost:3000
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
       RATE_LIMIT_WINDOW_MS: 900000
       RATE_LIMIT_MAX_REQUESTS: 100
       LOG_LEVEL: info
@@ -46,7 +54,7 @@ services:
     networks:
       - app-network
     volumes:
-      - ./logs:/app/logs
+      - backend_logs:/app/logs
 
   # Optional separate job-poller process (PR-OPS-4) — NOT started by default
   # (`docker compose up` without `--profile worker` skips it); only useful
@@ -63,8 +71,10 @@ services:
       - worker
     environment:
       NODE_ENV: production
-      MONGODB_URI: mongodb://admin:password@mongodb:27017/interview-coach?authSource=admin
-      JWT_SECRET: your-secret-key-change-in-production
+      MONGODB_URI: ${MONGODB_URI:?set MONGODB_URI}
+      # NODE_ENV=production connects with MONGODB_URI_PROD (environment.ts); both come from the one required variable.
+      MONGODB_URI_PROD: ${MONGODB_URI:?set MONGODB_URI}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
       LOG_LEVEL: info
       SENTRY_DSN: ${SENTRY_DSN:-}
     depends_on:
@@ -72,10 +82,12 @@ services:
     networks:
       - app-network
     volumes:
-      - ./logs:/app/logs
+      - backend_logs:/app/logs
 
 volumes:
   mongodb_data:
+  # Named volume (not a host bind mount): it inherits the image's node-owned /app/logs, so the non-root API can write.
+  backend_logs:
 
 networks:
   app-network:

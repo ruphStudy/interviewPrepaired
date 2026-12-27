@@ -71,7 +71,7 @@ const HistoryPage: React.FC = () => {
 
   return (
     <AuthenticatedLayout>
-      <main className="page-container py-8">
+      <div className="page-container py-8">
         <div className="page-header flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="page-title">Interview History</h1>
@@ -189,7 +189,7 @@ const HistoryPage: React.FC = () => {
             </div>
           )}
         </div>
-      </main>
+      </div>
     </AuthenticatedLayout>
   );
 };

@@ -5,6 +5,12 @@
  * STUDENT [6-10], EMAIL LINKING [14-16], MULTI-CONTEXT [17-19].
  */
 
+jest.mock('../../models/OrganizationProvisioningAudit.model', () => ({
+  __esModule: true,
+  // QA-5C (QA-BL-009): the account is treated as one this institute created (provenance present), the case these
+  // tests cover; a person's own account is refused (backend/test/api/organizations/qa5cMembershipRoles.api.test.ts).
+  OrganizationProvisioningAudit: { exists: jest.fn().mockResolvedValue({ _id: 'provenance1' }), create: jest.fn().mockResolvedValue({}) },
+}));
 jest.mock('../../models/Organization.model', () => ({
   __esModule: true,
   default: { findById: jest.fn() },

@@ -55,7 +55,7 @@ export class EmployerCandidateScreeningService {
     actingRole: OrganizationMemberRole,
     applicationId: string
   ): Promise<Record<string, unknown> | null> {
-    this.assertHasPermission(actingRole, OrganizationPermission.ORGANIZATION_VIEW);
+    this.assertHasPermission(actingRole, OrganizationPermission.CANDIDATES_VIEW);
     const organization = await this.getOrganizationById(organizationId);
     this.assertIsCompany(organization);
 
@@ -86,7 +86,7 @@ export class EmployerCandidateScreeningService {
     actingRole: OrganizationMemberRole,
     applicationId: string
   ): Promise<{ screenings: Array<Record<string, unknown>> }> {
-    this.assertHasPermission(actingRole, OrganizationPermission.ORGANIZATION_VIEW);
+    this.assertHasPermission(actingRole, OrganizationPermission.CANDIDATES_VIEW);
     const organization = await this.getOrganizationById(organizationId);
     this.assertIsCompany(organization);
 

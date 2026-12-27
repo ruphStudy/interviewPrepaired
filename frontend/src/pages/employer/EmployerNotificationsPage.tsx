@@ -2,14 +2,25 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import AuthenticatedLayout from '../../components/AuthenticatedLayout';
 import { useOrganization } from '../../contexts/OrganizationContext';
+import { useRouteOrganization } from '../../hooks/useRouteOrganization';
 import employerApi, { EmployerCollaborationNotificationItem } from '../../api/employerApi';
 import { AlertCircle, Loader2, Bell } from 'lucide-react';
+import { isOrganizationReadOnly } from '../../utils/organizationReadOnly';
 
 const formatDateTime = (value: string) => new Date(value).toLocaleString();
 
 const notificationLabel = (n: EmployerCollaborationNotificationItem): string => {
   const name = n.actor.displayName || 'Someone';
   return n.type === 'note_mention' ? `${name} mentioned you in an internal note` : `${name} added you as a collaborator`;
+};
+
+/**
+ * QA-BL-166: a caller without candidates:view gets items with no `candidate`
+ * object (QA-BL-135 redaction) — show a neutral label, never candidate data.
+ */
+const notificationCandidateLabel = (n: EmployerCollaborationNotificationItem): string => {
+  if (n.candidateDetailsRestricted || !n.candidate) return 'Candidate details restricted';
+  return n.candidate.firstName ? `${n.candidate.firstName} ${n.candidate.lastName ?? ''}`.trim() : 'Candidate';
 };
 
 /**
@@ -21,11 +32,8 @@ const EmployerNotificationsPage: React.FC = () => {
   const { organizationId } = useParams<{ organizationId: string }>();
   const navigate = useNavigate();
   const {
-    activeOrganizationId,
     activeOrganization,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -36,14 +44,12 @@ const EmployerNotificationsPage: React.FC = () => {
   const [tab, setTab] = useState<'all' | 'unread'>('all');
   const [markingAllRead, setMarkingAllRead] = useState(false);
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
-
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
   const canView = hasPermission('organization:view');
+  // QA-BL-310: an archived or suspended organization is read-only (the backend refuses marking notifications read with 409),
+  // so no mark-read control is offered and opening a notification only navigates.
+  const isReadOnly = isOrganizationReadOnly(activeOrganization?.status);
 
   const fetchNotifications = useCallback(async () => {
     if (!organizationId) return;
@@ -68,7 +74,7 @@ const EmployerNotificationsPage: React.FC = () => {
 
   const handleOpen = async (n: EmployerCollaborationNotificationItem) => {
     if (!organizationId) return;
-    if (!n.read) {
+    if (!n.read && !isReadOnly) {
       try {
         await employerApi.markEmployerNotificationRead(organizationId, n.id);
         setNotifications((prev) => prev.map((item) => (item.id === n.id ? { ...item, read: true } : item)));
@@ -93,7 +99,7 @@ const EmployerNotificationsPage: React.FC = () => {
     }
   };
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -106,7 +112,7 @@ const EmployerNotificationsPage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -161,7 +167,7 @@ const EmployerNotificationsPage: React.FC = () => {
             <Bell size={20} className="text-mentor-text-muted" />
             Notifications
           </h1>
-          {unreadCount > 0 && (
+          {unreadCount > 0 && !isReadOnly && (
             <button onClick={handleMarkAllRead} disabled={markingAllRead} className="btn btn-secondary">
               {markingAllRead ? 'Marking...' : 'Mark all as read'}
             </button>
@@ -207,7 +213,7 @@ const EmployerNotificationsPage: React.FC = () => {
                   >
                     <p className="text-sm text-mentor-text">{notificationLabel(n)}</p>
                     <p className="text-xs text-mentor-text-muted mt-1">
-                      {n.candidate.firstName ? `${n.candidate.firstName} ${n.candidate.lastName}` : 'Candidate'} &middot;{' '}
+                      {notificationCandidateLabel(n)} &middot;{' '}
                       {formatDateTime(n.createdAt)}
                       {!n.read && <span className="badge badge-info ml-2">New</span>}
                     </p>

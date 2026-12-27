@@ -5,7 +5,11 @@ import {
   OrganizationCreditLedgerReferenceType,
 } from '../models/OrganizationInterviewCreditLedger.model';
 import { OrganizationInterviewCreditBalance } from '../models/OrganizationInterviewCreditBalance.model';
-import { OrganizationInterviewCreditOperation } from '../models/OrganizationInterviewCreditOperation.model';
+import {
+  OrganizationInterviewCreditOperation,
+  IOrganizationInterviewCreditOperation,
+} from '../models/OrganizationInterviewCreditOperation.model';
+import { CREDIT_CLAIM_STALE_MS } from '../constants/billing';
 import { ApiError, OrganizationInsufficientCreditsError } from '../utils/ApiError';
 
 const CLAIM_POLL_MAX_ATTEMPTS = 10;
@@ -30,6 +34,8 @@ interface ApplyMutationParams {
   /** true for CONSUME/negative ADMIN_ADJUSTMENT — rejects the mutation if it would take balance below 0. */
   requireSufficientBalance: boolean;
 }
+
+type ClaimResult = { kind: 'claimed'; opId: string } | { kind: 'done'; transaction: IOrganizationInterviewCreditLedger };
 
 interface LedgerPage {
   transactions: IOrganizationInterviewCreditLedger[];
@@ -91,25 +97,25 @@ class OrganizationInterviewCreditService {
    * doc for why the ledger is never the balance source of truth.
    */
   private async applyLedgerMutation(params: ApplyMutationParams): Promise<IOrganizationInterviewCreditLedger> {
-    const { organizationId, idempotencyKey } = params;
+    const { idempotencyKey } = params;
 
     if (!idempotencyKey) {
       return this.mutateAndAppendLedger(params);
     }
 
-    const claim = await this.claimIdempotencyKey(organizationId, idempotencyKey);
-    if (claim !== 'claimed') {
+    const claim = await this.claimIdempotencyKey(params, idempotencyKey);
+    if (claim.kind === 'done') {
       // A concurrent/prior call already completed this exact key — recover
       // its result. Balance was never touched by this call.
-      return claim;
+      return claim.transaction;
     }
 
     // We now exclusively own this {organizationId, idempotencyKey} claim —
     // no other caller for this exact key can mutate balance concurrently.
     try {
-      const transaction = await this.mutateAndAppendLedger(params);
+      const transaction = await this.mutateAndAppendLedger(params, claim.opId);
       await OrganizationInterviewCreditOperation.updateOne(
-        { organizationId, idempotencyKey, status: 'PENDING' },
+        { _id: claim.opId, status: 'PENDING' },
         { $set: { status: 'COMPLETED', ledgerTransactionId: transaction._id } }
       );
       return transaction;
@@ -118,10 +124,7 @@ class OrganizationInterviewCreditService {
       // mutateAndAppendLedger has already compensated any balance change it
       // made (see below) — this claim just needs to be released so a
       // legitimate retry with the same key can revive it.
-      await OrganizationInterviewCreditOperation.updateOne(
-        { organizationId, idempotencyKey, status: 'PENDING' },
-        { $set: { status: 'FAILED' } }
-      );
+      await OrganizationInterviewCreditOperation.updateOne({ _id: claim.opId, status: 'PENDING' }, { $set: { status: 'FAILED' } });
       throw error;
     }
   }
@@ -133,13 +136,16 @@ class OrganizationInterviewCreditService {
    * append then fails for any reason, this compensates (reverses) exactly
    * this mutation's own delta before rethrowing — never someone else's.
    */
-  private async mutateAndAppendLedger(params: ApplyMutationParams): Promise<IOrganizationInterviewCreditLedger> {
+  private async mutateAndAppendLedger(params: ApplyMutationParams, opId?: string): Promise<IOrganizationInterviewCreditLedger> {
     const { organizationId, type, amount, idempotencyKey, requireSufficientBalance } = params;
 
-    const resultingBalance = await this.atomicallyMutateBalance(organizationId, amount, requireSufficientBalance);
+    const resultingBalance = opId
+      ? await this.applyMarkedBalanceChange(organizationId, amount, requireSufficientBalance, opId)
+      : await this.atomicallyMutateBalance(organizationId, amount, requireSufficientBalance);
 
+    let transaction: IOrganizationInterviewCreditLedger;
     try {
-      return await OrganizationInterviewCreditLedger.create({
+      transaction = await OrganizationInterviewCreditLedger.create({
         organizationId,
         interviewId: params.interviewId,
         type,
@@ -152,9 +158,57 @@ class OrganizationInterviewCreditService {
         metadata: params.metadata,
       });
     } catch (error) {
-      await this.compensateBalance(organizationId, amount);
+      await this.compensateBalance(organizationId, amount, opId);
       throw error;
     }
+    if (opId) {
+      await OrganizationInterviewCreditBalance.updateOne({ organizationId }, { $pull: { pendingOps: opId } });
+    }
+    return transaction;
+  }
+
+  /**
+   * QA-BL-120: a keyed mutation changes the balance and records its operation
+   * id as in flight in ONE atomic update (cleared once its ledger row exists),
+   * so an interrupted operation is recoverable from durable state, and the
+   * `pendingOps: {$ne: opId}` filter stops the same operation changing the
+   * balance twice while its mark is present.
+   */
+  private async applyMarkedBalanceChange(organizationId: string, amount: number, requireSufficientBalance: boolean, opId: string): Promise<number> {
+    if (!requireSufficientBalance) {
+      try {
+        await OrganizationInterviewCreditBalance.updateOne({ organizationId }, { $setOnInsert: { balance: 0 } }, { upsert: true });
+      } catch (error: any) {
+        if (error?.code !== 11000) throw error;
+      }
+    }
+    const filter: Record<string, unknown> = { organizationId, pendingOps: { $ne: opId } };
+    if (requireSufficientBalance) filter.balance = { $gte: -amount };
+    const updated = await OrganizationInterviewCreditBalance.findOneAndUpdate(
+      filter,
+      { $inc: { balance: amount }, $push: { pendingOps: opId } },
+      { new: true }
+    );
+    if (!updated) {
+      const current = await OrganizationInterviewCreditBalance.findOne({ organizationId });
+      if (current?.pendingOps?.includes(opId)) {
+        throw new ApiError(409, 'This credit operation is already in progress — please retry shortly');
+      }
+      throw new OrganizationInsufficientCreditsError(current?.balance ?? 0);
+    }
+    return updated.balance;
+  }
+
+  private claimPayload(params: ApplyMutationParams): Record<string, unknown> {
+    return {
+      type: params.type,
+      amount: params.amount,
+      interviewId: params.interviewId,
+      referenceType: params.referenceType,
+      referenceId: params.referenceId,
+      description: params.description,
+      metadata: params.metadata,
+    };
   }
 
   /**
@@ -174,14 +228,13 @@ class OrganizationInterviewCreditService {
    * transition back to PENDING, so ownership of a given key is always
    * held by at most one caller at a time.
    */
-  private async claimIdempotencyKey(
-    organizationId: string,
-    idempotencyKey: string
-  ): Promise<IOrganizationInterviewCreditLedger | 'claimed'> {
+  private async claimIdempotencyKey(params: ApplyMutationParams, idempotencyKey: string): Promise<ClaimResult> {
+    const { organizationId } = params;
+    const payload = this.claimPayload(params);
     for (let attempt = 0; attempt < CLAIM_POLL_MAX_ATTEMPTS; attempt++) {
       try {
-        await OrganizationInterviewCreditOperation.create({ organizationId, idempotencyKey, status: 'PENDING' });
-        return 'claimed';
+        const created = await OrganizationInterviewCreditOperation.create({ organizationId, idempotencyKey, status: 'PENDING', payload });
+        return { kind: 'claimed', opId: String(created._id) };
       } catch (error: any) {
         if (error?.code !== 11000) {
           throw error;
@@ -203,7 +256,7 @@ class OrganizationInterviewCreditService {
           ? await OrganizationInterviewCreditLedger.findOne({ _id: existing.ledgerTransactionId, organizationId })
           : null;
         if (transaction) {
-          return transaction;
+          return { kind: 'done', transaction };
         }
         // Completed but its referenced ledger row is missing/cross-org —
         // a data inconsistency a duplicate caller must never paper over by
@@ -214,13 +267,20 @@ class OrganizationInterviewCreditService {
       if (existing.status === 'FAILED') {
         const revived = await OrganizationInterviewCreditOperation.findOneAndUpdate(
           { organizationId, idempotencyKey, status: 'FAILED' },
-          { $set: { status: 'PENDING' } },
+          { $set: { status: 'PENDING', payload } },
           { new: true }
         );
         if (revived) {
-          return 'claimed';
+          return { kind: 'claimed', opId: String(revived._id) };
         }
         // Another racer revived it first — loop and re-read their outcome.
+      }
+
+      if (existing.status === 'PENDING' && Date.now() - new Date(existing.updatedAt).getTime() > CREDIT_CLAIM_STALE_MS) {
+        // QA-BL-120: the claim's process died; recover it instead of blocking this key forever.
+        const recovered = await this.recoverStaleClaim(existing, payload, idempotencyKey);
+        if (recovered) return recovered;
+        continue;
       }
 
       await sleep(CLAIM_POLL_DELAY_MS);
@@ -230,23 +290,80 @@ class OrganizationInterviewCreditService {
   }
 
   /**
+   * QA-BL-120 — see InterviewCreditService.recoverStaleClaim. One caller takes
+   * the abandoned claim over (compare-and-swap on updatedAt), then: ledger row
+   * present → completed; balance carries the in-flight mark → write the
+   * missing ledger row; neither → the balance never changed, run it now. The
+   * balance is never changed a second time.
+   */
+  private async recoverStaleClaim(
+    operation: IOrganizationInterviewCreditOperation,
+    payload: Record<string, unknown>,
+    idempotencyKey: string
+  ): Promise<ClaimResult | null> {
+    const organizationId = String(operation.organizationId);
+    const taken = await OrganizationInterviewCreditOperation.findOneAndUpdate(
+      { _id: operation._id, status: 'PENDING', updatedAt: operation.updatedAt },
+      { $set: { recoveredAt: new Date(), payload: operation.payload ?? payload } },
+      { new: true }
+    );
+    if (!taken) return null;
+    const opId = String(taken._id);
+
+    const complete = async (transaction: IOrganizationInterviewCreditLedger): Promise<ClaimResult> => {
+      await OrganizationInterviewCreditBalance.updateOne({ organizationId }, { $pull: { pendingOps: opId } });
+      await OrganizationInterviewCreditOperation.updateOne({ _id: taken._id }, { $set: { status: 'COMPLETED', ledgerTransactionId: transaction._id } });
+      return { kind: 'done', transaction };
+    };
+
+    const written = await OrganizationInterviewCreditLedger.findOne({ organizationId, idempotencyKey });
+    if (written) return complete(written);
+
+    const marked = await OrganizationInterviewCreditBalance.findOne({ organizationId, pendingOps: opId });
+    if (!marked) return { kind: 'claimed', opId };
+
+    const stored = (operation.payload ?? {}) as Record<string, any>;
+    if (typeof stored.amount !== 'number' || typeof stored.type !== 'string') {
+      throw new ApiError(500, 'Interrupted credit operation cannot be recovered automatically — reconcile it manually');
+    }
+    try {
+      const transaction = await OrganizationInterviewCreditLedger.create({
+        organizationId,
+        interviewId: stored.interviewId,
+        type: stored.type as OrganizationCreditLedgerType,
+        amount: stored.amount,
+        balanceAfter: marked.balance,
+        referenceType: stored.referenceType,
+        referenceId: stored.referenceId,
+        idempotencyKey,
+        description: stored.description,
+        metadata: { ...(stored.metadata || {}), recoveredFromInterruptedOperation: true },
+      });
+      return complete(transaction);
+    } catch (error: any) {
+      if (error?.code !== 11000) throw error;
+      const raced = await OrganizationInterviewCreditLedger.findOne({ organizationId, idempotencyKey });
+      if (!raced) throw error;
+      return complete(raced);
+    }
+  }
+
+  /**
    * Best-effort reversal of exactly one mutation's own delta, floored at 0
    * so it can never drive balance negative even if an unrelated concurrent
    * operation already spent part of it — a compare-and-swap loop rather
    * than a blind `$inc`, since the target isn't known until read.
    */
-  private async compensateBalance(organizationId: string, amount: number): Promise<void> {
+  private async compensateBalance(organizationId: string, amount: number, opId?: string): Promise<void> {
     for (let attempt = 0; attempt < COMPENSATE_MAX_ATTEMPTS; attempt++) {
       const current = await OrganizationInterviewCreditBalance.findOne({ organizationId });
       if (!current) {
         return;
       }
       const target = Math.max(0, current.balance - amount);
-      const updated = await OrganizationInterviewCreditBalance.findOneAndUpdate(
-        { organizationId, balance: current.balance },
-        { $set: { balance: target } },
-        { new: true }
-      );
+      const update: Record<string, unknown> = { $set: { balance: target } };
+      if (opId) update.$pull = { pendingOps: opId };
+      const updated = await OrganizationInterviewCreditBalance.findOneAndUpdate({ organizationId, balance: current.balance }, update, { new: true });
       if (updated) {
         return;
       }
@@ -340,7 +457,7 @@ class OrganizationInterviewCreditService {
 
     const [transactions, total] = await Promise.all([
       OrganizationInterviewCreditLedger.find({ organizationId })
-        .sort({ createdAt: -1 })
+        .sort({ createdAt: -1, _id: -1 })
         .skip((page - 1) * limit)
         .limit(limit),
       OrganizationInterviewCreditLedger.countDocuments({ organizationId }),

@@ -83,12 +83,16 @@ describe('OrganizationContractService.activateContract', () => {
 
   it('rejects activating an already-active contract and never re-grants credits', async () => {
     mockFindOne.mockResolvedValue(draftContract({ status: 'active' }));
+    mockFindOneAndUpdate.mockResolvedValue(null); // nothing to resume (QA-BL-118)
 
     await expect(organizationContractService.activateContract('org1', 'contract1')).rejects.toMatchObject({
       code: BillingErrorCode.CONTRACT_ALREADY_ACTIVE,
     });
 
-    expect(mockFindOneAndUpdate).not.toHaveBeenCalled();
+    // Phase 2C (QA-BL-118): the only write attempted is the conditional resume of a
+    // failed/interrupted grant, which matches nothing for a completed activation.
+    expect(mockFindOneAndUpdate).toHaveBeenCalledTimes(1);
+    expect(mockFindOneAndUpdate.mock.calls[0][0]).toMatchObject({ status: 'active', $or: expect.any(Array) });
     expect(mockGrantCredits).not.toHaveBeenCalled();
   });
 

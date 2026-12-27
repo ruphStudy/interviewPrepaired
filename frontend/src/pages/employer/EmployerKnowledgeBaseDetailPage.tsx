@@ -1,9 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import AuthenticatedLayout from '../../components/AuthenticatedLayout';
+import Modal from '../../components/Modal';
 import { useOrganization } from '../../contexts/OrganizationContext';
+import { useRouteOrganization } from '../../hooks/useRouteOrganization';
 import employerApi, { OrganizationKnowledgeBase, OrganizationKnowledgeDocument, OrganizationKnowledgeRetrievalResultItem } from '../../api/employerApi';
 import { AlertCircle, Loader2, ChevronLeft, Upload, FileText, X, Search } from 'lucide-react';
+import { isOrganizationReadOnly } from '../../utils/organizationReadOnly';
 
 const formatDate = (value: string) => new Date(value).toLocaleDateString();
 const formatSize = (bytes?: number) => {
@@ -54,11 +57,8 @@ const EmployerKnowledgeBaseDetailPage: React.FC = () => {
   const { organizationId, knowledgeBaseId } = useParams<{ organizationId: string; knowledgeBaseId: string }>();
   const navigate = useNavigate();
   const {
-    activeOrganizationId,
     activeOrganization,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -97,15 +97,10 @@ const EmployerKnowledgeBaseDetailPage: React.FC = () => {
   const [testSearching, setTestSearching] = useState(false);
   const [testError, setTestError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
-
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
   const canView = hasPermission('question-sets:view');
-  const canManage = hasPermission('question-sets:manage') && activeOrganization?.status !== 'archived';
+  const canManage = hasPermission('question-sets:manage') && !isOrganizationReadOnly(activeOrganization?.status);
   const kbActive = knowledgeBase?.status === 'active';
 
   const fetchKnowledgeBase = useCallback(async () => {
@@ -267,7 +262,7 @@ const EmployerKnowledgeBaseDetailPage: React.FC = () => {
     }
   };
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -280,7 +275,7 @@ const EmployerKnowledgeBaseDetailPage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -363,7 +358,7 @@ const EmployerKnowledgeBaseDetailPage: React.FC = () => {
                       className="input mb-2"
                       maxLength={200}
                     />
-                    <input ref={fileInputRef} type="file" accept={ACCEPTED_EXTENSIONS} className="input mb-2" />
+                    <input ref={fileInputRef} type="file" accept={ACCEPTED_EXTENSIONS} className="input mb-2" aria-label="Document file" />
                     {uploadError && <p className="text-xs text-mentor-error mb-2">{uploadError}</p>}
                     <button onClick={handleUpload} disabled={uploading} className="btn btn-primary px-3 py-1.5 text-xs">
                       <Upload size={14} />
@@ -436,7 +431,7 @@ const EmployerKnowledgeBaseDetailPage: React.FC = () => {
               ) : documents.length === 0 ? (
                 <p className="text-sm text-mentor-text-secondary text-center py-6">No documents yet.</p>
               ) : (
-                <div className="overflow-x-auto">
+                <div tabIndex={0} role="region" aria-label="Scrollable content" className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="text-left text-xs text-mentor-text-muted border-b border-mentor-border">
@@ -564,23 +559,26 @@ const EmployerKnowledgeBaseDetailPage: React.FC = () => {
         )}
 
         {viewingDocumentId && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setViewingDocumentId(null)}>
-            <div className="card max-w-2xl w-full max-h-[80vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="section-title">Parsed Content</h2>
-                <button onClick={() => setViewingDocumentId(null)} className="text-mentor-text-muted hover:text-mentor-text">
-                  <X size={18} />
-                </button>
-              </div>
-              {viewingLoading ? (
-                <Loader2 className="w-6 h-6 text-primary-600 animate-spin mx-auto" />
-              ) : viewingError ? (
-                <p className="text-sm text-mentor-error">{viewingError}</p>
-              ) : (
-                <pre className="text-sm text-mentor-text whitespace-pre-wrap font-sans">{viewingContent}</pre>
-              )}
+          <Modal
+            labelledBy="kb-parsed-content-title"
+            onClose={() => setViewingDocumentId(null)}
+            className="card max-w-2xl w-full max-h-[80vh] overflow-y-auto"
+            backdropClassName="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"
+          >
+            <div className="flex items-center justify-between mb-3">
+              <h2 id="kb-parsed-content-title" className="section-title">Parsed Content</h2>
+              <button onClick={() => setViewingDocumentId(null)} className="text-mentor-text-muted hover:text-mentor-text" aria-label="Close">
+                <X size={18} />
+              </button>
             </div>
-          </div>
+            {viewingLoading ? (
+              <Loader2 className="w-6 h-6 text-primary-600 animate-spin mx-auto" />
+            ) : viewingError ? (
+              <p className="text-sm text-mentor-error">{viewingError}</p>
+            ) : (
+              <pre className="text-sm text-mentor-text whitespace-pre-wrap font-sans">{viewingContent}</pre>
+            )}
+          </Modal>
         )}
       </main>
     </AuthenticatedLayout>

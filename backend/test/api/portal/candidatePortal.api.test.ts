@@ -12,6 +12,10 @@ import { captureEmails, extractCode, extractLinkToken, EmailSink } from '../help
 import { EmployerCandidateStatus } from '../../../src/constants/employerCandidate';
 import { User } from '../../../src/models/user.model';
 import OrganizationMember from '../../../src/models/OrganizationMember.model';
+import crypto from 'crypto';
+import EmployerCandidate from '../../../src/models/EmployerCandidate.model';
+import EmployerInterviewInvitation from '../../../src/models/EmployerInterviewInvitation.model';
+import { createHiringInterview } from '../intelligence/fixtures';
 
 let mail: EmailSink;
 beforeEach(() => {
@@ -28,6 +32,19 @@ async function pipelineFor(email: string, employer = 'QA Employer', job = 'QA Ro
   const candidate = await createCandidate(organization, ownerMember, { email });
   const { invitationId } = await createAssessmentInvitation(organization, ownerMember, candidate, job);
   return { organization, owner, invitationId };
+}
+
+/** Same as pipelineFor, but a real invitation chain with a known raw token (needed to claim it, QA-6B). */
+async function claimablePipelineFor(email: string, employer: string, job: string) {
+  const { organization, ownerMember } = await createOrganization({ name: employer });
+  const fx = await createHiringInterview(organization, ownerMember, { jobTitle: job });
+  const token = crypto.randomBytes(32).toString('base64url');
+  await EmployerCandidate.updateOne({ _id: fx.candidateId }, { $set: { email } });
+  await EmployerInterviewInvitation.updateOne(
+    { _id: fx.invitationId },
+    { $set: { invitedEmail: email, tokenHash: crypto.createHash('sha256').update(token).digest('hex') } }
+  );
+  return { invitationId: fx.invitationId, token };
 }
 
 describe('Candidate portal linking', () => {
@@ -117,14 +134,18 @@ describe('Candidate portal linking', () => {
     expect(JSON.stringify(portal.body)).not.toContain('QA Reuse Victim Employer');
   });
 
-  it('[TC-SEC-S1-009] legitimate path end to end: the real candidate registers with their own address, verifies from their inbox and sees exactly their assessment', async () => {
+  it('[TC-SEC-S1-009] legitimate path end to end: the real candidate registers with their own address, verifies from their inbox, adds the emailed assessment to their account and sees exactly their assessment', async () => {
     const email = testEmail('s1-legit');
-    const { invitationId } = await pipelineFor(email, 'QA Legit Employer', 'QA Legit Role');
+    const { invitationId, token } = await claimablePipelineFor(email, 'QA Legit Employer', 'QA Legit Role');
     const reg = await api().post('/api/v1/auth/register').send({ name: 'Candidate', email, password: TEST_PASSWORD, acceptedTerms: true, acceptedPrivacyPolicy: true });
     expect(reg.status).toBe(201);
     expect((await dashboardOf(reg.body.data.token)).status).toBe(403);
 
     expect((await verifyByCode(reg.body.data.token, extractCode(mail.latestTo(email)))).status).toBe(200);
+    // QA-6B (QA-BL-046/047, approved): the invitation predates this account's verification, so it is not shown by
+    // email alone (recycled-address protection); opening the emailed link while signed in claims it.
+    expect((await dashboardOf(reg.body.data.token)).body.data.dashboards).toEqual([]);
+    expect((await api().post('/api/v1/candidate-portal/links/claim').set(authHeader(reg.body.data.token)).send({ token })).status).toBe(200);
     const dashboard = await dashboardOf(reg.body.data.token);
     expect(dashboard.status).toBe(200);
     expect(dashboard.body.data.dashboards.map((d: { organization: { name: string } }) => d.organization.name)).toEqual(['QA Legit Employer']);

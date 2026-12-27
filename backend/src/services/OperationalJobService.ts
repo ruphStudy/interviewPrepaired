@@ -1,9 +1,12 @@
+import { randomUUID } from 'crypto';
 import { OperationalJob, IOperationalJob } from '../models/OperationalJob.model';
 import {
   OperationalJobType,
   OperationalJobStatus,
   DEFAULT_MAX_ATTEMPTS,
   OPERATIONAL_JOB_BATCH_SIZE,
+  OPERATIONAL_JOB_LEASE_MS,
+  OPERATIONAL_JOB_LEASE_RENEW_MS,
   getBackoffScheduleMs,
 } from '../constants/operationalJob';
 import { TransientOperationalError } from '../utils/operationalError';
@@ -60,6 +63,24 @@ function truncate(value: string, max: number): string {
   return value.length > max ? value.slice(0, max) : value;
 }
 
+/** Returned by claimNext when a reclaimed stale job had no attempts left and was dead-lettered instead of run. */
+const STALE_CLAIM_DEAD_LETTERED = Symbol('stale-claim-dead-lettered');
+
+/** QA-BL-070: an 'active' job whose lease expired, or (claimed before leases existed) untouched for a full lease period. */
+function staleLeaseFilter(now: Date): Record<string, unknown> {
+  return {
+    $or: [
+      { leaseExpiresAt: { $lte: now } },
+      { leaseExpiresAt: { $exists: false }, updatedAt: { $lte: new Date(now.getTime() - OPERATIONAL_JOB_LEASE_MS) } },
+    ],
+  };
+}
+
+function isLeaseExpired(job: { leaseExpiresAt?: Date; updatedAt?: Date }, now: Date): boolean {
+  if (job.leaseExpiresAt) return job.leaseExpiresAt.getTime() <= now.getTime();
+  return !!job.updatedAt && job.updatedAt.getTime() <= now.getTime() - OPERATIONAL_JOB_LEASE_MS;
+}
+
 /**
  * Generic persistent job system (PR-OPS-1/2). Mirrors EmailRetryService's
  * exact claim/backoff style — no new queue infrastructure. Handlers call
@@ -97,6 +118,7 @@ class OperationalJobService {
       for (let i = 0; i < OPERATIONAL_JOB_BATCH_SIZE; i++) {
         const claimed = await this.claimNext();
         if (!claimed) break;
+        if (claimed === STALE_CLAIM_DEAD_LETTERED) continue;
         await this.process(claimed);
       }
     } finally {
@@ -104,27 +126,119 @@ class OperationalJobService {
     }
   }
 
-  private async claimNext(jobType?: OperationalJobType): Promise<IOperationalJob | null> {
+  /**
+   * Atomically claims one due job. QA-BL-070: every claim carries a lease (random claimToken + leaseExpiresAt); a
+   * pending job is preferred, otherwise an 'active' job whose lease has expired — i.e. one claimed by a worker that
+   * crashed or was killed mid-run — is reclaimed. Rows claimed before leases existed (no leaseExpiresAt) count as
+   * expired once untouched for a full lease period. The interrupted attempt is counted; if that exhausts maxAttempts
+   * the job goes to dead_letter (admin retry) instead of running again.
+   */
+  private async claimNext(jobType?: OperationalJobType): Promise<IOperationalJob | typeof STALE_CLAIM_DEAD_LETTERED | null> {
     const now = new Date();
-    return OperationalJob.findOneAndUpdate(
-      {
-        status: 'pending',
-        nextAttemptAt: { $lte: now },
-        ...(jobType ? { jobType } : {}),
-      },
-      { $set: { status: 'active' } },
+    const claimToken = randomUUID();
+    const leaseExpiresAt = new Date(now.getTime() + OPERATIONAL_JOB_LEASE_MS);
+    const typeFilter = jobType ? { jobType } : {};
+
+    const pending = await OperationalJob.findOneAndUpdate(
+      { status: 'pending', nextAttemptAt: { $lte: now }, ...typeFilter },
+      { $set: { status: 'active', claimToken, leaseExpiresAt } },
       { new: true, sort: { nextAttemptAt: 1 } }
     );
+    if (pending) return this.bindClaim(pending, claimToken);
+
+    const stale = await OperationalJob.findOneAndUpdate(
+      { status: 'active', ...typeFilter, ...staleLeaseFilter(now) },
+      {
+        $set: {
+          claimToken,
+          leaseExpiresAt,
+          lastFailedAt: now,
+          failureCode: 'LEASE_EXPIRED',
+          failureMessage: 'The worker processing this job stopped before finishing (lease expired); the job was reclaimed.',
+        },
+        $min: { firstFailedAt: now },
+        $inc: { attemptCount: 1 },
+      },
+      { new: true, sort: { leaseExpiresAt: 1 } }
+    );
+    if (!stale) return null;
+
+    logWarn('[OperationalJobService] Reclaimed a job whose worker lease expired', {
+      jobId: stale._id.toString(),
+      jobType: stale.jobType,
+      attemptCount: stale.attemptCount,
+    });
+
+    if (stale.attemptCount >= stale.maxAttempts) {
+      await OperationalJob.updateOne(
+        { _id: stale._id, claimToken },
+        { $set: { status: 'dead_letter' }, $unset: { claimToken: 1, leaseExpiresAt: 1 } }
+      );
+      logError('[OperationalJobService] Job moved to dead_letter', {
+        jobId: stale._id.toString(),
+        jobType: stale.jobType,
+        failureCode: 'LEASE_EXPIRED',
+      });
+      return STALE_CLAIM_DEAD_LETTERED;
+    }
+    return this.bindClaim(stale, claimToken);
+  }
+
+  /** Every later save of this claimed document only applies while this worker still holds the claim. */
+  private bindClaim(job: IOperationalJob, claimToken: string): IOperationalJob {
+    job.$where = { claimToken };
+    return job;
   }
 
   private async process(job: IOperationalJob): Promise<void> {
+    const stopRenewing = this.keepLeaseAlive(job);
     try {
-      await this.dispatch(job.jobType, job.payload);
-      job.status = 'completed';
-      await job.save();
+      try {
+        await this.dispatch(job.jobType, job.payload);
+        stopRenewing();
+        job.status = 'completed';
+        this.releaseClaim(job);
+        await job.save();
+      } catch (error: any) {
+        stopRenewing();
+        if (error?.name === 'DocumentNotFoundError') throw error;
+        await this.recordFailure(job, error);
+      }
     } catch (error: any) {
-      await this.recordFailure(job, error);
+      // The claim was lost (another worker reclaimed this job after our lease lapsed) or the final write failed.
+      // Never crash the runner: the lease mechanism guarantees the job is picked up again.
+      logWarn('[OperationalJobService] Could not record the outcome of a job attempt', {
+        jobId: job._id?.toString(),
+        jobType: job.jobType,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    } finally {
+      stopRenewing();
     }
+  }
+
+  /** Renews the claim lease while the handler runs, so a long-running job is never mistaken for an abandoned one. */
+  private keepLeaseAlive(job: IOperationalJob): () => void {
+    const claimToken = (job.$where as { claimToken?: string } | undefined)?.claimToken;
+    if (!claimToken) return () => undefined;
+    const timer = setInterval(() => {
+      OperationalJob.updateOne(
+        { _id: job._id, status: 'active', claimToken },
+        { $set: { leaseExpiresAt: new Date(Date.now() + OPERATIONAL_JOB_LEASE_MS) } }
+      ).catch((error) => {
+        logWarn('[OperationalJobService] Failed to renew a job lease', {
+          jobId: job._id.toString(),
+          error: error instanceof Error ? error.message : String(error),
+        });
+      });
+    }, OPERATIONAL_JOB_LEASE_RENEW_MS);
+    timer.unref?.();
+    return () => clearInterval(timer);
+  }
+
+  private releaseClaim(job: IOperationalJob): void {
+    job.claimToken = undefined;
+    job.leaseExpiresAt = undefined;
   }
 
   private async dispatch(jobType: OperationalJobType, payload: Record<string, unknown>): Promise<void> {
@@ -143,6 +257,8 @@ class OperationalJobService {
         return this.handleAccountDeletion(payload);
       case OperationalJobType.INTERVIEW_DEFERRED_ENRICHMENT:
         return this.handleInterviewDeferredEnrichment(payload);
+      case OperationalJobType.INTERVIEW_HELD_EVALUATION_RELEASE:
+        return this.handleInterviewHeldEvaluationRelease(payload);
       default:
         // Unknown job type — permanent, never retried.
         throw new ApiError(400, `Unknown operational job type: ${jobType}`);
@@ -226,7 +342,28 @@ class OperationalJobService {
     // accountDeletionService.processAccountDeletion already throws
     // TransientOperationalError for plausibly-transient steps — no
     // reclassification needed here.
-    await accountDeletionService.processAccountDeletion(userId, originalEmail);
+    const source = typeof payload.source === 'string' ? payload.source : undefined;
+    await accountDeletionService.processAccountDeletion(userId, originalEmail, source);
+  }
+
+  /** QA-BL-130 — idempotent: a release whose hold is already released (or claimed by another worker) is a no-op. */
+  private async handleInterviewHeldEvaluationRelease(payload: Record<string, unknown>): Promise<void> {
+    const interviewId = String(payload.interviewId ?? '');
+    if (!interviewId) throw new ApiError(400, 'INTERVIEW_HELD_EVALUATION_RELEASE job payload missing interviewId');
+    const { default: interviewService } = await import('./InterviewService');
+    await interviewService.releaseHeldEvaluation(interviewId);
+
+    // QA-BL-451: this job is the only caller of the release for its hold, so a hold still 'releasing' after the call
+    // was claimed by an earlier attempt of this job whose worker died (the job lease and the hold's own release claim
+    // both last 15 minutes, and the job can be reclaimed first). Completing now would leave the interview 'releasing'
+    // for good — no report view re-queues a 'releasing' hold. Retry with backoff until that claim has expired.
+    const holdId = typeof payload.holdId === 'string' ? payload.holdId : undefined;
+    const { default: Interview } = await import('../models/interview.model');
+    const after = await Interview.findById(interviewId).select('evaluationHold').lean();
+    const hold = after?.evaluationHold;
+    if (hold?.status === 'releasing' && (!holdId || hold.holdId === holdId)) {
+      throw new TransientOperationalError('Held evaluation release is still claimed by an interrupted attempt; retrying after the claim expires');
+    }
   }
 
   private async handleInterviewDeferredEnrichment(payload: Record<string, unknown>): Promise<void> {
@@ -255,11 +392,14 @@ class OperationalJobService {
     job.failureCode = truncate(code, 100);
     job.failureMessage = truncate(message, 500);
 
+    // QA-BL-113: every processed attempt is counted exactly once, before deciding between retry and dead_letter, so a
+    // job dead-lettered after exhausting its transient retries reports every attempt it made.
+    job.attemptCount += 1;
     const transient = isTransient(error);
-    const hasAttemptsLeft = job.attemptCount + 1 < job.maxAttempts;
+    const hasAttemptsLeft = job.attemptCount < job.maxAttempts;
+    this.releaseClaim(job);
 
     if (transient && hasAttemptsLeft) {
-      job.attemptCount += 1;
       job.status = 'pending';
       const schedule = getBackoffScheduleMs(job.jobType);
       const delayMs = schedule[Math.min(job.attemptCount, schedule.length - 1)];
@@ -276,9 +416,6 @@ class OperationalJobService {
 
     // Permanent failure, or attempts exhausted — dead_letter, never retried
     // automatically again (an admin may still trigger manualRetry).
-    if (!transient) {
-      job.attemptCount += 1;
-    }
     job.status = 'dead_letter';
     await job.save();
     logError('[OperationalJobService] Job moved to dead_letter', {
@@ -298,27 +435,44 @@ class OperationalJobService {
     }
   }
 
-  /** Only allowed from `dead_letter`. Resets to `pending`/`nextAttemptAt=now`, attemptCount unchanged (still respects maxAttempts going forward). */
+  /**
+   * Allowed from `dead_letter`, and (QA-BL-070) from a stale `active` job whose worker lease has expired — never from
+   * an `active` job that a live worker still holds. Resets to `pending`/`nextAttemptAt=now`, attemptCount unchanged
+   * (still respects maxAttempts going forward).
+   */
   async manualRetry(jobId: string, adminUserId: string): Promise<IOperationalJob> {
     const job = await OperationalJob.findById(jobId);
     if (!job) {
       throw new ApiError(404, 'Operational job not found', undefined, OpsErrorCode.JOB_NOT_FOUND);
     }
-    if (job.status !== 'dead_letter') {
+    const staleActive = job.status === 'active' && isLeaseExpired(job, new Date());
+    if (job.status !== 'dead_letter' && !staleActive) {
       throw new ApiError(
         400,
-        'Only a dead_letter job may be manually retried',
+        'Only a dead_letter job, or an active job whose worker stopped responding, may be manually retried',
         undefined,
         OpsErrorCode.JOB_RETRY_NOT_ALLOWED
       );
     }
 
+    if (staleActive) {
+      // Atomic: only if no worker reclaimed or renewed it since we read it.
+      job.$where = { status: 'active', ...staleLeaseFilter(new Date()) };
+      this.releaseClaim(job);
+    }
     job.status = 'pending';
     job.nextAttemptAt = new Date();
     job.manualRetryCount += 1;
     job.adminReviewStatus = 'retried';
     job.lastRetriedByAdminUserId = adminUserId;
-    await job.save();
+    try {
+      await job.save();
+    } catch (error: any) {
+      if (error?.name === 'DocumentNotFoundError') {
+        throw new ApiError(409, 'The job was picked up by a worker in the meantime', undefined, OpsErrorCode.JOB_RETRY_NOT_ALLOWED);
+      }
+      throw error;
+    }
     return job;
   }
 
@@ -336,7 +490,7 @@ class OperationalJobService {
 
     const [jobs, total] = await Promise.all([
       OperationalJob.find(filter)
-        .sort({ createdAt: -1 })
+        .sort({ createdAt: -1, _id: -1 })
         .skip((page - 1) * limit)
         .limit(limit),
       OperationalJob.countDocuments(filter),

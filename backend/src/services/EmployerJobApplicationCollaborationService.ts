@@ -10,6 +10,7 @@ import { OrganizationType, OrganizationStatus } from '../constants/organization'
 import { OrganizationMemberRole, OrganizationMemberStatus } from '../constants/organizationMember';
 import { OrganizationPermission, hasOrganizationPermission } from '../constants/organizationPermissions';
 import { ApiError } from '../utils/ApiError';
+import { TARGET_LACKS_CANDIDATE_ACCESS_ERROR_CODE } from './EmployerJobApplicationNoteService';
 
 /**
  * Application-local collaborator assignment (24B) — collaboration
@@ -87,9 +88,19 @@ export class EmployerJobApplicationCollaborationService {
       _id: fields.membershipId,
       organizationId: organization._id,
       status: OrganizationMemberStatus.ACTIVE,
-    }).select('_id');
+    }).select('_id role');
     if (!member) {
       throw new ApiError(404, 'Organization member not found');
+    }
+    // QA-BL-135 (Phase 2D candidate policy): a collaborator assignment exposes the candidate in the assignee's inbox,
+    // so the assignee's role must itself hold candidates:view — organization membership alone is not enough.
+    if (!hasOrganizationPermission(member.role, OrganizationPermission.CANDIDATES_VIEW)) {
+      throw new ApiError(
+        400,
+        'This member does not have permission to view candidate data and cannot be added as a collaborator',
+        undefined,
+        TARGET_LACKS_CANDIDATE_ACCESS_ERROR_CODE
+      );
     }
 
     // Existence checked BEFORE the upsert so we know whether this is a

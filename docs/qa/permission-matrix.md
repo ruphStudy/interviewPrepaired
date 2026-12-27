@@ -2,7 +2,7 @@
 
 # Permission matrix
 
-Generated from the live Express route stack by `backend/test/api/security/permissionMatrix.api.test.ts` (snapshot: `qa/catalog/route-inventory.json`, 465 routes) and the role matrix in `qa/catalog/roles.json`, which the same test checks against `backend/src/constants/organizationPermissions.ts`. Last live run: 465 of 465 routes passed (TC-SEC-MATRIX-004).
+Generated from the live Express route stack by `backend/test/api/security/permissionMatrix.api.test.ts` (snapshot: `qa/catalog/route-inventory.json`, 481 routes) and the role matrix in `qa/catalog/roles.json`, which the same test checks against `backend/src/constants/organizationPermissions.ts`. Last live run: 470 of 470 routes passed (TC-SEC-MATRIX-004).
 
 Each route is called as every identity: denials on every method, allowed access on GET only (so the suite never depends on mutations). Organization roles are exercised in both a company and an institute organization; the owner of a suspended organization and the owner and an admin of an archived organization are checked for 409 on every `:update`/`:manage` permission, with reads still allowed. When validation answers 400 before the guard can run, the request is repeated with inputs synthesized from the route's own validation chains, so the guard itself is verified (QA-BL-043). The test fails if any check stays inconclusive or any request returns a server error. Service-level checks inside handlers can deny further (for example QA-BL-038); those are listed in the test.
 
@@ -12,21 +12,25 @@ Each route is called as every identity: denials on every method, allowed access 
 
 | Guard chain | Routes | Guest | User (unverified) | User (no org) | Super Admin (no org) | Org owner | Org admin | Org trainer | Org recruiter | Org member |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `auth + org:organization:view` | 122 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | allow | allow | allow |
-| `auth + org:interviews:manage` | 94 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | allow | allow | 403 permission |
+| `auth + org:interviews:manage` | 95 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | allow | allow | 403 permission |
+| `auth + org:candidates:view` | 68 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | allow | allow | 403 permission |
+| `auth + role:admin` | 53 | 401 | 403 role | 403 role | allow | 403 role | 403 role | 403 role | 403 role | 403 role |
 | `auth` | 52 | 401 | allow | allow | allow | allow | allow | allow | allow | allow |
-| `auth + role:admin` | 48 | 401 | 403 role | 403 role | allow | 403 role | 403 role | 403 role | 403 role | 403 role |
-| `public` | 36 | allow | allow | allow | allow | allow | allow | allow | allow | allow |
-| `auth + org:organization:update` | 34 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | 403 permission | 403 permission | 403 permission |
+| `auth + org:organization:view` | 52 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | allow | allow | allow |
+| `auth + org:organization:update` | 40 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | 403 permission | 403 permission | 403 permission |
+| `public` | 37 | allow | allow | allow | allow | allow | allow | allow | allow | allow |
 | `auth + org:members:manage` | 17 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | 403 permission | 403 permission | 403 permission |
 | `auth + org:question-sets:manage` | 15 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | allow | 403 permission | 403 permission |
-| `auth + org:analytics:view` | 13 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | allow | allow | 403 permission |
+| `auth + verified-email` | 12 | 401 | 403 unverified | allow | allow | allow | allow | allow | allow | allow |
 | `auth + org:question-sets:view` | 10 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | allow | allow | 403 permission |
-| `auth + verified-email` | 9 | 401 | 403 unverified | allow | allow | allow | allow | allow | allow | allow |
+| `auth + org:analytics:view` | 8 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | allow | allow | 403 permission |
 | `auth + org:members:view` | 7 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | allow | allow | 403 permission |
-| `auth + org:reports:view` | 4 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | allow | allow | allow |
-| `auth + org:interviews:view` | 3 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | allow | allow | allow |
+| `auth + org:organization:view + org:candidates:view` | 5 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | allow | allow | 403 permission |
+| `auth + org:analytics:view + org:candidates:view` | 4 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | allow | allow | 403 permission |
+| `auth + org:interviews:view + org:candidates:view` | 2 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | allow | allow | 403 permission |
+| `auth + org:reports:view + org:candidates:view` | 2 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | allow | allow | 403 permission |
 | `auth + role:admin + org:organization:update` | 1 | 401 | 403 role | 403 role | 403 no access | 403 role | 403 role | 403 role | 403 role | 403 role |
+| `auth + org:interviews:view` | 1 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | allow | allow | allow |
 
 ## Role permission matrix (organization)
 
@@ -42,6 +46,7 @@ Each route is called as every identity: denials on every method, allowed access 
 | `question-sets:manage` | yes | yes | yes | - | - |
 | `reports:view` | yes | yes | yes | yes | yes |
 | `analytics:view` | yes | yes | yes | yes | - |
+| `candidates:view` | yes | yes | yes | yes | - |
 
 404 for an unknown organization; 403 for no active membership or a missing permission; 409 for any :update or :manage action on a suspended organization.
 
@@ -55,7 +60,7 @@ Each route is called as every identity: denials on every method, allowed access 
 | GET | `/live` | public |
 | GET | `/ready` | public |
 
-### admin (46)
+### admin (51)
 
 | Method | Path | Guards |
 | --- | --- | --- |
@@ -67,6 +72,7 @@ Each route is called as every identity: denials on every method, allowed access 
 | GET | `/api/v1/admin/email-deliveries/:deliveryId` | auth + role:admin |
 | GET | `/api/v1/admin/interviews` | auth + role:admin |
 | DELETE | `/api/v1/admin/interviews/:id` | auth + role:admin |
+| POST | `/api/v1/admin/interviews/:interviewId/report/retry` | auth + role:admin |
 | GET | `/api/v1/admin/operational-jobs` | auth + role:admin |
 | GET | `/api/v1/admin/operational-jobs/:jobId` | auth + role:admin |
 | POST | `/api/v1/admin/operational-jobs/:jobId/retry` | auth + role:admin |
@@ -81,6 +87,8 @@ Each route is called as every identity: denials on every method, allowed access 
 | POST | `/api/v1/admin/organizations/:organizationId/contracts/:contractId/activate` | auth + role:admin |
 | POST | `/api/v1/admin/organizations/:organizationId/contracts/:contractId/cancel` | auth + role:admin |
 | POST | `/api/v1/admin/organizations/:organizationId/contracts/:contractId/expire` | auth + role:admin |
+| GET | `/api/v1/admin/organizations/:organizationId/interview-credits` | auth + role:admin |
+| POST | `/api/v1/admin/organizations/:organizationId/interview-credits/adjust` | auth + role:admin |
 | GET | `/api/v1/admin/organizations/:organizationId/manual-payments` | auth + role:admin |
 | POST | `/api/v1/admin/organizations/:organizationId/manual-payments` | auth + role:admin |
 | POST | `/api/v1/admin/organizations/:organizationId/owner-invitation/resend` | auth + role:admin |
@@ -91,6 +99,8 @@ Each route is called as every identity: denials on every method, allowed access 
 | GET | `/api/v1/admin/payment-orders/:orderId` | auth + role:admin |
 | GET | `/api/v1/admin/payment-orders/:orderId/reconcile` | auth + role:admin |
 | POST | `/api/v1/admin/payment-orders/:orderId/refund` | auth + role:admin |
+| POST | `/api/v1/admin/payment-orders/:orderId/refund-credit-review/resolve` | auth + role:admin |
+| GET | `/api/v1/admin/payment-orders/refund-credit-reviews` | auth + role:admin |
 | GET | `/api/v1/admin/privacy-audit` | auth + role:admin |
 | GET | `/api/v1/admin/storage/orphan-scan` | auth + role:admin |
 | GET | `/api/v1/admin/usage` | auth + role:admin |
@@ -138,7 +148,7 @@ Each route is called as every identity: denials on every method, allowed access 
 | POST | `/api/v1/billing/subscription/downgrade/cancel` | auth |
 | POST | `/api/v1/billing/webhooks/razorpay` | public |
 
-### candidate-portal (4)
+### candidate-portal (5)
 
 | Method | Path | Guards |
 | --- | --- | --- |
@@ -146,6 +156,7 @@ Each route is called as every identity: denials on every method, allowed access 
 | GET | `/api/v1/candidate-portal/assessments/:invitationId` | auth + verified-email |
 | GET | `/api/v1/candidate-portal/dashboard` | auth + verified-email |
 | GET | `/api/v1/candidate-portal/history` | auth + verified-email |
+| POST | `/api/v1/candidate-portal/links/claim` | auth + verified-email |
 
 ### dev-storage (1)
 
@@ -191,70 +202,70 @@ Each route is called as every identity: denials on every method, allowed access 
 
 | Method | Path | Guards |
 | --- | --- | --- |
-| GET | `/api/v1/organizations/:organizationId/applications` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/applications` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/applications` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/applications/:applicationId` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/applications/:applicationId` | auth + org:candidates:view |
 | PUT | `/api/v1/organizations/:organizationId/applications/:applicationId` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/collaborators` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/collaborators` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/applications/:applicationId/collaborators` | auth + org:interviews:manage |
 | PUT | `/api/v1/organizations/:organizationId/applications/:applicationId/collaborators` | auth + org:interviews:manage |
 | DELETE | `/api/v1/organizations/:organizationId/applications/:applicationId/collaborators/:membershipId` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/communications` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/communications` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/applications/:applicationId/communications` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/decisions` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/decisions` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/applications/:applicationId/decisions` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/hiring-outcome` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/hiring-outcome` | auth + org:candidates:view |
 | PUT | `/api/v1/organizations/:organizationId/applications/:applicationId/hiring-outcome` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-blueprint` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-blueprint` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-blueprint` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-blueprint/rubric` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-blueprint/rubric` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-blueprint/rubric` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-blueprints` | auth + org:organization:view |
-| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-blueprints/:blueprintId/rubric` | auth + org:organization:view |
-| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-invitation` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-blueprints` | auth + org:candidates:view |
+| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-blueprints/:blueprintId/rubric` | auth + org:candidates:view |
+| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-invitation` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-invitation` | auth + org:interviews:manage |
 | POST | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-invitation/regenerate` | auth + org:interviews:manage |
 | POST | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-invitation/retry-email` | auth + org:interviews:manage |
 | POST | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-invitation/revoke` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-session` | auth + org:organization:view |
-| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-session/answers` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-session` | auth + org:candidates:view |
+| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-session/answers` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-session/evaluate` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-session/evidence` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-session/evidence` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-session/evidence` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-session/finalization` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-session/finalization` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-session/finalization` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-session/follow-up-plan` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-session/follow-up-plan` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-session/follow-up-plan` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-session/questions` | auth + org:organization:view |
-| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-session/report` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-session/questions` | auth + org:candidates:view |
+| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-session/report` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-session/report` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-session/report/export` | auth + org:organization:view |
-| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-session/report/reviews` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-session/report/export` | auth + org:candidates:view |
+| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-session/report/reviews` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-session/report/reviews` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-session/result` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-session/result` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/applications/:applicationId/interview-session/result` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/notes` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/notes` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/applications/:applicationId/notes` | auth + org:interviews:manage |
 | PATCH | `/api/v1/organizations/:organizationId/applications/:applicationId/pipeline-stage` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/screening` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/screening` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/applications/:applicationId/screening` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/screening/gaps` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/screening/gaps` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/applications/:applicationId/screening/gaps` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/screening/score` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/screening/score` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/applications/:applicationId/screening/score` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/screenings` | auth + org:organization:view |
-| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/screenings/:screeningId/gaps` | auth + org:organization:view |
-| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/screenings/:screeningId/score` | auth + org:organization:view |
-| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/shortlist` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/screenings` | auth + org:candidates:view |
+| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/screenings/:screeningId/gaps` | auth + org:candidates:view |
+| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/screenings/:screeningId/score` | auth + org:candidates:view |
+| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/shortlist` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/applications/:applicationId/shortlist` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/skill-graph` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/skill-graph` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/applications/:applicationId/skill-graph/build` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/skill-intelligence` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/skill-intelligence` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/applications/:applicationId/skill-intelligence/build` | auth + org:interviews:manage |
 | POST | `/api/v1/organizations/:organizationId/applications/:applicationId/status` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/timeline` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/timeline` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/applications/:applicationId/workflows/evaluate` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/workflows/executions` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/applications/:applicationId/workflows/executions` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/applications/interview-invitations/bulk` | auth + org:interviews:manage |
 
 ### organizations/batches (6)
@@ -300,29 +311,29 @@ Each route is called as every identity: denials on every method, allowed access 
 
 | Method | Path | Guards |
 | --- | --- | --- |
-| GET | `/api/v1/organizations/:organizationId/candidates` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/candidates` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/candidates` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/candidates/:candidateId` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/candidates/:candidateId` | auth + org:candidates:view |
 | PUT | `/api/v1/organizations/:organizationId/candidates/:candidateId` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/candidates/:candidateId/cross-assessment-intelligence` | auth + org:analytics:view |
+| GET | `/api/v1/organizations/:organizationId/candidates/:candidateId/cross-assessment-intelligence` | auth + org:analytics:view + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/candidates/:candidateId/cross-assessment-intelligence/build` | auth + org:interviews:manage |
 | DELETE | `/api/v1/organizations/:organizationId/candidates/:candidateId/privacy` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/candidates/:candidateId/resumes` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/candidates/:candidateId/resumes` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/candidates/:candidateId/resumes` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/candidates/:candidateId/resumes/:resumeSourceId` | auth + org:organization:view |
-| GET | `/api/v1/organizations/:organizationId/candidates/:candidateId/resumes/:resumeSourceId/analysis` | auth + org:organization:view |
-| GET | `/api/v1/organizations/:organizationId/candidates/:candidateId/resumes/:resumeSourceId/file` | auth + org:organization:view |
-| GET | `/api/v1/organizations/:organizationId/candidates/:candidateId/resumes/analysis` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/candidates/:candidateId/resumes/:resumeSourceId` | auth + org:candidates:view |
+| GET | `/api/v1/organizations/:organizationId/candidates/:candidateId/resumes/:resumeSourceId/analysis` | auth + org:candidates:view |
+| GET | `/api/v1/organizations/:organizationId/candidates/:candidateId/resumes/:resumeSourceId/file` | auth + org:candidates:view |
+| GET | `/api/v1/organizations/:organizationId/candidates/:candidateId/resumes/analysis` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/candidates/:candidateId/resumes/analyze` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/candidates/:candidateId/skill-evolution` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/candidates/:candidateId/skill-evolution` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/candidates/:candidateId/skill-evolution/refresh` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/candidates/:candidateId/skill-memory` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/candidates/:candidateId/skill-memory` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/candidates/:candidateId/skill-memory/refresh` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/candidates/:candidateId/source-attributions` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/candidates/:candidateId/source-attributions` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/candidates/:candidateId/source-attributions` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/candidates/:candidateId/source-attributions/:attributionId` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/candidates/:candidateId/source-attributions/:attributionId` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/candidates/:candidateId/status` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/candidates/:candidateId/talent-profile` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/candidates/:candidateId/talent-profile` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/candidates/:candidateId/talent-profile/build` | auth + org:interviews:manage |
 
 ### organizations/coding-questions (10)
@@ -393,7 +404,7 @@ Each route is called as every identity: denials on every method, allowed access 
 | GET | `/api/v1/organizations/:organizationId/institute-profile` | auth + org:organization:view |
 | PUT | `/api/v1/organizations/:organizationId/institute-profile` | auth + org:organization:update |
 
-### organizations/integrations (10)
+### organizations/integrations (13)
 
 | Method | Path | Guards |
 | --- | --- | --- |
@@ -404,6 +415,9 @@ Each route is called as every identity: denials on every method, allowed access 
 | GET | `/api/v1/organizations/:organizationId/integrations/:connectionId/deliveries` | auth + org:organization:view |
 | POST | `/api/v1/organizations/:organizationId/integrations/:connectionId/deliveries/:deliveryId/retry` | auth + org:organization:update |
 | POST | `/api/v1/organizations/:organizationId/integrations/:connectionId/disable` | auth + org:organization:update |
+| POST | `/api/v1/organizations/:organizationId/integrations/:connectionId/disconnect` | auth + org:organization:update |
+| POST | `/api/v1/organizations/:organizationId/integrations/:connectionId/enable` | auth + org:organization:update |
+| POST | `/api/v1/organizations/:organizationId/integrations/:connectionId/reconnect` | auth + org:organization:update |
 | POST | `/api/v1/organizations/:organizationId/integrations/:connectionId/test` | auth + org:organization:update |
 | POST | `/api/v1/organizations/:organizationId/integrations/:connectionId/validate` | auth + org:organization:update |
 | POST | `/api/v1/organizations/:organizationId/integrations/process-deliveries` | auth + org:organization:update |
@@ -412,9 +426,9 @@ Each route is called as every identity: denials on every method, allowed access 
 
 | Method | Path | Guards |
 | --- | --- | --- |
-| GET | `/api/v1/organizations/:organizationId/interview-assignments` | auth + org:interviews:view |
+| GET | `/api/v1/organizations/:organizationId/interview-assignments` | auth + org:interviews:view + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/interview-assignments` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/interview-assignments/:assignmentId` | auth + org:interviews:view |
+| GET | `/api/v1/organizations/:organizationId/interview-assignments/:assignmentId` | auth + org:interviews:view + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/interview-assignments/:assignmentId/cancel` | auth + org:interviews:manage |
 | POST | `/api/v1/organizations/:organizationId/interview-assignments/:assignmentId/start` | auth + org:interviews:manage |
 
@@ -441,46 +455,46 @@ Each route is called as every identity: denials on every method, allowed access 
 | Method | Path | Guards |
 | --- | --- | --- |
 | POST | `/api/v1/organizations/:organizationId/interviews/:interviewId/adaptive-route` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/adaptive-routes` | auth + org:organization:view |
-| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/calendar-event` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/adaptive-routes` | auth + org:candidates:view |
+| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/calendar-event` | auth + org:organization:view + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/interviews/:interviewId/calendar-event` | auth + org:interviews:manage |
 | POST | `/api/v1/organizations/:organizationId/interviews/:interviewId/calendar-event/cancel` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/calendar-event/ics` | auth + org:organization:view |
-| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/claim-verification` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/calendar-event/ics` | auth + org:organization:view + org:candidates:view |
+| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/claim-verification` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/interviews/:interviewId/claim-verification/generate` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/coding-report` | auth + org:reports:view |
+| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/coding-report` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/interviews/:interviewId/coding-report/build` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/coding-session` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/coding-session` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/interviews/:interviewId/coding-session` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/coding-submissions/:submissionId/evaluate` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/coding-submissions/:submissionId/evaluate` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/interviews/:interviewId/coding-submissions/:submissionId/evaluate` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/coding-submissions/:submissionId/execution` | auth + org:organization:view |
-| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/competency-coverage` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/coding-submissions/:submissionId/execution` | auth + org:candidates:view |
+| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/competency-coverage` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/interviews/:interviewId/competency-coverage/build` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/consistency` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/consistency` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/interviews/:interviewId/consistency/generate` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/graph` | auth + org:organization:view |
-| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/graph-analytics` | auth + org:analytics:view |
+| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/graph` | auth + org:candidates:view |
+| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/graph-analytics` | auth + org:analytics:view + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/interviews/:interviewId/graph-analytics/build` | auth + org:interviews:manage |
 | POST | `/api/v1/organizations/:organizationId/interviews/:interviewId/graph/build` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/integrity` | auth + org:analytics:view |
+| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/integrity` | auth + org:analytics:view + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/interviews/:interviewId/integrity/build` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/knowledge-analytics` | auth + org:analytics:view |
-| POST | `/api/v1/organizations/:organizationId/interviews/:interviewId/knowledge-analytics/build` | auth + org:analytics:view |
+| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/knowledge-analytics` | auth + org:analytics:view + org:candidates:view |
+| POST | `/api/v1/organizations/:organizationId/interviews/:interviewId/knowledge-analytics/build` | auth + org:interviews:manage |
 | GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/knowledge-config` | auth + org:organization:view |
 | PUT | `/api/v1/organizations/:organizationId/interviews/:interviewId/knowledge-config` | auth + org:interviews:manage |
 | GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/proctoring-config` | auth + org:organization:view |
 | PUT | `/api/v1/organizations/:organizationId/interviews/:interviewId/proctoring-config` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/proctoring-events` | auth + org:organization:view |
-| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/questions/:questionId/confidence-signals` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/proctoring-events` | auth + org:candidates:view |
+| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/questions/:questionId/confidence-signals` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/interviews/:interviewId/questions/:questionId/confidence-signals/generate` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/questions/:questionId/reasoning-signals` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/questions/:questionId/reasoning-signals` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/interviews/:interviewId/questions/:questionId/reasoning-signals/generate` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/questions/:questionIndex/follow-up-route` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/questions/:questionIndex/follow-up-route` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/interviews/:interviewId/questions/:questionIndex/follow-up-route` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/questions/:questionIndex/knowledge-evaluation` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/questions/:questionIndex/knowledge-evaluation` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/interviews/:interviewId/questions/:questionIndex/knowledge-evaluation` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/reasoning-confidence-aggregate` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/reasoning-confidence-aggregate` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/interviews/:interviewId/reasoning-confidence-aggregate/build` | auth + org:interviews:manage |
 | GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/scenarios` | auth + org:organization:view |
 | POST | `/api/v1/organizations/:organizationId/interviews/:interviewId/scenarios` | auth + org:interviews:manage |
@@ -489,11 +503,11 @@ Each route is called as every identity: denials on every method, allowed access 
 | POST | `/api/v1/organizations/:organizationId/interviews/:interviewId/scenarios/:scenarioId/archive` | auth + org:interviews:manage |
 | GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/scenarios/:scenarioId/questions` | auth + org:organization:view |
 | POST | `/api/v1/organizations/:organizationId/interviews/:interviewId/scenarios/:scenarioId/questions/generate` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/scenarios/:scenarioId/report` | auth + org:reports:view |
+| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/scenarios/:scenarioId/report` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/interviews/:interviewId/scenarios/:scenarioId/report/build` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/scenarios/:scenarioId/responses/:questionSequence/evaluate` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/scenarios/:scenarioId/responses/:questionSequence/evaluate` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/interviews/:interviewId/scenarios/:scenarioId/responses/:questionSequence/evaluate` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/scenarios/:scenarioId/session` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/interviews/:interviewId/scenarios/:scenarioId/session` | auth + org:candidates:view |
 
 ### organizations/invitations (3)
 
@@ -511,7 +525,7 @@ Each route is called as every identity: denials on every method, allowed access 
 | POST | `/api/v1/organizations/:organizationId/jobs` | auth + org:interviews:manage |
 | GET | `/api/v1/organizations/:organizationId/jobs/:jobId` | auth + org:organization:view |
 | PUT | `/api/v1/organizations/:organizationId/jobs/:jobId` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/jobs/:jobId/candidate-comparison` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/jobs/:jobId/candidate-comparison` | auth + org:candidates:view |
 | GET | `/api/v1/organizations/:organizationId/jobs/:jobId/collaboration-analytics` | auth + org:analytics:view |
 | GET | `/api/v1/organizations/:organizationId/jobs/:jobId/hiring-team` | auth + org:organization:view |
 | POST | `/api/v1/organizations/:organizationId/jobs/:jobId/hiring-team` | auth + org:interviews:manage |
@@ -533,10 +547,10 @@ Each route is called as every identity: denials on every method, allowed access 
 | POST | `/api/v1/organizations/:organizationId/jobs/:jobId/jd/intelligence/finalize` | auth + org:interviews:manage |
 | GET | `/api/v1/organizations/:organizationId/jobs/:jobId/jd/skills` | auth + org:organization:view |
 | POST | `/api/v1/organizations/:organizationId/jobs/:jobId/jd/skills/extract` | auth + org:interviews:manage |
-| GET | `/api/v1/organizations/:organizationId/jobs/:jobId/pipeline` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/jobs/:jobId/pipeline` | auth + org:candidates:view |
 | GET | `/api/v1/organizations/:organizationId/jobs/:jobId/pipeline-analytics` | auth + org:organization:view |
-| GET | `/api/v1/organizations/:organizationId/jobs/:jobId/ranking` | auth + org:organization:view |
-| GET | `/api/v1/organizations/:organizationId/jobs/:jobId/shortlist` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/jobs/:jobId/ranking` | auth + org:candidates:view |
+| GET | `/api/v1/organizations/:organizationId/jobs/:jobId/shortlist` | auth + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/jobs/:jobId/status` | auth + org:interviews:manage |
 | GET | `/api/v1/organizations/:organizationId/jobs/:jobId/status-history` | auth + org:organization:view |
 | GET | `/api/v1/organizations/:organizationId/jobs/:jobId/workflow-rules` | auth + org:organization:view |
@@ -618,15 +632,19 @@ Each route is called as every identity: denials on every method, allowed access 
 | GET | `/api/v1/organizations/:organizationId/settings` | auth + org:organization:view |
 | PUT | `/api/v1/organizations/:organizationId/settings` | auth + org:organization:update |
 
-### organizations/students (10)
+### organizations/students (14)
 
 | Method | Path | Guards |
 | --- | --- | --- |
-| GET | `/api/v1/organizations/:organizationId/students` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/students` | auth + org:organization:view + org:candidates:view |
 | POST | `/api/v1/organizations/:organizationId/students` | auth + org:organization:update |
 | DELETE | `/api/v1/organizations/:organizationId/students/:studentId` | auth + org:organization:update |
-| GET | `/api/v1/organizations/:organizationId/students/:studentId` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/students/:studentId` | auth + org:organization:view + org:candidates:view |
 | PUT | `/api/v1/organizations/:organizationId/students/:studentId` | auth + org:organization:update |
+| GET | `/api/v1/organizations/:organizationId/students/:studentId/link-invitation` | auth + org:organization:view + org:candidates:view |
+| POST | `/api/v1/organizations/:organizationId/students/:studentId/link-invitation` | auth + org:organization:update |
+| POST | `/api/v1/organizations/:organizationId/students/:studentId/link-invitation/resend` | auth + org:organization:update |
+| POST | `/api/v1/organizations/:organizationId/students/:studentId/link-invitation/revoke` | auth + org:organization:update |
 | DELETE | `/api/v1/organizations/:organizationId/students/:studentId/link-user` | auth + org:organization:update |
 | POST | `/api/v1/organizations/:organizationId/students/:studentId/link-user` | auth + org:organization:update |
 | POST | `/api/v1/organizations/:organizationId/students/:studentId/reactivate` | auth + org:organization:update |
@@ -638,7 +656,7 @@ Each route is called as every identity: denials on every method, allowed access 
 | Method | Path | Guards |
 | --- | --- | --- |
 | GET | `/api/v1/organizations/:organizationId/talent/skill-map` | auth + org:analytics:view |
-| GET | `/api/v1/organizations/:organizationId/talent/skill-search` | auth + org:organization:view |
+| GET | `/api/v1/organizations/:organizationId/talent/skill-search` | auth + org:candidates:view |
 
 ### organizations/talent-intelligence (1)
 
@@ -664,8 +682,8 @@ Each route is called as every identity: denials on every method, allowed access 
 
 | Method | Path | Guards |
 | --- | --- | --- |
-| GET | `/api/v1/organizations/:organizationId/trainer-students/:studentId/reports` | auth + org:reports:view |
-| GET | `/api/v1/organizations/:organizationId/trainer-students/:studentId/reports/:assignmentId` | auth + org:reports:view |
+| GET | `/api/v1/organizations/:organizationId/trainer-students/:studentId/reports` | auth + org:reports:view + org:candidates:view |
+| GET | `/api/v1/organizations/:organizationId/trainer-students/:studentId/reports/:assignmentId` | auth + org:reports:view + org:candidates:view |
 
 ### organizations/trainers (8)
 
@@ -725,6 +743,14 @@ Each route is called as every identity: denials on every method, allowed access 
 | DELETE | `/api/v1/question-sets/:id` | auth |
 | GET | `/api/v1/question-sets/:id` | auth |
 | PUT | `/api/v1/question-sets/:id` | auth |
+
+### student-link-invitations (3)
+
+| Method | Path | Guards |
+| --- | --- | --- |
+| GET | `/api/v1/student-link-invitations/:token` | public |
+| POST | `/api/v1/student-link-invitations/:token/accept` | auth + verified-email |
+| POST | `/api/v1/student-link-invitations/:token/decline` | auth + verified-email |
 
 ### student-portal (8)
 

@@ -323,6 +323,18 @@ export class EmployerInterviewInvitationService {
       throw new ApiError(409, 'Cannot regenerate an accepted invitation');
     }
 
+    // QA-BL-470 (QA-6C2): the reissued link goes to the candidate record's CURRENT address and is bound to it, exactly
+    // like a new invitation (invitedEmail is always derived from the record). Keeping the address of the original
+    // invitation would email an address the employer has since corrected, and the claim (which requires the record's
+    // current email) could then never succeed.
+    const candidate = await EmployerCandidate.findOne({ _id: application.candidateId, organizationId: organization._id });
+    if (!candidate) {
+      throw new ApiError(404, 'Candidate not found');
+    }
+    const invitedName = `${candidate.firstName} ${candidate.lastName}`.trim();
+    invitation.invitedEmail = candidate.email;
+    invitation.invitedName = invitedName || undefined;
+
     const { token, tokenHash } = this.generateToken();
     invitation.tokenHash = tokenHash;
     invitation.expiresAt = this.computeExpiresAt(undefined);
@@ -552,9 +564,17 @@ export class EmployerInterviewInvitationService {
     }
   }
 
+  /**
+   * ARCHIVED and SUSPENDED both block invitation create/regenerate/revoke (D6). QA-BL-016: a suspended organization
+   * cannot start new assessments — the route guard already refuses `interviews:manage` for a suspended organization;
+   * this is the service-level defense in depth for any other caller (e.g. bulkCreateInvitations loops createInvitation).
+   */
   private assertOrganizationMutable(organization: IOrganization): void {
     if (organization.status === OrganizationStatus.ARCHIVED) {
       throw new ApiError(409, 'Organization is archived');
+    }
+    if (organization.status === OrganizationStatus.SUSPENDED) {
+      throw new ApiError(409, 'Organization is suspended');
     }
   }
 

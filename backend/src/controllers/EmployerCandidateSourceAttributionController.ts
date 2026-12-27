@@ -7,7 +7,7 @@ import { catchAsync } from '../utils/catchAsync';
 
 /** Every method here runs behind `requireOrganizationPermission(...)` (see organization.routes.ts) — `req.organizationContext` is always present by the time these run. */
 export class EmployerCandidateSourceAttributionController {
-  /** GET /api/v1/organizations/:organizationId/candidates/:candidateId/source-attributions — requires ORGANIZATION_VIEW. */
+  /** GET /api/v1/organizations/:organizationId/candidates/:candidateId/source-attributions — requires CANDIDATES_VIEW (QA-BL-006). */
   public getAttributions = catchAsync(async (req: OrganizationAuthRequest, res: Response, _next: NextFunction) => {
     const context = req.organizationContext;
     if (!context) {
@@ -20,7 +20,7 @@ export class EmployerCandidateSourceAttributionController {
     res.status(200).json(successResponse('Source attributions retrieved successfully', result));
   });
 
-  /** GET /api/v1/organizations/:organizationId/candidates/:candidateId/source-attributions/:attributionId — requires ORGANIZATION_VIEW. */
+  /** GET /api/v1/organizations/:organizationId/candidates/:candidateId/source-attributions/:attributionId — requires CANDIDATES_VIEW (QA-BL-006). */
   public getAttribution = catchAsync(async (req: OrganizationAuthRequest, res: Response, _next: NextFunction) => {
     const context = req.organizationContext;
     if (!context) {

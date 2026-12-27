@@ -1,0 +1,1452 @@
+{
+  "$comment": "Functionality that is blocked, verified only against a mock at the provider boundary, or not covered. Written in QA Phase 2; update as gaps close. Closed gaps move to \"closed\" with the fix and evidence (QA-5C).",
+  "items": [
+    {
+      "group": "A",
+      "module": "M17",
+      "status": "uncovered",
+      "functionality": "AI cost tracking for organization-level AI operations (JD parsing/skills/competencies, resume parsing, candidate screening, knowledge-base embeddings and retrieval)",
+      "routes": [
+        "GET /api/v1/admin/usage",
+        "GET /api/v1/admin/usage/user/:userId"
+      ],
+      "reason": "Not implemented: these calls carry organizationId, not interviewId, so recordAIUsage never records them and the admin usage endpoints only aggregate Interview.aiUsage. JD analysis stores its own per-document usage, which no admin endpoint reports. Platform-wide AI spend is therefore under-reported. Gap, not verified."
+    },
+    {
+      "group": "A",
+      "module": "M17",
+      "status": "mocked-only",
+      "functionality": "AI usage recorded by a full HTTP interview lifecycle (start/answer/report)",
+      "routes": [
+        "POST /api/v1/interview/start",
+        "POST /api/v1/interview/answer"
+      ],
+      "reason": "Usage recording was verified through the real OpenAIService against the local OpenAI mock (exact tokens/costs) and through the admin endpoints; driving the B2C interview HTTP lifecycle belongs to group C. Real OpenAI pricing/usage fields are not verified (no paid calls)."
+    },
+    {
+      "group": "A",
+      "module": "M17",
+      "status": "mocked-only",
+      "functionality": "Payment reconciliation and refunds against the real Razorpay API",
+      "routes": [
+        "GET /api/v1/admin/payment-orders/:orderId/reconcile",
+        "POST /api/v1/admin/payment-orders/:orderId/refund"
+      ],
+      "reason": "Provider replaced at getPaymentProvider() with an in-memory fake; Razorpay request/response mapping (RazorpayPaymentProvider) and real refund semantics are not verified."
+    },
+    {
+      "group": "A",
+      "module": "M17",
+      "status": "mocked-only",
+      "functionality": "Object-storage orphan scan and storage-delete retry against S3",
+      "routes": [
+        "GET /api/v1/admin/storage/orphan-scan"
+      ],
+      "reason": "Only the QA local storage provider (temp directory) is available; S3 head/delete behaviour not verified."
+    },
+    {
+      "group": "A",
+      "module": "M17",
+      "status": "mocked-only",
+      "functionality": "Transactional email delivery through Resend, and provider webhooks",
+      "routes": [
+        "GET /api/v1/admin/email-deliveries"
+      ],
+      "reason": "Dev-console provider spied at sendEmail; real delivery/bounce webhooks are outside group A and not verified."
+    },
+    {
+      "group": "A",
+      "module": "M17",
+      "status": "uncovered",
+      "functionality": "worker.ts process bootstrap (interval scheduling, graceful shutdown, Sentry capture)",
+      "routes": [],
+      "reason": "The scheduled functions (runOnce, scanForExpiredSubscriptions, cleanupExpiredPrivacyExports, EmailRetryService.runOnce) are exercised directly; the process entry point itself (setInterval wiring, signals) is not started in Jest."
+    },
+    {
+      "group": "A",
+      "module": "M17",
+      "status": "uncovered",
+      "functionality": "PRIVACY_EXPORT_GENERATION and INTERVIEW_DEFERRED_ENRICHMENT job handlers",
+      "routes": [],
+      "reason": "Handlers belong to privacy export (group B) and interview enrichment (group C) flows; only the generic job machinery, expiry, deletion, storage-delete and reconciliation handlers were run here."
+    },
+    {
+      "group": "A",
+      "module": "M17",
+      "status": "uncovered",
+      "functionality": "Super Admin dashboard/analytics \"Organization\" level KPIs",
+      "routes": [
+        "GET /api/v1/admin/dashboard",
+        "GET /api/v1/admin/analytics"
+      ],
+      "reason": "Not implemented: dashboard and analytics cover only B2C users and interviews; there are no organization, revenue or employer/institute KPIs to verify."
+    },
+    {
+      "group": "A",
+      "module": "M17",
+      "status": "uncovered",
+      "functionality": "Admin audit trail for user management actions (role change, deactivation, credit/plan changes)",
+      "routes": [
+        "PUT /api/v1/admin/users/:id",
+        "POST /api/v1/admin/users/:userId/subscription/plan"
+      ],
+      "reason": "Not implemented: only deletion (PrivacyActionAudit), provisioning (OrganizationProvisioningAudit) and credit ledger rows record the acting admin; role/activation edits leave no audit record. Gap, recorded for product decision."
+    },
+    {
+      "group": "B",
+      "module": "M04",
+      "status": "mocked-only",
+      "functionality": "Real Razorpay order creation, checkout widget, capture and refunds",
+      "routes": [
+        "POST /api/v1/billing/checkout/subscription",
+        "POST /api/v1/billing/checkout/credit-pack",
+        "POST /api/v1/billing/payments/verify",
+        "POST /api/v1/billing/webhooks/razorpay"
+      ],
+      "reason": "No paid/external calls allowed; provider network calls are jest spies. Signature verification uses the product's real HMAC code with test secrets. Not verified against Razorpay test mode or its actual webhook payload variants."
+    },
+    {
+      "group": "B",
+      "module": "M04",
+      "status": "mocked-only",
+      "functionality": "Resend webhook against real Resend/Svix deliveries",
+      "routes": [
+        "POST /api/v1/webhooks/email/resend"
+      ],
+      "reason": "Svix signature computed in the test with a labelled test secret; no real provider traffic. Timestamp tolerance is not enforced by the product (not tested as a requirement)."
+    },
+    {
+      "group": "B",
+      "module": "M04",
+      "status": "uncovered",
+      "functionality": "Credit consumption/refund through the real interview start/abort routes",
+      "routes": [
+        "POST /api/v1/interview/*"
+      ],
+      "reason": "Interview routes belong to group C; consumption and refund were exercised through InterviewCreditService (the service those routes call) and read back over HTTP."
+    },
+    {
+      "group": "B",
+      "module": "M04",
+      "status": "uncovered",
+      "functionality": "Admin payment-order list, reconcile and refund (credit removal on refund)",
+      "routes": [
+        "GET /api/v1/admin/payment-orders",
+        "GET /api/v1/admin/payment-orders/:orderId/reconcile",
+        "POST /api/v1/admin/payment-orders/:orderId/refund"
+      ],
+      "reason": "Admin routes belong to group A; only the webhook refund path was tested here (see QA-BL-P2-B4)."
+    },
+    {
+      "group": "B",
+      "module": "M04",
+      "status": "uncovered",
+      "functionality": "Recurring subscription renewal / past_due via provider",
+      "routes": [],
+      "reason": "Not implemented: subscription.charged is reserved/ignored and renewSubscription/markPastDue have no public trigger (gap, not a defect). Expiry fallback and scheduled downgrade at period end are covered."
+    },
+    {
+      "group": "B",
+      "module": "M04",
+      "status": "mocked-only",
+      "functionality": "S3 storage for privacy exports",
+      "routes": [
+        "GET /api/v1/privacy/export/:requestId"
+      ],
+      "reason": "QA guard forces the local storage provider; S3 download path not exercised."
+    },
+    {
+      "group": "B",
+      "module": "M04",
+      "status": "uncovered",
+      "functionality": "Consent withdrawal / re-consent on policy version change",
+      "routes": [
+        "GET /api/v1/privacy/consent"
+      ],
+      "reason": "No API exists to withdraw or re-accept consent (gap); only registration consent and history read are implemented."
+    },
+    {
+      "group": "B",
+      "module": "M04",
+      "status": "uncovered",
+      "functionality": "Password change, login, sessions, email verification",
+      "routes": [
+        "PUT /api/v1/auth/password"
+      ],
+      "reason": "Intentionally not duplicated: covered by existing test/api/auth/* suites."
+    },
+    {
+      "group": "C",
+      "module": "M02",
+      "status": "mocked-only",
+      "functionality": "Real PDF rendering of the practice report",
+      "routes": [
+        "GET /api/v1/interview/report/:id/pdf"
+      ],
+      "reason": "PDFService uses puppeteer and the Chromium binary is not installed in the QA environment (~/.cache/puppeteer missing). Headers, attachment name, %PDF body passthrough and the rendered HTML are verified with puppeteer.launch replaced at the provider boundary (TC-RPT-014); the actual PDF bytes/layout are NOT verified."
+    },
+    {
+      "group": "C",
+      "module": "M02",
+      "status": "uncovered",
+      "functionality": "Pause / resume and explicit skip or abandon of a practice interview",
+      "routes": [],
+      "reason": "Not implemented: InterviewStatus.PAUSED is a stored-only state (constants/interview.ts) and there are no pause/resume/skip/abandon endpoints. Tests only verify a stored paused interview is not resumable and refuses answers (TC-IV-SESS-003). Abandonment = the user simply stops; the interview stays in-progress and resumable via /session."
+    },
+    {
+      "group": "C",
+      "module": "M02",
+      "status": "uncovered",
+      "functionality": "AI provider timeout",
+      "routes": [
+        "POST /api/v1/interview/start",
+        "POST /api/v1/interview/answer"
+      ],
+      "reason": "OpenAIService hard-codes a 60 s client timeout with 3 retries; simulating it would take minutes per test. Error classification for timeouts is covered by existing unit tests; 4xx/429/5xx/invalid-JSON provider failures are covered at API level."
+    },
+    {
+      "group": "C",
+      "module": "M02",
+      "status": "uncovered",
+      "functionality": "Deferred STAR / model-answer enrichment job execution",
+      "routes": [],
+      "reason": "Only the enqueue (OperationalJob with key deferred-enrichment:<id>:<index>) is asserted; the operational job worker is not started in the API harness. Model answers are verified through the synchronous report backfill."
+    },
+    {
+      "group": "C",
+      "module": "M02",
+      "status": "uncovered",
+      "functionality": "Question-file parsing of .docx and .pdf",
+      "routes": [
+        "POST /api/v1/interview/parse-question-file"
+      ],
+      "reason": "Only .txt is exercised here; personal question sets and file imports are owned by group D."
+    },
+    {
+      "group": "C",
+      "module": "M02",
+      "status": "uncovered",
+      "functionality": "Practice interview with a saved questionSetId",
+      "routes": [
+        "POST /api/v1/interview/start"
+      ],
+      "reason": "Personal question sets belong to group D; only the mutual-exclusion validation (questions + questionSetId) is covered here."
+    },
+    {
+      "group": "C",
+      "module": "M02",
+      "status": "uncovered",
+      "functionality": "Speech/voice, TTS and avatar behaviour",
+      "routes": [],
+      "reason": "Browser-side features; only the client telemetry ingestion endpoint is tested."
+    },
+    {
+      "group": "D",
+      "module": "M03",
+      "status": "blocked",
+      "functionality": "Real code execution sandbox (compile/run, time and memory enforcement)",
+      "routes": [
+        "POST /api/v1/public/... coding submit/run (execution)"
+      ],
+      "reason": "No real provider exists; production uses UnavailableCodeExecutionProvider. Only verified with a mocked provider at getCodeExecutionProvider; limit capping/forwarding verified, not enforcement."
+    },
+    {
+      "group": "D",
+      "module": "M03",
+      "status": "mocked-only",
+      "functionality": "AI coding evaluation quality",
+      "routes": [
+        "coding evaluation endpoints"
+      ],
+      "reason": "Evaluated against a local OpenAI mock; scoring/clamping logic verified, model output quality not."
+    },
+    {
+      "group": "D",
+      "module": "M03",
+      "status": "gap",
+      "functionality": "Personal question sets saved from uploaded files keep source \"uploaded\"",
+      "routes": [
+        "POST /api/v1/question-sets"
+      ],
+      "reason": "Controller never passes source, so sets are always \"manual\"; not filed as a defect (no requirement found)."
+    },
+    {
+      "group": "D",
+      "module": "M03",
+      "status": "uncovered-observation",
+      "functionality": "Org members (organization:view) can read hidden coding test cases and expected outputs",
+      "routes": [
+        "GET /api/v1/organizations/:organizationId/coding-questions/:id"
+      ],
+      "reason": "Same pattern as QA-BL-006; left for the permission review; not asserted."
+    },
+    {
+      "group": "D",
+      "module": "M03",
+      "status": "uncovered-observation",
+      "functionality": "Accepted invitation expiry for public coding endpoints; template-create vs set-delete race; concurrent test-case order duplication; AIProviderError mapped to 500",
+      "routes": [],
+      "reason": "Noted during testing, not filed as confirmed defects."
+    },
+    {
+      "group": "E",
+      "module": "M06",
+      "status": "uncovered",
+      "functionality": "Ownership transfer by the organization itself",
+      "routes": [],
+      "reason": "Not implemented at organization level; only the Super Admin provisioning change-owner route exists (group A). Owner protections (owner row cannot be changed/removed) are covered by TC-ORG-MEM-008."
+    },
+    {
+      "group": "E",
+      "module": "M06",
+      "status": "uncovered",
+      "functionality": "Organization creation limits per user or plan",
+      "routes": [
+        "POST /api/v1/organizations"
+      ],
+      "reason": "Not implemented: any verified user can create unlimited organizations (implementation gap, not asserted either way)."
+    },
+    {
+      "group": "E",
+      "module": "M06",
+      "status": "uncovered",
+      "functionality": "Seat / member limits and plan feature enforcement",
+      "routes": [
+        "POST /api/v1/organizations/:organizationId/members",
+        "POST /api/v1/organizations/:organizationId/invitations"
+      ],
+      "reason": "Not implemented: company plans define no memberLimit/jobLimit/candidateLimit and OrganizationEntitlementService is not wired into any request path (documented in the service). Entitlement values are asserted in TC-OBILL-024/025."
+    },
+    {
+      "group": "E",
+      "module": "M06",
+      "status": "mocked-only",
+      "functionality": "Real Razorpay order creation, capture and refunds",
+      "routes": [
+        "POST /api/v1/organizations/:organizationId/billing/checkout/credits",
+        "POST /api/v1/organizations/:organizationId/billing/checkout/subscription",
+        "POST /api/v1/billing/payments/verify",
+        "POST /api/v1/billing/webhooks/razorpay"
+      ],
+      "reason": "Gateway network calls are faked at getPaymentProvider(); signature verification is the real HMAC code. No real payment executed (Phase 2 restriction)."
+    },
+    {
+      "group": "E",
+      "module": "M06",
+      "status": "mocked-only",
+      "functionality": "Real email delivery (Resend) and provider webhooks (bounce/complaint)",
+      "routes": [
+        "POST /api/v1/webhooks/email/resend"
+      ],
+      "reason": "Dev-console provider captured; failures simulated at the provider. Suppression is exercised by inserting an EmailSuppression row; the Resend webhook route belongs to platform/admin groups."
+    },
+    {
+      "group": "E",
+      "module": "M06",
+      "status": "uncovered",
+      "functionality": "Subscription renewal/expiry and applying a scheduled downgrade at period end",
+      "routes": [],
+      "reason": "No HTTP trigger (OrganizationSubscriptionService.expire/markPastDue are not wired to a route or job reachable from the API). Observation for review: expire() with a pending downgrade activates the cheaper plan for a new 30-day period without any payment."
+    },
+    {
+      "group": "E",
+      "module": "M06",
+      "status": "uncovered",
+      "functionality": "Contract creation/activation",
+      "routes": [],
+      "reason": "Super Admin routes (group A). Read-only contract view covered in TC-OBILL-030 with a contract inserted directly."
+    },
+    {
+      "group": "E",
+      "module": "M06",
+      "status": "uncovered",
+      "functionality": "Invitation activate endpoint and token lifecycle",
+      "routes": [
+        "POST /api/v1/organization-invitations/:token/activate"
+      ],
+      "reason": "Already covered in Phase 1 (TC-INV-005, TC-INV-011, TC-INV-012, TC-ONB-*); not duplicated."
+    },
+    {
+      "group": "E",
+      "module": "M06",
+      "status": "uncovered",
+      "functionality": "EMPLOYER_INTERVIEW_INVITATION email delivery-failure path",
+      "routes": [
+        "POST /api/v1/organizations/:organizationId/applications/:applicationId/interview-invitations"
+      ],
+      "reason": "Belongs to the assessment flow (group G); its token-by-email path is covered by TC-INV-019..021. Its preheader shares defect QA-BL-P2-E5."
+    },
+    {
+      "group": "E",
+      "module": "M06",
+      "status": "uncovered",
+      "functionality": "Org admin demoting/deactivating another admin; adding an existing user without consent",
+      "routes": [
+        "PUT /api/v1/organizations/:organizationId/members/:memberId",
+        "POST /api/v1/organizations/:organizationId/members"
+      ],
+      "reason": "Open product decisions QA-BL-008 and QA-BL-009; deliberately not asserted either way."
+    },
+    {
+      "group": "F",
+      "module": "M09",
+      "status": "uncovered",
+      "functionality": "Skill memory / talent skill map / skill search / dashboard landscapes with real skill evidence",
+      "routes": [
+        "POST /api/v1/organizations/:organizationId/candidates/:candidateId/skill-memory/refresh",
+        "GET /api/v1/organizations/:organizationId/talent/skill-map",
+        "GET /api/v1/organizations/:organizationId/talent/skill-search",
+        "GET /api/v1/organizations/:organizationId/talent-intelligence/dashboard"
+      ],
+      "reason": "Aggregations verified only on empty/no-evidence data (counts, scoping, validation, permissions). Populated aggregates require completed hiring assessments and skill intelligence from group G/H flows. Phase 2D: organization skill map and skill search are now covered with real skill evidence (TC-COV-P2D-012); dashboard landscapes remain uncovered."
+    },
+    {
+      "group": "F",
+      "module": "M09",
+      "status": "uncovered",
+      "functionality": "Ranking, candidate comparison and shortlist with scored/finalized applications",
+      "routes": [
+        "GET /api/v1/organizations/:organizationId/jobs/:jobId/ranking",
+        "GET /api/v1/organizations/:organizationId/jobs/:jobId/candidate-comparison",
+        "GET /api/v1/organizations/:organizationId/jobs/:jobId/shortlist"
+      ],
+      "reason": "Verified with unscored applications only (counts, tenant scope, validation). Screening scores and finalizations are produced by application/screening/assessment flows owned by group G."
+    },
+    {
+      "group": "F",
+      "module": "M09",
+      "status": "uncovered",
+      "functionality": "Resume text extraction from real PDF/DOCX binaries",
+      "routes": [
+        "POST /api/v1/organizations/:organizationId/candidates/:candidateId/resumes/analyze"
+      ],
+      "reason": "Analysis exercised end-to-end with TXT resumes and the .doc rejection; PDF/DOCX parsing (pdf-parse/mammoth) with real documents was not exercised (no fixture binaries); PDF/DOCX upload storage itself is covered."
+    },
+    {
+      "group": "F",
+      "module": "M09",
+      "status": "uncovered",
+      "functionality": "Resume upload content sniffing",
+      "routes": [
+        "POST /api/v1/organizations/:organizationId/candidates/:candidateId/resumes"
+      ],
+      "reason": "Observation, not a defect: uploads are validated by extension + client MIME only; a .pdf with arbitrary bytes is accepted. No magic-byte or malware scanning exists to test."
+    },
+    {
+      "group": "F",
+      "module": "M09",
+      "status": "uncovered",
+      "functionality": "Recruiter invitation list ACL",
+      "routes": [
+        "GET /api/v1/organizations/:organizationId/recruiters/invitations"
+      ],
+      "reason": "Intentionally not duplicated: covered by backend/test/api/people/staffInvitations.api.test.ts (Phase 1B)."
+    },
+    {
+      "group": "G",
+      "module": "M11",
+      "status": "blocked",
+      "functionality": "Hiring report PDF rendering",
+      "routes": [
+        "GET /api/v1/organizations/:organizationId/applications/:applicationId/interview-session/report/export"
+      ],
+      "reason": "Puppeteer/Chrome not installed in the test environment (real call returns 500 \"Could not find Chrome\"); verified only with PDFService.generateHiringReportPDF spied — PDF bytes not verified."
+    },
+    {
+      "group": "G",
+      "module": "M11",
+      "status": "uncovered",
+      "functionality": "Coding assessment execution inside the public hiring session",
+      "routes": [
+        "GET/POST /api/v1/public/employer-interview-invitations/:token/session/coding/*"
+      ],
+      "reason": "Only the not-configured path (configured:false, 404/400) is covered here; configuring coding problems and executing code belongs to the coding/group H scope and requires a code-execution provider mock."
+    },
+    {
+      "group": "G",
+      "module": "M11",
+      "status": "uncovered",
+      "functionality": "Credit consumption per hiring assessment",
+      "routes": [
+        "POST /api/v1/public/employer-interview-invitations/:token/session"
+      ],
+      "reason": "By design hiring assessments consume no organization or personal credits (TC-PUB-002 asserts no ledger entry). If per-assessment org credits are required, this is an implementation GAP."
+    },
+    {
+      "group": "G",
+      "module": "M11",
+      "status": "mocked-only",
+      "functionality": "Real email delivery and real OpenAI responses",
+      "routes": [],
+      "reason": "Email captured at the provider; AI answered by a local deterministic mock; no paid or external calls."
+    },
+    {
+      "group": "H",
+      "module": "M13",
+      "status": "mocked-only",
+      "functionality": "Confidence-signal and claim-verification success paths (valid AI output persisted)",
+      "routes": [
+        "POST /api/v1/organizations/:organizationId/interviews/:interviewId/questions/:questionId/confidence-signals/generate",
+        "POST /api/v1/organizations/:organizationId/interviews/:interviewId/claim-verification/generate"
+      ],
+      "reason": "Phase 2D: success paths now verified end to end against the local OpenAI mock (TC-COV-P2D-001, -003): validation, persistence, idempotency, authorization and tenant isolation. Real model output quality is not verified."
+    },
+    {
+      "group": "H",
+      "module": "M13",
+      "status": "uncovered",
+      "functionality": "Adaptive route / follow-up route when the interview is already finalized (completed/abandoned status 409 paths)",
+      "routes": [
+        "POST /api/v1/organizations/:organizationId/interviews/:interviewId/adaptive-route",
+        "POST /api/v1/organizations/:organizationId/interviews/:interviewId/questions/:questionIndex/follow-up-route"
+      ],
+      "reason": "The fixture did not seed finalized interview states for these routes."
+    },
+    {
+      "group": "H",
+      "module": "M13",
+      "status": "uncovered",
+      "functionality": "Outcome-quality assessment coverage, evidence matrix and evidence-quality counts with real interview evidence matrices, coding reports, unified profiles and cross-assessment records",
+      "routes": [
+        "POST /api/v1/organizations/:organizationId/outcome-quality-analytics/build"
+      ],
+      "reason": "Those source artifacts belong to other groups' builders; only zero-valued coverage is asserted. Hiring outcomes were seeded through the real model, not through the hiring-outcome endpoints."
+    },
+    {
+      "group": "H",
+      "module": "M13",
+      "status": "uncovered",
+      "functionality": "Candidate-side scenario session (start, answer, complete)",
+      "routes": [
+        "GET /api/v1/organizations/:organizationId/interviews/:interviewId/scenarios/:scenarioId/session"
+      ],
+      "reason": "The public token flow belongs to group G. The staff read is verified against session rows persisted through the real EmployerInterviewScenarioSession model."
+    },
+    {
+      "group": "H",
+      "module": "M13",
+      "status": "mocked-only",
+      "functionality": "Real model quality of AI outputs (reasoning, follow-up, scenario plans and evaluations)",
+      "routes": [
+        "POST /api/v1/organizations/:organizationId/interviews/:interviewId/questions/:questionId/reasoning-signals/generate",
+        "POST /api/v1/organizations/:organizationId/interviews/:interviewId/scenarios/:scenarioId/questions/generate"
+      ],
+      "reason": "No paid OpenAI calls. Outputs are stubbed at the SDK client, so only the validation, persistence, idempotency and permission logic is verified."
+    },
+    {
+      "group": "H",
+      "module": "M13",
+      "status": "uncovered",
+      "functionality": "Knowledge-evaluation behaviour on garbage AI output",
+      "routes": [
+        "POST /api/v1/organizations/:organizationId/interviews/:interviewId/questions/:questionIndex/knowledge-evaluation"
+      ],
+      "reason": "Not asserted: the service normalises unknown output to a completed not_applicable evaluation rather than a 502. This was noted but not classified as a defect."
+    },
+    {
+      "group": "H",
+      "module": "M13",
+      "status": "uncovered",
+      "functionality": "Hard deletion of knowledge documents/knowledge bases (removing chunks and stored objects)",
+      "routes": [],
+      "reason": "Not implemented: only archive exists. Archived documents/KBs drop out of retrieval (TC-KB-111) but their chunks and stored original files are retained indefinitely; there is no delete endpoint or cleanup job. Recorded as an implementation gap, not a defect."
+    },
+    {
+      "group": "H",
+      "module": "M13",
+      "status": "uncovered",
+      "functionality": "Calendar scheduling conflicts (double-booking interviewers/candidates)",
+      "routes": [
+        "POST /api/v1/organizations/:organizationId/interviews/:interviewId/calendar-event"
+      ],
+      "reason": "Not implemented: the service keeps one local record per interview and performs no conflict detection; nothing to test beyond the per-interview upsert (TC-CAL-003)."
+    },
+    {
+      "group": "H",
+      "module": "M13",
+      "status": "mocked-only",
+      "functionality": "External calendar (Google/Microsoft) and named ATS (Greenhouse/Lever/Workday) sync",
+      "routes": [
+        "POST /api/v1/organizations/:organizationId/integrations/:connectionId/validate"
+      ],
+      "reason": "No real adapters exist in the product; verified only that they honestly report provider_not_implemented / not_configured (TC-INTG-010). Not marked as verified integrations."
+    },
+    {
+      "group": "H",
+      "module": "M13",
+      "status": "uncovered",
+      "functionality": "Candidate-side proctoring event ingestion over HTTP",
+      "routes": [],
+      "reason": "Public token flow belongs to group G; events were recorded through the same trusted service method that flow calls (TC-PROC-008/009)."
+    },
+    {
+      "group": "H",
+      "module": "M13",
+      "status": "uncovered",
+      "functionality": "Interview coding routes under /interviews/:interviewId/coding-*",
+      "routes": [
+        "GET /api/v1/organizations/:organizationId/interviews/:interviewId/coding-session"
+      ],
+      "reason": "Owned by group D (coding assessment); intentionally not covered here."
+    },
+    {
+      "group": "I",
+      "module": "M07",
+      "status": "uncovered",
+      "functionality": "Batch capacity enforcement",
+      "routes": [
+        "POST /api/v1/organizations/:organizationId/students",
+        "POST /api/v1/organizations/:organizationId/students/assign"
+      ],
+      "reason": "GAP, not a defect: InstituteBatch.capacity is stored and displayed but nothing enforces it (a student was enrolled into a full capacity-1 batch). Needs a product decision before it can be tested."
+    },
+    {
+      "group": "I",
+      "module": "M07",
+      "status": "uncovered",
+      "functionality": "People import of .xlsx files",
+      "routes": [
+        "POST /api/v1/organizations/:organizationId/people/import/preview",
+        "POST /api/v1/organizations/:organizationId/people/import/commit"
+      ],
+      "reason": "Only CSV is exercised; no XLSX fixture was generated in this phase."
+    },
+    {
+      "group": "I",
+      "module": "M07",
+      "status": "mocked-only",
+      "functionality": "AI answer evaluation and final report content",
+      "routes": [
+        "POST /api/v1/interview/answer",
+        "GET /api/v1/student-portal/assignments/:assignmentId/result"
+      ],
+      "reason": "Evaluation and final-report generation use the local OpenAI mock with fixed fixtures; scores are deterministic test data, not real model output. Model-answer generation and memory/claim extraction ran against the mock's default reply (non-critical failures logged)."
+    },
+    {
+      "group": "I",
+      "module": "M07",
+      "status": "uncovered",
+      "functionality": "Interview assignment management (owner-side start, list filters)",
+      "routes": [
+        "POST /api/v1/organizations/:organizationId/interview-assignments/:assignmentId/start",
+        "GET /api/v1/organizations/:organizationId/interview-assignments/:assignmentId"
+      ],
+      "reason": "Owned by group H; group I covers only the student and trainer views of assignments (create/list/cancel used as setup)."
+    },
+    {
+      "group": "2B",
+      "module": "M04",
+      "status": "mocked-only",
+      "functionality": "Razorpay webhook redelivery after a 500, refund status lifecycle (pending/processed/failed) and secret rotation against the real provider",
+      "routes": [
+        "POST /api/v1/billing/webhooks/razorpay",
+        "POST /api/v1/admin/payment-orders/:orderId/refund"
+      ],
+      "reason": "Verified with the product HMAC code and a provider fake at the network boundary (TC-FIN-WH-*, TC-FIN-REF-*). Real Razorpay redelivery timing, refund.failed events and asynchronous refund completion are not exercised (no live or test-mode Razorpay calls are allowed); QA-BL-119 documents the pending-refund gap."
+    },
+    {
+      "group": "2B",
+      "module": "M04",
+      "status": "uncovered",
+      "functionality": "Fulfillment sweep and index migrations on a real (non-memory) MongoDB deployment, including MongoDB < 6.0 compatibility",
+      "routes": [],
+      "reason": "The sweep (retryStalledFulfillments) and both migrations run only against mongodb-memory-server 7.0.21. The current-subscription unique index uses $in in a partial filter (MongoDB 6.0+); the production MongoDB version was not inspected (no production access)."
+    },
+    {
+      "group": "2B",
+      "module": "M10",
+      "status": "mocked-only",
+      "functionality": "Resume file deletion during candidate anonymisation against real object storage (S3)",
+      "routes": [
+        "DELETE /api/v1/organizations/:organizationId/candidates/:candidateId/privacy"
+      ],
+      "reason": "Storage success/failure is driven by spies on FileStorageService (TC-CAND-PRIV-001/006/007). The STORAGE_DELETE_RETRY job path is verified to be enqueued, not executed against S3 (no AWS access)."
+    },
+    {
+      "group": "2C",
+      "module": "M04",
+      "status": "mocked-only",
+      "functionality": "Razorpay refund lifecycle (pending, processed, failed) and refund webhooks",
+      "routes": [
+        "POST /api/v1/admin/billing/orders/:orderId/refund",
+        "POST /api/v1/billing/webhooks/razorpay"
+      ],
+      "reason": "Refund statuses and refund.created/processed/failed events come from the fake Razorpay client and synthetic signed webhooks (TC-FIN-REF-010..018). No sandbox or real refund was executed."
+    },
+    {
+      "group": "2C",
+      "module": "M04",
+      "status": "uncovered",
+      "functionality": "paymentOrderIdempotencyScope and organizationInvitationPendingUniqueIndex migrations on a real MongoDB with existing data",
+      "routes": [],
+      "reason": "Both controlled migrations ran only against mongodb-memory-server (TC-MIG-KEY-001..004; invitation index via autoIndex in tests). They must be dry-run against a copy of the real data before deploy. Phase 2D: all five controlled migrations (including candidateAnonymizationStateBackfill) are verified on in-memory MongoDB 7.0.21 for dry run, apply, idempotency, conflict detection, ordering and recovery (TC-MIG-P2D-*). A run on a real deployment or a production-sized copy is still required before release."
+    },
+    {
+      "group": "2C",
+      "module": "M18",
+      "status": "partial",
+      "functionality": "Abuse rate limits and leases across multiple server instances",
+      "routes": [
+        "/api/v1/public/employer-interview-invitations/*",
+        "POST /api/v1/interview/start",
+        "POST /api/v1/interview/answer"
+      ],
+      "reason": "New limiters use the in-memory store like the existing ones, so limits are per process. Database-level claims (leases, conditional updates, unique indexes) are multi-instance safe; only the rate-limit counters are not."
+    },
+    {
+      "group": "2C",
+      "module": "M04",
+      "status": "uncovered",
+      "functionality": "Financial reconciliation report against real data",
+      "routes": [],
+      "reason": "buildFinancialReconciliationReport is read-only and tested on in-memory data (TC-FIN-REC-010). It was not run against the development or production databases."
+    },
+    {
+      "group": "2D",
+      "module": "M15",
+      "status": "uncovered",
+      "functionality": "Handling of assessments already in progress when the organization is suspended",
+      "routes": [
+        "POST /api/v1/public/employer-interview-invitations/:token/session/answers"
+      ],
+      "reason": "Current behaviour (continues unchanged) is pinned by TC-PUB-P2D-004; the intended handling awaits a product decision (QA-BL-130)."
+    },
+    {
+      "group": "FE",
+      "module": "M19",
+      "status": "uncovered",
+      "functionality": "Responsive layout (sidebar hidden below md, mobile drawer slide animation, auth decorative panel hidden below lg)",
+      "routes": [],
+      "reason": "Tailwind CSS is not applied in jsdom; only the aria-hidden/open state and behaviour are tested. Visual/breakpoint checks belong to the visual phase.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M19",
+      "status": "mocked-only",
+      "functionality": "Dark-mode colours and the absence of a light flash before first paint in a real browser",
+      "routes": [],
+      "reason": "theme-init.js is executed against a fresh document and its position in index.html is checked, but real paint timing needs a browser (QA-4/visual phase).",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M01",
+      "status": "mocked-only",
+      "functionality": "Hard redirect to /login by the shared 401 interceptor (window.location.assign)",
+      "routes": [],
+      "reason": "jsdom does not implement navigation; the attempt is observed via jsdom's \"Not implemented: navigation\" report and the token/notice effects, not a real page load.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M01",
+      "status": "mocked-only",
+      "functionality": "Real email delivery and clicking the real verification / reset links",
+      "routes": [],
+      "reason": "Email is a mocked external provider; pages are tested with tokens in the URL and fake-backend answers only.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M01",
+      "status": "mocked-only",
+      "functionality": "Backend behaviour of login lock-out, rate limits, token revocation and password rules",
+      "routes": [],
+      "reason": "Frontend tests use the documented backend contract (bodies, codes, retryAfterSeconds) via MSW; the real limiter and auth logic are covered by backend suites, not re-audited here.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M01",
+      "status": "uncovered",
+      "functionality": "Browser password managers / autofill and native constraint-validation bubbles",
+      "routes": [],
+      "reason": "Only the attributes (type, autocomplete, required) and jsdom validity state are asserted; the browser UI is not available in jsdom.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M01",
+      "status": "mocked-only",
+      "functionality": "Login submit while a stale session check is in flight from the real App (GuestRoute flicker)",
+      "routes": [],
+      "reason": "Covered at the context level (TC-AUTH-RACE-001/002) but not through the full App with real network timing; browser end-to-end phase.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M19",
+      "status": "uncovered",
+      "functionality": "Header titles for routes rendered by pages that do not use AuthenticatedLayout (e.g. InterviewScreen full-screen)",
+      "routes": [],
+      "reason": "Titles are asserted on AuthenticatedLayout at each URL; whether each individual page actually renders the shell is the owning workstream's concern.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M05",
+      "status": "uncovered",
+      "functionality": "Final legal content of Terms of Service and Privacy Policy",
+      "routes": [],
+      "reason": "Pages are explicitly draft placeholders pending legal review; only routing, public access and version display are tested.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M02",
+      "status": "mocked-only",
+      "functionality": "Real browser speech recognition (microphone capture, accuracy, interim results timing, Hindi/Marathi recognition quality)",
+      "routes": [],
+      "reason": "jsdom has no SpeechRecognition/getUserMedia; a controllable fake drives start/result/error/end events. Only the app's handling of those events is verified.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M02",
+      "status": "mocked-only",
+      "functionality": "Real browser speech synthesis (audible output, installed voice availability, onend timing, autoplay policies for TTS)",
+      "routes": [],
+      "reason": "jsdom has no speechSynthesis; voiceService.speak is replaced by a controllable fake in page tests and VoiceService runs against a fake engine in unit tests.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M02",
+      "status": "mocked-only",
+      "functionality": "Avatar video playback, cross-fade visuals and autoplay in a real browser",
+      "routes": [],
+      "reason": "jsdom does not decode or play media; play() is stubbed and loadeddata/error events are fired manually. Visual smoothness belongs to the visual/E2E phases.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M02",
+      "status": "uncovered",
+      "functionality": "Recharts rendering of the report radar, per-question bar chart and progress line chart",
+      "routes": [],
+      "reason": "ResponsiveContainer measures 0x0 in jsdom, so chart SVG is not drawn; the data feeding the charts is verified through the skill rows, CSV export and history list instead.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M02",
+      "status": "mocked-only",
+      "functionality": "PDF report content (server-generated PDF layout and fields)",
+      "routes": [],
+      "reason": "The frontend only downloads the blob; the PDF itself is produced by the backend and is answered by MSW here. Covered by backend tests.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M02",
+      "status": "mocked-only",
+      "functionality": "Actual file save dialog / download in the browser",
+      "routes": [],
+      "reason": "Blob download is verified up to URL.createObjectURL + anchor click with the right file name and content; the browser's save behaviour is out of scope for jsdom.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M03",
+      "status": "mocked-only",
+      "functionality": "Byte-level multipart upload of the question file",
+      "routes": [],
+      "reason": "Harness limitation: jsdom File/FormData and Node's fetch body encoder do not interoperate (a jsdom File upload never finishes streaming; a Node File is serialised as '[object File]'). The tests verify the file appended to FormData (field 'file', name, size, type), the multipart Content-Type, and all parse responses, but not the raw bytes. Server-side parsing (TXT/CSV/DOCX/PDF) is backend-tested.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M03",
+      "status": "uncovered",
+      "functionality": "Client-side file type rejection for uploads",
+      "routes": [],
+      "reason": "Not implemented in the app: only the input's accept attribute (.txt,.csv,.docx,.pdf) restricts the picker; an unsupported type is rejected by the server and its message is shown (TC-FE-IV-042). No client-side check exists to test.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M02",
+      "status": "uncovered",
+      "functionality": "Setup page's own range messages ('Experience years must be between 0 and 50', 'Question count must be between 1 and 10')",
+      "routes": [],
+      "reason": "Unreachable in practice: the number inputs' min/max make the browser block submission with its native message first (asserted in TC-FE-IV-026/028/047/048). The app-level messages are dead code paths; native validation bubbles are a browser UI not rendered by jsdom.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M02",
+      "status": "uncovered",
+      "functionality": "History filters (status/topic/date) and sorting",
+      "routes": [],
+      "reason": "Not implemented in HistoryPage: only server pagination (10 per page) exists. Pagination is covered (TC-FE-IV-082/083).",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M02",
+      "status": "uncovered",
+      "functionality": "Interview room 'Try Again' after a load error (window.location.reload)",
+      "routes": [],
+      "reason": "jsdom does not implement navigation/reload; the button's presence is asserted but the reload itself is not executed.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M02",
+      "status": "mocked-only",
+      "functionality": "Exact latency of the 409 ANSWER_PROCESSING_IN_PROGRESS retry loop (1.5 s x 3) under real network conditions",
+      "routes": [],
+      "reason": "Verified with fake timers and MSW; real network jitter is not modelled.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M02",
+      "status": "uncovered",
+      "functionality": "Unrouted legacy interview files (pages/Dashboard.tsx, pages/InterviewHistory.tsx, pages/InterviewScreen_BACKUP.tsx, pages/InterviewSetup.tsx, components/Interview/*, components/InterviewAvatar/InterviewAvatar.tsx, components/InterviewAvatar/useAvatarState.ts, components/Layout.tsx)",
+      "routes": [],
+      "reason": "Not reachable from App.tsx routes, so not tested by design; they still count against frontend coverage totals.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M04",
+      "status": "mocked-only",
+      "functionality": "Real Razorpay checkout.js popup (card/UPI entry, 3-D Secure, real signatures)",
+      "routes": [],
+      "reason": "window.Razorpay is a test fake; the CDN script is never loaded. Only the wrapper contract (options passed, success/dismiss/load-failure handling) and the server verify call are verified.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M04",
+      "status": "mocked-only",
+      "functionality": "Payment settlement truth (signature verification, webhook settlement, credit grant on payment)",
+      "routes": [],
+      "reason": "Server-side; the frontend only forwards the widget result to /billing/payments/verify, which is answered by MSW here. Covered by backend tests, not re-audited in QA-3.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M04",
+      "status": "uncovered",
+      "functionality": "Confirmation before 'Downgrade to <plan>' and 'Cancel at Period End'",
+      "routes": [],
+      "reason": "The UI has no confirmation step for these (they act on one click and are reversible: 'Cancel Scheduled Change' / 'Resume Renewal'). Recorded as a product/UX decision, not a defect; tests verify the one-click behaviour and the reversal paths.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M04",
+      "status": "mocked-only",
+      "functionality": "Receipt 'Print / Save PDF' output",
+      "routes": [],
+      "reason": "Uses window.print(); only the call is verified. The printed/PDF layout (print:hidden rules) is a visual concern for the visual phase.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M05",
+      "status": "mocked-only",
+      "functionality": "Privacy data export file download",
+      "routes": [],
+      "reason": "jsdom cannot save files: the blob request, Blob content, object URL, anchor download name and URL revocation are verified with spies; the browser download itself is for the browser E2E phase.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M05",
+      "status": "uncovered",
+      "functionality": "Consent toggles / withdrawing consent",
+      "routes": [],
+      "reason": "Not implemented in the UI by design: Settings shows policy links and read-only consent history, and AI processing is a disclosure (comment in SettingsPage.tsx). Nothing to toggle.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M01",
+      "status": "uncovered",
+      "functionality": "Profile editing (name/email/avatar update)",
+      "routes": [],
+      "reason": "Not implemented: ProfilePage is read-only ('Edit profile — Coming soon') because there is no user-update API. Tests assert that no editable fields or fake save exist.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M01",
+      "status": "uncovered",
+      "functionality": "Interview preferences and language settings",
+      "routes": [],
+      "reason": "Not implemented (honest 'future update' notice on Settings); language is chosen per interview on /setup.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M17",
+      "status": "mocked-only",
+      "functionality": "Analytics charts content (Recharts lines/bars, tooltips, axes)",
+      "routes": [],
+      "reason": "jsdom has no layout, so ResponsiveContainer renders zero-size charts. Tests verify data vs empty-state switching and that both chart containers mount; drawn content is for the visual phase.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M17",
+      "status": "mocked-only",
+      "functionality": "Native confirm()/prompt() dialogs for destructive and refund actions",
+      "routes": [],
+      "reason": "Stubbed with vi.stubGlobal; the message text, cancel and accept paths are verified, not the browser dialog itself.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M17",
+      "status": "uncovered",
+      "functionality": "Refund reason validation beyond empty (whitespace-only reason, maximum length) and partial refunds",
+      "routes": [],
+      "reason": "The UI only blocks a null/empty prompt result and has no partial-refund amount input; whitespace/length rules are server-side.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M06",
+      "status": "mocked-only",
+      "functionality": "Owner activation email delivery after provisioning / invite resend",
+      "routes": [],
+      "reason": "Email provider is mocked server-side; the frontend only triggers the POST.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M14",
+      "status": "uncovered",
+      "functionality": "Contract end-date before start-date validation",
+      "routes": [],
+      "reason": "No client-side check; only the server rejection path is verified (TC-FE-ADM-061).",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M19",
+      "status": "uncovered",
+      "functionality": "Responsive layout, dark-mode colours and badge/button visual styles",
+      "routes": [],
+      "reason": "Class names (btn-danger-outline, btn-financial, alert-warning, badge-*) are asserted; rendered appearance belongs to the visual phase.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M14",
+      "status": "mocked-only",
+      "functionality": "Real Razorpay checkout modal (card/UPI entry, signature from Razorpay)",
+      "routes": [],
+      "reason": "window.Razorpay is replaced by a fake class and the checkout script is never loaded. Only the page's handler/ondismiss wiring and the verify request are tested.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M10",
+      "status": "mocked-only",
+      "functionality": "Real multipart file transfer for people import and resume upload",
+      "routes": [],
+      "reason": "jsdom with MSW cannot prove a real backend receives the file. The client also currently sends JSON instead of multipart (QA-BL-WS4-03). Page flows are tested with mocked responses only.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M10",
+      "status": "mocked-only",
+      "functionality": "Real resume and import-template file download (browser save dialog)",
+      "routes": [],
+      "reason": "Blob responses and URL.createObjectURL are stubbed in jsdom. Only the request and the anchor-click wiring are checked.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M10",
+      "status": "uncovered",
+      "functionality": "UI-7 responsive column hiding on the candidates list",
+      "routes": [],
+      "reason": "Column hiding uses CSS breakpoint classes, which jsdom does not lay out. Only the cell folding (content) and keyboard access are verified. Visual checks belong to the visual phase.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M09",
+      "status": "uncovered",
+      "functionality": "JD skills/competencies extraction, finalize, version view and JD intelligence panels",
+      "routes": [],
+      "reason": "Not covered in WS4. Only the JD paste/save/history/permission basics and the job-detail JD card are tested. Intelligence flows overlap the WS5 talent-intelligence scope.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M09",
+      "status": "uncovered",
+      "functionality": "Job detail ranking, comparison, pipeline analytics, shortlist and workflow-rule sections",
+      "routes": [],
+      "reason": "These sections are large AI- or analytics-driven panels on EmployerJobDetailPage and were not exercised. Core status, edit, hiring team, add candidate and bulk invite are covered.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M09",
+      "status": "uncovered",
+      "functionality": "Hiring team role change on a job",
+      "routes": [],
+      "reason": "Add and remove member are covered. Changing an existing member's hiring-team role is not.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M10",
+      "status": "uncovered",
+      "functionality": "Candidate detail skill memory/evolution, talent profile, cross-assessment, source attribution and resume analysis panels",
+      "routes": [],
+      "reason": "Not covered in WS4 (WS5 talent intelligence scope). Only the core profile, status, edit, resume and privacy delete are tested.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M06",
+      "status": "mocked-only",
+      "functionality": "Real invitation email delivery (members and recruiter invitations)",
+      "routes": [],
+      "reason": "Only the invite request and the UI copy (UI-6) are verified. No email provider is involved in frontend tests.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M09",
+      "status": "uncovered",
+      "functionality": "Search-as-you-type stale response ordering on the jobs and candidates lists",
+      "routes": [],
+      "reason": "Not verified. A race between overlapping search responses was not reproduced deterministically in WS4, so no claim is made either way.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M15",
+      "status": "uncovered",
+      "functionality": "Real coding execution results (passed/failed/timeout/executor_unavailable rendering after Run Tests)",
+      "routes": [],
+      "reason": "Only draft save, attempt limits and the presence of Run Tests are covered. Execution result rendering is not.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M15",
+      "status": "mocked-only",
+      "functionality": "Proctoring fullscreen and visibility events; navigation_attempt on unload",
+      "routes": [],
+      "reason": "jsdom has no real fullscreen or page-visibility lifecycle. Only blur and copy events and the payload shape are verified.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M16",
+      "status": "uncovered",
+      "functionality": "Candidate portal deep links into an assessment",
+      "routes": [],
+      "reason": "The portal is read-only by design (candidates continue from the email link). There is no in-portal start flow to test.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M13",
+      "status": "mocked-only",
+      "functionality": "Knowledge base document upload - byte-level multipart body (file bytes, boundaries, filename encoding)",
+      "routes": [],
+      "reason": "A jsdom File inside FormData never finishes streaming through MSW (request hangs). Uploads use a Node File and a FormData.append recorder, and the handler only checks the multipart content type; the fields/file name/type/size handed to FormData are verified, the serialized bytes are not.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M13",
+      "status": "uncovered",
+      "functionality": "Knowledge base upload client-side validation (file type/size)",
+      "routes": [],
+      "reason": "The page has no client-side type/size checks (only the input accept attribute, which jsdom/user-event do not enforce) and gives no feedback when Upload is clicked without a file; behaviour relies on backend 4xx (verified only as message display, TC-FE-KB-023).",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M13",
+      "status": "mocked-only",
+      "functionality": "Real embeddings / retrieval quality, document parsing (PDF/DOCX), indexing jobs",
+      "routes": [],
+      "reason": "All AI/embedding/parsing results are fixed MSW replies; only the UI's rendering and request contracts are verified.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M11",
+      "status": "mocked-only",
+      "functionality": "Real AI screening, explainable score maths, gap analysis, follow-up generation and hiring report generation",
+      "routes": [],
+      "reason": "Fixed MSW replies; frontend tests verify requests, state transitions and rendering, not AI output quality or backend calculations.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M11",
+      "status": "uncovered",
+      "functionality": "Hiring report PDF download (Download Report) - blob handling, file name, and error message extraction from a blob error body",
+      "routes": [],
+      "reason": "jsdom has no real download; URL.createObjectURL/anchor click not exercised. With responseType 'blob' the backend's JSON error message may be lost (unverified).",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M11",
+      "status": "uncovered",
+      "functionality": "Application detail secondary sections: skill graph / skill intelligence, workflow executions, hiring outcome, timeline entries, communications history, gap analysis details, interview blueprint/rubric generation, JD/resume prerequisite links",
+      "routes": [],
+      "reason": "Rendered with empty defaults in every test (no crash, no unhandled request) but their own actions and populated states are not individually asserted in WS5.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M12",
+      "status": "uncovered",
+      "functionality": "Application detail interview intelligence sections: interview graph build, adaptive routing, dynamic analytics, knowledge config, answer consistency, claim verification, reasoning/confidence, per-question signals, scenarios and scenario reports, proctoring config/events, integrity, calendar event (ICS)",
+      "routes": [],
+      "reason": "Defaults only (not-built/empty states load without errors); build actions and populated renderings not asserted. Competency coverage (built and not-built) and coding report (not built, build, errors) are covered.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M12",
+      "status": "uncovered",
+      "functionality": "Built Coding Assessment Report rendering (execution summary, code quality, reasoning, competency evidence) and Rebuild",
+      "routes": [],
+      "reason": "Only the not-built state, Build Report request/error and permission gating are covered; the built report fixture was not modelled.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M11",
+      "status": "uncovered",
+      "functionality": "Interview Invitation card when the application has moved past 'shortlisted' (interview/offer/hired)",
+      "routes": [],
+      "reason": "The card shows 'Shortlist candidate first.' for any status other than shortlisted, hiding the accepted invitation details once the backend moves the application to 'interview'. Observed while building fixtures; intended behaviour not confirmed with product, so not filed as a defect.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M13",
+      "status": "uncovered",
+      "functionality": "Accessibility of forms and badges: Integrations / Knowledge Base form labels are not programmatically associated with inputs; competency coverage badges convey state by glyph + colour + title only; member Mentions items show an empty body with no 'restricted' explanation",
+      "routes": [],
+      "reason": "Observations only; dedicated accessibility/visual phase follows. Tests query by placeholder/display value where labels are not associated.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M13",
+      "status": "mocked-only",
+      "functionality": "Clipboard and real browser behaviour (Copy Link, webhook signing secret copy), layout/visual states",
+      "routes": [],
+      "reason": "navigator.clipboard is spied in jsdom; visual and browser E2E phases follow separately.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M13",
+      "status": "mocked-only",
+      "functionality": "Real webhook delivery, calendar/ATS provider connections and integration test calls",
+      "routes": [],
+      "reason": "External providers are mocked; only request contracts and rendering of returned states are verified.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M11",
+      "status": "uncovered",
+      "functionality": "Pages sharing the QA-BL-WS5-02 pattern other than Notifications / Knowledge Bases / Application detail",
+      "routes": [],
+      "reason": "16 other employer pages use the identical isSyncing spinner gate; not individually executed in WS5 (some may be covered by WS4/WS6).",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M14",
+      "status": "mocked-only",
+      "functionality": "Real Razorpay checkout popup for institute credit packs (payment UI, card/UPI flows, signature verification with real keys)",
+      "routes": [],
+      "reason": "utils/razorpayCheckout is mocked; only order creation, verify call, success/cancel/failure handling in the page are verified. No real payments by policy.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M07",
+      "status": "mocked-only",
+      "functionality": "Real file downloads (people import template, report exports) saved by the browser",
+      "routes": [],
+      "reason": "jsdom cannot save files; only the Blob request and object-URL handling are checked. The download error shows a generic message because a Blob error body is not parsed (observation).",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M07",
+      "status": "uncovered",
+      "functionality": "Institute student detail: per-student assignments and readiness",
+      "routes": [],
+      "reason": "Not implemented on InstituteStudentDetailPage (only profile, placement, account link). Trainers see per-student reports in the trainer portal instead.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M07",
+      "status": "uncovered",
+      "functionality": "Clearing numeric institute profile fields (establishedYear, studentCount)",
+      "routes": [],
+      "reason": "The backend contract cannot clear numbers (validator rejects null/''); the UI omits the field so the stored value is kept. Documented by TC-FE-INST-044; needs a product decision.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M07",
+      "status": "uncovered",
+      "functionality": "Institute/trainer pages opened for an organization the user cannot access (403 from the organization context)",
+      "routes": [],
+      "reason": "Cross-cutting OrganizationContext behaviour; covered by WS1/WS5 (QA-BL-WS5-02), not repeated here.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M08",
+      "status": "uncovered",
+      "functionality": "What happens after the student is navigated to /interview/:id (the interview itself, completion and return to the portal)",
+      "routes": [],
+      "reason": "Only the navigation target is asserted here; the interview screen is WS2's area and the full journey belongs to the browser E2E phase.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M08",
+      "status": "mocked-only",
+      "functionality": "Insufficient organization credits on student start, credit deduction and concurrency",
+      "routes": [],
+      "reason": "Only the frontend display of the backend message is verified; deduction is backend logic (covered by backend QA).",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M07",
+      "status": "uncovered",
+      "functionality": "Visual layout, responsive behaviour, dark mode and chart rendering of institute/trainer/student pages",
+      "routes": [],
+      "reason": "jsdom has no layout; reserved for the visual testing phase.",
+      "layer": "frontend"
+    },
+    {
+      "group": "FE",
+      "module": "M02",
+      "status": "partial",
+      "functionality": "Dashboard data after sign-in and from the legal pages (routing tests)",
+      "routes": [
+        "/dashboard",
+        "/terms"
+      ],
+      "reason": "TC-FE-SESS-057 and TC-FE-AUTH-073 verify the navigation only; the dashboard data request they trigger is answered by the 501 catch-all, so dashboard content is not asserted there (covered by the dashboard suites).",
+      "layer": "frontend"
+    }
+  ],
+  "closed": [
+    {
+      "group": "FE",
+      "module": "M07",
+      "status": "closed",
+      "functionality": "Clearing the institute placement email",
+      "routes": [],
+      "reason": "Backend validator rejects '' (QA-BL-WS6-03). Needs a backend regression test; outside this workstream's write scope.",
+      "layer": "frontend",
+      "closedIn": "QA-5C reconciliation (2026-12-27)",
+      "closedBy": "QA-BL-171",
+      "resolution": "The placement email can be cleared (backend/test/api/institute/qa3aPlacementEmailClear.api.test.ts, qa5aOptionalNumberSelectClear.api.test.ts).",
+      "previousStatus": "blocked"
+    },
+    {
+      "group": "I",
+      "module": "M07",
+      "status": "closed",
+      "functionality": "Institute interview credit grant over HTTP",
+      "routes": [
+        "POST /api/v1/organizations/:organizationId/interview-credits/grant"
+      ],
+      "reason": "Grant route requires a Super Admin who is also an org member (known QA-BL-018); tests grant credits through OrganizationInterviewCreditService directly. The route itself belongs to group H/billing.",
+      "closedIn": "QA-5C reconciliation (2026-12-27)",
+      "closedBy": "QA-BL-018",
+      "resolution": "The credit grant route is exercised over HTTP with audit and idempotency: TC-OCRED-002..005.",
+      "previousStatus": "uncovered"
+    },
+    {
+      "group": "FE",
+      "module": "M07",
+      "status": "closed",
+      "functionality": "Interview assignment student picker beyond the first 100 active students (QA-BL-140)",
+      "routes": [],
+      "reason": "Open backend/API limitation: the page loads at most 100 students, so later students are shown by raw ID. TC-FE-INST-124 documents current behaviour; the fix needs a backend lookup/search endpoint.",
+      "layer": "frontend",
+      "closedIn": "QA-5C reconciliation (2026-12-27)",
+      "closedBy": "QA-BL-140",
+      "resolution": "Rows carry student names and the assign picker and filter search the backend beyond the first 100 (TC-FE-INST-201, TC-QA5A-INST-021, TC-QA3A-INST-001).",
+      "previousStatus": "blocked"
+    },
+    {
+      "group": "FE",
+      "module": "M07",
+      "status": "closed",
+      "functionality": "People import file parsing (CSV/XLSX columns, encoding, row limits) and multipart upload end to end",
+      "routes": [],
+      "reason": "Parsing happens server-side; the page flow is tested against a fake preview/commit. The upload encoding itself is broken (QA-BL-WS6-01), so the real import is blocked until fixed.",
+      "layer": "frontend",
+      "closedIn": "QA-5C reconciliation (2026-12-27)",
+      "closedBy": "QA-BL-160",
+      "resolution": "Uploads are sent as multipart; backend tests parse browser-encoded CSV/XLSX and verify the bytes (TC-QA3A-INST-004..006).",
+      "previousStatus": "blocked"
+    },
+    {
+      "group": "FE",
+      "module": "M06",
+      "status": "closed",
+      "functionality": "Restoring the remembered active organization after reload",
+      "routes": [],
+      "reason": "Blocked by open defect QA-BL-WS1-03 (regression test TC-FE-NAV-061 fails until fixed). The \"inaccessible stored id is ignored\" and \"stale id cleared\" cases pass but only because the id is always wiped.",
+      "layer": "frontend",
+      "closedIn": "QA-5C reconciliation (2026-12-27)",
+      "closedBy": "QA-BL-145",
+      "resolution": "The remembered active organization is restored after reload; frontend/src/__tests__/defects/ws1-active-org-not-restored.test.tsx (TC-FE-NAV-061) passes.",
+      "previousStatus": "blocked"
+    },
+    {
+      "group": "H",
+      "module": "M13",
+      "status": "closed",
+      "functionality": "Small (<4 KB) valid PDFs in knowledge uploads",
+      "routes": [
+        "POST /api/v1/organizations/:organizationId/knowledge-bases/:knowledgeBaseId/documents/upload"
+      ],
+      "reason": "The product PDF extractor fails on tiny valid PDFs ('bad XRef entry'); tracked by group D as QA-BL-P2-D4. Knowledge tests pad the generated PDF above 4 KB.",
+      "closedIn": "QA-5C reconciliation (2026-12-27)",
+      "closedBy": "QA-BL-075, QA-BL-341",
+      "resolution": "Small valid PDFs parse on every upload: TC-QIMP-021 (defect regression), TC-QIMP-030, TC-QA5E4-RES-001 (resume analysis).",
+      "previousStatus": "blocked"
+    },
+    {
+      "group": "FE",
+      "module": "M17",
+      "status": "closed",
+      "functionality": "Super Admin credit adjustment for a user",
+      "routes": [],
+      "reason": "Feature gap QA-BL-141 (decision-needed): there is no UI. Backend endpoint exists and is covered by backend tests; nothing to test in the frontend.",
+      "layer": "frontend",
+      "closedIn": "QA-5C reconciliation (2026-12-27)",
+      "closedBy": "QA-BL-141, QA-BL-297",
+      "resolution": "Super Admin credit adjustment UI exists (AdminCreditAdjustmentDialog) and is covered by Vitest (AdminCreditAdjustment.test.tsx, OrganizationCreditAdjustment.test.tsx) and E2E TC-QA5B-CRD-050.",
+      "previousStatus": "uncovered"
+    }
+  ]
+}

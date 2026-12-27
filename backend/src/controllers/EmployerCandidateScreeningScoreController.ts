@@ -24,7 +24,7 @@ export class EmployerCandidateScreeningScoreController {
     res.status(200).json(successResponse('Explainable score calculated successfully', { score }));
   });
 
-  /** GET /api/v1/organizations/:organizationId/applications/:applicationId/screening/score — requires ORGANIZATION_VIEW. Read-only. */
+  /** GET /api/v1/organizations/:organizationId/applications/:applicationId/screening/score — requires CANDIDATES_VIEW (QA-BL-006). Read-only. */
   public getScore = catchAsync(async (req: OrganizationAuthRequest, res: Response, _next: NextFunction) => {
     const context = req.organizationContext;
     if (!context) {
@@ -37,7 +37,7 @@ export class EmployerCandidateScreeningScoreController {
     res.status(200).json(successResponse('Explainable score retrieved successfully', { score }));
   });
 
-  /** GET /api/v1/organizations/:organizationId/applications/:applicationId/screenings/:screeningId/score — requires ORGANIZATION_VIEW. Optional historical read. */
+  /** GET /api/v1/organizations/:organizationId/applications/:applicationId/screenings/:screeningId/score — requires CANDIDATES_VIEW (QA-BL-006). Optional historical read. */
   public getScoreForScreening = catchAsync(async (req: OrganizationAuthRequest, res: Response, _next: NextFunction) => {
     const context = req.organizationContext;
     if (!context) {

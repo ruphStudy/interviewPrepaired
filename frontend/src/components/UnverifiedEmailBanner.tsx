@@ -3,6 +3,7 @@ import axios from 'axios';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { API_BASE_URL } from '../config/api.config';
+import { getRateLimitMessage } from '../utils/rateLimit';
 
 function maskEmail(email: string): string {
   const [local, domain] = email.split('@');
@@ -20,6 +21,8 @@ function maskEmail(email: string): string {
 export default function UnverifiedEmailBanner() {
   const { user, token, refreshUser } = useAuth();
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'cooldown' | 'error'>('idle');
+  // QA-BL-147: the backend's rate-limit message (with its wait time) for a 429 resend, shown instead of the generic retry text.
+  const [resendError, setResendError] = useState<string | null>(null);
   const [showCodeEntry, setShowCodeEntry] = useState(false);
   const [code, setCode] = useState('');
   const [codeState, setCodeState] = useState<'idle' | 'submitting' | 'error' | 'verified'>('idle');
@@ -33,6 +36,7 @@ export default function UnverifiedEmailBanner() {
   const handleResend = async () => {
     if (!token) return;
     setStatus('sending');
+    setResendError(null);
     try {
       const response = await axios.post(
         `${API_BASE_URL}/auth/resend-verification`,
@@ -40,13 +44,21 @@ export default function UnverifiedEmailBanner() {
         { headers: { Authorization: `Bearer ${token}` } }
       );
       const resultStatus = response.data?.data?.status;
+      if (resultStatus === 'already_verified') {
+        // QA-BL-146: verified meanwhile (e.g. via the link in another tab) — no
+        // email was sent. Refresh the user so the banner unmounts.
+        setStatus('idle');
+        await refreshUser();
+        return;
+      }
       setStatus(resultStatus === 'cooldown' ? 'cooldown' : 'sent');
       // A resend issues a brand-new code — any code the user was mid-typing
       // from the previous email is no longer valid.
       setCode('');
       setCodeState('idle');
       setCodeError(null);
-    } catch {
+    } catch (err) {
+      setResendError(getRateLimitMessage(err));
       setStatus('error');
     }
   };
@@ -72,7 +84,8 @@ export default function UnverifiedEmailBanner() {
         EMAIL_VERIFICATION_CODE_LOCKED: 'Too many incorrect attempts. Request a new code.',
         EMAIL_VERIFICATION_CODE_INVALID: 'Incorrect code. Please check and try again.',
       };
-      setCodeError(messages[apiCode] || "Couldn't verify that code — please try again.");
+      // QA-BL-147: a 429 RATE_LIMITED keeps the backend message with its wait time.
+      setCodeError(messages[apiCode] || getRateLimitMessage(err) || "Couldn't verify that code — please try again.");
       setCodeState('error');
     }
   };
@@ -115,7 +128,7 @@ export default function UnverifiedEmailBanner() {
           <div className="flex items-center gap-3">
             {status === 'sent' && <span className="text-xs text-amber-700">Verification email sent — check your inbox.</span>}
             {status === 'cooldown' && <span className="text-xs text-amber-700">A verification email was just sent.</span>}
-            {status === 'error' && <span className="text-xs text-amber-700">Couldn't send right now — please try again.</span>}
+            {status === 'error' && <span className="text-xs text-amber-700">{resendError || "Couldn't send right now — please try again."}</span>}
             <button
               onClick={handleResend}
               disabled={status === 'sending'}

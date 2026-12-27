@@ -28,6 +28,7 @@ export function getPaymentProvider(): PaymentProvider | null {
     keyId: env.razorpayKeyId,
     keySecret: env.razorpayKeySecret,
     webhookSecret: env.razorpayWebhookSecret,
+    previousWebhookSecret: env.razorpayWebhookSecretPrevious || undefined,
   });
   return cachedProvider;
 }

@@ -1,7 +1,13 @@
 import { Types } from 'mongoose';
 import Organization, { IOrganization } from '../models/Organization.model';
 import OrganizationMember, { IOrganizationMember } from '../models/OrganizationMember.model';
-import { OrganizationMemberRole, OrganizationMemberStatus } from '../constants/organizationMember';
+import {
+  OrganizationMemberRole,
+  OrganizationMemberStatus,
+  OrganizationMembershipErrorCode,
+  ALLOWED_MEMBER_ROLES_BY_ORGANIZATION_TYPE,
+  isMemberRoleAllowedForOrganizationType,
+} from '../constants/organizationMember';
 import { OrganizationStatus } from '../constants/organization';
 import { OrganizationPermission, hasOrganizationPermission } from '../constants/organizationPermissions';
 import { User } from '../models/user.model';
@@ -23,6 +29,38 @@ interface AddMemberParams {
 interface UpdateMemberParams {
   role?: OrganizationMemberRole;
   status?: OrganizationMemberStatus;
+}
+
+/**
+ * QA-BL-014 (QA-5C): refuses a role the organization type does not hold (company: owner/admin/recruiter/member;
+ * institute: owner/admin/trainer/member). 400 for a request; 409 when accepting an older invitation. Shared by the
+ * member and invitation services so the rule has one implementation.
+ */
+export function assertMemberRoleAllowedForOrganization(
+  organization: Pick<IOrganization, 'type'>,
+  role: OrganizationMemberRole,
+  statusCode: 400 | 409 = 400
+): void {
+  if (isMemberRoleAllowedForOrganizationType(String(organization.type), role)) return;
+  const allowedRoles = (ALLOWED_MEMBER_ROLES_BY_ORGANIZATION_TYPE[String(organization.type)] ?? []).filter(
+    (allowed) => allowed !== OrganizationMemberRole.OWNER
+  );
+  throw new ApiError(
+    statusCode,
+    `The ${role} role is not available in a ${organization.type} organization. Choose one of: ${allowedRoles.join(', ')}.`,
+    { role, organizationType: organization.type, allowedRoles },
+    OrganizationMembershipErrorCode.ROLE_NOT_ALLOWED_FOR_ORGANIZATION_TYPE
+  );
+}
+
+/** QA-BL-008 (QA-5C): only the organization owner may grant the admin role or demote, deactivate or remove an admin. */
+export function ownerRequiredForAdminChangeError(): ApiError {
+  return new ApiError(
+    403,
+    'Only the organization owner can grant the admin role or change, deactivate or remove an admin.',
+    undefined,
+    OrganizationMembershipErrorCode.OWNER_REQUIRED_FOR_ADMIN_CHANGE
+  );
 }
 
 /**
@@ -76,7 +114,7 @@ export class OrganizationMemberService {
     const [members, total] = await Promise.all([
       OrganizationMember.find(filter)
         .populate('userId', 'name email avatar')
-        .sort({ joinedAt: -1 })
+        .sort({ joinedAt: -1, _id: -1 })
         .skip(skip)
         .limit(params.limit)
         .lean(),
@@ -99,8 +137,14 @@ export class OrganizationMemberService {
       throw new ApiError(400, 'Cannot assign the owner role directly');
     }
 
+    // QA-BL-008: only the owner may grant the admin role.
+    if (params.role === OrganizationMemberRole.ADMIN && actingRole !== OrganizationMemberRole.OWNER) {
+      throw ownerRequiredForAdminChangeError();
+    }
+
     const organization = await this.getOrganizationById(organizationId);
     this.assertOrganizationMutable(organization);
+    assertMemberRoleAllowedForOrganization(organization, params.role);
     await this.ensureOwnerMembership(organizationId, organization.ownerUserId.toString());
 
     if (params.userId === organization.ownerUserId.toString()) {
@@ -114,35 +158,20 @@ export class OrganizationMemberService {
 
     const userObjectId = new Types.ObjectId(params.userId);
     const existing = await OrganizationMember.findOne({ organizationId: organization._id, userId: userObjectId });
-
-    if (existing) {
-      if (existing.status === OrganizationMemberStatus.ACTIVE) {
-        throw new ApiError(409, 'Member already exists');
-      }
-      // Reactivate — same semantics as a fresh join, not a duplicate row
-      // (the unique index forbids a second row anyway).
-      existing.status = OrganizationMemberStatus.ACTIVE;
-      existing.role = params.role;
-      existing.joinedAt = new Date();
-      await existing.save();
-      return this.toDetail(await this.populateMember(existing._id));
+    if (existing && existing.status === OrganizationMemberStatus.ACTIVE) {
+      throw new ApiError(409, 'Member already exists');
     }
 
-    try {
-      const member = await OrganizationMember.create({
-        organizationId: organization._id,
-        userId: userObjectId,
-        role: params.role,
-        status: OrganizationMemberStatus.ACTIVE,
-        joinedAt: new Date(),
-      });
-      return this.toDetail(await this.populateMember(member._id));
-    } catch (error: any) {
-      if (error?.code === 11000) {
-        throw new ApiError(409, 'Member already exists');
-      }
-      throw error;
-    }
+    // QA-BL-009 (QA-5C, approved): direct attach by user ID never creates or reactivates a membership. Every target of
+    // this endpoint is an account that already exists, so the person joins only by accepting an email invitation
+    // (POST /:organizationId/invitations), which already handles existing accounts and former members. The invitation
+    // is not created here on purpose: that would disclose the email address behind an arbitrary user ID.
+    throw new ApiError(
+      409,
+      'People with an existing account join by accepting an invitation. Invite them by email; their membership becomes active once they accept.',
+      undefined,
+      OrganizationMembershipErrorCode.EXISTING_ACCOUNT_CONSENT_REQUIRED
+    );
   }
 
   /** `actorUserId` is optional only so existing/older call sites keep compiling — every real HTTP call site provides it; audit is skipped (not failed) if omitted. */
@@ -171,6 +200,22 @@ export class OrganizationMemberService {
     }
     this.assertNotOwnerMembership(member, organization);
 
+    // QA-BL-008: granting admin, or changing an admin's row, needs the owner. An admin may still change their OWN row
+    // (step down or deactivate themselves), which never grants anyone admin.
+    const grantsAdmin = params.role === OrganizationMemberRole.ADMIN && member.role !== OrganizationMemberRole.ADMIN;
+    const touchesAdminRow = member.role === OrganizationMemberRole.ADMIN;
+    const isSelf = !!actorUserId && member.userId.toString() === actorUserId;
+    if (actingRole !== OrganizationMemberRole.OWNER && (grantsAdmin || (touchesAdminRow && !isSelf))) {
+      throw ownerRequiredForAdminChangeError();
+    }
+
+    // QA-BL-014: a role change must land on a role this organization type holds. An existing mismatched row is never
+    // changed silently: it keeps its role (status changes still work) until it is moved to a valid role.
+    const previousRole = member.role;
+    if (params.role !== undefined && params.role !== previousRole) {
+      assertMemberRoleAllowedForOrganization(organization, params.role);
+    }
+
     const wasActive = member.status === OrganizationMemberStatus.ACTIVE;
 
     if (params.role !== undefined) {
@@ -186,6 +231,22 @@ export class OrganizationMemberService {
 
     await member.save();
 
+    if (member.role !== previousRole) {
+      await organizationProvisioningAuditService.record('member_role_changed', {
+        actorUserId,
+        organizationId,
+        targetUserId: member.userId.toString(),
+        metadata: { membershipId: memberId, previousRole, role: member.role },
+      });
+    }
+    if (params.status === OrganizationMemberStatus.INACTIVE && wasActive) {
+      await organizationProvisioningAuditService.record('people_relationship_disabled', {
+        actorUserId,
+        organizationId,
+        targetUserId: member.userId.toString(),
+        metadata: { membershipId: memberId, role: member.role },
+      });
+    }
     if (params.status === OrganizationMemberStatus.ACTIVE && !wasActive) {
       await organizationProvisioningAuditService.record('people_relationship_reactivated', {
         actorUserId,
@@ -210,6 +271,14 @@ export class OrganizationMemberService {
       throw new ApiError(404, 'Member not found');
     }
     this.assertNotOwnerMembership(member, organization);
+    // QA-BL-008: only the owner removes an admin; an admin may still leave (remove their own membership).
+    if (
+      member.role === OrganizationMemberRole.ADMIN &&
+      actingRole !== OrganizationMemberRole.OWNER &&
+      !(actorUserId && member.userId.toString() === actorUserId)
+    ) {
+      throw ownerRequiredForAdminChangeError();
+    }
 
     if (member.status !== OrganizationMemberStatus.INACTIVE) {
       member.status = OrganizationMemberStatus.INACTIVE;

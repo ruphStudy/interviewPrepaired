@@ -1,9 +1,37 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../contexts/AuthContext';
 import AuthenticatedLayout from '../components/AuthenticatedLayout';
 import { API_BASE_URL } from '../config/api.config';
+import { useDebouncedValue } from '../hooks/useDebouncedValue';
+import { planDisplayName } from '../utils/planLabel';
+import AdminCreditAdjustmentDialog from '../components/admin/AdminCreditAdjustmentDialog';
+import {
+  AlertCircle,
+  ArrowLeft,
+  Briefcase,
+  CalendarX,
+  CheckCircle2,
+  ChevronLeft,
+  Coins,
+  ChevronRight,
+  FileSignature,
+  GraduationCap,
+  IndianRupee,
+  Loader2,
+  MailX,
+  PauseCircle,
+  PlayCircle,
+  Plus,
+  Search,
+  Send,
+  Settings2,
+  UserCog,
+  Wallet,
+  X,
+  XCircle,
+} from 'lucide-react';
 
 /**
  * Super Admin B2B organization provisioning (PR-PROVISIONING). A separate
@@ -36,7 +64,7 @@ interface OrganizationDetail extends OrganizationRow {
   description?: string;
   website?: string;
   ownerInvitation: { id: string; status: string; email: string; expiresAt: string } | null;
-  subscription: { planCode: string; status: string; currentPeriodEnd?: string } | null;
+  subscription: { planCode: string; planName?: string; status: string; currentPeriodEnd?: string } | null;
 }
 
 type ContractStatus = 'draft' | 'active' | 'expired' | 'cancelled';
@@ -75,10 +103,15 @@ interface ManualPaymentRow {
 }
 
 function contractStatusBadgeClass(status: ContractStatus): string {
-  if (status === 'active') return 'bg-green-100 text-green-800';
-  if (status === 'draft') return 'bg-gray-100 text-gray-800';
-  if (status === 'expired') return 'bg-yellow-100 text-yellow-800';
-  return 'bg-red-100 text-red-800';
+  if (status === 'active') return 'badge-success';
+  if (status === 'draft') return 'badge-neutral';
+  if (status === 'expired') return 'badge-warning';
+  return 'badge-danger';
+}
+
+/** The backend's `message` for a failed request, else `fallback`. */
+function errorMessage(err: unknown, fallback: string): string {
+  return (err as { response?: { data?: { message?: string } } } | null)?.response?.data?.message || fallback;
 }
 
 function authHeaders(token: string | null) {
@@ -86,9 +119,9 @@ function authHeaders(token: string | null) {
 }
 
 function statusBadgeClass(status: OrgStatus): string {
-  if (status === 'active') return 'bg-green-100 text-green-800';
-  if (status === 'suspended') return 'bg-yellow-100 text-yellow-800';
-  return 'bg-gray-100 text-gray-800';
+  if (status === 'active') return 'badge-success';
+  if (status === 'suspended') return 'badge-warning';
+  return 'badge-neutral';
 }
 
 const OrganizationsAdminPage: React.FC = () => {
@@ -110,6 +143,7 @@ const OrganizationsAdminPage: React.FC = () => {
   const [typeFilter, setTypeFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [search, setSearch] = useState('');
+  const [searchInput, setSearchInput] = useState('');
 
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -128,6 +162,8 @@ const OrganizationsAdminPage: React.FC = () => {
   const [actionBusy, setActionBusy] = useState(false);
   const [changeOwnerEmail, setChangeOwnerEmail] = useState('');
   const [showChangeOwnerForm, setShowChangeOwnerForm] = useState(false);
+  // QA-BL-297: audited Super Admin organization interview-credit adjustment dialog.
+  const [creditDialogOpen, setCreditDialogOpen] = useState(false);
 
   // Enterprise contracts (PR-B2B-BILL-5) — organization-scoped, Super Admin only.
   const [contracts, setContracts] = useState<ContractRow[]>([]);
@@ -161,7 +197,21 @@ const OrganizationsAdminPage: React.FC = () => {
     notes: '',
   });
 
+  // QA-BL-158: the search box keeps its own text; the list request follows the settled text (debounced)
+  // and resets to page 1 together with it, so typing sends one request instead of one per keystroke.
+  const debouncedSearch = useDebouncedValue(searchInput);
+  useEffect(() => {
+    if (debouncedSearch === search) return;
+    setSearch(debouncedSearch);
+    setPage(1);
+  }, [debouncedSearch, search]);
+
+  // Only the newest list request may apply its result, error or loading state: an older, slower
+  // response (an earlier query, page or filter) is dropped.
+  const listRequestSeq = useRef(0);
   const fetchOrganizations = useCallback(async () => {
+    const seq = ++listRequestSeq.current;
+    const isCurrent = () => seq === listRequestSeq.current;
     setLoading(true);
     setError('');
     try {
@@ -171,14 +221,21 @@ const OrganizationsAdminPage: React.FC = () => {
       if (search) params.search = search;
 
       const response = await axios.get(`${API_BASE_URL}/admin/organizations`, { ...authHeaders(token), params });
+      if (!isCurrent()) return;
       setOrganizations(response.data.data.organizations);
       setTotal(response.data.data.pagination.total);
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to load organizations');
+    } catch (err: unknown) {
+      if (isCurrent()) setError(errorMessage(err, 'Failed to load organizations'));
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
   }, [token, page, typeFilter, statusFilter, search]);
+
+  // QA-BL-156: detail, contracts and payments responses are applied only while their organization is
+  // still the selected one, so a late response for a previously selected organization is dropped.
+  const selectedOrgIdRef = useRef<string | null>(null);
+  selectedOrgIdRef.current = selectedOrgId;
+  const isSelected = (organizationId: string) => selectedOrgIdRef.current === organizationId;
 
   useEffect(() => {
     fetchOrganizations();
@@ -190,11 +247,11 @@ const OrganizationsAdminPage: React.FC = () => {
       setActionError('');
       try {
         const response = await axios.get(`${API_BASE_URL}/admin/organizations/${organizationId}`, authHeaders(token));
-        setSelectedOrg(response.data.data);
-      } catch (err: any) {
-        setActionError(err.response?.data?.message || 'Failed to load organization detail');
+        if (isSelected(organizationId)) setSelectedOrg(response.data.data);
+      } catch (err: unknown) {
+        if (isSelected(organizationId)) setActionError(errorMessage(err, 'Failed to load organization detail'));
       } finally {
-        setDetailLoading(false);
+        if (isSelected(organizationId)) setDetailLoading(false);
       }
     },
     [token]
@@ -209,11 +266,11 @@ const OrganizationsAdminPage: React.FC = () => {
           ...authHeaders(token),
           params: { limit: 50 },
         });
-        setContracts(response.data.data.contracts);
-      } catch (err: any) {
-        setContractsError(err.response?.data?.message || 'Failed to load contracts');
+        if (isSelected(organizationId)) setContracts(response.data.data.contracts);
+      } catch (err: unknown) {
+        if (isSelected(organizationId)) setContractsError(errorMessage(err, 'Failed to load contracts'));
       } finally {
-        setContractsLoading(false);
+        if (isSelected(organizationId)) setContractsLoading(false);
       }
     },
     [token]
@@ -228,17 +285,25 @@ const OrganizationsAdminPage: React.FC = () => {
           ...authHeaders(token),
           params: { limit: 50 },
         });
-        setManualPayments(response.data.data.payments);
-      } catch (err: any) {
-        setManualPaymentsError(err.response?.data?.message || 'Failed to load manual payments');
+        if (isSelected(organizationId)) setManualPayments(response.data.data.payments);
+      } catch (err: unknown) {
+        if (isSelected(organizationId)) setManualPaymentsError(errorMessage(err, 'Failed to load manual payments'));
       } finally {
-        setManualPaymentsLoading(false);
+        if (isSelected(organizationId)) setManualPaymentsLoading(false);
       }
     },
     [token]
   );
 
   useEffect(() => {
+    // A new selection starts from an empty panel: the previous organization's detail, contracts and
+    // payments (and any error about them) never stay on screen for the newly selected id.
+    setSelectedOrg(null);
+    setContracts([]);
+    setManualPayments([]);
+    setActionError('');
+    setContractsError('');
+    setManualPaymentsError('');
     if (selectedOrgId) {
       fetchDetail(selectedOrgId);
       fetchContracts(selectedOrgId);
@@ -247,11 +312,8 @@ const OrganizationsAdminPage: React.FC = () => {
       setChangeOwnerEmail('');
       setShowCreateContractForm(false);
       setShowRecordPaymentForm(false);
-    } else {
-      setSelectedOrg(null);
-      setContracts([]);
-      setManualPayments([]);
     }
+    setCreditDialogOpen(false);
   }, [selectedOrgId, fetchDetail, fetchContracts, fetchManualPayments]);
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -436,104 +498,115 @@ const OrganizationsAdminPage: React.FC = () => {
     }
   };
 
+  // The panel only renders detail and actions for the organization that is actually selected.
+  const panelOrg = selectedOrg && selectedOrg.id === selectedOrgId ? selectedOrg : null;
+  const selectedRow = organizations.find((org) => org.id === selectedOrgId);
+
   const totalPages = Math.max(1, Math.ceil(total / 10));
+  const th = 'px-4 sm:px-6 py-3 text-left whitespace-nowrap';
+  const td = 'px-4 sm:px-6 py-3 whitespace-nowrap text-sm';
+  const subTh = 'px-4 py-2.5 text-left whitespace-nowrap';
+  const subTd = 'px-4 py-2.5 whitespace-nowrap text-sm';
+  const rowAction = 'btn px-3 py-1.5 text-xs';
 
   return (
     <AuthenticatedLayout>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        <div className="flex justify-between items-center">
+      <main className="page-container py-8 space-y-6">
+        <div className="page-header flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-0">
           <div>
-            <button onClick={() => navigate('/admin')} className="text-sm text-gray-500 hover:text-gray-700 mb-1">
-              ← Admin Dashboard
+            <button onClick={() => navigate('/admin')} className="inline-flex items-center gap-1 text-sm text-mentor-text-secondary hover:text-mentor-text mb-2">
+              <ArrowLeft size={14} />
+              Admin Dashboard
             </button>
-            <h1 className="text-2xl font-bold text-gray-900">Organizations</h1>
+            <h1 className="page-title">Organizations</h1>
+            <p className="page-subtitle">Provision institutes and employers, manage owners, contracts and manual payments.</p>
           </div>
-          <button
-            onClick={() => setShowCreateForm((v) => !v)}
-            className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 text-sm font-medium"
-          >
-            {showCreateForm ? 'Cancel' : '+ New Organization'}
+          <button onClick={() => setShowCreateForm((v) => !v)} className={`btn ${showCreateForm ? 'btn-secondary' : 'btn-primary'} self-start sm:self-auto`}>
+            {showCreateForm ? <X size={16} /> : <Plus size={16} />}
+            {showCreateForm ? 'Cancel' : 'New Organization'}
           </button>
         </div>
 
         {showCreateForm && (
-          <form onSubmit={handleCreate} className="bg-white rounded-lg shadow p-6 space-y-4">
-            <h2 className="font-semibold text-gray-900">Create Institute or Employer Organization</h2>
-            {createError && <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">{createError}</div>}
+          <form onSubmit={handleCreate} className="card space-y-4">
+            <h2 className="section-title">Create Institute or Employer Organization</h2>
+            {createError && <ErrorAlert message={createError} />}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Organization Name</label>
+                <label htmlFor="org-name" className="label">Organization Name</label>
                 <input
+                  id="org-name"
                   type="text"
                   value={createForm.name}
                   onChange={(e) => setCreateForm((f) => ({ ...f, name: e.target.value }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                  className="input"
                   required
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Type</label>
+                <label htmlFor="org-type" className="label">Type</label>
                 <select
+                  id="org-type"
                   value={createForm.type}
                   onChange={(e) => setCreateForm((f) => ({ ...f, type: e.target.value as OrgType }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                  className="input"
                 >
                   <option value="institute">Institute</option>
                   <option value="company">Employer (Company)</option>
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Owner Email</label>
+                <label htmlFor="org-owner-email" className="label">Owner Email</label>
                 <input
+                  id="org-owner-email"
                   type="email"
                   value={createForm.ownerEmail}
                   onChange={(e) => setCreateForm((f) => ({ ...f, ownerEmail: e.target.value }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                  className="input"
                   required
                 />
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="helper-text mt-1">
                   If this email has no account yet, one is created and sent an activation link. If it already has an
                   account, that owner is linked and notified — their password is never touched.
                 </p>
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Owner Name (new accounts only)</label>
+                <label htmlFor="org-owner-name" className="label">Owner Name (new accounts only)</label>
                 <input
+                  id="org-owner-name"
                   type="text"
                   value={createForm.ownerName}
                   onChange={(e) => setCreateForm((f) => ({ ...f, ownerName: e.target.value }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                  className="input"
                 />
               </div>
             </div>
-            <button
-              type="submit"
-              disabled={creating}
-              className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 text-sm font-medium disabled:opacity-50"
-            >
+            <button type="submit" disabled={creating} className="btn btn-primary">
               {creating ? 'Creating...' : 'Create Organization'}
             </button>
           </form>
         )}
 
         <div className="flex flex-wrap gap-3 items-center">
-          <input
-            type="text"
-            placeholder="Search by name..."
-            value={search}
-            onChange={(e) => {
-              setPage(1);
-              setSearch(e.target.value);
-            }}
-            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
-          />
+          <div className="relative w-full sm:w-64">
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-mentor-text-muted" aria-hidden />
+            <input
+              type="text"
+              placeholder="Search by name..."
+              aria-label="Search organizations by name"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              className="input pl-9"
+            />
+          </div>
           <select
             value={typeFilter}
+            aria-label="Filter by type"
             onChange={(e) => {
               setPage(1);
               setTypeFilter(e.target.value);
             }}
-            className="px-3 py-2 border border-gray-300 rounded-lg"
+            className="input w-auto"
           >
             <option value="">All types</option>
             <option value="institute">Institute</option>
@@ -541,90 +614,87 @@ const OrganizationsAdminPage: React.FC = () => {
           </select>
           <select
             value={statusFilter}
+            aria-label="Filter by status"
             onChange={(e) => {
               setPage(1);
               setStatusFilter(e.target.value);
             }}
-            className="px-3 py-2 border border-gray-300 rounded-lg"
+            className="input w-auto"
           >
             <option value="">All statuses</option>
             <option value="active">Active</option>
             <option value="suspended">Suspended</option>
             <option value="archived">Archived</option>
           </select>
-          <div className="text-sm text-gray-600 ml-auto">Total: {total}</div>
+          <div className="text-sm text-mentor-text-muted sm:ml-auto">Total: {total}</div>
         </div>
 
-        {error && <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-800">{error}</div>}
+        {error && <ErrorAlert message={error} />}
 
         {loading ? (
-          <div className="flex justify-center items-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+          <div className="card p-16 text-center">
+            <Loader2 className="w-8 h-8 text-primary-600 animate-spin mx-auto mb-3" />
+            <p className="text-mentor-text-muted text-sm">Loading organizations...</p>
           </div>
         ) : (
           <>
-            <div className="bg-white rounded-lg shadow overflow-hidden overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50">
-                  <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Owner</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
-                  {organizations.map((org) => (
-                    <tr key={org.id}>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{org.name}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 capitalize">{org.type}</td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`px-2 py-1 text-xs rounded-full capitalize ${statusBadgeClass(org.status)}`}>
-                          {org.status}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                        {org.owner.name || org.owner.email || org.owner.id}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm">
-                        <button
-                          onClick={() => setSelectedOrgId(org.id)}
-                          className="text-indigo-600 hover:text-indigo-900"
-                        >
-                          Manage
-                        </button>
-                      </td>
+            <div className="card p-0 overflow-hidden">
+              <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Organizations">
+                <table className="min-w-full">
+                  <thead>
+                    <tr className="table-head border-b border-mentor-border dark:border-future-border">
+                      <th className={th}>Name</th>
+                      <th className={th}>Type</th>
+                      <th className={th}>Status</th>
+                      <th className={th}>Owner</th>
+                      <th className={`${th} text-right`}>Actions</th>
                     </tr>
-                  ))}
-                  {organizations.length === 0 && (
-                    <tr>
-                      <td colSpan={5} className="px-6 py-8 text-center text-sm text-gray-500">
-                        No organizations found.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-mentor-border dark:divide-future-border">
+                    {organizations.map((org) => (
+                      <tr key={org.id} className={selectedOrgId === org.id ? 'bg-mentor-surface/70 dark:bg-future-elevated/60' : ''}>
+                        <td className={`${td} font-medium text-mentor-text`}>{org.name}</td>
+                        <td className={`${td} text-mentor-text-secondary`}>
+                          <span className="inline-flex items-center gap-1.5">
+                            {org.type === 'institute' ? <GraduationCap size={14} aria-hidden /> : <Briefcase size={14} aria-hidden />}
+                            {org.type === 'institute' ? 'Institute' : 'Employer'}
+                          </span>
+                        </td>
+                        <td className={td}>
+                          <span className={`badge ${statusBadgeClass(org.status)} capitalize`}>{org.status}</span>
+                        </td>
+                        <td className={`${td} text-mentor-text-secondary`}>{org.owner.name || org.owner.email || org.owner.id}</td>
+                        <td className={`${td} text-right`}>
+                          <button onClick={() => setSelectedOrgId(org.id)} className={`${rowAction} btn-secondary`}>
+                            <Settings2 size={14} />
+                            Manage
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                    {organizations.length === 0 && (
+                      <tr>
+                        <td colSpan={5} className="px-6 py-10 text-center text-sm text-mentor-text-secondary">
+                          No organizations found.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
 
-            <div className="flex justify-between items-center">
-              <button
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page === 1}
-                className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
+            <div className="flex justify-between items-center gap-3">
+              <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1} className="btn btn-secondary px-3 py-2">
+                <ChevronLeft size={16} />
                 Previous
               </button>
-              <span className="text-sm text-gray-600">
+              <span className="text-sm text-mentor-text-muted">
                 Page {page} of {totalPages}
               </span>
-              <button
-                onClick={() => setPage((p) => p + 1)}
-                disabled={page >= totalPages}
-                className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
+              <button onClick={() => setPage((p) => p + 1)} disabled={page >= totalPages} className="btn btn-secondary px-3 py-2">
                 Next
+                <ChevronRight size={16} />
               </button>
             </div>
           </>
@@ -632,427 +702,487 @@ const OrganizationsAdminPage: React.FC = () => {
 
         {/* Detail / management panel */}
         {selectedOrgId && (
-          <div className="bg-white rounded-lg shadow p-6 space-y-4 border border-indigo-100">
-            <div className="flex justify-between items-start">
-              <h2 className="font-semibold text-gray-900 text-lg">
-                {selectedOrg ? selectedOrg.name : 'Loading...'}
-              </h2>
-              <button onClick={() => setSelectedOrgId(null)} className="text-gray-400 hover:text-gray-600 text-sm">
+          <section className="card space-y-5 border-primary-200 dark:border-future-violet/40" aria-label="Organization management">
+            <div className="flex justify-between items-start gap-3">
+              <h2 className="section-title text-lg">{panelOrg ? panelOrg.name : selectedRow?.name ?? 'Loading...'}</h2>
+              <button onClick={() => setSelectedOrgId(null)} className="btn btn-secondary px-3 py-1.5 text-xs" aria-label="Close organization panel">
+                <X size={14} />
                 Close
               </button>
             </div>
 
-            {actionError && <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">{actionError}</div>}
+            {actionError && <ErrorAlert message={actionError} />}
 
-            {detailLoading || !selectedOrg ? (
-              <div className="text-sm text-gray-500">Loading details...</div>
-            ) : (
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+            {detailLoading ? (
+              <div className="flex items-center gap-2 text-sm text-mentor-text-muted">
+                <Loader2 size={16} className="animate-spin" />
+                Loading details...
+              </div>
+            ) : !panelOrg ? null : (
+              <div className="space-y-5">
+                <dl className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3 text-sm">
                   <div>
-                    <span className="text-gray-500">Status: </span>
-                    <span className={`px-2 py-0.5 text-xs rounded-full capitalize ${statusBadgeClass(selectedOrg.status)}`}>
-                      {selectedOrg.status}
-                    </span>
+                    <dt className="text-xs font-medium text-mentor-text-muted mb-0.5">Status</dt>
+                    <dd>
+                      <span className={`badge ${statusBadgeClass(panelOrg.status)} capitalize`}>{panelOrg.status}</span>
+                    </dd>
                   </div>
                   <div>
-                    <span className="text-gray-500">Slug: </span>
-                    {selectedOrg.slug}
+                    <dt className="text-xs font-medium text-mentor-text-muted mb-0.5">Slug</dt>
+                    <dd className="text-mentor-text font-mono text-xs break-all">{panelOrg.slug}</dd>
                   </div>
                   <div>
-                    <span className="text-gray-500">Owner: </span>
-                    {selectedOrg.owner.name || '—'} ({selectedOrg.owner.email || selectedOrg.owner.id})
+                    <dt className="text-xs font-medium text-mentor-text-muted mb-0.5">Owner</dt>
+                    <dd className="text-mentor-text break-words">
+                      {panelOrg.owner.name || '—'} ({panelOrg.owner.email || panelOrg.owner.id})
+                    </dd>
                   </div>
                   <div>
-                    <span className="text-gray-500">Plan: </span>
-                    {selectedOrg.subscription ? `${selectedOrg.subscription.planCode} (${selectedOrg.subscription.status})` : 'None assigned'}
+                    <dt className="text-xs font-medium text-mentor-text-muted mb-0.5">Plan</dt>
+                    <dd className="text-mentor-text">
+                      {panelOrg.subscription
+                        ? `${planDisplayName(panelOrg.subscription.planCode, { name: panelOrg.subscription.planName })} (${panelOrg.subscription.status})`
+                        : 'None assigned'}
+                    </dd>
                   </div>
                   <div className="md:col-span-2">
-                    <span className="text-gray-500">Owner invitation: </span>
-                    {selectedOrg.ownerInvitation
-                      ? `${selectedOrg.ownerInvitation.status} — expires ${new Date(selectedOrg.ownerInvitation.expiresAt).toLocaleString()}`
-                      : 'None'}
+                    <dt className="text-xs font-medium text-mentor-text-muted mb-0.5">Owner invitation</dt>
+                    <dd className="text-mentor-text">
+                      {panelOrg.ownerInvitation
+                        ? `${panelOrg.ownerInvitation.status} — expires ${new Date(panelOrg.ownerInvitation.expiresAt).toLocaleString()}`
+                        : 'None'}
+                    </dd>
                   </div>
-                </div>
+                </dl>
 
-                <div className="flex flex-wrap gap-2 pt-2 border-t border-gray-100">
-                  <button
-                    onClick={handleResendInvite}
-                    disabled={actionBusy}
-                    className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50"
-                  >
-                    Resend Owner Invite
-                  </button>
-                  <button
-                    onClick={handleRevokeInvite}
-                    disabled={actionBusy}
-                    className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50"
-                  >
-                    Revoke Owner Invite
-                  </button>
-                  {selectedOrg.status === 'suspended' ? (
-                    <button
-                      onClick={handleReactivate}
-                      disabled={actionBusy}
-                      className="px-3 py-1.5 text-sm border border-green-300 text-green-700 rounded-lg hover:bg-green-50 disabled:opacity-50"
-                    >
-                      Reactivate
+                <div className="pt-4 border-t border-mentor-border dark:border-future-border space-y-3">
+                  <h3 className="text-sm font-semibold text-mentor-text">Owner and access</h3>
+                  <div className="flex flex-wrap gap-2">
+                    <button onClick={handleResendInvite} disabled={actionBusy} className="btn btn-secondary px-3 py-2 text-sm">
+                      <Send size={14} />
+                      Resend Owner Invite
                     </button>
-                  ) : (
-                    <button
-                      onClick={handleSuspend}
-                      disabled={actionBusy || selectedOrg.status === 'archived'}
-                      className="px-3 py-1.5 text-sm border border-yellow-300 text-yellow-700 rounded-lg hover:bg-yellow-50 disabled:opacity-50"
-                    >
-                      Suspend
+                    <button onClick={() => setShowChangeOwnerForm((v) => !v)} disabled={actionBusy} className="btn btn-secondary px-3 py-2 text-sm">
+                      <UserCog size={14} />
+                      Change Owner
                     </button>
-                  )}
-                  <button
-                    onClick={() => setShowChangeOwnerForm((v) => !v)}
-                    disabled={actionBusy}
-                    className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50"
-                  >
-                    Change Owner
-                  </button>
-                </div>
-
-                {showChangeOwnerForm && (
-                  <form onSubmit={handleChangeOwner} className="flex gap-2 items-center pt-2">
-                    <input
-                      type="email"
-                      placeholder="New owner email"
-                      value={changeOwnerEmail}
-                      onChange={(e) => setChangeOwnerEmail(e.target.value)}
-                      className="px-3 py-2 border border-gray-300 rounded-lg flex-1"
-                      required
-                    />
-                    <button
-                      type="submit"
-                      disabled={actionBusy}
-                      className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 text-sm font-medium disabled:opacity-50"
-                    >
-                      Transfer
-                    </button>
-                  </form>
-                )}
-
-                {/* Enterprise Contracts (PR-B2B-BILL-5) — organization-scoped, Super Admin only */}
-                <div className="pt-4 border-t border-gray-100 space-y-3">
-                  <div className="flex justify-between items-center">
-                    <h3 className="font-medium text-gray-900">Enterprise Contracts</h3>
-                    <button
-                      onClick={() => setShowCreateContractForm((v) => !v)}
-                      className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50"
-                    >
-                      {showCreateContractForm ? 'Cancel' : '+ New Contract'}
-                    </button>
+                    {panelOrg.status === 'suspended' && (
+                      <button onClick={handleReactivate} disabled={actionBusy} className="btn btn-secondary px-3 py-2 text-sm">
+                        <PlayCircle size={14} />
+                        Reactivate
+                      </button>
+                    )}
                   </div>
 
-                  {contractsError && <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">{contractsError}</div>}
-
-                  {showCreateContractForm && (
-                    <form onSubmit={handleCreateContract} className="bg-gray-50 rounded-lg p-4 space-y-3">
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <div>
-                          <label className="block text-xs font-medium text-gray-600 mb-1">Start Date</label>
-                          <input
-                            type="date"
-                            value={contractForm.startDate}
-                            onChange={(e) => setContractForm((f) => ({ ...f, startDate: e.target.value }))}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                            required
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-medium text-gray-600 mb-1">End Date (optional)</label>
-                          <input
-                            type="date"
-                            value={contractForm.endDate}
-                            onChange={(e) => setContractForm((f) => ({ ...f, endDate: e.target.value }))}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-medium text-gray-600 mb-1">Billing Model</label>
-                          <select
-                            value={contractForm.billingModel}
-                            onChange={(e) => setContractForm((f) => ({ ...f, billingModel: e.target.value as any }))}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                          >
-                            <option value="prepaid">Prepaid</option>
-                            <option value="monthly">Monthly</option>
-                            <option value="annual">Annual</option>
-                            <option value="custom">Custom</option>
-                          </select>
-                        </div>
-                        <div>
-                          <label className="block text-xs font-medium text-gray-600 mb-1">Plan Code (optional)</label>
-                          <input
-                            type="text"
-                            value={contractForm.planCode}
-                            onChange={(e) => setContractForm((f) => ({ ...f, planCode: e.target.value }))}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-medium text-gray-600 mb-1">Contract Value (₹, optional)</label>
-                          <input
-                            type="number"
-                            min="0"
-                            value={contractForm.contractValueInrPaise}
-                            onChange={(e) => setContractForm((f) => ({ ...f, contractValueInrPaise: e.target.value }))}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-medium text-gray-600 mb-1">Credit Allowance (optional)</label>
-                          <input
-                            type="number"
-                            min="0"
-                            value={contractForm.creditAllowance}
-                            onChange={(e) => setContractForm((f) => ({ ...f, creditAllowance: e.target.value }))}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                          />
-                        </div>
-                        <div className="md:col-span-2">
-                          <label className="block text-xs font-medium text-gray-600 mb-1">Renewal Terms (optional)</label>
-                          <input
-                            type="text"
-                            value={contractForm.renewalTerms}
-                            onChange={(e) => setContractForm((f) => ({ ...f, renewalTerms: e.target.value }))}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                          />
-                        </div>
-                        <div className="md:col-span-2">
-                          <label className="block text-xs font-medium text-gray-600 mb-1">External Reference (optional)</label>
-                          <input
-                            type="text"
-                            value={contractForm.externalReference}
-                            onChange={(e) => setContractForm((f) => ({ ...f, externalReference: e.target.value }))}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                          />
-                        </div>
-                      </div>
-                      <button
-                        type="submit"
-                        disabled={creatingContract}
-                        className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 text-sm font-medium disabled:opacity-50"
-                      >
-                        {creatingContract ? 'Creating...' : 'Create Contract (draft)'}
+                  {showChangeOwnerForm && (
+                    <form onSubmit={handleChangeOwner} className="flex flex-col sm:flex-row gap-2 sm:items-center">
+                      <input
+                        type="email"
+                        placeholder="New owner email"
+                        aria-label="New owner email"
+                        value={changeOwnerEmail}
+                        onChange={(e) => setChangeOwnerEmail(e.target.value)}
+                        className="input flex-1"
+                        required
+                      />
+                      <button type="submit" disabled={actionBusy} className="btn btn-primary">
+                        Transfer
                       </button>
                     </form>
                   )}
 
-                  {contractsLoading ? (
-                    <div className="text-sm text-gray-500">Loading contracts...</div>
-                  ) : contracts.length === 0 ? (
-                    <p className="text-sm text-gray-500">No contracts yet.</p>
-                  ) : (
-                    <div className="bg-white rounded-lg shadow overflow-hidden overflow-x-auto">
-                      <table className="min-w-full divide-y divide-gray-200">
-                        <thead className="bg-gray-50">
-                          <tr>
-                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Code</th>
-                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Billing</th>
-                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Value</th>
-                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Term</th>
-                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
-                          </tr>
-                        </thead>
-                        <tbody className="bg-white divide-y divide-gray-200">
-                          {contracts.map((contract) => (
-                            <tr key={contract.id}>
-                              <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-900">{contract.contractCode}</td>
-                              <td className="px-4 py-2 whitespace-nowrap">
-                                <span className={`px-2 py-0.5 text-xs rounded-full capitalize ${contractStatusBadgeClass(contract.status)}`}>
-                                  {contract.status}
-                                </span>
-                              </td>
-                              <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500 capitalize">{contract.billingModel}</td>
-                              <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">
-                                {contract.contractValueInrPaise ? `₹${(contract.contractValueInrPaise / 100).toFixed(2)}` : '—'}
-                              </td>
-                              <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">
-                                {new Date(contract.startDate).toLocaleDateString()}
-                                {contract.endDate ? ` – ${new Date(contract.endDate).toLocaleDateString()}` : ''}
-                              </td>
-                              <td className="px-4 py-2 whitespace-nowrap text-sm space-x-2">
-                                {contract.status === 'draft' && (
-                                  <button
-                                    onClick={() => handleContractLifecycleAction(contract.id, 'activate')}
-                                    className="text-green-600 hover:text-green-900"
-                                  >
-                                    Activate
-                                  </button>
-                                )}
-                                {contract.status === 'active' && (
-                                  <>
-                                    <button
-                                      onClick={() =>
-                                        handleContractLifecycleAction(contract.id, 'expire', 'Mark this contract as expired?')
-                                      }
-                                      className="text-yellow-600 hover:text-yellow-900"
-                                    >
-                                      Expire
-                                    </button>
-                                    <button
-                                      onClick={() =>
-                                        handleContractLifecycleAction(contract.id, 'cancel', 'Cancel this contract?')
-                                      }
-                                      className="text-red-600 hover:text-red-900"
-                                    >
-                                      Cancel
-                                    </button>
-                                  </>
-                                )}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                  <div className="rounded-xl border border-red-200 dark:border-future-error/30 p-3 sm:p-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-mentor-error mb-2">Restrictive actions</p>
+                    <div className="flex flex-wrap gap-2">
+                      <button onClick={handleRevokeInvite} disabled={actionBusy} className="btn btn-danger-outline px-3 py-2 text-sm">
+                        <MailX size={14} />
+                        Revoke Owner Invite
+                      </button>
+                      {panelOrg.status !== 'suspended' && (
+                        <button
+                          onClick={handleSuspend}
+                          disabled={actionBusy || panelOrg.status === 'archived'}
+                          className="btn btn-danger-outline px-3 py-2 text-sm"
+                        >
+                          <PauseCircle size={14} />
+                          Suspend
+                        </button>
+                      )}
                     </div>
-                  )}
+                  </div>
                 </div>
 
-                {/* Manual B2B Payments — reuses the existing backend recordManualPayment/listManualPayments APIs; never fabricates a payment success client-side. */}
-                <div className="pt-4 border-t border-gray-100 space-y-3">
-                  <div className="flex justify-between items-center">
-                    <h3 className="font-medium text-gray-900">Manual B2B Payments</h3>
-                    <button
-                      onClick={() => setShowRecordPaymentForm((v) => !v)}
-                      className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50"
-                    >
-                      {showRecordPaymentForm ? 'Cancel' : '+ Record Payment'}
-                    </button>
+                {/* Financial administration: Enterprise Contracts (PR-B2B-BILL-5) and Manual B2B Payments — organization-scoped, Super Admin only */}
+                <div className="pt-4 border-t border-mentor-border dark:border-future-border space-y-5">
+                  <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-amber-800 dark:text-accent">
+                    <Wallet size={14} aria-hidden />
+                    Financial administration
+                  </p>
+
+                  {/* Interview credits (QA-BL-297): audited Super Admin adjustment through the existing admin endpoints. */}
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap justify-between items-center gap-2">
+                      <h3 className="text-sm font-semibold text-mentor-text">Interview Credits</h3>
+                      {panelOrg.status !== 'archived' && (
+                        <button
+                          type="button"
+                          onClick={() => setCreditDialogOpen(true)}
+                          className="btn btn-financial px-3 py-1.5 text-xs"
+                          aria-label={`Adjust credits for ${panelOrg.name}`}
+                        >
+                          <Coins size={14} aria-hidden />
+                          Adjust credits
+                        </button>
+                      )}
+                    </div>
+                    <p className="helper-text">
+                      {panelOrg.status === 'archived'
+                        ? 'This organization is archived and read-only: its interview credits cannot be adjusted.'
+                        : panelOrg.status === 'suspended'
+                          ? 'This organization is suspended: it cannot use interview credits until it is reactivated. A Super Admin correction is still allowed, with a required reason, and is recorded in the ledger and the audit trail.'
+                          : 'Add or remove organization interview credits with a required reason. Every adjustment is recorded in the ledger and the audit trail with your name.'}
+                    </p>
                   </div>
 
-                  {manualPaymentsError && (
-                    <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">{manualPaymentsError}</div>
-                  )}
+                  {/* Enterprise Contracts */}
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap justify-between items-center gap-2">
+                      <h3 className="text-sm font-semibold text-mentor-text">Enterprise Contracts</h3>
+                      <button onClick={() => setShowCreateContractForm((v) => !v)} className={`btn ${showCreateContractForm ? 'btn-secondary' : 'btn-financial'} px-3 py-1.5 text-xs`}>
+                        {showCreateContractForm ? <X size={14} /> : <FileSignature size={14} />}
+                        {showCreateContractForm ? 'Cancel' : 'New Contract'}
+                      </button>
+                    </div>
 
-                  {showRecordPaymentForm && (
-                    <form onSubmit={handleRecordPayment} className="bg-gray-50 rounded-lg p-4 space-y-3">
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <div>
-                          <label className="block text-xs font-medium text-gray-600 mb-1">Method</label>
-                          <select
-                            value={paymentForm.method}
-                            onChange={(e) => setPaymentForm((f) => ({ ...f, method: e.target.value as any }))}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                          >
-                            <option value="bank_transfer">Bank Transfer</option>
-                            <option value="invoice">Invoice</option>
-                            <option value="offline">Offline</option>
-                            <option value="other">Other</option>
-                          </select>
+                    {contractsError && <ErrorAlert message={contractsError} />}
+
+                    {showCreateContractForm && (
+                      <form onSubmit={handleCreateContract} className="surface-muted p-4 space-y-3">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          <div>
+                            <label htmlFor="contract-start" className="label">Start Date</label>
+                            <input
+                              id="contract-start"
+                              type="date"
+                              value={contractForm.startDate}
+                              onChange={(e) => setContractForm((f) => ({ ...f, startDate: e.target.value }))}
+                              className="input"
+                              required
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor="contract-end" className="label">End Date (optional)</label>
+                            <input
+                              id="contract-end"
+                              type="date"
+                              value={contractForm.endDate}
+                              onChange={(e) => setContractForm((f) => ({ ...f, endDate: e.target.value }))}
+                              className="input"
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor="contract-billing" className="label">Billing Model</label>
+                            <select
+                              id="contract-billing"
+                              value={contractForm.billingModel}
+                              onChange={(e) => setContractForm((f) => ({ ...f, billingModel: e.target.value as any }))}
+                              className="input"
+                            >
+                              <option value="prepaid">Prepaid</option>
+                              <option value="monthly">Monthly</option>
+                              <option value="annual">Annual</option>
+                              <option value="custom">Custom</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label htmlFor="contract-plan" className="label">Plan Code (optional)</label>
+                            <input
+                              id="contract-plan"
+                              type="text"
+                              value={contractForm.planCode}
+                              onChange={(e) => setContractForm((f) => ({ ...f, planCode: e.target.value }))}
+                              className="input"
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor="contract-value" className="label">Contract Value (₹, optional)</label>
+                            <input
+                              id="contract-value"
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              value={contractForm.contractValueInrPaise}
+                              onChange={(e) => setContractForm((f) => ({ ...f, contractValueInrPaise: e.target.value }))}
+                              className="input"
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor="contract-credits" className="label">Credit Allowance (optional)</label>
+                            <input
+                              id="contract-credits"
+                              type="number"
+                              min="0"
+                              value={contractForm.creditAllowance}
+                              onChange={(e) => setContractForm((f) => ({ ...f, creditAllowance: e.target.value }))}
+                              className="input"
+                            />
+                          </div>
+                          <div className="md:col-span-2">
+                            <label htmlFor="contract-renewal" className="label">Renewal Terms (optional)</label>
+                            <input
+                              id="contract-renewal"
+                              type="text"
+                              value={contractForm.renewalTerms}
+                              onChange={(e) => setContractForm((f) => ({ ...f, renewalTerms: e.target.value }))}
+                              className="input"
+                            />
+                          </div>
+                          <div className="md:col-span-2">
+                            <label htmlFor="contract-ref" className="label">External Reference (optional)</label>
+                            <input
+                              id="contract-ref"
+                              type="text"
+                              value={contractForm.externalReference}
+                              onChange={(e) => setContractForm((f) => ({ ...f, externalReference: e.target.value }))}
+                              className="input"
+                            />
+                          </div>
                         </div>
-                        <div>
-                          <label className="block text-xs font-medium text-gray-600 mb-1">Amount (₹)</label>
-                          <input
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            value={paymentForm.amountRupees}
-                            onChange={(e) => setPaymentForm((f) => ({ ...f, amountRupees: e.target.value }))}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                            required
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-medium text-gray-600 mb-1">Payment Date</label>
-                          <input
-                            type="date"
-                            value={paymentForm.paymentDate}
-                            onChange={(e) => setPaymentForm((f) => ({ ...f, paymentDate: e.target.value }))}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                            required
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-medium text-gray-600 mb-1">Contract (optional)</label>
-                          <select
-                            value={paymentForm.contractId}
-                            onChange={(e) => setPaymentForm((f) => ({ ...f, contractId: e.target.value }))}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                          >
-                            <option value="">None</option>
-                            {contracts.map((c) => (
-                              <option key={c.id} value={c.id}>
-                                {c.contractCode}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                        <div className="md:col-span-2">
-                          <label className="block text-xs font-medium text-gray-600 mb-1">Reference Note (optional)</label>
-                          <input
-                            type="text"
-                            value={paymentForm.referenceNote}
-                            onChange={(e) => setPaymentForm((f) => ({ ...f, referenceNote: e.target.value }))}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                          />
-                        </div>
-                        <div className="md:col-span-2">
-                          <label className="block text-xs font-medium text-gray-600 mb-1">Notes (optional)</label>
-                          <input
-                            type="text"
-                            value={paymentForm.notes}
-                            onChange={(e) => setPaymentForm((f) => ({ ...f, notes: e.target.value }))}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                          />
+                        <button type="submit" disabled={creatingContract} className="btn btn-financial">
+                          <FileSignature size={16} />
+                          {creatingContract ? 'Creating...' : 'Create Contract (draft)'}
+                        </button>
+                      </form>
+                    )}
+
+                    {contractsLoading ? (
+                      <div className="flex items-center gap-2 text-sm text-mentor-text-muted">
+                        <Loader2 size={16} className="animate-spin" />
+                        Loading contracts...
+                      </div>
+                    ) : contracts.length === 0 ? (
+                      <p className="text-sm text-mentor-text-secondary">No contracts yet.</p>
+                    ) : (
+                      <div className="rounded-xl border border-mentor-border dark:border-future-border overflow-hidden">
+                        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Contracts">
+                          <table className="min-w-full">
+                            <thead>
+                              <tr className="table-head border-b border-mentor-border dark:border-future-border">
+                                <th className={subTh}>Code</th>
+                                <th className={subTh}>Status</th>
+                                <th className={subTh}>Billing</th>
+                                <th className={subTh}>Value</th>
+                                <th className={subTh}>Term</th>
+                                <th className={`${subTh} text-right`}>Actions</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-mentor-border dark:divide-future-border">
+                              {contracts.map((contract) => (
+                                <tr key={contract.id}>
+                                  <td className={`${subTd} text-mentor-text font-mono text-xs`}>{contract.contractCode}</td>
+                                  <td className={subTd}>
+                                    <span className={`badge ${contractStatusBadgeClass(contract.status)} capitalize`}>{contract.status}</span>
+                                  </td>
+                                  <td className={`${subTd} text-mentor-text-secondary capitalize`}>{contract.billingModel}</td>
+                                  <td className={`${subTd} text-mentor-text tabular-nums`}>
+                                    {contract.contractValueInrPaise ? `₹${(contract.contractValueInrPaise / 100).toFixed(2)}` : '—'}
+                                  </td>
+                                  <td className={`${subTd} text-mentor-text-secondary`}>
+                                    {new Date(contract.startDate).toLocaleDateString()}
+                                    {contract.endDate ? ` – ${new Date(contract.endDate).toLocaleDateString()}` : ''}
+                                  </td>
+                                  <td className={`${subTd} text-right`}>
+                                    <div className="flex justify-end gap-2">
+                                      {contract.status === 'draft' && (
+                                        <button onClick={() => handleContractLifecycleAction(contract.id, 'activate')} className={`${rowAction} btn-financial`}>
+                                          <CheckCircle2 size={14} />
+                                          Activate
+                                        </button>
+                                      )}
+                                      {contract.status === 'active' && (
+                                        <>
+                                          <button
+                                            onClick={() => handleContractLifecycleAction(contract.id, 'expire', 'Mark this contract as expired?')}
+                                            className={`${rowAction} btn-danger-outline`}
+                                          >
+                                            <CalendarX size={14} />
+                                            Expire
+                                          </button>
+                                          <button
+                                            onClick={() => handleContractLifecycleAction(contract.id, 'cancel', 'Cancel this contract?')}
+                                            className={`${rowAction} btn-danger-outline`}
+                                          >
+                                            <XCircle size={14} />
+                                            Cancel
+                                          </button>
+                                        </>
+                                      )}
+                                    </div>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
                         </div>
                       </div>
-                      <button
-                        type="submit"
-                        disabled={recordingPayment}
-                        className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 text-sm font-medium disabled:opacity-50"
-                      >
-                        {recordingPayment ? 'Recording...' : 'Record Payment'}
-                      </button>
-                    </form>
-                  )}
+                    )}
+                  </div>
 
-                  {manualPaymentsLoading ? (
-                    <div className="text-sm text-gray-500">Loading payments...</div>
-                  ) : manualPayments.length === 0 ? (
-                    <p className="text-sm text-gray-500">No manual payments recorded yet.</p>
-                  ) : (
-                    <div className="bg-white rounded-lg shadow overflow-hidden overflow-x-auto">
-                      <table className="min-w-full divide-y divide-gray-200">
-                        <thead className="bg-gray-50">
-                          <tr>
-                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Method</th>
-                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Amount</th>
-                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Reference</th>
-                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
-                          </tr>
-                        </thead>
-                        <tbody className="bg-white divide-y divide-gray-200">
-                          {manualPayments.map((payment) => (
-                            <tr key={payment.id}>
-                              <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-900 capitalize">{payment.method.replace('_', ' ')}</td>
-                              <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">
-                                {(payment.amountPaise / 100).toFixed(2)} {payment.currency}
-                              </td>
-                              <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">{payment.referenceNote || '—'}</td>
-                              <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">
-                                {new Date(payment.paymentDate).toLocaleDateString()}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                  {/* Manual B2B Payments — reuses the existing backend recordManualPayment/listManualPayments APIs; never fabricates a payment success client-side. */}
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap justify-between items-center gap-2">
+                      <h3 className="text-sm font-semibold text-mentor-text">Manual B2B Payments</h3>
+                      <button onClick={() => setShowRecordPaymentForm((v) => !v)} className={`btn ${showRecordPaymentForm ? 'btn-secondary' : 'btn-financial'} px-3 py-1.5 text-xs`}>
+                        {showRecordPaymentForm ? <X size={14} /> : <IndianRupee size={14} />}
+                        {showRecordPaymentForm ? 'Cancel' : 'Record Payment'}
+                      </button>
                     </div>
-                  )}
+
+                    {manualPaymentsError && <ErrorAlert message={manualPaymentsError} />}
+
+                    {showRecordPaymentForm && (
+                      <form onSubmit={handleRecordPayment} className="surface-muted p-4 space-y-3">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          <div>
+                            <label htmlFor="payment-method" className="label">Method</label>
+                            <select
+                              id="payment-method"
+                              value={paymentForm.method}
+                              onChange={(e) => setPaymentForm((f) => ({ ...f, method: e.target.value as any }))}
+                              className="input"
+                            >
+                              <option value="bank_transfer">Bank Transfer</option>
+                              <option value="invoice">Invoice</option>
+                              <option value="offline">Offline</option>
+                              <option value="other">Other</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label htmlFor="payment-amount" className="label">Amount (₹)</label>
+                            <input
+                              id="payment-amount"
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              value={paymentForm.amountRupees}
+                              onChange={(e) => setPaymentForm((f) => ({ ...f, amountRupees: e.target.value }))}
+                              className="input"
+                              required
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor="payment-date" className="label">Payment Date</label>
+                            <input
+                              id="payment-date"
+                              type="date"
+                              value={paymentForm.paymentDate}
+                              onChange={(e) => setPaymentForm((f) => ({ ...f, paymentDate: e.target.value }))}
+                              className="input"
+                              required
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor="payment-contract" className="label">Contract (optional)</label>
+                            <select
+                              id="payment-contract"
+                              value={paymentForm.contractId}
+                              onChange={(e) => setPaymentForm((f) => ({ ...f, contractId: e.target.value }))}
+                              className="input"
+                            >
+                              <option value="">None</option>
+                              {contracts.map((c) => (
+                                <option key={c.id} value={c.id}>
+                                  {c.contractCode}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className="md:col-span-2">
+                            <label htmlFor="payment-reference" className="label">Reference Note (optional)</label>
+                            <input
+                              id="payment-reference"
+                              type="text"
+                              value={paymentForm.referenceNote}
+                              onChange={(e) => setPaymentForm((f) => ({ ...f, referenceNote: e.target.value }))}
+                              className="input"
+                            />
+                          </div>
+                          <div className="md:col-span-2">
+                            <label htmlFor="payment-notes" className="label">Notes (optional)</label>
+                            <input
+                              id="payment-notes"
+                              type="text"
+                              value={paymentForm.notes}
+                              onChange={(e) => setPaymentForm((f) => ({ ...f, notes: e.target.value }))}
+                              className="input"
+                            />
+                          </div>
+                        </div>
+                        <button type="submit" disabled={recordingPayment} className="btn btn-financial">
+                          <IndianRupee size={16} />
+                          {recordingPayment ? 'Recording...' : 'Record Payment'}
+                        </button>
+                      </form>
+                    )}
+
+                    {manualPaymentsLoading ? (
+                      <div className="flex items-center gap-2 text-sm text-mentor-text-muted">
+                        <Loader2 size={16} className="animate-spin" />
+                        Loading payments...
+                      </div>
+                    ) : manualPayments.length === 0 ? (
+                      <p className="text-sm text-mentor-text-secondary">No manual payments recorded yet.</p>
+                    ) : (
+                      <div className="rounded-xl border border-mentor-border dark:border-future-border overflow-hidden">
+                        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Manual payments">
+                          <table className="min-w-full">
+                            <thead>
+                              <tr className="table-head border-b border-mentor-border dark:border-future-border">
+                                <th className={subTh}>Method</th>
+                                <th className={subTh}>Amount</th>
+                                <th className={subTh}>Reference</th>
+                                <th className={subTh}>Date</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-mentor-border dark:divide-future-border">
+                              {manualPayments.map((payment) => (
+                                <tr key={payment.id}>
+                                  <td className={`${subTd} text-mentor-text capitalize`}>{payment.method.replace('_', ' ')}</td>
+                                  <td className={`${subTd} text-mentor-text font-semibold tabular-nums`}>
+                                    {(payment.amountPaise / 100).toFixed(2)} {payment.currency}
+                                  </td>
+                                  <td className={`${subTd} text-mentor-text-secondary`}>{payment.referenceNote || '—'}</td>
+                                  <td className={`${subTd} text-mentor-text-secondary`}>{new Date(payment.paymentDate).toLocaleDateString()}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             )}
-          </div>
+          </section>
         )}
-      </div>
+        {creditDialogOpen && panelOrg && panelOrg.status !== 'archived' && (
+          <AdminCreditAdjustmentDialog
+            target={{ kind: 'organization', id: panelOrg.id, name: panelOrg.name, detail: `${panelOrg.slug}, ${panelOrg.type}`, status: panelOrg.status }}
+            token={token}
+            onClose={() => setCreditDialogOpen(false)}
+          />
+        )}
+      </main>
     </AuthenticatedLayout>
   );
 };
+
+const ErrorAlert: React.FC<{ message: string }> = ({ message }) => (
+  <div className="alert alert-danger" role="alert">
+    <AlertCircle size={16} className="mt-0.5 shrink-0" />
+    <p>{message}</p>
+  </div>
+);
 
 export default OrganizationsAdminPage;

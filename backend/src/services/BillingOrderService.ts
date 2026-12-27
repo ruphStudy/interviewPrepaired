@@ -3,6 +3,7 @@ import { PaymentOrder, IPaymentOrder, PaymentPurchaseType } from '../models/Paym
 import { User } from '../models/user.model';
 import { ApiError } from '../utils/ApiError';
 import { BillingErrorCode } from '../constants/billing';
+import { resolvePlanDisplayNames, PlanDisplayNames } from './planDisplayName';
 import { BILLING_MERCHANT_DISPLAY_NAME, BILLING_RECEIPT_DOCUMENT_LABEL, BILLING_GST_CONFIGURED } from '../constants/billingReceipt';
 
 export interface SafePaymentOrder {
@@ -13,6 +14,9 @@ export interface SafePaymentOrder {
   purchaseType: PaymentPurchaseType;
   planCode?: string;
   creditPackCode?: string;
+  /** QA-BL-238: catalog display name of planCode / creditPackCode, when the catalog has one. */
+  planName?: string;
+  creditPackName?: string;
   amountPaise: number;
   currency: string;
   status: string;
@@ -40,12 +44,14 @@ export interface PaginatedOrders {
  * (they are simply never read off the document).
  */
 class BillingOrderService {
-  toSafeOrder(order: IPaymentOrder): SafePaymentOrder {
+  toSafeOrder(order: IPaymentOrder, names?: PlanDisplayNames): SafePaymentOrder {
     return {
       id: (order._id as Types.ObjectId).toString(),
       purchaseType: order.purchaseType,
       planCode: order.planCode,
       creditPackCode: order.creditPackCode,
+      planName: order.planCode ? names?.planNames.get(order.planCode) : undefined,
+      creditPackName: order.creditPackCode ? names?.creditPackNames.get(order.creditPackCode) : undefined,
       amountPaise: order.amountPaise,
       currency: order.currency,
       status: order.status,
@@ -65,19 +71,34 @@ class BillingOrderService {
     const page = Math.max(options.page ?? 1, 1);
 
     const [orders, total] = await Promise.all([
-      PaymentOrder.find({ userId })
-        .sort({ createdAt: -1 })
+      PaymentOrder.find(personalOrders(userId))
+        .sort({ createdAt: -1, _id: -1 })
         .skip((page - 1) * limit)
         .limit(limit),
-      PaymentOrder.countDocuments({ userId }),
+      PaymentOrder.countDocuments(personalOrders(userId)),
     ]);
 
-    return { orders: orders.map((o) => this.toSafeOrder(o)), page, limit, total };
+    const names = await resolvePlanDisplayNames({
+      planCodes: orders.map((o) => o.planCode),
+      creditPackCodes: orders.map((o) => o.creditPackCode),
+    });
+    return { orders: orders.map((o) => this.toSafeOrder(o, names)), page, limit, total };
   }
 
-  /** Exact owner only — a mismatch is a 404, never leaking whether the order exists for a different user. */
+  /** QA-BL-238: one order with its plan / credit-pack display names resolved. */
+  async toSafeOrderWithNames(order: IPaymentOrder): Promise<SafePaymentOrder> {
+    const names = await resolvePlanDisplayNames({ planCodes: [order.planCode], creditPackCodes: [order.creditPackCode] });
+    return this.toSafeOrder(order, names);
+  }
+
+  /**
+   * Exact owner only — a mismatch is a 404, never leaking whether the order
+   * exists for a different user. Personal orders only (QA-BL-093): an
+   * organization purchase belongs to the organization's billing, not to the
+   * personal history of the member who placed it (who may since have left).
+   */
   async getOwnedOrder(userId: string, orderId: string): Promise<IPaymentOrder> {
-    const order = await PaymentOrder.findOne({ _id: orderId, userId });
+    const order = await PaymentOrder.findOne({ _id: orderId, ...personalOrders(userId) });
     if (!order) {
       throw new ApiError(404, 'Payment order not found', undefined, BillingErrorCode.PAYMENT_ORDER_NOT_FOUND);
     }
@@ -90,7 +111,10 @@ class BillingOrderService {
       throw new ApiError(400, 'A receipt is only available for a completed payment');
     }
 
-    const user = await User.findById(userId).select('name email');
+    const [user, names] = await Promise.all([
+      User.findById(userId).select('name email'),
+      resolvePlanDisplayNames({ planCodes: [order.planCode], creditPackCodes: [order.creditPackCode] }),
+    ]);
 
     return {
       documentLabel: BILLING_RECEIPT_DOCUMENT_LABEL,
@@ -103,6 +127,8 @@ class BillingOrderService {
         type: order.purchaseType,
         planCode: order.planCode,
         creditPackCode: order.creditPackCode,
+        planName: order.planCode ? names.planNames.get(order.planCode) : undefined,
+        creditPackName: order.creditPackCode ? names.creditPackNames.get(order.creditPackCode) : undefined,
       },
       amountPaise: order.amountPaise,
       currency: order.currency,
@@ -113,3 +139,8 @@ class BillingOrderService {
 }
 
 export const billingOrderService = new BillingOrderService();
+
+/** A user's PERSONAL orders (legacy rows without buyerType are personal). */
+function personalOrders(userId: string) {
+  return { userId, buyerType: { $ne: 'organization' as const } };
+}

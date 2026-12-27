@@ -37,6 +37,13 @@ export enum InterviewPurpose {
 // so the two never drift out of sync.
 export const MAX_UPLOADED_QUESTIONS = 200;
 
+// QA-BL-108 — per-question length bounds for saved/uploaded question lists.
+// Question text: the Interview question schema's own ceiling (1000), so every
+// saved question can actually be started as an interview question. Reference
+// answer: the same 5000-character ceiling as a submitted interview answer.
+export const MAX_QUESTION_SET_QUESTION_TEXT_LENGTH = 1000;
+export const MAX_QUESTION_SET_REFERENCE_ANSWER_LENGTH = 5000;
+
 /**
  * Where a question came from (Phase 1 of the answer-aware-interviewer
  * effort — see IQuestion in interview.model.ts). `'ai'` and `'uploaded'`

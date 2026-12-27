@@ -2,8 +2,11 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import AuthenticatedLayout from '../../components/AuthenticatedLayout';
 import { useOrganization } from '../../contexts/OrganizationContext';
+import { useRouteOrganization } from '../../hooks/useRouteOrganization';
 import instituteApi, { InstituteCourse, InstituteBranch, InstituteEntityStatus, CoursePayload } from '../../api/instituteApi';
 import { AlertCircle, Loader2, Plus, Pencil, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { isOrganizationReadOnly } from '../../utils/organizationReadOnly';
+import OrganizationReadOnlyNotice from '../../components/OrganizationReadOnlyNotice';
 
 const PAGE_LIMIT = 20;
 
@@ -13,11 +16,8 @@ const InstituteCoursesPage: React.FC = () => {
   const { organizationId } = useParams<{ organizationId: string }>();
   const navigate = useNavigate();
   const {
-    activeOrganizationId,
     activeOrganization,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -36,14 +36,9 @@ const InstituteCoursesPage: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
-
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
-  const canEdit = hasPermission('organization:update') && activeOrganization?.status !== 'archived';
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
+  const canEdit = hasPermission('organization:update') && !isOrganizationReadOnly(activeOrganization?.status);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_LIMIT));
   const branchName = (id?: string) => branches.find((b) => b.id === id)?.name;
 
@@ -145,7 +140,7 @@ const InstituteCoursesPage: React.FC = () => {
     }
   };
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -158,7 +153,7 @@ const InstituteCoursesPage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -199,8 +194,11 @@ const InstituteCoursesPage: React.FC = () => {
           <p className="page-subtitle">Manage the courses offered by {activeOrganization.name}.</p>
         </div>
 
+        {/* QA-BL-362 (QA-5B): say why the write controls are missing (policy D6). */}
+        <OrganizationReadOnlyNotice status={activeOrganization.status} detail="Courses remain viewable, but adding or editing courses is disabled." />
+
         <div className="flex flex-wrap items-center gap-3 mb-4">
-          <select
+          <select aria-label="Filter by branch"
             value={branchFilter}
             onChange={(e) => {
               setBranchFilter(e.target.value);
@@ -215,7 +213,7 @@ const InstituteCoursesPage: React.FC = () => {
               </option>
             ))}
           </select>
-          <select
+          <select aria-label="Filter by status"
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value as InstituteEntityStatus | '');
@@ -239,15 +237,16 @@ const InstituteCoursesPage: React.FC = () => {
         {formMode !== 'closed' && (
           <form onSubmit={handleSubmit} className="card mb-4 space-y-4">
             {formError && (
-              <div className="flex items-start gap-2 bg-red-50 dark:bg-future-error/10 border border-red-200 dark:border-future-error/20 rounded-lg p-3">
-                <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
-                <p className="text-sm text-mentor-error">{formError}</p>
+              <div className="alert alert-danger" role="alert">
+                <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                <p>{formError}</p>
               </div>
             )}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="label">Name</label>
+                <label htmlFor="f-institute-courses-name" className="label">Name</label>
                 <input
+                  id="f-institute-courses-name"
                   type="text"
                   value={form.name || ''}
                   onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
@@ -256,8 +255,9 @@ const InstituteCoursesPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="label">Code (optional)</label>
+                <label htmlFor="f-institute-courses-code" className="label">Code (optional)</label>
                 <input
+                  id="f-institute-courses-code"
                   type="text"
                   value={form.code || ''}
                   onChange={(e) => setForm((f) => ({ ...f, code: e.target.value }))}
@@ -268,8 +268,9 @@ const InstituteCoursesPage: React.FC = () => {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="label">Branch (optional)</label>
+                <label htmlFor="f-institute-courses-branch" className="label">Branch (optional)</label>
                 <select
+                  id="f-institute-courses-branch"
                   value={form.branchId || ''}
                   onChange={(e) => setForm((f) => ({ ...f, branchId: e.target.value }))}
                   className="input"
@@ -283,8 +284,9 @@ const InstituteCoursesPage: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="label">Duration (months, optional)</label>
+                <label htmlFor="f-institute-courses-duration" className="label">Duration (months, optional)</label>
                 <input
+                  id="f-institute-courses-duration"
                   type="number"
                   min={1}
                   value={form.durationMonths ?? ''}
@@ -296,8 +298,9 @@ const InstituteCoursesPage: React.FC = () => {
               </div>
             </div>
             <div>
-              <label className="label">Description (optional)</label>
+              <label htmlFor="f-institute-courses-description" className="label">Description (optional)</label>
               <textarea
+                id="f-institute-courses-description"
                 value={form.description || ''}
                 onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                 className="input"
@@ -317,9 +320,9 @@ const InstituteCoursesPage: React.FC = () => {
         )}
 
         {actionError && (
-          <div className="flex items-start gap-2 bg-red-50 dark:bg-future-error/10 border border-red-200 dark:border-future-error/20 rounded-lg p-3 mb-4">
-            <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
-            <p className="text-sm text-mentor-error">{actionError}</p>
+          <div className="alert alert-danger mb-4" role="alert">
+            <AlertCircle size={16} className="mt-0.5 shrink-0" />
+            <p>{actionError}</p>
           </div>
         )}
 
@@ -346,7 +349,7 @@ const InstituteCoursesPage: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="min-w-full">
                 <thead>
-                  <tr className="border-b border-mentor-border">
+                  <tr className="table-head border-b border-mentor-border dark:border-future-border">
                     <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-mentor-text-muted">
                       Course
                     </th>

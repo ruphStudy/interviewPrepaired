@@ -13,12 +13,21 @@ export interface Environment {
   corsOrigin: string;
   rateLimitWindowMs: number;
   rateLimitMaxRequests: number;
+  /**
+   * QA-BL-132: where rate-limit counters live — 'memory' (per process; local development and tests) or 'mongo'
+   * (shared by every API instance). RATE_LIMIT_STORE; defaults to 'mongo' in production and 'memory' elsewhere.
+   */
+  rateLimitStore: string;
+  /** QA-BL-132: RATE_LIMIT_SINGLE_INSTANCE=true — explicit acknowledgement that production runs ONE API instance, the only case the memory store is allowed in production. */
+  rateLimitSingleInstance: boolean;
   logLevel: string;
   logFile: string;
   paymentProvider: string;
   razorpayKeyId: string;
   razorpayKeySecret: string;
   razorpayWebhookSecret: string;
+  /** Optional: the previous webhook secret, accepted alongside the current one only while a rotation is in progress (QA-BL-059). */
+  razorpayWebhookSecretPrevious: string;
   /** Optional merchant display fields for receipts (PR-B2B-BILL) — never fabricated; blank unless genuinely configured. */
   billingLegalName: string;
   billingAddress: string;
@@ -31,6 +40,8 @@ export interface Environment {
   emailReplyTo: string;
   resendApiKey: string;
   emailWebhookSecret: string;
+  /** Optional: the previous Resend webhook secret, accepted only during a rotation (QA-BL-059). */
+  emailWebhookSecretPrevious: string;
   /** Explicit, non-production-only opt-in for the console/dev email provider — see emails/index.ts. */
   emailDevMode: boolean;
   /**
@@ -87,6 +98,8 @@ export const env: Environment = {
   corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:3000',
   rateLimitWindowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS || '900000', 10),
   rateLimitMaxRequests: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS || '100', 10),
+  rateLimitStore: (process.env.RATE_LIMIT_STORE || (process.env.NODE_ENV === 'production' ? 'mongo' : 'memory')).trim().toLowerCase(),
+  rateLimitSingleInstance: process.env.RATE_LIMIT_SINGLE_INSTANCE === 'true',
   logLevel: process.env.LOG_LEVEL || 'info',
   logFile: process.env.LOG_FILE || 'logs/app.log',
   // Payment provider foundation (PR-BILL) — never defaulted to a real
@@ -96,6 +109,7 @@ export const env: Environment = {
   razorpayKeyId: process.env.RAZORPAY_KEY_ID || '',
   razorpayKeySecret: process.env.RAZORPAY_KEY_SECRET || '',
   razorpayWebhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET || '',
+  razorpayWebhookSecretPrevious: process.env.RAZORPAY_WEBHOOK_SECRET_PREVIOUS || '',
   // Optional merchant display fields for organization billing receipts —
   // left blank unless a real, non-fabricated value is configured.
   billingLegalName: process.env.BILLING_LEGAL_NAME || '',
@@ -113,6 +127,7 @@ export const env: Environment = {
   emailReplyTo: process.env.EMAIL_REPLY_TO || '',
   resendApiKey: process.env.RESEND_API_KEY || '',
   emailWebhookSecret: process.env.EMAIL_WEBHOOK_SECRET || '',
+  emailWebhookSecretPrevious: process.env.EMAIL_WEBHOOK_SECRET_PREVIOUS || '',
   emailDevMode: process.env.EMAIL_DEV_MODE === 'true',
   devExposeInvitationTokens: process.env.DEV_EXPOSE_INVITATION_TOKENS === 'true',
   // Object storage foundation (PR-STORAGE) — 'local' writes under
@@ -166,6 +181,12 @@ export const validateEnv = (): void => {
 
 /** Known-insecure JWT secret defaults/placeholders that must never be used in production. */
 const WEAK_JWT_SECRETS = new Set(['your-secret-key', 'secret', 'changeme', 'change-me']);
+/**
+ * QA-BL-450: shipped placeholders that are long enough to pass the length check — backend/.env.example
+ * ("your-super-secret-jwt-key-change-this-in-production-min-32-chars", copied by setup.sh) and backend/docker-compose.yml
+ * ("your-secret-key-change-in-production"). Any secret that reads like an instruction to replace it is refused.
+ */
+const PLACEHOLDER_JWT_SECRET_PATTERN = /change[-_ ]?(this|me|it)\b|change[-_ ]in[-_ ]production|your[-_ ](super[-_ ])?secret/i;
 const MIN_JWT_SECRET_LENGTH = 32;
 
 export interface ProductionSafetyCheckInput {
@@ -175,7 +196,12 @@ export interface ProductionSafetyCheckInput {
   emailDevMode: boolean;
   corsOrigin: string;
   devExposeInvitationTokens?: boolean;
+  /** QA-BL-132 — optional so older callers/tests keep working; `env` always provides them. */
+  rateLimitStore?: string;
+  rateLimitSingleInstance?: boolean;
 }
+
+const RATE_LIMIT_STORES = new Set(['memory', 'mongo']);
 
 /**
  * Pure validation logic (PR-OPS-6) — extracted from any `process.exit` side
@@ -190,7 +216,12 @@ export function getProductionConfigProblems(input: ProductionSafetyCheckInput): 
   }
 
   const secret = input.jwtSecret || '';
-  if (!secret || WEAK_JWT_SECRETS.has(secret.toLowerCase()) || secret.length < MIN_JWT_SECRET_LENGTH) {
+  if (
+    !secret ||
+    WEAK_JWT_SECRETS.has(secret.toLowerCase()) ||
+    PLACEHOLDER_JWT_SECRET_PATTERN.test(secret) ||
+    secret.length < MIN_JWT_SECRET_LENGTH
+  ) {
     problems.push(
       `JWT_SECRET is missing, a known-weak default, or shorter than ${MIN_JWT_SECRET_LENGTH} characters`
     );
@@ -206,6 +237,16 @@ export function getProductionConfigProblems(input: ProductionSafetyCheckInput): 
 
   if (input.devExposeInvitationTokens) {
     problems.push('DEV_EXPOSE_INVITATION_TOKENS must not be true in production (raw invitation tokens would be returned by the API)');
+  }
+
+  if (input.rateLimitStore !== undefined) {
+    if (!RATE_LIMIT_STORES.has(input.rateLimitStore)) {
+      problems.push(`RATE_LIMIT_STORE must be "mongo" or "memory" (got "${input.rateLimitStore}")`);
+    } else if (input.rateLimitStore === 'memory' && !input.rateLimitSingleInstance) {
+      problems.push(
+        'RATE_LIMIT_STORE=memory keeps rate limits per process (N instances allow N times every limit) — use RATE_LIMIT_STORE=mongo, or set RATE_LIMIT_SINGLE_INSTANCE=true only if exactly one API instance runs'
+      );
+    }
   }
 
   const corsOrigins = (input.corsOrigin || '')

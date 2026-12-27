@@ -25,6 +25,42 @@ export type PaymentOrderStatus =
   | 'refunded'
   | 'partially_refunded';
 
+/**
+ * Whether the entitlement (subscription or credits) a PAID order pays for has
+ * actually been granted (QA-BL-048 audit). Tracked separately from `status`:
+ * the payment can be captured (status 'paid') while the grant is still
+ * running, failed, or interrupted by a crash, and those orders must be
+ * retried instead of staying paid with nothing granted. Absent on orders
+ * settled before this field existed (treated as fulfilled).
+ */
+export type PaymentFulfillmentStatus = 'in_progress' | 'fulfilled' | 'failed';
+
+/** Per-order refund lock (QA-BL-054): held from before the provider refund call until the local totals are written. */
+export interface IPaymentRefundLock {
+  token: string;
+  adminUserId?: string;
+  acquiredAt: Date;
+}
+
+/**
+ * QA-BL-119: a refund the provider accepted but has not completed is 'pending'
+ * — it reserves its amount (no second refund can exceed the payment) but does
+ * not change the order status or remove credits until the provider confirms it
+ * ('processed'). Entries written before this field existed were final.
+ */
+export type PaymentRefundStatus = 'pending' | 'processed' | 'failed';
+
+export interface IPaymentRefundRecord {
+  refundId: string;
+  amountPaise: number;
+  status?: PaymentRefundStatus;
+  processedAt?: Date;
+  reason?: string;
+  byAdminUserId?: string;
+  source: 'admin' | 'webhook';
+  at: Date;
+}
+
 export interface IPaymentOrder extends Document {
   userId: Types.ObjectId;
   /** Defaults to 'user' for every existing/legacy row — see PaymentBuyerType. */
@@ -51,11 +87,24 @@ export interface IPaymentOrder extends Document {
   expiredAt?: Date;
   refundedAt?: Date;
   refundedAmountPaise?: number;
+  fulfillmentStatus?: PaymentFulfillmentStatus;
+  fulfillmentAttempts?: number;
+  fulfillmentClaimedAt?: Date;
+  fulfilledAt?: Date;
+  fulfillmentError?: string;
+  refundLock?: IPaymentRefundLock;
+  refunds?: IPaymentRefundRecord[];
+  /** QA-BL-060: held by the one request that is creating this order's provider order. */
+  providerOrderClaim?: { token: string; at: Date };
+  /** Provider orders this order used before a retry reset; a late capture on one of them still settles this order. */
+  previousProviderOrderIds?: string[];
   /** Bounded, internal-only context — never provider credentials/secrets/raw webhook payloads. */
   metadata?: Record<string, unknown>;
   createdAt: Date;
   updatedAt: Date;
 }
+
+export const PERSONAL_IDEMPOTENCY_INDEX_NAME = 'userId_1_idempotencyKey_1_personal';
 
 const paymentOrderSchema = new Schema<IPaymentOrder>(
   {
@@ -155,6 +204,36 @@ const paymentOrderSchema = new Schema<IPaymentOrder>(
     expiredAt: { type: Date },
     refundedAt: { type: Date },
     refundedAmountPaise: { type: Number, min: 0 },
+    fulfillmentStatus: { type: String, enum: ['in_progress', 'fulfilled', 'failed'] },
+    fulfillmentAttempts: { type: Number, min: 0 },
+    fulfillmentClaimedAt: { type: Date },
+    fulfilledAt: { type: Date },
+    fulfillmentError: { type: String, trim: true, maxlength: [500, 'fulfillmentError cannot exceed 500 characters'] },
+    refundLock: {
+      type: new Schema({ token: { type: String, required: true }, adminUserId: { type: String }, acquiredAt: { type: Date, required: true } }, { _id: false }),
+    },
+    providerOrderClaim: {
+      type: new Schema({ token: { type: String, required: true }, at: { type: Date, required: true } }, { _id: false }),
+    },
+    previousProviderOrderIds: { type: [String], default: undefined },
+    refunds: {
+      type: [
+        new Schema(
+          {
+            refundId: { type: String, required: true },
+            amountPaise: { type: Number, required: true, min: 0 },
+            reason: { type: String, maxlength: 300 },
+            byAdminUserId: { type: String },
+            source: { type: String, enum: ['admin', 'webhook'], required: true },
+            status: { type: String, enum: ['pending', 'processed', 'failed'] },
+            processedAt: { type: Date },
+            at: { type: Date, required: true },
+          },
+          { _id: false }
+        ),
+      ],
+      default: undefined,
+    },
     metadata: {
       type: Schema.Types.Mixed,
     },
@@ -165,7 +244,15 @@ const paymentOrderSchema = new Schema<IPaymentOrder>(
   }
 );
 
-paymentOrderSchema.index({ userId: 1, idempotencyKey: 1 }, { unique: true });
+// QA-BL-121: a personal checkout key is unique among the buyer's PERSONAL
+// orders only; organization orders are keyed by organization (index below),
+// so the same person using one key for a personal and an organization
+// checkout is two different operations. Replaces the legacy unscoped
+// `userId_1_idempotencyKey_1` — see migrations/paymentOrderIdempotencyScope.ts.
+paymentOrderSchema.index(
+  { userId: 1, idempotencyKey: 1 },
+  { unique: true, name: PERSONAL_IDEMPOTENCY_INDEX_NAME, partialFilterExpression: { buyerType: 'user' } }
+);
 // `sparse: true` on a COMPOUND index only skips a document when ALL of the
 // index's fields are missing — since `provider` is `required` (always
 // present), these two indexes were effectively NON-sparse in practice: every
@@ -186,6 +273,9 @@ paymentOrderSchema.index(
 );
 paymentOrderSchema.index({ userId: 1, createdAt: -1 });
 paymentOrderSchema.index({ status: 1 });
+paymentOrderSchema.index({ provider: 1, previousProviderOrderIds: 1 }, { partialFilterExpression: { previousProviderOrderIds: { $exists: true } } });
+// Recovery sweep for paid orders whose entitlement grant failed or was interrupted.
+paymentOrderSchema.index({ fulfillmentStatus: 1, fulfillmentClaimedAt: 1 }, { partialFilterExpression: { fulfillmentStatus: { $in: ['in_progress', 'failed'] } } });
 // Organization purchases are idempotency-scoped by organizationId, not
 // userId — two different admins of the same org using the same key must
 // collide with each other. This is additive/partial: it never touches the

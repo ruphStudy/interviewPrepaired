@@ -8,6 +8,7 @@ import { OrganizationType, OrganizationStatus } from '../constants/organization'
 import { OrganizationMemberRole } from '../constants/organizationMember';
 import { OrganizationPermission, hasOrganizationPermission } from '../constants/organizationPermissions';
 import { ApiError } from '../utils/ApiError';
+import { assertJobNotClosed } from './EmployerJobService';
 
 const HISTORY_LIMIT = 20;
 const MAX_VERSION_CREATE_ATTEMPTS = 3;
@@ -183,6 +184,8 @@ export class EmployerJobDescriptionService {
     if (job.status === EmployerJobStatus.ARCHIVED) {
       throw new ApiError(409, 'Job is archived and its job description cannot be modified');
     }
+    // QA-BL-110 follow-up: a closed job's description is frozen too (409 JOB_CLOSED). Reads stay allowed.
+    assertJobNotClosed(job.status, 'Job is closed and its job description cannot be modified');
   }
 
   private async getOrganizationById(organizationId: string): Promise<IOrganization> {

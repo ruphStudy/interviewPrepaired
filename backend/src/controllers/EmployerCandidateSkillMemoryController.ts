@@ -7,7 +7,7 @@ import { catchAsync } from '../utils/catchAsync';
 
 /** Runs behind `requireOrganizationPermission(...)` (see organization.routes.ts) — `req.organizationContext` is always present by the time this runs. Employer-only, organization-scoped candidate skill memory (25C) — never shared across tenants. */
 export class EmployerCandidateSkillMemoryController {
-  /** GET /api/v1/organizations/:organizationId/candidates/:candidateId/skill-memory — requires ORGANIZATION_VIEW. Never refreshes. */
+  /** GET /api/v1/organizations/:organizationId/candidates/:candidateId/skill-memory — requires CANDIDATES_VIEW (QA-BL-006). Never refreshes. */
   public getSkillMemory = catchAsync(async (req: OrganizationAuthRequest, res: Response, _next: NextFunction) => {
     const context = req.organizationContext;
     if (!context) {

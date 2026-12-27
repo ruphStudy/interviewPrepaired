@@ -2,18 +2,16 @@
 
 # QA backlog
 
-47 items. **Launch-blocking: none open.**
-
-**Mandatory review before production:** QA-BL-046 (Residual identity-reuse risks in email-based candidate linking); QA-BL-047 (Evaluate durable user-ID-based candidate linking (EmployerCandidate.linkedUserId)).
+267 items. **Launch-blocking: none open.**
 
 Priority: **P0** launch-blocking, **P1** fix before launch, **P2** schedule, **P3** when convenient. Fixes are approved before code changes, and never made by weakening a test.
 
-| Priority | fixed | open | decision-needed | review-required-before-production | retained | Total |
+| Priority | fixed | decision-needed | open | retained | deferred | Total |
 | --- | --- | --- | --- | --- | --- | --- |
-| P0 | 3 | 0 | 0 | 0 | 0 | 3 |
-| P1 | 4 | 5 | 3 | 0 | 0 | 12 |
-| P2 | 5 | 6 | 2 | 1 | 0 | 14 |
-| P3 | 5 | 11 | 0 | 1 | 1 | 18 |
+| P0 | 12 | 0 | 0 | 0 | 0 | 12 |
+| P1 | 55 | 1 | 0 | 0 | 0 | 56 |
+| P2 | 104 | 2 | 1 | 0 | 0 | 107 |
+| P3 | 88 | 0 | 2 | 1 | 1 | 92 |
 
 ## Items
 
@@ -22,50 +20,270 @@ Priority: **P0** launch-blocking, **P1** fix before launch, **P2** schedule, **P
 | QA-BL-001 | P0 (blocks launch) | Critical | Security | fixed | Unauthorized candidate account linking: candidate portal matches by unverified email | M16 Candidate portal | Audit S1 |
 | QA-BL-002 | P0 (blocks launch) | Critical | Defect | fixed | Login blocked by HTTP 429 and stale auth responses overwriting a newer session | M01 Authentication | BUG-001 |
 | QA-BL-042 | P0 (blocks launch) | Critical | Security | fixed | Invitation tokens are returned by the API whenever NODE_ENV is not exactly "production" | M06 Organizations, members and invitations | QA Phase 1 API tests |
-| QA-BL-003 | P1 | Major | Security | open | setup-admin.js creates a Super Admin with a hardcoded email and password | M17 Super Admin | Phase 0 |
+| QA-BL-048 | P0 (blocks launch) | Critical | Data integrity | fixed | An order marked failed (declined first attempt via payment.failed, or one bad callback signature) can never be settled, even when its payment is later captured | M04 Subscription, credits and B2C billing | QA Phase 2 |
+| QA-BL-049 | P0 (blocks launch) | Critical | Security | fixed | Practice report PDF: user-controlled text is inserted unescaped into the HTML rendered by server-side Chromium (HTML/script injection, SSRF vector) | M02 Practice interview (B2C) - PDF export | QA Phase 2 |
+| QA-BL-050 | P0 (blocks launch) | Major | Functional | fixed | Hiring assessment auto-completes on the last answer; submit side effects (application → interview, completedAt, interview_completed event) never run | Public candidate assessment / hiring pipeline | QA Phase 2 |
+| QA-BL-059 | P0 (blocks launch) | Major | Security | fixed | Payment (Razorpay) and email (Resend) webhooks store the de-duplication record before verifying the signature | M04 Subscription, credits and B2C billing; M18 Platform and operations | QA Phase 2 |
+| QA-BL-060 | P0 (blocks launch) | Major | Data integrity | fixed | Concurrent checkouts with one idempotency key create several provider orders; earlier ones are orphaned and unpayable | M04 Subscription, credits and B2C billing | QA Phase 2 |
+| QA-BL-066 | P0 (blocks launch) | Major | Security | fixed | POST /organizations/:id/integrations/process-deliveries processes every organization's pending webhook deliveries (cross-tenant action) | M13 Integrations | QA Phase 2 |
+| QA-BL-116 | P0 (blocks launch) | Critical | Data integrity | fixed | An order marked paid whose entitlement grant failed is never recovered (paid without credits/subscription) | M04 Subscription, credits and B2C billing; M14 Organization billing | QA Phase 2B financial audit |
+| QA-BL-133 | P0 (blocks launch) | Critical | Defect | fixed | Refund credit review: a reopened review falls back to automatic removal and can remove unrelated credits; removal caps ignore ledger removals | M04 Subscription, credits and B2C billing | QA Phase 2D review |
+| QA-BL-176 | P0 (blocks launch) | Critical | Security | fixed | Validation errors echo submitted values, returning rejected passwords in plaintext | M01 Authentication and account | QA Phase 3 (coordinator review of a WS1 finding) |
+| QA-BL-003 | P1 | Major | Security | fixed | setup-admin.js creates a Super Admin with a hardcoded email and password | M17 Super Admin | Phase 0 |
 | QA-BL-004 | P1 | Major | Defect | fixed | Duplicate-key database errors return 500 instead of 409 | M18 Platform | Audit D6 |
-| QA-BL-005 | P1 | Major | Security | open | Public candidate-assessment and AI interview endpoints have only the global rate limit | M15 Public candidate assessment; M02 Practice interview | Audit D13 |
-| QA-BL-006 | P1 | Major | Security | decision-needed | Organization member can read candidate PII, resumes, answers and notes | M10 Employer candidates | Audit S2 |
+| QA-BL-005 | P1 | Major | Security | fixed | Public candidate-assessment and AI interview endpoints have only the global rate limit | M15 Public candidate assessment; M02 Practice interview | Audit D13 |
+| QA-BL-006 | P1 | Major | Security | fixed | Organization member can read candidate PII, resumes, answers and notes | M10 Employer candidates | Audit S2 |
 | QA-BL-007 | P1 | Major | Security | fixed | Archived-organization write blocking depends on each service remembering to check | M06 Organizations | Audit S8 |
-| QA-BL-008 | P1 | Major | Security | decision-needed | Org admin can demote or deactivate other admins | M06 Organizations | Audit S3 |
-| QA-BL-009 | P1 | Major | Security | decision-needed | Members and students can be attached to existing accounts without the person accepting | M06 Organizations; M07 Institute | Audit S4 |
-| QA-BL-010 | P1 | Major | Defect | open | No 404 route: unknown URLs show a blank page | M19 Shared UI | Audit D1 |
-| QA-BL-011 | P1 | Major | Defect | open | Avatar fallback image path breaks in production builds | M02 Practice interview | Audit D2 |
+| QA-BL-008 | P1 | Major | Security | fixed | Org admin can demote or deactivate other admins | M06 Organizations | Audit S3 |
+| QA-BL-009 | P1 | Major | Security | fixed | Members and students can be attached to existing accounts without the person accepting | M06 Organizations; M07 Institute | Audit S4 |
+| QA-BL-010 | P1 | Major | Defect | fixed | No 404 route: unknown URLs show a blank page | M19 Shared UI | Audit D1 |
+| QA-BL-011 | P1 | Major | Defect | fixed | Avatar fallback image path breaks in production builds | M02 Practice interview | Audit D2 |
 | QA-BL-031 | P1 | Major | Test infrastructure | fixed | Jest loaded backend/.env, including a real OpenAI key and the development database URI, into every test run | Tooling | Phase 0 |
 | QA-BL-032 | P1 | Major | Test infrastructure | fixed | No backend test file was tracked in git | Tooling | Audit 3 |
-| QA-BL-044 | P1 | Major | Dependency | open | Known vulnerable dependencies: backend 38 advisories (5 critical, 27 high), frontend 23 (2 critical, 16 high) | Backend and frontend dependencies | QA Phase 1 dependency check |
-| QA-BL-012 | P2 | Minor | Test infrastructure | open | Backend lint baseline: 13 errors, 610 warnings | Tooling | Phase 0 |
-| QA-BL-013 | P2 | Minor | Test infrastructure | open | Frontend lint baseline: 796 errors, 15 warnings | Tooling | Phase 0 |
-| QA-BL-014 | P2 | Minor | Security | decision-needed | Role not checked against organization type (trainer in a company org) | M06 Organizations | Audit S5 |
-| QA-BL-015 | P2 | Minor | Security | open | Two writes are guarded by view permissions, so a suspended org can still run them | M13 Knowledge base; collaboration | Audit S6 |
-| QA-BL-016 | P2 | Minor | Security | decision-needed | Candidates of a suspended company can still take assessments through public links | M15 Public candidate assessment | Audit S7 |
-| QA-BL-017 | P2 | Minor | Defect | open | Adding a member requires a raw database user ID | M06 Organizations | Audit D10 |
-| QA-BL-018 | P2 | Minor | Defect | open | Credit grant route needs Super Admin and organization membership | M14 Organization billing | Audit D7 |
+| QA-BL-044 | P1 | Major | Dependency | fixed | Known vulnerable dependencies: backend 38 advisories (5 critical, 27 high), frontend 23 (2 critical, 16 high) | Backend and frontend dependencies | QA Phase 1 dependency check |
+| QA-BL-051 | P1 (blocks launch) | Major | Security | fixed | B2C credit idempotency keys are global: a key reused for another user silently drops that adjustment and returns the first user's transaction | M04 Subscription, credits and B2C billing (admin credit adjustment) | QA Phase 2 |
+| QA-BL-052 | P1 (blocks launch) | Major | Security | fixed | Organization name is inserted unescaped into the hidden HTML preheader of invitation emails (HTML injection in platform-sent email) | M06 Organizations / transactional email | QA Phase 2 |
+| QA-BL-053 | P1 (blocks launch) | Major | Security | fixed | Candidate privacy anonymisation leaves the candidate's name/email in the stored talent profile and the parsed resume profile | M10 Employer candidates (privacy, also M05 Privacy) | QA Phase 2 |
+| QA-BL-054 | P1 | Major | Data integrity | fixed | Simultaneous partial refunds lose an update: the provider refunds twice but the order records one refund | M04 Subscription, credits and B2C billing (payment records) | QA Phase 2 |
+| QA-BL-055 | P1 | Major | Security | fixed | A Super Admin can demote or deactivate their own account, leaving the platform with no administrator | M17 Super Admin | QA Phase 2 |
+| QA-BL-056 | P1 | Major | Billing | fixed | Simultaneous admin plan changes create two active subscriptions and grant plan credits twice | M04 Subscription, credits and B2C billing (admin plan change) | QA Phase 2 |
+| QA-BL-057 | P1 | Major | Data integrity | fixed | Changing the owner of a suspended organization returns 409 but has already transferred ownership | M17 Super Admin (organization provisioning) | QA Phase 2 |
+| QA-BL-058 | P1 | Major | Functional | fixed | After account deletion the original address is suppressed forever: a new account with that address never receives verification or password-reset email | M05 Privacy and consent | QA Phase 2 |
+| QA-BL-061 | P1 | Major | Functional | fixed | Competency coverage is never updated: the coverage-tracking AI result is JSON.parse'd a second time and always discarded | M02 Practice interview (B2C) - adaptive questioning | QA Phase 2 |
+| QA-BL-062 | P1 | Major | Functional | fixed | Warm-up answer fails with 400 whenever facts are extracted from it (memory items get questionNumber 0, schema minimum is 1) | M02 Practice interview (B2C) - warm-up / interview memory | QA Phase 2 |
+| QA-BL-063 | P1 | Major | Functional | fixed | "Use all questions" interview start from an uploaded file or saved set is capped at 5 questions | M02 Practice interview (B2C) - uploaded question mode; M02/M03 start from question set | QA Phase 2 |
+| QA-BL-064 | P1 | Major | Error handling | fixed | Rejected file uploads (unsupported type, MIME/extension mismatch, over the size limit, wrong field) return 500 instead of 400/413 on every multipart route | M02 Practice interview (B2C) - question file import; M03 file import; M07 Institute management; M10 Employer candidates and people import (also M07 institute import); M13 Knowledge base | QA Phase 2 |
+| QA-BL-065 | P1 | Major | Concurrency | fixed | Application status transitions are not atomic: parallel requests both succeed and write duplicate/contradictory history | Applications pipeline | QA Phase 2 |
+| QA-BL-067 | P1 | Major | Data integrity | fixed | Follow-up route appends an AI follow-up question that breaks Interview schema validation (no length validation, $push without validators) | M12 Interview intelligence | QA Phase 2 |
+| QA-BL-068 | P1 | Major | Functional | fixed | Institute interview template accepts a 1-2 character name, but an assignment of it can never be started (400 to the student) | M07 Institute management / M08 Student portal | QA Phase 2 |
+| QA-BL-069 | P1 | Major | Validation | fixed | Institute course/batch/student create forms send blank optional fields as null, which the API rejects (400) | M07 Institute management | QA Phase 2 |
+| QA-BL-072 | P1 (blocks launch) | Major | Data integrity | fixed | A refund notified by Razorpay webhook (refund.processed) marks the order refunded but leaves the purchased credits | M04 Subscription, credits and B2C billing | QA Phase 2 |
+| QA-BL-117 | P1 (blocks launch) | Major | Billing | fixed | A scheduled downgrade to a cheaper PAID plan starts a new paid period (and grants its credits) without any payment | M04 Subscription, credits and B2C billing | QA Phase 2B financial audit |
+| QA-BL-118 | P1 (blocks launch) | Major | Data integrity | fixed | Contract activation marks the contract active before granting; a failed grant can never be retried | M17 Super Admin (contracts); M14 Organization billing | QA Phase 2B financial audit |
+| QA-BL-119 | P1 (blocks launch) | Major | Billing | fixed | A refund the provider reports as still pending is recorded as a completed refund | M17 Super Admin (payment orders) | QA Phase 2B financial audit |
+| QA-BL-120 | P1 (blocks launch) | Major | Data integrity | fixed | A credit-operation claim left PENDING by a crashed process blocks that idempotency key forever (organization and user credit ledgers) | M04 credits; M14 organization credits | QA Phase 2B financial audit |
+| QA-BL-123 | P1 | Major | Functional | fixed | Saved or uploaded questions shorter than 10 characters are accepted but can never be started | M02 Practice interview; M03 question sets | QA Phase 2C |
+| QA-BL-132 | P1 | Major | Operations | fixed | Rate limits and abuse counters are per process: a shared store is required before running more than one API instance | M18 Operations | QA Phase 2D |
+| QA-BL-135 | P1 | Major | Security | fixed | A plain member still sees candidate names and note bodies through the collaboration inbox (mentions and notifications) | M13 Collaboration | QA Phase 2D review |
+| QA-BL-138 | P1 | Major | Security | fixed | Students of a suspended institute can still start new assignment attempts (credits consumed) | M08 Student portal | QA Phase 2D review |
+| QA-BL-150 | P1 | Major | Functional defect (UI state) | fixed | Super Admin user search and email template filter keep only the first typed character | M17 Super Admin - AdminDashboard Users and Email tabs | QA Phase 3 frontend automation (WS3) |
+| QA-BL-156 | P1 | Major | Functional defect (stale data with destructive actions) | fixed | Organizations Manage panel shows the previous organization when the selected one fails to load | M06 Super Admin organization provisioning - OrganizationsAdminPage | QA Phase 3 frontend automation (WS3) |
+| QA-BL-160 | P1 | Major | Functional | fixed | File uploads on the employer and institute API clients send JSON ({"file":{}}) instead of multipart, so people import and resume upload never deliver the file | M10 employer people import; M10 candidate resume upload; M07 Institute management - Students page, Import People (preview/commit) | QA Phase 3 frontend automation (WS4+WS6) |
+| QA-BL-166 | P1 | Major | Functional defect (runtime crash) | fixed | Collaboration Notifications page crashes (blank screen) for a plain member as soon as the inbox holds an item | M13 Collaboration notifications - EmployerNotificationsPage | QA Phase 3 frontend automation (WS5) |
+| QA-BL-167 | P1 | Major | Functional defect (error state unreachable) | fixed | Organization-scoped pages spin on "Loading organization..." forever for an organization id the user cannot access | M11/M12/M13 organization-scoped employer pages; M06 organization members, settings, dashboard, profile | QA Phase 3 frontend automation (WS5+WS4) |
+| QA-BL-177 | P1 | Major | Accessibility defect (keyboard / screen reader) | fixed | Closed mobile navigation drawer stays in the tab order and inside an aria-hidden container (axe aria-hidden-focus) | Application shell (every signed-in page using AuthenticatedLayout) at phone widths | QA Phase 4 UI regression (coordinator) |
+| QA-BL-211 | P1 | High | Accessibility | fixed | Members page role and status filters and per-member role selects had no accessible name | Organization members | QA Phase 4 UI regression (WS-B admin, organization, candidate and token pages) |
+| QA-BL-251 | P1 | Major | Accessibility | fixed | Institute management form fields have visual labels that are not associated with their inputs | M07 Institute management | QA Phase 4 UI regression (WS-D institute, trainer and student) |
+| QA-BL-252 | P1 | Major | Accessibility | fixed | List filter dropdowns on institute and student pages have no accessible name | M07 Institute management, M08 Student portal | QA Phase 4 UI regression (WS-D institute, trainer and student) |
+| QA-BL-254 | P1 | Major | Responsive | fixed | Trainer invitation rows overflow the page on phones and tablets, pushing Resend/Revoke and the invite dialog off-screen | M07 Institute management | QA Phase 4 UI regression (WS-D institute, trainer and student) |
+| QA-BL-320 | P1 | Major | Functional | fixed | Reloading the interview room mid-interview reopens question 1 (already answered) and re-answering loops on a 409 | Practice interview room (M02) | QA Phase 5 full-stack E2E (E2) |
+| QA-BL-340 | P1 | Major | Functional | fixed | JD page never offers 'Finalize JD Intelligence' after the analysis/skills/competency steps until the page is reloaded | M09 employer jobs (JD intelligence) | QA Phase 5 full-stack E2E (E4) |
+| QA-BL-341 | P1 | Major | Functional | fixed | Résumé analysis fails with 502 'Failed to analyze resume' for valid small (< 4 KB) PDF résumés (QA-BL-075 root cause, unfixed in the résumé path) | M10 candidates (résumé analysis) | QA Phase 5 full-stack E2E (E4) |
+| QA-BL-350 | P1 | Major | Validation | fixed | A branch cannot be created or edited without a contact email: the form sends '' and the API answers 400 'contactEmail must be a valid email' | M07 Institute management | QA Phase 5 full-stack E2E (E5) |
+| QA-BL-430 | P1 | Major | Security | fixed | Email suppression of a deleted person was lifted by an organization-provisioned, never-activated account at the same address | Transactional email / account deletion | QA Phase 6B final gaps (Y2) |
+| QA-BL-432 | P1 | Major | Functional | fixed | Legacy EVALUATED interviews without a final report never generated one | Interview reports | QA Phase 6B final gaps (Y2) |
+| QA-BL-450 | P1 | Major | Security | fixed | Shipped JWT_SECRET placeholders passed the production safety gate | Production configuration | QA Phase 6C readiness (Z2) |
+| QA-BL-460 | P1 (blocks launch) | Critical | Deployment | fixed | Backend Docker image cannot start and cannot render PDFs (Node 18, no usable Chromium, unwritable logs directory) | Deployment image | QA Phase 6C coordinator (G1) |
+| QA-BL-480 | P1 | Major | Security / cost control | decision-needed | Paid employer AI operations and PDF rendering have no dedicated rate limiter (global /api limiter only) | M09/M10/M11/M12/M04 rate limiting | QA Phase 6C round 2 (V2) |
+| QA-BL-012 | P2 | Minor | Test infrastructure | fixed | Backend lint baseline: 13 errors, 610 warnings | Tooling | Phase 0 |
+| QA-BL-013 | P2 | Minor | Test infrastructure | decision-needed | Frontend lint baseline: 796 errors, 15 warnings | Tooling | Phase 0 |
+| QA-BL-014 | P2 | Minor | Security | fixed | Role not checked against organization type (trainer in a company org) | M06 Organizations | Audit S5 |
+| QA-BL-015 | P2 | Minor | Security | fixed | Two writes are guarded by view permissions, so a suspended org can still run them | M13 Knowledge base; collaboration | Audit S6 |
+| QA-BL-016 | P2 | Minor | Security | fixed | Candidates of a suspended company can still take assessments through public links | M15 Public candidate assessment | Audit S7 |
+| QA-BL-017 | P2 | Minor | Defect | fixed | Adding a member requires a raw database user ID | M06 Organizations | Audit D10 |
+| QA-BL-018 | P2 | Minor | Defect | fixed | Credit grant route needs Super Admin and organization membership | M14 Organization billing | Audit D7 |
 | QA-BL-030 | P2 | Minor | Test infrastructure | open | About 75 existing tests only pattern-match source text | Tooling | Audit 3 |
 | QA-BL-033 | P2 | Minor | Test infrastructure | fixed | Production build compiled test files into dist | Tooling | Audit 3 |
 | QA-BL-034 | P2 | Minor | Test infrastructure | fixed | Lint configuration defects: frontend config missing, backend glob skipped 114 files | Tooling | Phase 0 |
 | QA-BL-035 | P2 | Minor | Test infrastructure | fixed | No continuous integration | Tooling | Audit 3 |
 | QA-BL-040 | P2 | Major | Security | fixed | JWTs without a session id are still accepted and cannot be revoked | M01 Authentication and account | QA Phase 1 API tests |
 | QA-BL-045 | P2 | Major | Functional | fixed | GET /organizations/:id/trainers/invitations is unreachable: shadowed by /trainers/:membershipId | M07 Institute management | QA Phase 1A permission matrix (synthesized inputs) |
-| QA-BL-046 | P2 | Major | Security | review-required-before-production | Residual identity-reuse risks in email-based candidate linking | M16 Candidate portal; M01 Authentication | QA Phase 1A S1 review |
-| QA-BL-019 | P3 | Minor | Defect | open | Anonymized candidate email uses the non-reserved domain deleted.inv | M10 Employer candidates | Phase 0 |
-| QA-BL-020 | P3 | Minor | UX | open | A 429 during session verification shows 'check your connection' | M01 Authentication | Phase 0 |
-| QA-BL-021 | P3 | Minor | UX | open | Sidebar shows Knowledge Base to member, but the API returns 403 | M19 Shared UI | Audit S9 |
-| QA-BL-022 | P3 | Minor | UX | open | Every 401 is shown as 'session expired', so a deactivated user never sees why | M01 Authentication | Audit S10 |
-| QA-BL-023 | P3 | Minor | Defect | open | Admin user search text is not URL-encoded | M17 Super Admin | Audit D8 |
-| QA-BL-024 | P3 | Minor | Defect | open | Product name differs: 'AI Interview Coach', 'Interview Prepared Pro', 'EnterSkill' | M19 Shared UI | Audit D12 |
-| QA-BL-025 | P3 | Minor | Defect | open | Signed-in users can still open /login and /register | M01 Authentication | Audit D5 |
-| QA-BL-026 | P3 | Minor | Defect | open | Theme choice resets to light on every reload | M19 Shared UI | Audit D4 |
-| QA-BL-027 | P3 | Minor | UX | open | Several pages report errors with alert() | M17 Super Admin; M02 report | Audit D9 |
-| QA-BL-028 | P3 | Cosmetic | Defect | open | Header shows the wrong title on several routes | M19 Shared UI | Audit D11 |
-| QA-BL-029 | P3 | Cosmetic | Defect | open | Favicon /vite.svg is missing | M19 Shared UI | Audit D3 |
+| QA-BL-046 | P2 | Major | Security | fixed | Residual identity-reuse risks in email-based candidate linking | M16 Candidate portal; M01 Authentication | QA Phase 1A S1 review |
+| QA-BL-070 | P2 | Major | Error handling | fixed | Background work claimed by a crashed worker is never recovered (operational jobs stay "active", emails stay "sending") | M18 Platform and operations | QA Phase 2 |
+| QA-BL-071 | P2 | Major | Validation | fixed | Unknown plan codes become active organization subscriptions (provisioning planCode and contract activation) | M14 Organization billing | QA Phase 2 |
+| QA-BL-073 | P2 | Major | Data integrity | fixed | A student can permanently delete an institute-assigned interview attempt through DELETE /interview/:id | M02 Practice interview (B2C) / M13 Institute assignments | QA Phase 2 |
+| QA-BL-074 | P2 | Major | Data integrity | fixed | Final report that fails to save is still returned as 'evaluated', and every report view repeats the paid final-report AI call | M02 Practice interview (B2C) - AI evaluation / reports | QA Phase 2 |
+| QA-BL-075 | P2 | Major | Functional | fixed | Small (<4 KB) valid PDFs intermittently fail to parse with 500 "bad XRef entry" | M03 file import | QA Phase 2 |
+| QA-BL-076 | P2 | Major | Data integrity | fixed | Placement readiness, batch analytics average and trainer report scores ignore a completed interview until someone opens its report | M08 Student portal / M07 trainer analytics | QA Phase 2 |
+| QA-BL-077 | P2 | Major | Security | fixed | Trainer assignment scope is bypassable: a trainer reads placement readiness of any batch via /batches/:batchId/readiness (and the whole roster via /students) | M07 Institute management | QA Phase 2 |
+| QA-BL-078 | P2 | Minor | Error handling | fixed | Admin user search and interview topic filter build a RegExp from raw input: "C++" or "(" returns 500 | M17 Super Admin | QA Phase 2 |
+| QA-BL-079 | P2 | Minor | Data integrity | fixed | A manual payment can reference another organization's contract | M14 Organization billing | QA Phase 2 |
+| QA-BL-080 | P2 | Minor | Data integrity | fixed | A provisioning request that fails validation leaves an orphan owner account and permanently burns its idempotency key | M17 Super Admin (organization provisioning) | QA Phase 2 |
+| QA-BL-081 | P2 | Minor | Data integrity | fixed | Contracts and manual payments can be created for an organization id that does not exist | M14 Organization billing | QA Phase 2 |
+| QA-BL-082 | P2 | Minor | Validation | fixed | List endpoints accept negative page/limit: page=-1 returns 500 with the raw database error; limit unbounded | M13 Collaboration; M17 Super Admin | QA Phase 2 |
+| QA-BL-083 | P2 | Minor | Error handling | fixed | Payment provider failures (create order, fetch payment, refund) return an unexplained 500 instead of 502/503 | M04 Subscription, credits and B2C billing; M04 Subscription, credits and B2C billing (payment records); M14 Organization billing | QA Phase 2 |
+| QA-BL-084 | P2 | Minor | Data integrity | fixed | Concurrent first reads of /subscription/me create several active FREE subscriptions | M04 Subscription, credits and B2C billing | QA Phase 2 |
+| QA-BL-085 | P2 | Minor | Functional | fixed | Practice report PDF always shows 0.0 for Technical/Communication/Leadership/Problem Solving/Confidence | M02 Practice interview (B2C) - PDF export | QA Phase 2 |
+| QA-BL-086 | P2 | Minor | Validation | fixed | Two-character topics (e.g. 'Go') pass request validation but fail with 500 after a paid blueprint AI call | M02 Practice interview (B2C) - interview setup | QA Phase 2 |
+| QA-BL-087 | P2 | Minor | Error handling | fixed | Concurrent updates of the same question set return 500 (Mongoose VersionError) | M03/M06 question sets | QA Phase 2 |
+| QA-BL-088 | P2 | Minor | Error handling | fixed | Corrupted DOCX/PDF uploads return 500 with internal library error text | M03 file import | QA Phase 2 |
+| QA-BL-089 | P2 | Minor | Data integrity | fixed | Coding execution summary ignores missing hidden test results (reports 100%) | M12/M15 coding execution | QA Phase 2 |
+| QA-BL-090 | P2 | Minor | Error handling | fixed | Malformed or oversized JSON bodies return 500 | M18 platform (cross-cutting) | QA Phase 2 |
+| QA-BL-091 | P2 | Minor | Data integrity | fixed | PUT /organizations/:id with settings resets every organization setting except timezone | M06 Organizations | QA Phase 2 |
+| QA-BL-092 | P2 | Minor | Data integrity | fixed | Simultaneous invitations of the same email create several pending invitations, each with a live accept link | M06 Organizations, members and invitations; M10 Employer recruiters (shared OrganizationInvitationService, M06) | QA Phase 2 |
+| QA-BL-093 | P2 | Minor | Security | fixed | Organization payment orders appear in the purchaser's personal billing history and stay readable there after they leave the organization | M14 Organization billing / M04 B2C billing | QA Phase 2 |
+| QA-BL-094 | P2 | Minor | Validation | fixed | Hiring workflow rule create/update crashes with 500 when a condition or action entry is null | M13 Workflows (job workflow rules, M09 job sub-resource) | QA Phase 2 |
+| QA-BL-095 | P2 | Minor | Data integrity | fixed | Concurrent job status transitions are all accepted, forking the status history | M09 Employer jobs | QA Phase 2 |
+| QA-BL-096 | P2 | Minor | Concurrency | fixed | Concurrent answers to the same question both succeed; the later silently overwrites the saved answer | Public candidate assessment | QA Phase 2 |
+| QA-BL-097 | P2 | Minor | Data integrity | fixed | Duplicate interview_started integration events under concurrent session creation | Integration events / webhooks | QA Phase 2 |
+| QA-BL-098 | P2 | Minor | Error handling | fixed | AI provider outages return a raw 500 (with the provider message) instead of 502 on assessment and interview-intelligence routes | Hiring assessment AI stages; M12 Interview intelligence | QA Phase 2 |
+| QA-BL-099 | P2 | Minor | Functional | fixed | Validating a disabled integration connection silently re-enables it and resumes outbound webhook deliveries | M13 Integrations | QA Phase 2 |
+| QA-BL-100 | P2 | Minor | Data integrity | fixed | Deactivated (soft-deleted) branches, courses and batches still accept new courses, batches and student enrolments | M07 Institute management | QA Phase 2 |
+| QA-BL-101 | P2 | Minor | Security | fixed | A linked student's email can be changed to any address while the record stays linked to the original account | M07 Institute management | QA Phase 2 |
+| QA-BL-122 | P2 | Major | Concurrency | fixed | Concurrent (re)indexing of one knowledge document fails with a raw duplicate-key 409 or a 500 and leaves chunk state dependent on timing | M13 Knowledge bases | QA Phase 2B regression run 2 |
+| QA-BL-124 | P2 | Major | Concurrency | fixed | An answer that takes over a completed claim can be applied to the next question | M02 Practice interview | QA Phase 2C |
+| QA-BL-126 | P2 | Major | Concurrency | fixed | Inline first email send can be claimed and sent again by the retry worker | M18 Platform and operations | QA Phase 2C |
+| QA-BL-130 | P2 | Minor | Security | fixed | Assessments already in progress when an organization is suspended continue to completion | M15 Public candidate assessment | QA Phase 2D |
+| QA-BL-134 | P2 | Minor | Defect | fixed | Super Admin credit adjustment: a reused key with a different amount returns 200 with the original transaction, and audit rows are written after the ledger | M14 Organization billing | QA Phase 2D review |
+| QA-BL-136 | P2 | Major | Defect | fixed | Closed-job freeze incomplete: JD analysis, skills, competencies and intelligence finalize (paid AI calls), hiring team and workflow rules still change a closed job | M09 Employer jobs and job descriptions | QA Phase 2D review |
+| QA-BL-137 | P2 | Minor | Data integrity | fixed | An anonymized candidate can still be edited, and a repeated privacy deletion skips identifiers re-added afterwards | M10 Employer candidates | QA Phase 2D review |
+| QA-BL-139 | P2 | Minor | Defect | fixed | Policy follow-ups from the Phase 2D review that need product decisions | Several | QA Phase 2D review |
+| QA-BL-143 | P2 | Minor | Error handling / UX | fixed | Auth forms show a bare "Validation Error" instead of the backend field reason | M01 Authentication (register, forgot password, reset password) | QA Phase 3 frontend automation (WS1) |
+| QA-BL-144 | P2 | Minor | State | fixed | Opening the verify-email link while signed in does not refresh the user, so the "verify your email" banner stays | M01 Email verification | QA Phase 3 frontend automation (WS1) |
+| QA-BL-145 | P2 | Major | State | fixed | The remembered active organization is wiped on every page load, so multi-organization users always land in the first organization | M06 Organizations / M19 navigation (OrganizationContext) | QA Phase 3 frontend automation (WS1) |
+| QA-BL-151 | P2 | Minor | Accessibility | fixed | Settings password and delete-account inputs have no accessible name (labels not associated) | M01/M05 Settings - Security (Change Password) and Privacy (Delete Account) | QA Phase 3 frontend automation (WS3) |
+| QA-BL-152 | P2 | Minor | Functional defect (error state) | fixed | Super Admin load-error banner is never cleared and stays on every tab | M17 Super Admin - AdminDashboard | QA Phase 3 frontend automation (WS3) |
+| QA-BL-153 | P2 | Minor | Validation defect | fixed | Contract value (Rs) field rejects paise, so a contract with a non-whole rupee value cannot be created | M14 Organization billing - Super Admin Organizations > Manage > New Contract | QA Phase 3 frontend automation (WS3) |
+| QA-BL-154 | P2 | Minor | Functional defect (request construction) | fixed | Super Admin email template-code filter is not URL-encoded (query parameter injection) | M17 Super Admin - AdminDashboard Email tab | QA Phase 3 frontend automation (WS3) |
+| QA-BL-157 | P2 | Minor | Functional defect (double submit) | fixed | Pricing allows a second checkout while one is in flight and re-enables the first plan's button | M04 Subscription, credits and B2C billing - PricingPage | QA Phase 3 frontend automation (WS3) |
+| QA-BL-159 | P2 | Minor | Functional | fixed | Clearing an optional field on organization profile, job, candidate or trainer edit is silently ignored (blank values are dropped from the update) | M06 organization profile; M09 job edit; M10 candidate edit; M07 Institute management - Trainer detail, Profile | QA Phase 3 frontend automation (WS4+WS6) |
+| QA-BL-164 | P2 | Minor | Error handling | fixed | Public invitation: a failed consent-disclosure load is hidden and 'Prepare Interview' is offered without consent | M15 public candidate assessment (PR-PRIVACY-4 consent) | QA Phase 3 frontend automation (WS4) |
+| QA-BL-168 | P2 | Minor | Permission/UI gating defect | fixed | Coding question editor offers editing of a draft to roles that cannot save it (plain member; any role in an archived organization) | M12 Coding questions - EmployerCodingQuestionDetailPage | QA Phase 3 frontend automation (WS5) |
+| QA-BL-169 | P2 | Minor | Functional defect (stale state) | fixed | Finalization checklist stays stale after "Mark as Reviewed" - Finalize remains disabled until a page reload | M11 Applications and hiring assessments - EmployerApplicationDetailPage, Employer Review / Assessment Finalization | QA Phase 3 frontend automation (WS5) |
+| QA-BL-173 | P2 | Minor | Error handling defect | fixed | Trainer invitation Resend failures are unhandled and Revoke failures replace the trainer list with a load error | M07 Institute management - Trainers page, Invitations | QA Phase 3 frontend automation (WS6) |
+| QA-BL-191 | P2 | Minor | Accessibility | fixed | Report "Your next steps" step labels fail colour contrast in the light theme | M02 Practice interview (B2C) | QA Phase 4 UI regression (WS-A individual and interview room) |
+| QA-BL-193 | P2 | Minor | Accessibility | fixed | Horizontally scrollable tables cannot be scrolled with the keyboard on phones | M02 Practice interview (B2C), M04 Subscription, credits and B2C billing | QA Phase 4 UI regression (WS-A individual and interview room) |
+| QA-BL-194 | P2 | Minor | Accessibility | fixed | Report "Key Points Expected" box stays light in the dark theme (unreadable text) | M02 Practice interview (B2C) | QA Phase 4 UI regression (WS-A individual and interview room) |
+| QA-BL-210 | P2 | Medium | Accessibility | fixed | Horizontally scrolling admin and members tables could not be reached or scrolled with the keyboard | Super Admin dashboard, Super Admin organizations, organization members | QA Phase 4 UI regression (WS-B admin, organization, candidate and token pages) |
+| QA-BL-230 | P2 | Major | Accessibility | fixed | Employer filter selects and hiring-team/pipeline selects have no accessible name (select-name) | M09/M10/M13 employer lists | QA Phase 4 UI regression (WS-C employer) |
+| QA-BL-231 | P2 | Major | Accessibility | fixed | Employer form labels are not associated with their controls (label / select-name) | M11/M12/M13 employer forms | QA Phase 4 UI regression (WS-C employer) |
+| QA-BL-232 | P2 | Major | Accessibility | fixed | Icon-only close and remove buttons on employer create/edit forms have no accessible name | M12/M13 coding, knowledge base, integrations | QA Phase 4 UI regression (WS-C employer) |
+| QA-BL-233 | P2 | Major | Accessibility | fixed | Horizontally scrollable employer tables cannot be reached by keyboard (scrollable-region-focusable) | M09-M14 employer tables | QA Phase 4 UI regression (WS-C employer) |
+| QA-BL-234 | P2 | Major | Responsive | fixed | Candidates header actions overflow the page at 768px | M10 candidates | QA Phase 4 UI regression (WS-C employer) |
+| QA-BL-237 | P2 | Major | Accessibility | fixed | Invite Recruiter and people-import modals have no dialog semantics | M06/M10 recruiters and candidates | QA Phase 4 UI regression (WS-C employer) |
+| QA-BL-250 | P2 | Minor | Visual | fixed | Readiness distribution legend labels overlap their counts at tablet width | M07 Institute management | QA Phase 4 UI regression (WS-D institute, trainer and student) |
+| QA-BL-253 | P2 | Major | Accessibility | fixed | Student roster row checkboxes and the people-import file input are unlabeled | M07 Institute management | QA Phase 4 UI regression (WS-D institute, trainer and student) |
+| QA-BL-255 | P2 | Major | Accessibility | fixed | Horizontally scrollable trainer and billing tables cannot be scrolled with the keyboard | M07 Institute management, M14 Organization billing | QA Phase 4 UI regression (WS-D institute, trainer and student) |
+| QA-BL-280 | P2 | Minor | Functional | fixed | Employer Profile: clearing Website, Careers Page, LinkedIn or Hiring Email fails with 400 | M06 company profile | QA Phase 5 targeted improvements (A1) |
+| QA-BL-285 | P2 | Medium | Accessibility | fixed | Invite Trainer, institute people-import and knowledge-base Parsed Content overlays had no dialog semantics (and the viewer Close button was unlabeled) | M07 institute, M15 knowledge base | QA Phase 5 targeted improvements (A2) |
+| QA-BL-290 | P2 | Medium | Functional | fixed | Saving an interview template with a blank description fails with 400 | M07 Institute management (interview templates) | QA Phase 5 targeted improvements (A3) |
+| QA-BL-291 | P2 | Medium | Functional | fixed | Archived institute: Trainers page still offers Invite Trainer, Resend and Revoke | M07 Institute management (trainers) | QA Phase 5 targeted improvements (A3) |
+| QA-BL-292 | P2 | Major | Functional | fixed | Interview Assignments "Filter by student" cannot reach students beyond the first 100 | M07 Institute management (interview assignments) | QA Phase 5 targeted improvements (A3) |
+| QA-BL-293 | P2 | Medium | Functional | fixed | Institute profile: clearing Established Year, Student Count or Institute Type does not clear it | M07 Institute management (institute profile) | QA Phase 5 targeted improvements (A3) |
+| QA-BL-294 | P2 | Medium | Functional | fixed | Institute pages treat only archived as read-only, so a suspended institute's owner is offered write controls the backend refuses (409) | M07 Institute management, M08 trainer/student management | QA Phase 5 targeted improvements (A3) |
+| QA-BL-295 | P2 | Medium | Functional | fixed | User credit adjustments have no FinancialAdjustmentAudit row and the admin read endpoint does not expose who made an adjustment | M17 Super Admin / M05 billing | QA Phase 5 targeted improvements (A4) |
+| QA-BL-300 | P2 | Medium | Security | fixed | Admin deactivation does not revoke sessions: a session opened before deactivation works again after reactivation | M01 Authentication / M17 Super Admin | QA Phase 5 full-stack E2E (E1) |
+| QA-BL-301 | P2 | Medium | Defect | fixed | Self-service account deletion of an organization's only owner leaves the organization active and owned by a deleted account | M19 Privacy / M06 Organizations | QA Phase 5 full-stack E2E (E1) |
+| QA-BL-313 | P2 | Medium | UI/permission | fixed | Suspended organization: employer and organization pages offer every write control (only archived was treated as read-only) | M06/M09/M10 employer and organization pages | QA Phase 5 targeted improvements (A1) |
+| QA-BL-316 | P2 | Medium | Decision | fixed | Super Admin organization credit adjustment is accepted for SUSPENDED organizations (only ARCHIVED is refused) | M05 Billing / M06 Organizations | QA Phase 5 targeted improvements (A5) |
+| QA-BL-351 | P2 | Medium | Functional | fixed | Accounts created by an institute (students, trainers via import, recruiters) stay 'unverified' after activating from the emailed set-up link | M01 Authentication / M08 Student portal | QA Phase 5 full-stack E2E (E5) |
+| QA-BL-370 | P2 | Medium | Defect | fixed | Super Admin deletion of an organization's only owner still leaves the organization owned by a deleted account | M17 Super Admin / M19 Privacy | QA Phase 5B closure (W1) |
+| QA-BL-371 | P2 (blocks launch) | Medium | Security | fixed | Admin console email change (PUT /admin/users/:id) keeps the account marked verified | M17 Super Admin / M01 Authentication | QA Phase 5B closure (W1) |
+| QA-BL-391 | P2 | Major | Defect | fixed | Institute assignment lists paginate on createdAt alone, so rows created together can repeat on one page and be missing from the next | M07 Institute — interview and trainer assignments | QA Phase 5B coordinator review (C5B2) |
+| QA-BL-420 | P2 | Medium | Policy | fixed | Disabled integrations can be bypassed by a new connection; some disabled providers can never be re-enabled | Employer integrations (M14) | QA Phase 6B final gaps (Y1) |
+| QA-BL-421 | P2 | Medium | Policy | fixed | Calendar/ICS on organization:view and interview integrity/intelligence on analytics:view instead of candidates:view | Employer calendar and intelligence (M13) | QA Phase 6B final gaps (Y1) |
+| QA-BL-431 | P2 | Medium | Business decision | fixed | Decision: when should a reused, now-verified address escape transactional suppression? | Transactional email | QA Phase 6B final gaps (Y2) |
+| QA-BL-434 | P2 | Medium | Business decision | fixed | Decision: plain institute MEMBER can read student records and trainer reports | Institute permissions | QA Phase 6B final gaps (Y2) |
+| QA-BL-440 | P2 | Medium | Policy | fixed | Organization-provisioned account at a deletion-suppressed address can never receive setup or reset mail | Transactional email / account deletion (M19) | QA Phase 6C readiness (Z1) |
+| QA-BL-441 | P2 | Medium | Policy | fixed | Contract activation, payment settlement and plan grants add credits without a reason or actor audit | Billing / credits (M05) | QA Phase 6C readiness (Z1) |
+| QA-BL-442 | P2 | Medium | Policy | fixed | No integration delete endpoint: a disabled connection whose provider can never validate permanently blocks that provider | Employer integrations (M14) | QA Phase 6C readiness (Z1) |
+| QA-BL-451 | P2 | Major | Reliability | fixed | Reclaimed held-evaluation release completed as a no-op, leaving the interview 'releasing' forever | Operational jobs / held evaluation (QA-BL-130) | QA Phase 6C readiness (Z2) |
+| QA-BL-452 | P2 | Major | Security | fixed | backend/docker-compose.yml ships default MongoDB root credentials and a placeholder JWT secret | Deployment configuration | QA Phase 6C readiness (Z2) |
+| QA-BL-453 | P2 | Medium | Product decision | fixed | Legacy candidates' older records stay hidden until claimed now that the link backfill is report-only | Candidate portal identity linking (QA-BL-046/047) | QA Phase 6C readiness (Z2) |
+| QA-BL-470 | P2 | Medium | Defect | fixed | Regenerated interview invitation kept the address of the original invitation after the employer corrected the candidate email | Employer interview invitations / candidate identity linking (M16) | QA Phase 6C round 2 (V1) |
+| QA-BL-471 | P2 | Medium | Product decision | decision-needed | Accepted invitations whose link expired cannot be reissued, so those legacy records have no claim path | Candidate portal identity linking (QA-BL-453) | QA Phase 6C round 2 (V1) |
+| QA-BL-019 | P3 | Minor | Defect | fixed | Anonymized candidate email uses the non-reserved domain deleted.inv | M10 Employer candidates | Phase 0 |
+| QA-BL-020 | P3 | Minor | UX | fixed | A 429 during session verification shows 'check your connection' | M01 Authentication | Phase 0 |
+| QA-BL-021 | P3 | Minor | UX | fixed | Sidebar shows Knowledge Base to member, but the API returns 403 | M19 Shared UI | Audit S9 |
+| QA-BL-022 | P3 | Minor | UX | fixed | Every 401 is shown as 'session expired', so a deactivated user never sees why | M01 Authentication | Audit S10 |
+| QA-BL-023 | P3 | Minor | Defect | fixed | Admin user search text is not URL-encoded | M17 Super Admin | Audit D8 |
+| QA-BL-024 | P3 | Minor | Defect | fixed | Product name differs: 'AI Interview Coach', 'Interview Prepared Pro', 'EnterSkill' | M19 Shared UI | Audit D12 |
+| QA-BL-025 | P3 | Minor | Defect | fixed | Signed-in users can still open /login and /register | M01 Authentication | Audit D5 |
+| QA-BL-026 | P3 | Minor | Defect | fixed | Theme choice resets to light on every reload | M19 Shared UI | Audit D4 |
+| QA-BL-027 | P3 | Minor | UX | fixed | Several pages report errors with alert() | M17 Super Admin; M02 report | Audit D9 |
+| QA-BL-028 | P3 | Cosmetic | Defect | fixed | Header shows the wrong title on several routes | M19 Shared UI | Audit D11 |
+| QA-BL-029 | P3 | Cosmetic | Defect | fixed | Favicon /vite.svg is missing | M19 Shared UI | Audit D3 |
 | QA-BL-036 | P3 | Minor | Test data | retained | Local test account bug001-normal-user@example.com remains in the development database | Local environment | BUG-001 |
 | QA-BL-037 | P3 | Minor | Test infrastructure | fixed | Building or testing the backend restarts the dev server, which re-touches plan and credit-pack timestamps | Local environment | Phase 0 |
 | QA-BL-038 | P3 | Minor | Permission | fixed | Recruiter invitation list: route allows members:view but the service requires members:manage | M06 Organizations, members and invitations | QA Phase 1 permission matrix |
 | QA-BL-039 | P3 | Minor | Security | fixed | GET /users/:id reveals whether a user id exists (404 vs 403) | M01 Authentication and account | QA Phase 1 API tests |
 | QA-BL-041 | P3 | Minor | Security | fixed | Login and /auth/me return internal security counters | M01 Authentication and account | QA Phase 1 API tests |
 | QA-BL-043 | P3 | Minor | Security | fixed | Request validation runs before the organization permission check on 129 mutating routes | M06 to M14 organization routes | QA Phase 1 permission matrix |
-| QA-BL-047 | P3 | Minor | Security | review-required-before-production | Evaluate durable user-ID-based candidate linking (EmployerCandidate.linkedUserId) | M16 Candidate portal | QA Phase 1A S1 review |
+| QA-BL-047 | P3 | Minor | Security | fixed | Evaluate durable user-ID-based candidate linking (EmployerCandidate.linkedUserId) | M16 Candidate portal | QA Phase 1A S1 review |
+| QA-BL-102 | P3 | Minor | Data integrity | fixed | Contract status transitions are unrestricted: cancelled contracts can be re-labelled expired, drafts can be expired | M14 Organization billing | QA Phase 2 |
+| QA-BL-103 | P3 | Minor | Functional | fixed | Analytics score distribution puts a perfect 10 score in an "Other" bucket | M17 Super Admin | QA Phase 2 |
+| QA-BL-104 | P3 | Minor | Data integrity | fixed | Concurrent account deletions (admin or self-service) write duplicate deletion audits; one stays processing forever | M05 Privacy and consent; M17 Super Admin | QA Phase 2 |
+| QA-BL-105 | P3 | Minor | Functional | fixed | GET /users/stats reports the OLDEST interview as lastInterviewDate (and persists it to user.stats) | M01 Authentication and account | QA Phase 2 |
+| QA-BL-106 | P3 | Minor | Concurrency | fixed | Concurrent answer submissions without questionNumber (legacy clients) are evaluated twice and one returns 500 with internal Mongoose details | M02 Practice interview (B2C) - answer submission | QA Phase 2 |
+| QA-BL-107 | P3 | Minor | Validation | fixed | Uploaded-mode start without topic returns 500 | M02 start from question set | QA Phase 2 |
+| QA-BL-108 | P3 | Minor | Validation | fixed | No length limit on question text / reference answer in question sets | M03 question sets | QA Phase 2 |
+| QA-BL-109 | P3 | Minor | Validation | fixed | Organization billing profile accepts a billingEmail that is not an email address | M14 Organization billing | QA Phase 2 |
+| QA-BL-110 | P3 | Minor | Functional | fixed | An archived job (terminal status) can still be edited through PUT /jobs/:jobId | M09 Employer jobs | QA Phase 2 |
+| QA-BL-111 | P3 | Minor | Functional | fixed | Candidate portal shows an overdue ACTIVE invitation as "invited" and upcoming until someone opens the link | Candidate portal | QA Phase 2 |
+| QA-BL-112 | P3 | Minor | Data integrity | fixed | A student without a batch can be given a branch-scoped course together with a different branch | M07 Institute management | QA Phase 2 |
+| QA-BL-113 | P3 | Trivial | Data integrity | fixed | Operational job attemptCount understates attempts when transient retries are exhausted | M18 Platform and operations | QA Phase 2 |
+| QA-BL-114 | P3 | Trivial | Functional | fixed | The first GET /subscription/me reports credits.balance 0 although it just granted the starter credit | M04 Subscription, credits and B2C billing | QA Phase 2 |
+| QA-BL-115 | P3 | Trivial | Functional | fixed | Cancelling a downgrade when none is scheduled answers 'Scheduled downgrade cancelled' | M04 Subscription, credits and B2C billing | QA Phase 2 |
+| QA-BL-121 | P3 | Minor | Billing | fixed | An idempotency key the buyer already used for a personal checkout blocks an organization checkout (409 DUPLICATE_RECORD) | M14 Organization billing | QA Phase 2B financial audit |
+| QA-BL-125 | P3 | Minor | Error handling | fixed | Organization profile/type mismatch returns 500 instead of 400 | M06 Organizations; M17 Super Admin | QA Phase 2C |
+| QA-BL-127 | P3 | Minor | Security | fixed | Interview start failure returns raw provider/library text in a 500 | M02 Practice interview | QA Phase 2C |
+| QA-BL-128 | P3 | Minor | Data integrity | fixed | A real candidate whose email looks like an anonymization placeholder is treated as anonymized | M10 Employer candidates | QA Phase 2C |
+| QA-BL-129 | P3 | Minor | Data integrity | fixed | Deleted user accounts still use the non-reserved domain deleted.inv | M05 Privacy and consent | QA Phase 2C |
+| QA-BL-131 | P3 | Minor | Defect | fixed | A closed job cannot be reopened | M09 Employer jobs | QA Phase 2D |
+| QA-BL-140 | P3 | Minor | Functional | fixed | Interview Assignments shows raw IDs for students beyond the first 100 in an institute roster | M07 Institute management | UI-5 verification |
+| QA-BL-141 | P3 | Minor | Functional | fixed | Feature gap: no Super Admin screen for adjusting a user's interview credits | M17 Super Admin | UI-6 review |
+| QA-BL-142 | P3 | Minor | Defect | fixed | Interview report PDF footer still says 'AI Interview Coach - Powered by OpenAI' | M02 Practice interview (B2C) - PDF export | UI-7 review |
+| QA-BL-146 | P3 | Minor | Error handling / UX | fixed | Unverified-email banner claims "Verification email sent" when the server says the email is already verified | M01 Email verification (UnverifiedEmailBanner) | QA Phase 3 frontend automation (WS1) |
+| QA-BL-147 | P3 | Minor | Error handling | fixed | Rate-limited (429) resend / code verification in the banner hides the backend wait time | M01 Email verification (UnverifiedEmailBanner) | QA Phase 3 frontend automation (WS1) |
+| QA-BL-148 | P3 | Minor | Performance / contract | fixed | loginWithToken sends a redundant GET /auth/me despite its "no second round trip" contract | M01 Session (AuthContext), used by AcceptInvitationPage owner activation | QA Phase 3 frontend automation (WS1) |
+| QA-BL-149 | P3 | Minor | Functional defect (rendering) | fixed | Report Question Analysis shows a stray "0" on every question answered by typing (duration 0) | M02 Practice interview - ReportDashboard, Question Analysis tab | QA Phase 3 frontend automation (WS2) |
+| QA-BL-155 | P3 | Minor | Functional defect (pagination) | fixed | Super Admin user search does not reset to page 1 | M17 Super Admin - AdminDashboard Users tab | QA Phase 3 frontend automation (WS3) |
+| QA-BL-158 | P3 | Minor | Functional defect (stale response) | fixed | Organizations search shows results of an older query when responses arrive out of order | M06 Super Admin organization provisioning - OrganizationsAdminPage | QA Phase 3 frontend automation (WS3) |
+| QA-BL-161 | P3 | Minor | Error handling | fixed | Recruiter invitation Resend gives no feedback, and a failure is an unhandled rejection | M06 employer recruiters | QA Phase 3 frontend automation (WS4) |
+| QA-BL-162 | P3 | Minor | Accessibility | fixed | Employer job and candidate form labels are not associated with their inputs | M09 job form/edit; M10 candidate form/edit; employer profile edit; recruiter invite modal | QA Phase 3 frontend automation (WS4) |
+| QA-BL-163 | P3 | Minor | Accessibility | fixed | Jobs list rows cannot be opened from the keyboard | M09 employer jobs list | QA Phase 3 frontend automation (WS4) |
+| QA-BL-165 | P3 | Minor | Content | fixed | Public coding section says execution is unavailable ('No fake "Run" button') while showing Run Tests | M15 public candidate assessment, coding section | QA Phase 3 frontend automation (WS4) |
+| QA-BL-170 | P3 | Minor | Permission/UI gating defect | fixed | Archived organization: application detail still offers assessment generation actions that the backend refuses | M11 Applications and hiring assessments - EmployerApplicationDetailPage, interview assessment chain | QA Phase 3 frontend automation (WS5) |
+| QA-BL-171 | P3 | Minor | API contract mismatch (backend validator) | fixed | Institute placement email cannot be cleared: the profile API rejects the empty string the UI sends | M07 Institute management - Institute profile | QA Phase 3 frontend automation (WS6) |
+| QA-BL-172 | P3 | Minor | Functional defect (state handling) | fixed | Institute student and trainer detail pages spin forever for a company organization (no institute-type guard) | M07 Institute management - Student detail, Trainer detail | QA Phase 3 frontend automation (WS6) |
+| QA-BL-174 | P3 | Minor | Race condition | fixed | Stale responses overwrite newer data on the institute students search and readiness batch switch | M07 Institute management - Students list, Placement readiness | QA Phase 3 frontend automation (WS6) |
+| QA-BL-175 | P3 | Minor | Cosmetic / copy | fixed | Students list deactivate confirmation shows a doubled question mark ("Deactivate Asha Student??") | M07 Institute management - Students list | QA Phase 3 frontend automation (WS6) |
+| QA-BL-178 | P3 | Minor | Visual | fixed | Interview report radar: scale numbers drawn on top of the 'Technical depth' label and the plotted shape | M02 Practice interview (B2C): interview report overview | QA Phase 4 UI regression (coordinator) |
+| QA-BL-179 | P3 | Minor | Visual | fixed | Line charts: the first date label collides with the y-axis '0' | M02 interview report Progress History; M17 Super Admin Analytics (Interview Trend) | QA Phase 4 UI regression (coordinator) |
+| QA-BL-190 | P3 | Minor | Accessibility | fixed | Dashboard loading skeleton uses aria-label on a plain div (aria-prohibited-attr) | M02 Practice interview (B2C) | QA Phase 4 UI regression (WS-A individual and interview room) |
+| QA-BL-192 | P3 | Minor | Accessibility | fixed | Six individual pages nest a second <main> inside the shell; the interview room has none | M02 Practice interview (B2C), M04 Subscription, credits and B2C billing | QA Phase 4 UI regression (WS-A individual and interview room) |
+| QA-BL-195 | P3 | Minor | UI | fixed | Report radar axis labels are clipped at phone widths | M02 Practice interview (B2C) | QA Phase 4 UI regression (WS-A individual and interview room) |
+| QA-BL-212 | P3 | Low | Accessibility | fixed | Accept-invitation "Log in" link was distinguishable from surrounding text by colour only | Organization invitation acceptance (public) | QA Phase 4 UI regression (WS-B admin, organization, candidate and token pages) |
+| QA-BL-235 | P3 | Minor | Accessibility | fixed | Integration event-type checkboxes are packed below the 24px target spacing | M13 integrations | QA Phase 4 UI regression (WS-C employer) |
+| QA-BL-236 | P3 | Minor | Accessibility | fixed | "Search Talent Skills" link in running text is distinguishable only by colour | M13 talent intelligence | QA Phase 4 UI regression (WS-C employer) |
+| QA-BL-238 | P3 | Minor | Visual | fixed | Billing shows raw plan codes (company_growth) instead of plan names | M14 organization billing | QA Phase 4 UI regression (WS-C employer) |
+| QA-BL-239 | P3 | Minor | Visual | fixed | Job status history shows a raw membership ID ("by membership mem-owner") | M09 jobs | QA Phase 4 UI regression (WS-C employer) |
+| QA-BL-281 | P3 | Minor | Functional | fixed | Candidate edit offers a blank "Select" source that is silently ignored | M10 candidate edit | QA Phase 5 targeted improvements (A1) |
+| QA-BL-282 | P3 | Minor | Functional | fixed | Organization profile cannot clear the contact email | M06 organization profile | QA Phase 5 targeted improvements (A1) |
+| QA-BL-283 | P3 | Minor | Privacy/UX | fixed | Other employer pages still print raw membership ids ("by membership <id>") | M09/M10 | QA Phase 5 targeted improvements (A1) |
+| QA-BL-284 | P3 | Minor | UX | fixed | Institute billing purchase history and Super Admin payment table still print plan codes | M05/M07/M17 | QA Phase 5 targeted improvements (A1) |
+| QA-BL-286 | P3 | Minor | Accessibility | fixed | Header account menu and organization switcher do not close on Escape and do not expose their expanded state | Application shell (M06 switcher) | QA Phase 5 targeted improvements (A2) |
+| QA-BL-287 | P3 | Minor | Accessibility | fixed | Open mobile navigation drawer does not contain keyboard focus | Application shell | QA Phase 5 targeted improvements (A2) |
+| QA-BL-296 | P3 | Minor | Functional | fixed | User and organization credit-adjustment rules differ: no amount bound, no reason minimum, optional key, and a reused key with a different amount silently returns the original result | M17 Super Admin / M05 billing | QA Phase 5 targeted improvements (A4) |
+| QA-BL-297 | P3 | Minor | Functional | fixed | No Super Admin UI for organization interview-credit adjustment (backend endpoint exists) | M17 Super Admin | QA Phase 5 targeted improvements (A4) |
+| QA-BL-310 | P3 | Minor | UI/permission | fixed | Archived organization: Notifications offers "Mark all as read" and opening a notification sends a refused mark-read | M18 employer notifications | QA Phase 5 targeted improvements (A1) |
+| QA-BL-311 | P3 | Minor | UI/permission | fixed | Archived organization: Recruiters page offers Invite Recruiter, Resend and Revoke (all refused with 409) | M06 recruiters | QA Phase 5 targeted improvements (A1) |
+| QA-BL-312 | P3 | Minor | UI/permission | fixed | Archived organization: Members page offers an Invitations tab whose list the backend refuses (409) | M06 members | QA Phase 5 targeted improvements (A1) |
+| QA-BL-315 | P3 | Minor | Decision | fixed | Credit adjustment: a reused idempotency key with the same amount but a different reason returns the original adjustment (200) instead of 409 | M05 Billing / M17 Super Admin | QA Phase 5 targeted improvements (A5) |
+| QA-BL-317 | P3 | Minor | Consistency | fixed | Insufficient-balance refusal uses different HTTP status for user (400) and organization (402) credit adjustments | M05 Billing | QA Phase 5 targeted improvements (A5) |
+| QA-BL-318 | P3 | Minor | Decision | fixed | Idempotency key reuse across targets differs: organization route refuses the same key on another organization (409); user route applies it for another user (per-user keys, QA-BL-051) | M05 Billing / M17 Super Admin | QA Phase 5 targeted improvements (A5) |
+| QA-BL-321 | P3 | Minor | Product gap | deferred | Personal question sets have a full backend API but no screen for individual users | Question sets (M03) | QA Phase 5 full-stack E2E (E2) |
+| QA-BL-330 | P3 | Minor | Presentation | fixed | Pricing page scheduled-change banner shows the internal plan code (e.g. 'FREE') instead of the plan name | Billing / Pricing | QA Phase 5 full-stack E2E (E3) |
+| QA-BL-360 | P3 | Minor | Frontend permission handling | fixed | A plain company member opening a job gets a 'Collaboration Analytics' card with a 403 error and a Try Again that can never succeed | M09 employer jobs | QA Phase 5 full-stack E2E (E6) |
+| QA-BL-361 | P3 | Minor | Frontend permission handling | fixed | A plain institute member's Interview Assignments page requests the template list (question-sets:view) and is refused 403 | M07 institute | QA Phase 5 full-stack E2E (E6) |
+| QA-BL-362 | P3 | Minor | UX consistency | fixed | Most institute screens of a suspended/archived institute hide write controls but show no read-only notice | M07 institute | QA Phase 5 full-stack E2E (E6) |
+| QA-BL-372 | P3 | Minor | Defect | fixed | Organization-invitation activation sets isVerified without emailVerifiedAt or an email_verified security event | M01 Authentication / M06 Organizations | QA Phase 5B closure (W1) |
+| QA-BL-390 | P3 | Minor | Feature gap | fixed | Profile name editing has no UI ("Edit profile — Coming soon") although the backend endpoint exists | M01 Authentication and account — Profile page | QA Phase 5B coordinator review (C5B) |
+| QA-BL-433 | P3 | Minor | Business decision | fixed | Decision: manual retry of a report that is terminal after 5 failed generation attempts | Interview reports | QA Phase 6B final gaps (Y2) |
+| QA-BL-435 | P3 | Minor | Business decision | fixed | Decision: the legacy organization credit-grant route takes no reason | Billing / credits | QA Phase 6B final gaps (Y2) |
+| QA-BL-481 | P3 | Minor | Test reliability | open | TC-QA6B-JOB-005 (reopen racing archive) is timing-dependent and failed once under load | M09 employer jobs (test) | QA Phase 6C round 2 (V2) |
+| QA-BL-482 | P3 | Medium | Dependency hygiene | fixed | Backend imports zod without declaring it (resolved only through puppeteer's transitive dependency) | M02 evaluation types | QA Phase 6C round 2 (V2) |
+| QA-BL-490 | P3 | Medium | Dependency | open | Dev/test-only dependency advisories remain (not shipped) | Build and test tooling | QA Phase 6C round 2 coordinator (H1) |
 
 ## Details
 
@@ -96,13 +314,154 @@ Priority: **P0** launch-blocking, **P1** fix before launch, **P2** schedule, **P
 - **Expected:** No invitation token in any API response unless the explicit local-development opt-in is on (TC-INV-010/014/015/016/018); accept requires a verified email (TC-INV-017, TC-SEC-S1-010).
 - **Test cases:** `TC-INV-010`, `TC-INV-014`, `TC-INV-015`, `TC-INV-016`, `TC-INV-017`, `TC-INV-018`, `TC-SEC-S1-010`, `TC-INV-019`, `TC-INV-020`, `TC-INV-021`, `TC-ONB-001`, `TC-ONB-002`, `TC-ONB-003`, `TC-ONB-004`, `TC-ONB-005`, `TC-ONB-006`, `TC-ONB-007`, `TC-ONB-008`
 
+### QA-BL-048: An order marked failed (declined first attempt via payment.failed, or one bad callback signature) can never be settled, even when its payment is later captured
+
+- **Priority / severity:** P0 / Critical (launch-blocking)
+- **Type / status:** Data integrity / fixed
+- **Where:** M04 Subscription, credits and B2C billing; backend/src/services/BillingSettlementService.ts:11 (SETTLEABLE_STATUSES); backend/src/services/RazorpayWebhookService.ts:116-131; backend/src/services/BillingVerificationService.ts:51-58
+- **Detail:** ROOT CAUSE: payment.failed and a single bad callback signature move the PaymentOrder to the terminal-looking 'failed' status, but a Razorpay order accepts further payment attempts; settlement only claims orders in created/provider_created/payment_pending. PHASE 2A FIX: a failed order stays settleable (SETTLEABLE_STATUSES = created, provider_created, payment_pending, failed) and the settlement claim clears failureCode/failureMessage. The callback settles only a provider-confirmed captured payment (authorized -> 409 PAYMENT_PENDING_CAPTURE and status payment_pending; any other status -> failed); a bad signature or amount mismatch marks the attempt failed but keeps the order recoverable. The payment.captured webhook is refused (event recorded as failed) unless the entity status is captured and amount and currency match the order; payment.failed never downgrades a paid or refunded order. A second captured payment on a paid order grants nothing and logs an error for refund reconciliation. Settlement stays a single atomic claim, so webhook + callbacks grant once.
+- **Reproduction:**
+  1. Checkout a credit pack (order provider_created).
+  2. Deliver a signed payment.failed webhook for that provider order (a declined first card attempt) - order becomes 'failed'.
+  3. Shopper retries in the same Razorpay checkout and the payment is captured; deliver payment.captured and call /billing/payments/verify with a valid signature.
+  4. Alternative: call verify once with a garbled signature (order 'failed'), then with the genuine signature.
+- **Actual:** Webhook is recorded as failed ('Payment order cannot be settled from status "failed"'); verify returns 400 PAYMENT_VERIFICATION_FAILED; order stays failed; no credits/plan although the money was captured.
+- **Expected:** A captured payment for the order settles it (status paid, credits/plan granted once).
+- **Recommended fix:** Treat payment-attempt failure as non-terminal for the order (record it on the order/attempt without leaving the settleable set, or include 'failed' in SETTLEABLE_STATUSES when the provider confirms a captured payment for that order). Do not mark the order failed on an invalid callback signature (just reject the request). Add a reconciliation alert for captured-but-unsettled orders.
+- **Test cases:** `TC-PAY-022`, `TC-PAY-023`, `TC-PAY-030`, `TC-PAY-031`, `TC-PAY-032`, `TC-PAY-033`, `TC-PAY-034`, `TC-PAY-035`, `TC-PAY-036`, `TC-PAY-037`, `TC-PAY-006`
+
+### QA-BL-049: Practice report PDF: user-controlled text is inserted unescaped into the HTML rendered by server-side Chromium (HTML/script injection, SSRF vector)
+
+- **Priority / severity:** P0 / Critical (launch-blocking)
+- **Type / status:** Security / fixed
+- **Where:** M02 Practice interview (B2C) - PDF export; backend/src/services/PDFService.ts:558 (also :467 topic, :556 question, :565 model answer, :574-610 AI-generated lists and summary)
+- **Detail:** ROOT CAUSE: Verified in PDFService.generateInterviewReportHTML: topic, questionText and answerText are interpolated raw; Chromium is launched with --no-sandbox and setContent runs scripts, so a user answer can make the server fetch internal URLs (cloud metadata) and embed the result in the PDF returned to the user. generateHTML() builds the report with raw template-literal interpolation instead of the existing escapeHtml() helper. PHASE 2A FIX: every untrusted value in both PDF templates is HTML-escaped and every number coerced; both documents carry a CSP (default-src none; inline styles; data: images and fonts only). Pages are locked down before content is set: JavaScript disabled, offline mode, request interception that allows only about:blank and aborts everything else (metadata, loopback, private network, file:, data:, ws:). Chromium keeps its sandbox: --no-sandbox is now only used with the explicit PDF_CHROMIUM_DISABLE_SANDBOX=true opt-out, which logs a warning. Verified in real Chrome: the hardened page made 0 of the 5 network requests the control page made.
+- **Reproduction:**
+  1. Start an interview and answer with text containing '<img src="http://169.254.169.254/latest/meta-data/" onerror=...><script>fetch("http://127.0.0.1/")</script>'
+  2. GET /api/v1/interview/report/:id/pdf
+  3. Inspect the HTML passed to page.setContent (captured at the puppeteer boundary in the test)
+- **Actual:** The answer's <script> and <img> tags are embedded verbatim in the document that headless Chromium loads with JavaScript enabled on the server, so a user can make the server fetch internal URLs and render the result into their own PDF. The hiring-report template in the same file escapes its fields; the B2C template does not.
+- **Expected:** Every interpolated value (topic, question, answer, model/reference answer, strengths, weaknesses, suggestions, summary, recommendations) is HTML-escaped; ideally JavaScript is disabled and outbound requests are blocked for the PDF page.
+- **Recommended fix:** Apply escapeHtml() to every interpolated string in generateHTML(); call page.setJavaScriptEnabled(false) and intercept/abort non-data requests during PDF rendering. Note: verified at the puppeteer boundary only (Chromium is not installed in QA), actual SSRF exploitation was not attempted.
+- **Test cases:** `TC-RPT-015`, `TC-SEC-PDF-001`, `TC-SEC-PDF-002`, `TC-SEC-PDF-003`, `TC-SEC-PDF-004`, `TC-SEC-PDF-005`, `TC-SEC-PDF-006`, `TC-SEC-PDF-007`
+
+### QA-BL-050: Hiring assessment auto-completes on the last answer; submit side effects (application → interview, completedAt, interview_completed event) never run
+
+- **Priority / severity:** P0 / Major (launch-blocking)
+- **Type / status:** Functional / fixed
+- **Where:** Public candidate assessment / hiring pipeline; backend/src/models/interview.model.ts pre-save hook (~lines 1429-1448); backend/src/services/PublicEmployerInterviewInvitationService.ts completeSession idempotent branch (~line 490)
+- **Detail:** ROOT CAUSE: The practice-interview pre-save hook marks any IN_PROGRESS interview with all questions answered as COMPLETED; completeSession then treats it as already completed and skips the side effects. PHASE 2A FIX: the Interview pre-save hook no longer auto-completes HIRING_ASSESSMENT interviews; they complete only through PublicEmployerInterviewInvitationService.completeSession (atomic CAS, completedAt, application -> INTERVIEW, one interview_completed event). Records auto-completed before the fix (completed without completedAt) are repaired once by the next submit via a conditional update whose single winner runs the side effects. Practice and institute interviews keep the hook behaviour.
+- **Reproduction:**
+  1. Invite a shortlisted candidate; with the emailed token accept, consent, POST /session, POST /session/questions
+  2. POST /session/answers for every question
+  3. Observe interview.status is already "completed" with no completedAt
+  4. POST /session/complete → 200 via the idempotent branch
+  5. Application stays "shortlisted"; no interview_completed integration event; candidate portal completedAt undefined
+- **Actual:** Interview completed by the generic pre-save hook without completedAt; application status not synced; no interview_completed event/webhook.
+- **Expected:** Submission stamps completedAt, moves the application shortlisted → interview and emits exactly one interview_completed event.
+- **Recommended fix:** Skip the auto-complete hook for purpose hiring_assessment (or have completeSession run the sync/event when completedAt is unset); backfill completedAt/application status for affected records.
+- **Test cases:** `TC-CPORT-007`, `TC-PUB-018`, `TC-PUB-030`, `TC-PUB-031`, `TC-PUB-032`, `TC-PUB-033`, `TC-PUB-034`, `TC-IV-LIFE-030`
+
+### QA-BL-059: Payment (Razorpay) and email (Resend) webhooks store the de-duplication record before verifying the signature
+
+- **Priority / severity:** P0 / Major (launch-blocking)
+- **Type / status:** Security / fixed
+- **Where:** M04 Subscription, credits and B2C billing; M18 Platform and operations; backend/src/services/RazorpayWebhookService.ts:51-75; backend/src/services/EmailWebhookService.ts:68-89
+- **Detail:** ROOT CAUSE: Reported independently by 2 module groups (B2, B3). PaymentWebhookEvent (unique on provider + sha256(raw body)) is inserted before the signature check; the unverified row then blocks the verified one. Unauthenticated callers can also write unlimited event rows. | Same pattern as QA-BL-P2-B2: EmailProviderEvent (unique on svix-id) is created before signature verification. PHASE 2B FIX: Upgraded to P0 (launch-blocking) by the product owner. Both webhook handlers now verify the signature FIRST and parse/validate the body (JSON, event/type present) before any database write: an unauthenticated or malformed delivery is a 400 with nothing persisted (a warning is logged). Deduplication (claimWebhookEvent, backend/src/services/webhookEventClaim.ts) runs only for verified events and re-claims a row that is failed+retryable, stuck 'received' beyond a 2-minute processing lease, or a legacy unverified row written by the pre-fix code. A transient processing failure is recorded (retryable) and answered 500 so the provider redelivers; a permanent one (WebhookRejection or a 4xx ApiError, e.g. amount mismatch) is recorded non-retryable and acknowledged 200. Secret rotation: RAZORPAY_WEBHOOK_SECRET_PREVIOUS / EMAIL_WEBHOOK_SECRET_PREVIOUS are accepted alongside the current secret while set. Intended test changes: TC-PAY-014 and TC-PRIV-014 now assert that NO row is written for a forged delivery; TC-PAY-019 an event-less signed body is a 400; the two failureVisibility unit tests expect 500 + retryable for a transient failure.
+- **Reproduction:**
+  1. Checkout and pay an order.
+  2. POST the payment.captured body to /billing/webhooks/razorpay with an invalid x-razorpay-signature (400).
+  3. POST the identical body with the valid signature.
+  4. Configure EMAIL_WEBHOOK_SECRET.
+  5. POST email.bounced to /webhooks/email/resend with svix-id X and a wrong signature (400).
+  6. POST the same event with svix-id X and the correct signature.
+- **Actual:** [B2] 200 'Event already processed'; the order is not settled. | [B3] 200 'Event already processed'; the delivery is not marked bounced and the address is not suppressed.
+- **Expected:** The genuine signed delivery is processed (order paid, credits granted).
+- **Recommended fix:** Verify the signature first and return 400 without persisting (or persist unverified attempts in a separate, non-unique audit log); dedupe only signature-verified events; consider allowing reprocessing of events whose processingStatus is 'failed'. | Verify first; only record signature-verified events under the unique key.
+- **Test cases:** `TC-PAY-024`, `TC-PRIV-018`, `TC-FIN-WH-001`, `TC-FIN-WH-002`, `TC-FIN-WH-003`, `TC-FIN-WH-004`, `TC-FIN-WH-005`, `TC-FIN-WH-006`, `TC-FIN-WH-007`, `TC-FIN-WH-008`
+
+### QA-BL-060: Concurrent checkouts with one idempotency key create several provider orders; earlier ones are orphaned and unpayable
+
+- **Priority / severity:** P0 / Major (launch-blocking)
+- **Type / status:** Data integrity / fixed
+- **Where:** M04 Subscription, credits and B2C billing; backend/src/services/BillingCheckoutService.ts:88-184 (ensureProviderOrder)
+- **Detail:** ROOT CAUSE: The losing request finds the PaymentOrder before providerOrderId is saved and calls createOrder again; the save is last-writer-wins. TIMING NOTE: this is a race; its regression test fires the requests concurrently and reproduces it reliably when run on its own, but under a heavily loaded full parallel run it can pass by chance. A passing regression is not proof of a fix: verify the fix removes the race (atomic update or unique index). PHASE 2B FIX: Upgraded to P0 (launch-blocking). Provider-order creation is claimed atomically on the PaymentOrder (providerOrderClaim {token, at}, conditional findOneAndUpdate on status 'created', no providerOrderId and no live claim; backend/src/services/checkoutProviderOrder.ts, shared by B2C and organization checkout). Only the claim owner calls the provider; concurrent same-key callers poll for its result (up to 8 s, then 409 CHECKOUT_IN_PROGRESS). A provider error/timeout releases the claim (retry with the same key works); the provider order id is stored conditional on the claim token. A retry after a failed payment keeps the replaced provider order id in previousProviderOrderIds, and webhooks match on it, so a late capture on the older provider order still settles the order exactly once. A paid/refunded/partially refunded order is never reopened by its key (400 PAYMENT_ALREADY_SETTLED).
+- **Reproduction:**
+  1. With normal provider latency, send two POST /billing/checkout/credit-pack with the same idempotencyKey at the same time (double click / retry).
+  2. Pay the providerOrderId returned to the first response and verify.
+- **Actual:** createOrder is called twice; the two responses carry different providerOrderIds; only the last is stored, so paying the other one fails verify with PAYMENT_ORDER_MISMATCH and its payment.captured webhook is ignored (money captured, nothing granted). Without latency it reproduced in ~40% of runs.
+- **Expected:** One provider order per PaymentOrder; every concurrent caller receives the same providerOrderId.
+- **Recommended fix:** Claim provider-order creation atomically (e.g. findOneAndUpdate status created->creating_provider_order) and have other callers wait/poll or return 409 'in progress'; or persist with a conditional update that only sets providerOrderId when unset and return the stored value.
+- **Test cases:** `TC-BILL-018`, `TC-FIN-CO-001`, `TC-FIN-CO-002`, `TC-FIN-CO-003`, `TC-FIN-CO-004`, `TC-FIN-CO-005`, `TC-FIN-CO-006`
+
+### QA-BL-066: POST /organizations/:id/integrations/process-deliveries processes every organization's pending webhook deliveries (cross-tenant action)
+
+- **Priority / severity:** P0 / Major (launch-blocking)
+- **Type / status:** Security / fixed
+- **Where:** M13 Integrations; backend/src/controllers/EmployerIntegrationConnectionController.ts:116 -> backend/src/services/EmployerIntegrationDeliveryService.ts:85 (processPendingDeliveries has no organization filter)
+- **Detail:** ROOT CAUSE: The controller ignores context.organizationId and calls the global worker method processPendingDeliveries(), whose query has no organizationId filter. PHASE 2B FIX: Upgraded to P0 (launch-blocking). Route: the organization process-deliveries endpoint passes the caller's organizationId. Service/query: processPendingDeliveries(limit, {organizationId}) filters by it (the unscoped form remains for an internal worker only; no route exposes it). Background processing: attemptDelivery loads the connection and event with the delivery's own organizationId, so a delivery row can never be sent through another tenant's endpoint/secret or carry another tenant's event (it fails closed as 'failed'). Roles: only organization:update roles (owner/admin) may trigger; other roles, non-members and other organizations get 403/404 and nothing is sent.
+- **Reproduction:**
+  1. Org A owner creates a generic webhook; an org A delivery is pending and due (e.g. after a 5xx)
+  2. Org B owner (any organization:update role in any company) calls POST /api/v1/organizations/<orgB>/integrations/process-deliveries
+  3. Observe org A's endpoint receives the webhook and the response reports processed: 1
+- **Actual:** Org A's delivery is attempted (attemptCount incremented, outbound HTTP sent to org A's endpoint) and org B's response counts it (processed: 1), revealing that other tenants have pending deliveries.
+- **Expected:** Only the calling organization's due deliveries are processed (processed: 0 for org B); cross-tenant processing belongs to an internal worker, not a tenant-scoped route.
+- **Recommended fix:** Add an organizationId parameter to processPendingDeliveries (filter { organizationId, status:'pending', ... }) and pass context.organizationId from the controller; keep an unscoped variant only for an internal cron/worker.
+- **Test cases:** `TC-INTG-901`, `TC-INTG-TEN-001`, `TC-INTG-TEN-002`, `TC-INTG-TEN-003`, `TC-INTG-TEN-004`, `TC-INTG-TEN-005`, `TC-INTG-TEN-006`
+
+### QA-BL-116: An order marked paid whose entitlement grant failed is never recovered (paid without credits/subscription)
+
+- **Priority / severity:** P0 / Critical (launch-blocking)
+- **Type / status:** Data integrity / fixed
+- **Where:** M04 Subscription, credits and B2C billing; M14 Organization billing; backend/src/services/BillingSettlementService.ts:settleSuccessfulPayment
+- **Detail:** ROOT CAUSE: settlement claimed the order as 'paid' and then granted the entitlement; if the grant threw, the order stayed 'paid' and every later callback/webhook saw an already-paid order and skipped the grant. PHASE 2B FIX: fulfillment is tracked on the order (fulfillmentStatus in_progress|fulfilled|failed, fulfillmentAttempts, fulfillmentClaimedAt, fulfilledAt, fulfillmentError). A failed grant is recorded (logged + Sentry) and the caller gets 503 PAYMENT_FULFILLMENT_PENDING; the next callback, webhook delivery, or the background sweep (retryStalledFulfillments, run by the server/worker poller) re-claims it atomically (failed, or in_progress beyond a 2-minute lease) and grants exactly once (idempotent grant keys; subscription activation keyed to the payment order).
+- **Reproduction:**
+  1. Checkout a credit pack; make the credit grant fail once
+  2. Verify the payment -> order paid, no credits
+  3. Verify again / redeliver the webhook
+- **Actual:** Before: the order stayed paid with no credits forever.
+- **Expected:** The entitlement is granted exactly once by a later attempt or the sweep.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FIN-FUL-001`, `TC-FIN-FUL-002`, `TC-FIN-FUL-003`, `TC-FIN-FUL-004`, `TC-FIN-FUL-005`
+
+### QA-BL-133: Refund credit review: a reopened review falls back to automatic removal and can remove unrelated credits; removal caps ignore ledger removals
+
+- **Priority / severity:** P0 / Critical (launch-blocking)
+- **Type / status:** Defect / fixed
+- **Where:** M04 Subscription, credits and B2C billing; backend/src/services/BillingAdminService.ts (reconcileRefundCredits, reopenCreditReview, resolveRefundCreditReview)
+- **Detail:** Found by the Phase 2D code review of the QA-BL-072 workflow. (1) After reopenCreditReview (reason refund_after_manual_review) a duplicate or redelivered refund event runs the automatic full removal, ignoring creditsRemoved: reproduced as a 5-credit pack, partial refund, admin removes 3, rest refunded, event redelivered -> 8 credits removed (3 unrelated), creditsRemoved overwritten 3 -> 5, no audit row. (2) The manual removal cap uses metadata.creditsRemoved only, so after an automatic ledger removal whose order update failed an admin can remove the same credits again. (3) A stale re-claim with a different decision reuses the ledger key, so the ledger, the audit row and the order metadata can disagree. PHASE 2D FIX: reconcileRefundCredits stops automation for every manual_review_required reason except a first partial_refund, and never removes credits once any manual decision exists (review entry, creditsRemoved > 0, or a refund-credit-review:<id>:* ledger row); it only flags the order back into review, idempotently. Every cap (resolve and maxRemovableCredits) counts removals recorded in the ledger (ledgerRemovedCredits), so a removal whose order update failed is never repeated. A stale re-claim with a decision that differs from an existing ledger row is refused with 409 CREDIT_REVIEW_LEDGER_CONFLICT. The reviewer's reproduction now removes exactly the decided credits.
+- **Reproduction:**
+  1. Partial refund on a 5-credit pack
+  2. Resolve the review removing 3
+  3. Refund the rest and redeliver the refund event
+- **Actual:** 8 credits removed, 3 of them unrelated; no audit row
+- **Expected:** Automation never removes credits once a manual decision exists; every cap counts ledger removals; a re-claim adopts or refuses the existing ledger row
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FIN-P2D-RF-001`, `TC-FIN-P2D-RF-002`, `TC-FIN-P2D-RF-003`, `TC-FIN-P2D-RF-004`
+
+### QA-BL-176: Validation errors echo submitted values, returning rejected passwords in plaintext
+
+- **Priority / severity:** P0 / Critical (launch-blocking)
+- **Type / status:** Security / fixed
+- **Where:** M01 Authentication and account; backend/src/middleware/validation.ts (validate: errors[].value = err.value)
+- **Detail:** Reported by the QA Phase 3 frontend suite (WS1) and confirmed with backend defect tests. The shared validate middleware copies every rejected field value into the 400 response. For password fields (register, reset password, change password) the submitted password is echoed back in plaintext, where it can end up in browser devtools, client logs, proxies and error trackers. The same middleware also logs the values to the server console. Not fixed in QA-3: backend code was out of scope. QA-3A FIX: validation middleware returns only {field, message} and logs only field names; the Mongoose ValidationError/CastError branch in errorHandler uses safeMongooseMessage, which never includes the submitted value (custom schema messages kept). Backend defect tests TC-SEC-LEAK-004/005 pass; unit tests TC-SEC-LEAK-010..013 added.
+- **Reproduction:**
+  1. POST /api/v1/auth/register with password 'qaweak' (too short).
+  2. Read the 400 body.
+- **Actual:** errors[0].value is 'qaweak' (the submitted password).
+- **Expected:** No submitted value of a secret field (ideally no submitted value at all) in the response or logs.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-SEC-LEAK-004`, `TC-SEC-LEAK-005`
+
 ### QA-BL-003: setup-admin.js creates a Super Admin with a hardcoded email and password
 
 - **Priority / severity:** P1 / Major
-- **Type / status:** Security / open
+- **Type / status:** Security / fixed
 - **Where:** M17 Super Admin; backend/setup-admin.js
-- **Detail:** The script creates test@example.com with password123 as Super Admin. That account is the only admin in the local development database and the password still works. If the script is ever run against a shared or production database it creates a known-credential Super Admin.
+- **Detail:** The script creates test@example.com with password123 as Super Admin. That account is the only admin in the local development database and the password still works. If the script is ever run against a shared or production database it creates a known-credential Super Admin. PHASE 2C FIX: setup-admin.js has no default credentials or database: it requires SETUP_ADMIN_EMAIL/PASSWORD/MONGODB_URI, refuses production, CLI passwords and weak passwords, never prints the password, redacts the URI and never changes an existing password (promotion needs --promote-existing). The local test@example.com admin password should still be rotated by the owner. QA-6C: scan of backend/src, setup-admin.js, setup.sh, backend/scripts and qa/scripts found no other shipped default credential in a production code path; the unused dev middleware backend/src/middleware/mockAuth.ts no longer has the fixed password123 (random per-process password, never logged) and refuses to run unless NODE_ENV is development or test. Shipped JWT placeholders are now refused in production (QA-BL-450); docker-compose.yml root credentials recorded as QA-BL-452.
 - **Expected:** Script requires the email and a strong password from the operator (prompt or environment), refuses production, and the local admin password is rotated.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-ADM-SETUP-001`, `TC-ADM-SETUP-002`, `TC-ADM-SETUP-003`, `TC-QA6C-OPS-012`, `TC-QA6C-OPS-014`, `TC-QA6C-OPS-015`, `TC-QA6C-OPS-016`
 
 ### QA-BL-004: Duplicate-key database errors return 500 instead of 409
 
@@ -116,18 +475,22 @@ Priority: **P0** launch-blocking, **P1** fix before launch, **P2** schedule, **P
 ### QA-BL-005: Public candidate-assessment and AI interview endpoints have only the global rate limit
 
 - **Priority / severity:** P1 / Major
-- **Type / status:** Security / open
+- **Type / status:** Security / fixed
 - **Where:** M15 Public candidate assessment; M02 Practice interview; backend/src/routes
-- **Detail:** The 20 public invitation endpoints and the AI interview endpoints rely on the global 100 per 15 minutes per IP limit only, so token guessing and AI cost abuse are not separately limited.
+- **Detail:** The 20 public invitation endpoints and the AI interview endpoints rely on the global 100 per 15 minutes per IP limit only, so token guessing and AI cost abuse are not separately limited. PHASE 2C FIX: abuseRateLimits.ts: public invitation token guessing 30 failed lookups per IP per 15 min (only 401/403/404/410 counted); public assessment actions 100 per token per 15 min; AI practice 20 starts per user per hour and 120 answers per user per 15 min. In-memory stores like the existing limiters. Values need owner confirmation; multi-instance deployments need a shared store. PHASE 2D DECISION: approved — the current per-IP, per-token and per-user limits are kept unchanged for local testing. PRODUCTION REQUIREMENT (not implemented): the counters are in memory per process, so with N instances the effective limit is N times the configured one and a restart clears it. Before running more than one API instance, back express-rate-limit with a shared store (for example Redis via rate-limit-redis, or a MongoDB store) keyed exactly as today, with atomic increments, TTL equal to the window, and a fail-closed or fail-open choice recorded per limiter (recommended: fail-open for the global limiter, fail-closed for public token guessing). See docs/qa/README.md, Phase 2D. Tracked as QA-BL-132.
 - **Expected:** Product decision on per-route limits; tests pin the decided limits.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-PLAT-RL-001`, `TC-PLAT-RL-002`, `TC-PLAT-RL-003`, `TC-PLAT-RL-004`
 
 ### QA-BL-006: Organization member can read candidate PII, resumes, answers and notes
 
 - **Priority / severity:** P1 / Major
-- **Type / status:** Security / decision-needed
+- **Type / status:** Security / fixed
 - **Where:** M10 Employer candidates; backend/src/routes/organization.routes.ts
-- **Detail:** Candidate data is guarded by organization:view, which every role including member has.
+- **Detail:** Candidate data is guarded by organization:view, which every role including member has. PHASE 2D FIX: Approved policy "candidate data requires explicit permission; organization membership alone grants no candidate access". New organization permission candidates:view (owner, admin, trainer, recruiter; NOT member). 68 candidate-derived read routes moved to it (66 from organization:view, 2 scenario/coding reports from reports:view): candidates, resumes and files, applications, timeline, decisions, notes, collaborators, communications, screening/score/gaps, ranking, comparison, pipeline, skill graph/memory/evolution, talent search, shortlist, blueprints/rubrics, invitation and interview session data, reasoning/confidence/claim signals, graph, follow-up/knowledge evaluation, coverage, adaptive routes, scenario and coding sessions/reports, proctoring events, workflow executions, talent profile, hiring outcome. Candidate writes keep interviews:manage (held by the same roles). Members now get 403 on every one of them; the permission matrix (470 routes) and qa/catalog/roles.json pin it. Frontend gating (sidebar, candidate pages) follows the new permission.
 - **Expected:** Product owner confirms intended access; tests pin it.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-CAND-PERM-P2D-001`, `TC-CAND-PERM-P2D-002`, `TC-CAND-PERM-P2D-003`, `TC-CAND-PERM-P2D-004`, `TC-CAND-PERM-P2D-005`, `TC-CAND-PERM-P2D-006`, `TC-CAND-PERM-P2D-007`, `TC-CAND-PERM-P2D-008`, `TC-CAND-PERM-P2D-009`
 
 ### QA-BL-007: Archived-organization write blocking depends on each service remembering to check
 
@@ -141,33 +504,38 @@ Priority: **P0** launch-blocking, **P1** fix before launch, **P2** schedule, **P
 ### QA-BL-008: Org admin can demote or deactivate other admins
 
 - **Priority / severity:** P1 / Major
-- **Type / status:** Security / decision-needed
+- **Type / status:** Security / fixed
 - **Where:** M06 Organizations; OrganizationMemberService.updateMember
-- **Detail:** Only the owner is protected from changes by an admin.
+- **Detail:** Only the owner is protected from changes by an admin. PHASE 2D ANALYSIS (no change): CURRENT BEHAVIOUR — OrganizationMemberService.updateMember/removeMember check members:manage, held by owner and admin; only the owner row is protected, so an admin can change another admin's role (including to member), deactivate or remove them, and an admin can promote any member to admin. SECURITY IMPLICATION — a single compromised or malicious admin can lock every other admin out and take sole operational control short of ownership; the owner can always recover. RECOMMENDED DECISION — only the owner may demote, deactivate or remove an admin, and only the owner may grant admin; admins manage trainer, recruiter and member rows; record changes in an audit trail. Needs product approval. QA-5C FIX: only the organization owner grants the admin role (PUT /members/:id, POST /members, POST /invitations) or demotes, deactivates, reactivates or removes an admin row; otherwise 403 code OWNER_REQUIRED_FOR_ADMIN_CHANGE. Admins keep managing non-admin rows and may still step down, deactivate or remove their OWN row (self-leave, TC-ORG-MEM-013 unchanged). Owner-row protection (400) still runs first; Super Admin platform routes unchanged. Role changes are audited in OrganizationProvisioningAudit as member_role_changed (previousRole/role); PUT status=inactive is now audited as people_relationship_disabled like DELETE. Members page hides role select/remove on admin rows for non-owners (owner-only hint) and never offers 'admin' to non-owners; server messages shown. Pending admin invitations created by admins before the change still accept.
 - **Expected:** Product owner decides; tests pin it.
+- **Test cases:** `TC-QA5C-MEM-001`, `TC-QA5C-MEM-002`, `TC-QA5C-MEM-003`, `TC-QA5C-MEM-004`, `TC-QA5C-MEM-005`, `TC-QA5C-MEM-006`, `TC-QA5C-MEM-007`, `TC-QA5C-MEM-030`, `TC-QA5C-MEM-031`, `TC-QA5C-MEM-032`, `TC-QA5C-MEM-034`
 
 ### QA-BL-009: Members and students can be attached to existing accounts without the person accepting
 
 - **Priority / severity:** P1 / Major
-- **Type / status:** Security / decision-needed
+- **Type / status:** Security / fixed
 - **Where:** M06 Organizations; M07 Institute; addMember, linkUser
-- **Detail:** Attachment by user ID or email does not require consent from the account owner.
+- **Detail:** Attachment by user ID or email does not require consent from the account owner. PHASE 2D ANALYSIS (no change): CURRENT BEHAVIOUR — POST /organizations/:id/members attaches any active user by raw user ID immediately, and institute student linking attaches an existing account by email, both without the person's consent or notification; the email invitation flow (accept required) already exists alongside. SECURITY IMPLICATION — an organization can make a person a member (exposing their name and email to the organization, and the organization to their account) and, for institutes, link a student record so assignments and results flow to it, without the person agreeing. RECOMMENDED DECISION — consent-based invitation only for existing accounts (keep direct add for accounts the organization itself provisions), notify the person, and let them leave. Needs product approval. Related: QA-BL-017. QA-5C FIX: POST /organizations/:id/members never creates or reactivates a membership any more: an active member stays 409 'Member already exists', every other target is refused with 409 code EXISTING_ACCOUNT_CONSENT_REQUIRED pointing to the email invitation flow (chosen over auto-creating an invitation because that would disclose the email behind an arbitrary user ID; the UI already invites by email only, QA-BL-017). Institute students: link-user and POST /students (and the people import) link an account only when this institute created it (provenance OrganizationProvisioningAudit action student_account_provisioned, written when POST /students creates the account); a person's own account is refused (link-user 409 EXISTING_ACCOUNT_CONSENT_REQUIRED; create returns accountLinkStatus 'consent_required' with the roster row unlinked; import counts it as created with notLinked and the reason, no duplicate row). Existing memberships and links untouched. No student consent flow exists (follow-up), and only members:manage holders can leave an organization (no self-leave for recruiter/trainer/member; no student self-unlink) — reported, not built. QA-6B FOLLOW-UP: student consent flow. The institute (organization:update) sends a link invitation for an unlinked student record to its email (one pending per record; resend rotates the token; revoke; 7-day expiry; single-use; SHA-256 hashed token; captured email STUDENT_LINK_INVITATION). Accept requires signed in, active and verified, account email equals the invited email, valid token, active institute, and the record still unlinked with the invited email; first accept wins and is audited (student_link_*). Decline is supported. Public page /student-link/:token; institute student detail shows status and Send/Resend/Revoke. QA-5C direct linking unchanged; import keeps notLinked and points to the invitation.
 - **Expected:** Product owner decides; tests pin it.
+- **Test cases:** `TC-E2E-QA6B-STU-001`, `TC-ORG-MEM-002`, `TC-ORG-MEM-003`, `TC-ORG-MEM-005`, `TC-ORG-MEM-006`, `TC-PPL-011`, `TC-QA5C-MEM-007`, `TC-QA5C-MEM-020`, `TC-QA5C-MEM-021`, `TC-QA5C-MEM-022`, `TC-QA5C-MEM-023`, `TC-QA5C-MEM-035`, `TC-QA5C-MEM-036`, `TC-QA6B-STU-001`, `TC-QA6B-STU-002`, `TC-QA6B-STU-003`, `TC-QA6B-STU-004`, `TC-QA6B-STU-005`, `TC-QA6B-STU-010`, `TC-QA6B-STU-011`, `TC-QA6B-STU-012`, `TC-QA6B-STU-013`, `TC-QA6B-STU-014`, `TC-QA6B-STU-015`, `TC-QA6B-STU-016`, `TC-QA6B-STU-017`, `TC-QA6B-STU-018`, `TC-QA6B-STU-019`, `TC-QA6B-STU-020`, `TC-QA6B-STU-030`, `TC-QA6B-STU-031`, `TC-QA6B-STU-032`, `TC-QA6B-STU-033`, `TC-QA6B-STU-034`, `TC-QA6B-STU-035`, `TC-QA6B-STU-036`, `TC-STU-003`, `TC-STU-019`
 
 ### QA-BL-010: No 404 route: unknown URLs show a blank page
 
 - **Priority / severity:** P1 / Major
-- **Type / status:** Defect / open
+- **Type / status:** Defect / fixed
 - **Where:** M19 Shared UI; frontend routing
+- **Detail:** PHASE 2D: frontend defect, transferred to the UI/UX phase (no backend change needed). UI-7 FIX: a catch-all route renders a branded not-found page (NotFoundPage) with 'Back to dashboard' when signed in or 'Go to sign in' when signed out. Verified in UI-7 on the isolated QA stack (scratchpad ui7.js, 42/42 checks).
 - **Expected:** A not-found page with navigation back.
+- **Recommended fix:** Implemented (see detail).
 
 ### QA-BL-011: Avatar fallback image path breaks in production builds
 
 - **Priority / severity:** P1 / Major
-- **Type / status:** Defect / open
+- **Type / status:** Defect / fixed
 - **Where:** M02 Practice interview; interview screen avatar fallback
-- **Detail:** Uses a /src/assets/... path that does not exist in a built bundle.
+- **Detail:** Uses a /src/assets/... path that does not exist in a built bundle. PHASE 2D: frontend defect, transferred to the UI/UX phase (no backend change needed). UI-7 FIX: the active InterviewerAvatar imports interviewer-idle.png through Vite, so the build emits a hashed asset instead of a /src/... path that only exists on the dev server. Verified in the interview room (image loads) and in the production build output. The unused legacy InterviewAvatar component was left unchanged by instruction.
 - **Expected:** Fallback image loads in a production build.
+- **Recommended fix:** Implemented (see detail).
 
 ### QA-BL-031: Jest loaded backend/.env, including a real OpenAI key and the development database URI, into every test run
 
@@ -189,69 +557,732 @@ Priority: **P0** launch-blocking, **P1** fix before launch, **P2** schedule, **P
 ### QA-BL-044: Known vulnerable dependencies: backend 38 advisories (5 critical, 27 high), frontend 23 (2 critical, 16 high)
 
 - **Priority / severity:** P1 / Major
-- **Type / status:** Dependency / open
+- **Type / status:** Dependency / fixed
 - **Where:** Backend and frontend dependencies; backend/package-lock.json, frontend/package-lock.json
-- **Detail:** npm audit on 2026-12-22. Backend critical: cross-spawn, handlebars, mongodb, mongoose, proxy-addr. All pre-existing; the Phase 1 test dependencies (supertest, mongodb-memory-server) add none. Not upgraded in Phase 1 (no unrelated changes). PHASE 1A REMEDIATION PLAN (no dependency changed). npm audit today: backend 38 (5 critical, 27 high, 6 moderate), frontend 23 (2 critical, 16 high, 5 moderate). STEP 0 for every item: read the individual GHSA advisories and confirm the first patched version within the current major — npm's merged ranges are wider than its "fix available" flag suggests (mongoose is flagged 5.7.6–9.11.4, the nested mongodb driver up to 7.9.0-dev, react-router 6.0.0–7.18.2), so a patch-level fix may not exist and a major upgrade may be needed. Never run npm audit fix --force: it proposes DOWNGRADES (exceljs 1.7.0, puppeteer 19.8.0). Runtime (shipped) dependencies first, one PR each, each followed by typecheck, build, unit+API+defects and the lint ratchet: (1) mongoose 8.24.0 (+ mongodb driver 6.20.0) — critical prototype pollution / sanitizeFilter / SRV and reply-mixing advisories; if the fix is only in mongoose 9 / driver 7 this is a MAJOR upgrade with HIGH regression risk (query casting, strictQuery, connection options) and needs its own test pass; (2) express 4.22.2 with body-parser 1.20.5 and proxy-addr 2.0.7 — critical IP spoofing with IPv6-mapped trusted subnets, body-parser DoS; expected within express 4.x, risk LOW; also confirm the app's trust proxy setting; (3) multer 2.3.0 (flagged 2.0.0–2.4.0) and compression 1.8.1 (flagged <1.8.2) — DoS; patch-level, risk LOW, test uploads; (4) ws 8.21.0 (via openai and puppeteer; flagged ≤8.22.2) — DoS; transitive patch, risk LOW; (5) mammoth 1.12.2 — ReDoS in style maps; risk LOW, test resume/JD parsing; (6) exceljs 4.4.0 -> unzipper ≤0.12.4 (zip-slip on extraction) — do not downgrade; pin a patched unzipper through package.json overrides if one exists, or confirm imports never extract archives to disk; risk MEDIUM (people import); (7) puppeteer 24.43.1 (basic-ftp, extract-zip, proxy-agent, chromium-bidi/zod transitive) — do not downgrade; take the first fixed 24.x/25.x when published or override the transitive packages; confirm puppeteer never downloads or unpacks untrusted archives at runtime; risk MEDIUM. Frontend runtime: axios 1.17.0 (flagged ≤1.19.0: prototype pollution, credential headers via follow-redirects/form-data) — 1.x, risk LOW; react-router(-dom) 6.30.4 (open redirect via backslash, deserializeErrors) — confirm a 6.x patch exists, otherwise a v7 migration (HIGH effort). Build/dev-only, not shipped, lower priority: vite 5.4.21 (critical dev-server path traversal; fix is a major upgrade — keep the dev server bound to localhost meanwhile), postcss, @typescript-eslint 6.x (major to 8.x with lint-config changes), cross-spawn and handlebars (jest/istanbul chain), js-yaml, minimatch, brace-expansion, browserslist.
+- **Detail:** npm audit on 2026-12-22. Backend critical: cross-spawn, handlebars, mongodb, mongoose, proxy-addr. All pre-existing; the Phase 1 test dependencies (supertest, mongodb-memory-server) add none. Not upgraded in Phase 1 (no unrelated changes). PHASE 1A REMEDIATION PLAN (no dependency changed). npm audit today: backend 38 (5 critical, 27 high, 6 moderate), frontend 23 (2 critical, 16 high, 5 moderate). STEP 0 for every item: read the individual GHSA advisories and confirm the first patched version within the current major — npm's merged ranges are wider than its "fix available" flag suggests (mongoose is flagged 5.7.6–9.11.4, the nested mongodb driver up to 7.9.0-dev, react-router 6.0.0–7.18.2), so a patch-level fix may not exist and a major upgrade may be needed. Never run npm audit fix --force: it proposes DOWNGRADES (exceljs 1.7.0, puppeteer 19.8.0). Runtime (shipped) dependencies first, one PR each, each followed by typecheck, build, unit+API+defects and the lint ratchet: (1) mongoose 8.24.0 (+ mongodb driver 6.20.0) — critical prototype pollution / sanitizeFilter / SRV and reply-mixing advisories; if the fix is only in mongoose 9 / driver 7 this is a MAJOR upgrade with HIGH regression risk (query casting, strictQuery, connection options) and needs its own test pass; (2) express 4.22.2 with body-parser 1.20.5 and proxy-addr 2.0.7 — critical IP spoofing with IPv6-mapped trusted subnets, body-parser DoS; expected within express 4.x, risk LOW; also confirm the app's trust proxy setting; (3) multer 2.3.0 (flagged 2.0.0–2.4.0) and compression 1.8.1 (flagged <1.8.2) — DoS; patch-level, risk LOW, test uploads; (4) ws 8.21.0 (via openai and puppeteer; flagged ≤8.22.2) — DoS; transitive patch, risk LOW; (5) mammoth 1.12.2 — ReDoS in style maps; risk LOW, test resume/JD parsing; (6) exceljs 4.4.0 -> unzipper ≤0.12.4 (zip-slip on extraction) — do not downgrade; pin a patched unzipper through package.json overrides if one exists, or confirm imports never extract archives to disk; risk MEDIUM (people import); (7) puppeteer 24.43.1 (basic-ftp, extract-zip, proxy-agent, chromium-bidi/zod transitive) — do not downgrade; take the first fixed 24.x/25.x when published or override the transitive packages; confirm puppeteer never downloads or unpacks untrusted archives at runtime; risk MEDIUM. Frontend runtime: axios 1.17.0 (flagged ≤1.19.0: prototype pollution, credential headers via follow-redirects/form-data) — 1.x, risk LOW; react-router(-dom) 6.30.4 (open redirect via backslash, deserializeErrors) — confirm a 6.x patch exists, otherwise a v7 migration (HIGH effort). Build/dev-only, not shipped, lower priority: vite 5.4.21 (critical dev-server path traversal; fix is a major upgrade — keep the dev server bound to localhost meanwhile), postcss, @typescript-eslint 6.x (major to 8.x with lint-config changes), cross-spawn and handlebars (jest/istanbul chain), js-yaml, minimatch, brace-expansion, browserslist. PHASE 2D (offline only; no advisory database was queried, no package was downloaded): frontend axios 1.17.0 -> 1.21.1 with follow-redirects 1.16.3 and form-data 4.0.7, installed from the local npm cache within the existing ^1 range (lockfile only); backend ws 8.21.0 -> 8.23.1 (transitive via openai and puppeteer, within their ^8 ranges; lockfile only), installed from the local npm cache. Both are past the flagged ranges recorded in Phase 1 (axios <=1.19.0, ws <=8.22.2); the advisories themselves must be re-verified with npm audit once network access is approved, so the item stays open. Typecheck, build and tests pass after both. compression 1.8.2 (flagged <1.8.2) is not in the local cache: proposal only. Every other item needs network access or a major upgrade: see the dependency proposal in docs/qa/README.md, Phase 2D. QA-6C (2026-12-27, npm audit against the registry; compatible upgrades only, never audit fix --force): backend 38 -> 22 advisories (critical 5 -> 2). Changed: mongoose 8.24.0 -> 8.24.15, nested mongodb driver 6.20.0 -> 6.22.0 through a scoped package.json override (mongoose pins ~6.20.0; fixes the high 'timeout can expose other users' replies' advisory), express 4.22.2 -> 4.22.3 with body-parser 1.20.9, proxy-addr 2.0.8 (critical IP spoofing fixed) and qs 6.16.3; compression 1.8.2, multer 2.5.0, mammoth 1.13.1, morgan 1.12.1, axios (razorpay) 1.23.0, ip-address 10.7.8; dev chain cross-spawn, handlebars, js-yaml, brace-expansion, semver, browserslist and nodemon updated within their ranges. Frontend 30 -> 19 (critical 4 -> 3, all dev/test): react-router-dom/react-router 6.30.4 -> 6.30.6, axios 1.21.1 -> 1.23.0, postcss 8.5.15 -> 8.5.35, plus nanoid, source-map-js, brace-expansion, js-yaml, semver, browserslist, cross-spawn and postcss-selector-parser within ranges. Verified with typecheck, build, lint ratchet, backend unit 1,031/1,031, 14 API folders 1,875/1,875, defects 161/161, frontend related 1,348/1,348 and defects 54/54, 13 E2E specs 56/56 and the Docker image smoke. REMAINING, needing approval because each is a major upgrade: (a) mongodb driver SRV-validation critical (<7.8.0) and OIDC moderate - fixed only in driver 7 = mongoose 9 (high regression risk); interim mitigation: use a standard mongodb:// seed-list connection string, not mongodb+srv. (b) puppeteer 24 -> 26 (basic-ftp, extract-zip, get-uri, proxy-agent, chromium-bidi/zod) - used only for browser download and proxy at install time; with the candidate Docker image (PUPPETEER_SKIP_DOWNLOAD, system Chromium) the download path is not used. (c) react-router 7 (matchPath ReDoS, backslash/tab open-redirect, deserializeErrors) - client-side only; no navigation target in the app comes from user-controlled input (checked). (d) dev/test only: vite 5 -> 6.4.6+, vitest 2 -> 3.2.6+/4 (tinypool, @vitest/mocker), jsdom 29 (parse5), @typescript-eslint 6 -> 8 (minimatch) - not shipped; keep the dev server on localhost and the Vitest UI off. Not exploitable in our usage: exceljs/unzipper zip-slip (the people import uses workbook.xlsx.load, which goes through JSZip, never unzipper extraction); uuid buffer bounds (v3/v5/v6 with a buffer only); zod via openai (validates our own schemas only). QA-6C2 FIX (approved; majors evaluated one at a time in an isolated copy, then applied and verified in the tree; no audit fix --force): backend mongoose 8.24.15 -> 9.13.7 with MongoDB driver 7.9.1 (clears the critical SRV-validation and OIDC advisories; round-1 mongodb override removed; code patch for mongoose 9 pre hooks without next(), update pipelines, stricter query typing in 77 files; jest scripts now need NODE_OPTIONS=--experimental-vm-modules because driver 7 uses dynamic import - jest.config.js fails fast without it; deprecated new:true left in place), puppeteer 24.43.1 -> 26.3.0 with zod ^4.6.7 (clears basic-ftp, extract-zip, get-uri, proxy-agent, chromium-bidi, zod; ESM-only puppeteer shimmed for Jest), exceljs overrides unzipper 0.12.5 and uuid ^11.1.1; frontend react-router-dom 6.30.6 -> 7.18.8 (no code change). npm audit --omit=dev: backend 0, frontend 0 (was 15 and 2). CI NODE_VERSION 20 -> 24 (Node 20 is end-of-life; puppeteer 26 needs >= 22.12). Verified: typecheck, build, lint ratchet; backend unit 1,036/1,036, API 146 suites 2,370/2,370 (one new QA-6C2 test needed a mongoose 9 type annotation), defects 161/161; frontend 1,528/1,528 (TC-FE-SEC-362 now asserts the settled page, router 7 transitions), defects 54/54; E2E 15 specs 63/63 (TC-E2E-AUTH-013/017 wait for the forgot-password screen: under router 7 the URL changes before the new screen renders); visual 4 specs 525/525, no baseline change; Docker image smoke. Remaining dev/test-only advisories tracked as QA-BL-490.
 - **Expected:** No critical or high advisories in runtime dependencies; dev-only advisories tracked with owners and dates.
+
+### QA-BL-051: B2C credit idempotency keys are global: a key reused for another user silently drops that adjustment and returns the first user's transaction
+
+- **Priority / severity:** P1 / Major (launch-blocking)
+- **Type / status:** Security / fixed
+- **Where:** M04 Subscription, credits and B2C billing (admin credit adjustment); backend/src/services/InterviewCreditService.ts:61
+- **Detail:** ROOT CAUSE: applyLedgerMutation looks up InterviewCreditLedger.findOne({ idempotencyKey }) without userId, backed by a global unique index {idempotencyKey}. The organization ledger already scopes its index by organizationId for exactly this reason. PHASE 2A FIX: ledger idempotency lookups are scoped to the owning user ({userId, idempotencyKey}); a key the same user already used for a different operation type is refused with 409 without echoing the other row. The global unique index {idempotencyKey} is replaced by a partial unique {userId, idempotencyKey} index (same pattern as the organization ledger). Migration: backend/src/migrations/creditLedgerIdempotencyIndex.ts (dry run by default, --apply creates the scoped index first and then drops idempotencyKey_1; legacy data cannot conflict). Until it is applied, cross-user key reuse is refused (never applied to the wrong account).
+- **Reproduction:**
+  1. POST /api/v1/admin/users/<A>/credits/adjust {"amount":7,"reason":"Ticket 1","idempotencyKey":"support-ticket-1"}
+  2. POST /api/v1/admin/users/<B>/credits/adjust {"amount":2,"reason":"Ticket 1 follow-up","idempotencyKey":"support-ticket-1"}
+- **Actual:** Second call returns 200 "Credit adjustment applied" with user A's ledger row (amount 7, A's balanceAfter and description); user B receives nothing. A's balance is disclosed in B's response.
+- **Expected:** Idempotency scoped per user: B is credited 2 (or the request is rejected with 409 for a key that belongs to another user); never another user's transaction.
+- **Recommended fix:** Scope the lookup and the unique index to {userId, idempotencyKey} (partial index), mirroring OrganizationInterviewCreditLedger; migrate existing keys.
+- **Test cases:** `TC-ADM-BIL-012`, `TC-CRD-IDEM-001`, `TC-CRD-IDEM-002`, `TC-CRD-IDEM-003`, `TC-CRD-IDEM-004`, `TC-CRD-IDEM-005`, `TC-CRD-IDEM-006`, `TC-CRD-IDEM-007`, `TC-CRD-IDEM-008`
+
+### QA-BL-052: Organization name is inserted unescaped into the hidden HTML preheader of invitation emails (HTML injection in platform-sent email)
+
+- **Priority / severity:** P1 / Major (launch-blocking)
+- **Type / status:** Security / fixed
+- **Where:** M06 Organizations / transactional email; backend/src/emails/templates/organizationInvitation.ts:37 and backend/src/emails/templates/layout.ts:52 (also employerInterviewInvitation.ts:42)
+- **Detail:** ROOT CAUSE: renderEmailLayout interpolates `preheader` (and `heading`, ctaLabel) without escapeHtml; organizationInvitation and employerInterviewInvitation pass the raw organization name in the preheader. PHASE 2A FIX: the shared email layout now escapes every plain-text field (preheader, heading/title, button label, footer, brand) and attribute-escapes the button link, which must be an absolute http(s) URL. Review of all five templates found the same issue in the account-setup email (organization name raw in the HTML body), now escaped. Subjects built from organization names are collapsed to a single line (no CR/LF/control characters). Legitimate formatting and links are unchanged.
+- **Reproduction:**
+  1. Any verified user creates an organization named 'Evil <a href="https://phish.example">Click</a> Co'
+  2. Invite any email address: POST /api/v1/organizations/:id/invitations
+  3. Inspect the HTML of the captured email
+- **Actual:** The visible body escapes the name, but the preheader div contains the raw markup (<a href=...>, <img onerror=...>), so attacker-controlled HTML is delivered in an email sent from the platform's domain to arbitrary addresses.
+- **Expected:** Every interpolation of user-controlled text into email HTML is escaped, including the preheader and <title>.
+- **Recommended fix:** Escape preheader/heading/ctaLabel inside renderEmailLayout (escapeHtml) and add a template unit test with hostile names; also consider restricting organization names to safe characters.
+- **Test cases:** `TC-MAIL-014`, `TC-MAIL-030`, `TC-MAIL-031`, `TC-MAIL-032`, `TC-MAIL-033`, `TC-MAIL-034`, `TC-MAIL-035`, `TC-MAIL-036`
+
+### QA-BL-053: Candidate privacy anonymisation leaves the candidate's name/email in the stored talent profile and the parsed resume profile
+
+- **Priority / severity:** P1 / Major (launch-blocking)
+- **Type / status:** Security / fixed
+- **Where:** M10 Employer candidates (privacy, also M05 Privacy); backend/src/services/EmployerCandidateService.ts:deleteCandidatePrivacy (only resume sources are deleted; EmployerUnifiedTalentProfile and EmployerCandidateResumeAnalysis are untouched)
+- **Detail:** ROOT CAUSE: deleteCandidatePrivacy anonymises EmployerCandidate and deletes EmployerCandidateResumeSource rows only; derived collections created later (resume analysis 18C, unified talent profile 32A) were never added to it. PHASE 2A FIX: anonymisation now cleans every related record before the candidate row (CandidateAnonymizationService): the parsed resume keeps only scoring data (skills, tools, certifications, languages, experience length, role titles, degree fields); the stored talent profile gets the placeholder identity; active/draft invitations are revoked and their invited email/name/message removed; their email delivery log rows get the placeholder address, lose held content and a queued retry is cancelled; every string in all 28 candidate-linked collections and the organization's Interview rows has the candidate's identifiers (names, email, phone, profile links, parsed contact data) replaced with [redacted]. The candidate row also loses headline, company, title, location, salary and notice period. The audit row records counts only. A repeat run changes nothing.
+- **Reproduction:**
+  1. Create a candidate (Priya Private, real email); POST .../candidates/:id/talent-profile/build
+  2. Upload a TXT resume and POST .../resumes/analyze (profile includes contact email/phone)
+  3. DELETE .../candidates/:id/privacy -> 200, candidate row anonymised
+  4. GET .../candidates/:id/talent-profile still returns identity.displayName "Priya Private" and primaryEmail; EmployerCandidateResumeAnalysis.profile still holds name, email and phone
+- **Actual:** Personal data survives anonymisation in derived records; the talent profile exposes it over the API.
+- **Expected:** Anonymisation removes or anonymises every derived copy of the candidate's identifying data (talent profile identity, parsed resume profile, and any other snapshot that embeds them), or rebuilds them from the anonymised row.
+- **Recommended fix:** In deleteCandidatePrivacy also delete EmployerCandidateResumeAnalysis rows for the candidate and delete (or anonymise and mark stale) EmployerUnifiedTalentProfile / cross-assessment rows; audit any other model embedding candidate name/email (screening, reports) and add them to the same routine.
+- **Test cases:** `TC-CAND-029`, `TC-RES-019`, `TC-CAND-PRIV-001`, `TC-CAND-PRIV-002`, `TC-CAND-PRIV-003`, `TC-CAND-PRIV-004`, `TC-CAND-PRIV-005`
+
+### QA-BL-054: Simultaneous partial refunds lose an update: the provider refunds twice but the order records one refund
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Data integrity / fixed
+- **Where:** M04 Subscription, credits and B2C billing (payment records); backend/src/services/BillingAdminService.ts:176
+- **Detail:** ROOT CAUSE: refundOrder reads the order, awaits the provider, then writes alreadyRefunded + amount computed from the stale read (read-modify-write without a lock). TIMING NOTE: this is a race; its regression test fires the requests concurrently and reproduces it reliably when run on its own, but under a heavily loaded full parallel run it can pass by chance. A passing regression is not proof of a fix: verify the fix removes the race (atomic update or unique index). PHASE 2B FIX: refundOrder takes an atomic per-order refund lock (refundLock {token, adminUserId, acquiredAt}) before calling the provider: a concurrent refund gets 409 REFUND_IN_PROGRESS instead of a second provider refund; the refundable remainder is checked under the lock (over-refund 400 before any provider call); a provider failure releases the lock. The refunded total is applied with $max and a de-duplicated refunds[] history (applyRefundedTotal), shared with the refund.processed webhook, so out-of-order or duplicate webhook deliveries never lower or double the total. A lock older than 10 minutes (crashed request) is never silently taken over: the refund is refused with 409 asking for reconciliation, and GET .../reconcile releases it after checking the provider.
+- **Reproduction:**
+  1. Paid order of 30000 paise
+  2. Fire two POST /api/v1/admin/payment-orders/<id>/refund {"amountPaise":10000} at the same time
+- **Actual:** Both 200; provider refunded 20000 but PaymentOrder.refundedAmountPaise is 10000 and status partially_refunded.
+- **Expected:** Local refundedAmountPaise always equals the provider total (20000), or the second refund is rejected while one is in progress.
+- **Recommended fix:** Take a per-order refund lock (atomic status claim such as refund_in_progress) before calling the provider, and apply the amount with $inc conditioned on the expected previous value.
+- **Test cases:** `TC-ADM-PAY-012`, `TC-FIN-REF-001`, `TC-FIN-REF-002`, `TC-FIN-REF-003`, `TC-FIN-REF-004`, `TC-FIN-WH-008`
+
+### QA-BL-055: A Super Admin can demote or deactivate their own account, leaving the platform with no administrator
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Security / fixed
+- **Where:** M17 Super Admin; backend/src/controllers/admin.controller.ts:211
+- **Detail:** ROOT CAUSE: updateUser applies findByIdAndUpdate with no actor/target checks; only DELETE (AccountDeletionService.requestDeletionByAdmin) blocks self-targeting. PHASE 2B FIX: A single guard (backend/src/services/PlatformAdminGuardService.ts) wraps every operation that can remove global admin access: PUT /admin/users/:id and PUT /users/:id (role 'user' or isActive false), DELETE /admin/users/:id and DELETE /users/:id, and self-service POST /privacy/delete-account. When the target is an active admin, the 'another active admin remains?' check and the change run under one platform-wide lease (single-document atomic lock, 15 s TTL), so concurrent removals are serialized; the last active Super Admin cannot be demoted, deactivated or deleted (400). Removing an admin while another remains is still allowed.
+- **Reproduction:**
+  1. Have exactly one active Super Admin
+  2. PUT /api/v1/admin/users/<own id> {"role":"user"} (or {"isActive":false})
+- **Actual:** 200; the only admin is demoted/deactivated and no account can reach /admin any more (recovery needs direct database access).
+- **Expected:** Refuse (400) self role/activation changes, and refuse any change that would leave zero active admins - consistent with the existing self-delete refusal.
+- **Recommended fix:** In updateUser reject role/isActive changes when req.params.id === req.user.id, and guard demotion/deactivation of the last active admin with a count check (ideally atomic).
+- **Test cases:** `TC-ADM-USR-020`, `TC-ADM-SA-001`, `TC-ADM-SA-002`, `TC-ADM-SA-003`, `TC-ADM-SA-004`, `TC-ADM-SA-005`, `TC-ADM-SA-006`
+
+### QA-BL-056: Simultaneous admin plan changes create two active subscriptions and grant plan credits twice
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Billing / fixed
+- **Where:** M04 Subscription, credits and B2C billing (admin plan change); backend/src/services/UserSubscriptionService.ts:263
+- **Detail:** ROOT CAUSE: changePlan reads the current subscription, cancels it and creates a new one without any atomic claim; the comment at UserSubscription.model.ts:102 confirms there is no DB-level uniqueness for the current subscription. Each new subscription gets its own grant idempotency key. TIMING NOTE: this is a race; its regression test fires the requests concurrently and reproduces it reliably when run on its own, but under a heavily loaded full parallel run it can pass by chance. A passing regression is not proof of a fix: verify the fix removes the race (atomic update or unique index). PHASE 2B FIX: Database-level uniqueness: UserSubscription now has a unique partial index on {userId} for current statuses (active, trial, past_due) and a unique partial index on paymentOrderId. changePlan closes the current subscription with a conditional update (409 SUBSCRIPTION_CHANGE_CONFLICT if another change won), creates the new one (on a duplicate-key error the closed subscription is restored), and paid activation is idempotent per payment order (activatePaidPlan). REQUIRED DEPLOYMENT STEP: backend/src/migrations/userSubscriptionCurrentIndex.ts (dry run by default; aborts listing users with more than one current subscription for manual resolution; --apply builds the indexes and drops the legacy userId_1). Requires MongoDB 6.0+.
+- **Reproduction:**
+  1. Fire two POST /api/v1/admin/users/<id>/subscription/plan {"planCode":"PRO"} at the same time
+- **Actual:** Both 200; two active PRO subscriptions for the user and balance 20 (PRO credits granted twice).
+- **Expected:** Exactly one active subscription and one plan grant (second request 409 or a no-op).
+- **Recommended fix:** Add a partial unique index on {userId} for status in active/trial/past_due and handle E11000, or serialize plan changes per user (atomic status transition on the current row before creating the next).
+- **Test cases:** `TC-ADM-BIL-013`, `TC-MIG-SUB-001`, `TC-MIG-SUB-002`, `TC-MIG-SUB-003`, `TC-MIG-SUB-004`, `TC-FIN-FUL-004`, `TC-FIN-FUL-005`
+
+### QA-BL-057: Changing the owner of a suspended organization returns 409 but has already transferred ownership
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Data integrity / fixed
+- **Where:** M17 Super Admin (organization provisioning); backend/src/services/OrganizationProvisioningService.ts:361
+- **Detail:** ROOT CAUSE: changeOwner saves the organization and memberships first, then calls organizationInvitationService.createOwnerInvitation, which rejects suspended organizations (assertOrganizationMutable). PHASE 2C FIX: changeOwner refuses a suspended organization (409) before changing anything; the owner switch is a conditional findOneAndUpdate (still active, owner unchanged); a lost race answers 409 and removes the account it created.
+- **Reproduction:**
+  1. Suspend an organization
+  2. POST /api/v1/admin/organizations/<id>/change-owner {"email":"new-owner@..."}
+- **Actual:** 409 "Organization is suspended", yet Organization.ownerUserId already points to a newly created user, the new OWNER membership exists and the previous owner was downgraded to admin; no owner_changed audit row and no invitation.
+- **Expected:** Either refuse before any change (409, nothing modified) or complete the transfer fully with audit and invitation.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-ADM-ORG-017`, `TC-ADM-ORG-030`, `TC-ADM-ORG-031`
+
+### QA-BL-058: After account deletion the original address is suppressed forever: a new account with that address never receives verification or password-reset email
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Functional / fixed
+- **Where:** M05 Privacy and consent; backend/src/services/AccountDeletionService.ts:115-124; backend/src/services/TransactionalEmailService.ts:51
+- **Detail:** ROOT CAUSE: Deletion adds a permanent MANUAL EmailSuppression for the original address; registration does not lift it and transactional sends honour it. PHASE 2C FIX: Deletion suppressions are tagged source account_deletion (legacy MANUAL rows treated alike) and are ignored while a non-deleted account holds the address; they apply again if that account is deleted. Bounce/complaint suppressions always apply and upgrade a deletion suppression. Policy needs owner confirmation (see decisions). PHASE 2D DECISION: approved — essential account email (email verification, password reset, account setup) may be sent to a reused address while a live account owns it, even though the previous account was deleted. Every template now declares a category (essential_account, transactional_service, marketing) in backend/src/constants/email.ts; only essential_account templates are exempt from a deletion suppression, transactional_service mail triggered by others (organization and assessment invitations) stays suppressed, unknown templates fail closed, and bounce/complaint suppressions apply to every category. No marketing templates exist; a future one would need explicit marketing consent, which does not exist yet.
+- **Reproduction:**
+  1. Register, then POST /privacy/delete-account and let the ACCOUNT_DELETION job run.
+  2. Register again with the same address (201).
+  3. Check mail / EmailDelivery; try forgot-password.
+- **Actual:** Verification and reset emails are recorded as 'suppressed' and never sent; the new account cannot verify (and so cannot buy, which requires a verified email).
+- **Expected:** Registration with the freed address is a new consent to receive transactional mail; the verification email is delivered.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-PRIV-019`, `TC-PRIV-030`, `TC-PRIV-031`, `TC-PRIV-032`
+
+### QA-BL-061: Competency coverage is never updated: the coverage-tracking AI result is JSON.parse'd a second time and always discarded
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Functional / fixed
+- **Where:** M02 Practice interview (B2C) - adaptive questioning; backend/src/services/CoverageTrackerService.ts:121
+- **Detail:** ROOT CAUSE: generateStructured() already returns the parsed JSON object (OpenAIService.callOpenAI -> safeParseJSON); CoverageTrackerService calls JSON.parse(aiResult.data) on that object (the code comment even notes the pre-existing double parse), which always throws and is swallowed by the catch that returns an empty analysis. PHASE 2C FIX: CoverageTrackerService uses the object generateStructured() already returns (a raw string is still parsed; non-objects give an empty analysis).
+- **Reproduction:**
+  1. Start a generated interview (POST /api/v1/interview/start)
+  2. Answer question 1 (POST /api/v1/interview/answer) while the AI returns assessedCompetencies for a blueprint competency
+  3. Read the interview: competencyCoverage.items[*].coveragePercentage and overallCoverage
+- **Actual:** Coverage stays 0 for every competency on every answer; the server logs 'SyntaxError: "[object Object]" is not valid JSON'. The paid coverage-tracking AI call is still made on every answer and its result thrown away. Least-covered-competency selection for the next question therefore never progresses.
+- **Expected:** Coverage for the demonstrated competency increases (by the analysed amount) and overallCoverage / leastCoveredCompetency are recalculated.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-IV-ADAPT-004`, `TC-IV-ADAPT-030`, `TC-IV-ADAPT-031`
+
+### QA-BL-062: Warm-up answer fails with 400 whenever facts are extracted from it (memory items get questionNumber 0, schema minimum is 1)
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Functional / fixed
+- **Where:** M02 Practice interview (B2C) - warm-up / interview memory; backend/src/services/InterviewService.ts:1885 (with backend/src/models/InterviewMemory.model.ts:77)
+- **Detail:** ROOT CAUSE: submitWarmUpAnswer deliberately passes questionNumber: 0 ('before question 1' marker) to extractMemoryFromAnswer, which stamps every new memory item with it; the memory item schema declares questionNumber min: 1, so interview.save() throws a ValidationError (mapped to 400). PHASE 2C FIX: InterviewMemory questionNumber allows 0 (warm-up marker); NextQuestionDecisionEngine leaves sourceQuestionIndex undefined for warm-up items.
+- **Reproduction:**
+  1. Start a generated interview
+  2. POST /api/v1/interview/:id/warmup-answer with a substantive answer (e.g. 'I rewrote our payments gateway and cut API latency by 40 percent.') while memory extraction returns at least one fact
+- **Actual:** HTTP 400 'Interview validation failed: interviewMemory.allItems.N.questionNumber ...'; warmUpAnsweredAt is not set, the extracted facts are lost and the WARM_UP_ANSWERED event is never recorded. Only an answer with no extractable facts succeeds.
+- **Expected:** 200 { alreadyAnswered: false }; warmUpAnsweredAt set, phase WARM_UP and the extracted facts stored in interviewMemory for later memory callbacks.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-IV-WARM-003`, `TC-IV-WARM-030`, `TC-IV-WARM-031`
+
+### QA-BL-063: "Use all questions" interview start from an uploaded file or saved set is capped at 5 questions
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Functional / fixed
+- **Where:** M02 Practice interview (B2C) - uploaded question mode; M02/M03 start from question set; backend/src/controllers/InterviewController.ts:65; src/controllers/InterviewController.ts startInterview (totalQuestions: totalQuestions || 5)
+- **Detail:** ROOT CAUSE: Reported independently by 2 module groups (C6, D5). startInterview passes `totalQuestions: totalQuestions || 5` for both modes, so the service's 'implicit use all' branch is unreachable over HTTP. | Controller defaults totalQuestions to 5 before the service can apply its "use all" rule PHASE 2C FIX: The 5-question default applies to generated mode only; uploaded/saved-set starts use all questions unless totalQuestions is given. The Interview question 10-character floor now applies to AI-generated questions only (uploaded questions must be non-empty), so short saved questions can be started.
+- **Reproduction:**
+  1. POST /api/v1/interview/start with interviewMode 'uploaded', 3 questions and no totalQuestions (what the setup page sends when 'use all questions' is ticked)
+  2. Repeat with 7 questions
+  3. POST /api/v1/interview/start with interviewMode uploaded, 3 inline questions (or a 7-question set) and no totalQuestions, as the web client does for "use all"
+- **Actual:** [C6] 3 questions: 400 'Total questions cannot exceed the number of available uploaded questions'. 7 questions: 201 but the interview silently contains only the first 5. | [D5] 3 questions → 400 "Total questions cannot exceed..."; 7 questions → interview truncated to 5
+- **Expected:** All supplied/set questions are used
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-IV-UPL-009`, `TC-IV-UPL-010`, `TC-QSET-050`, `TC-QSET-051`, `TC-QSET-078`, `TC-QSET-079`
+
+### QA-BL-064: Rejected file uploads (unsupported type, MIME/extension mismatch, over the size limit, wrong field) return 500 instead of 400/413 on every multipart route
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Error handling / fixed
+- **Where:** M02 Practice interview (B2C) - question file import; M03 file import; M07 Institute management; M10 Employer candidates and people import (also M07 institute import); M13 Knowledge base; backend/src/routes/interview.routes.ts:21 (multer fileFilter) and :16 (limits); src/routes/interview.routes.ts (multer fileFilter, limits); src/middleware/errorHandler.ts; backend/src/routes/organization.routes.ts:2263 (candidateResumeUpload fileFilter/limits), :2145 (employerPeopleImportUpload), :5221 (peopleImportUpload); backend/src/middleware/errorHandler.ts (no MulterError / fileFilter error mapping); backend/src/routes/organization.routes.ts:4040-4050 (multer fileFilter cb(new Error(...)) and limits.fileSize); backend/src/middleware/errorHandler.ts:65-69; backend/src/routes/organization.routes.ts:5227 (multer fileFilter cb(new Error(...))); same pattern at :2151 (employer people import), :2273 (resume upload), :4045 (knowledge documents)
+- **Detail:** ROOT CAUSE: Reported independently by 5 module groups (C8, D2, F1, H2, I5). multer's fileFilter rejects with a plain Error and the size limit raises MulterError; the global error handler maps neither to a client error. The same pattern exists on the organization upload routes (organization.routes.ts:2151, 2273, 4045, 5227). | fileFilter throws plain Error and MulterError is not mapped | multer fileFilter calls cb(new Error(...)) and the size limit raises a MulterError; neither is an ApiError, ValidationError, CastError or duplicate-key error, so errorHandler falls through to the generic 500 branch. | The multer fileFilter rejects with a plain Error and the size limit raises a MulterError; neither is an ApiError and the global error handler has no mapping for them, so both fall through to the generic 500 branch. | The fileFilter passes a plain Error to multer; the error handler maps unknown errors to 500. The same pattern is used by the employer people import, resume upload and knowledge-document upload routes (other groups). PHASE 2C FIX: Upload rejections are client errors everywhere: central multer mapping in errorHandler (LIMIT_FILE_SIZE -> 413 FILE_TOO_LARGE, unexpected field -> 400 UNEXPECTED_FILE_FIELD, too many files -> 400 TOO_MANY_FILES, other -> 400 INVALID_UPLOAD); interview upload filter rejects unsupported extension, missing extension and MIME/extension mismatch with 400; organization upload filters (people import, resume, knowledge document, institute import) raise 400 UNSUPPORTED_FILE_TYPE; the resume service's own size check is 413 FILE_TOO_LARGE (TC-RES-017 aligned to the platform rule). PHASE 2D DECISION: approved — HTTP 413 FILE_TOO_LARGE is the response for every oversized upload.
+- **Reproduction:**
+  1. POST /api/v1/interview/parse-question-file with questions.exe
+  2. POST the same route with a 5 MB + 10 byte questions.txt
+  3. POST /api/v1/interview/parse-question-file with .xlsx/.json/no-extension/.exe, with a >5 MB file, or under field name other than "file"
+  4. As a company owner, POST /api/v1/organizations/:orgId/candidates/:candidateId/resumes with multipart field "resume" = resume.exe (application/octet-stream)
+  5. Observe 500 {"error":"Internal Server Error","message":"Unsupported file type..."}
+  6. Repeat with a 5 MB + 1 byte .txt file: 500 "File too large"; a .pdf sent as text/html: 500
+  7. POST /employer-people/import/preview (or institute /people/import/commit) with people.txt: 500
+  8. Company owner creates a knowledge base
+  9. POST .../knowledge-bases/:id/documents/upload with file tool.exe (or page.pdf sent as text/html, or a 5 MB + 1 byte .txt)
+  10. Observe the status code
+  11. POST /organizations/:id/people/import/preview as owner with a multipart file named people.txt
+- **Actual:** [C8] Both return 500 (generic 'Internal Server Error'). | [D2] 500 (plain Error from fileFilter, MulterError LIMIT_FILE_SIZE "File too large", "Unexpected field") | [F1] HTTP 500 Internal Server Error (logged as an unhandled error and sent to error monitoring); non-production responses also echo the raw error text. | [H2] HTTP 500 Internal Server Error (message 'Unsupported file type...' / 'File too large' passed through outside production). | [I5] 500 Internal Server Error (the message is only shown outside production).
+- **Expected:** HTTP 400 with the validation message (unsupported type) and 400 code FILE_TOO_LARGE for oversize, matching EmployerCandidateResumeService's own size check; nothing stored.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-IV-FILE-003`, `TC-IV-FILE-004`, `TC-KB-901`, `TC-KB-902`, `TC-KB-903`, `TC-PPL-013`, `TC-PPL-014`, `TC-QIMP-017`, `TC-QIMP-018`, `TC-QIMP-019`, `TC-RES-016`, `TC-RES-017`, `TC-RES-018`, `TC-STU-022`, `TC-IV-FILE-030`, `TC-IV-FILE-031`, `TC-ORG-P2CD-013`, `TC-PLAT-ERR-033`, `TC-PLAT-ERR-037`
+
+### QA-BL-065: Application status transitions are not atomic: parallel requests both succeed and write duplicate/contradictory history
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Concurrency / fixed
+- **Where:** Applications pipeline; backend/src/services/EmployerJobApplicationService.ts transitionApplicationStatus (~lines 325-360)
+- **Detail:** ROOT CAUSE: Read-validate-save without compare-and-swap on the current status. TIMING NOTE: this is a race; its regression test fires the requests concurrently and reproduces it reliably when run on its own, but under a heavily loaded full parallel run it can pass by chance. A passing regression is not proof of a fix: verify the fix removes the race (atomic update or unique index). PHASE 2C FIX: Application status transitions save conditionally on the checked status (doc.$where); the loser gets 409 and side effects are written by the winner only.
+- **Reproduction:**
+  1. Create an APPLIED application
+  2. Send two POST /applications/:id/status {status:"screening"} in parallel → both 200, two status_changed activities
+  3. Or send {status:"rejected"} and {status:"withdrawn"} in parallel → both 200, final state nondeterministic, history contains both moves
+- **Actual:** Both requests return 200; duplicate or contradictory status_changed activities; final status depends on write order.
+- **Expected:** Exactly one transition wins; the loser gets 409; activity history matches the final status.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-APP-026`, `TC-APP-027`, `TC-APP-P2CE-001`, `TC-APP-P2CE-002`, `TC-APP-P2CE-003`
+
+### QA-BL-067: Follow-up route appends an AI follow-up question that breaks Interview schema validation (no length validation, $push without validators)
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Data integrity / fixed
+- **Where:** M12 Interview intelligence; backend/src/services/EmployerInterviewFollowUpRouteService.ts:439 (validation trims and caps but has no minimum length) and :279-284 (Interview.findOneAndUpdate $push without runValidators); schema minimum in backend/src/models/interview.model.ts:626
+- **Detail:** ROOT CAUSE: validateRouteDecision accepts any non-empty trimmed string up to the maximum length. The append uses a raw $push update, which skips Mongoose validators, so the schema minlength of 10 is never enforced at write time. PHASE 2C FIX: Follow-up questions shorter than 10 characters are refused (502) and every follow-up is validated against the Interview question schema before $push.
+- **Reproduction:**
+  1. Company org owner; hiring interview with answered and evaluated questions; POST .../graph/build
+  2. AI follow-up decision returns follow_up with followUpQuestion 'Why?'
+  3. POST /api/v1/organizations/:organizationId/interviews/:interviewId/questions/0/follow-up-route
+  4. Load the interview and call validate() or save()
+- **Actual:** 200; question 4 is appended with questionText 'Why?'. Afterwards interview.validate() and save() fail with 'questions.3.questionText: Question must be at least 10 characters'. Any later save of that interview, such as the candidate answer submission that uses interview.save(), then fails.
+- **Expected:** Reject the decision as invalid AI output (502, like a duplicate or unknown-competency follow-up), append nothing and keep the interview schema-valid
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-OIV-902`, `TC-OIV-P2CE-001`
+
+### QA-BL-068: Institute interview template accepts a 1-2 character name, but an assignment of it can never be started (400 to the student)
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Functional / fixed
+- **Where:** M07 Institute management / M08 Student portal; backend/src/routes/organization.routes.ts:1065 (createTemplateValidation: name min 1) vs backend/src/models/interview.model.ts (topic minlength 3); used at backend/src/services/InstituteStudentInterviewAssignmentService.ts:370 (topic: template.name)
+- **Detail:** ROOT CAUSE: createInstituteUploadedInterview uses template.name as Interview.topic, whose schema requires >= 3 characters; template validation allows 1-150. PHASE 2C FIX: deriveInterviewTopic() turns any template name into a valid 2..100 character topic (1-character names get ' interview'), so every assignment can start; existing templates need no migration.
+- **Reproduction:**
+  1. As institute owner create a question set and POST /organizations/:id/interview-templates with name 'AB' (201)
+  2. Assign it to a linked student (POST /interview-assignments) and grant 1 institute credit
+  3. As the student POST /student-portal/assignments/:assignmentId/start
+- **Actual:** 400 'Interview validation failed: topic: Topic must be at least 3 characters'. The credit is consumed and refunded, the assignment returns to 'assigned'; it can never be started.
+- **Expected:** Either the template name is validated with the same minimum as Interview.topic at creation (400 at template create), or start succeeds.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-SP-017`, `TC-INST-P2CD-001`, `TC-INST-P2CD-002`, `TC-INST-P2CD-003`
+
+### QA-BL-069: Institute course/batch/student create forms send blank optional fields as null, which the API rejects (400)
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Validation / fixed
+- **Where:** M07 Institute management; backend/src/routes/organization.routes.ts:592 (durationMonths), 662 and 665 (academicYear, capacity), 746 (studentOptionalFieldValidators); frontend/src/pages/institute/InstituteStudentsPage.tsx:420-429, InstituteBatchesPage.tsx:157-163, InstituteCoursesPage.tsx:118-119, InstituteStudentDetailPage.tsx:115-122
+- **Detail:** ROOT CAUSE: express-validator .optional() only skips undefined; the UI maps '' to null. Only the id fields use optional({ nullable: true }). PHASE 2C FIX: Optional course, batch and student fields accept null (create: not provided; update: clear); required fields unchanged.
+- **Reproduction:**
+  1. POST /organizations/:id/students with {firstName:'X', lastName:null, email:null, phone:null, enrollmentNumber:null, graduationYear:null, batchId:null, courseId:null, branchId:null} (exact UI payload when only first name is filled)
+  2. POST /organizations/:id/batches with {name, courseId, academicYear:null, capacity:null, ...}
+  3. POST /organizations/:id/courses with {name, durationMonths:null}
+- **Actual:** 400 Validation Error for lastName/email/phone/enrollmentNumber/graduationYear (students), academicYear/capacity (batches), durationMonths (courses).
+- **Expected:** 201: a blank optional field is accepted (null treated as 'not provided'/'clear').
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-BAT-008`, `TC-CRS-007`, `TC-STU-021`, `TC-INST-P2CD-004`, `TC-INST-P2CD-005`, `TC-INST-P2CD-006`
+
+### QA-BL-072: A refund notified by Razorpay webhook (refund.processed) marks the order refunded but leaves the purchased credits
+
+- **Priority / severity:** P1 / Major (launch-blocking)
+- **Type / status:** Data integrity / fixed
+- **Where:** M04 Subscription, credits and B2C billing; backend/src/services/RazorpayWebhookService.ts:148-168
+- **Detail:** ROOT CAUSE: Only BillingAdminService.refundOrder revokes credits; the webhook handler updates the order status only. PHASE 2C FIX: A finalized FULL refund removes exactly the credits that order granted (PACK_GRANT ledger row pack-grant:<id> or org-credit-grant:<id>) under a fixed idempotency key (refund-credit-removal:<id> / org-refund-credit-removal:<id>), so duplicate events remove nothing more; unrelated credits are never touched. Nothing granted -> recorded not_granted. If the credits were already consumed (insufficient balance) nothing is removed, no negative balance is created, and the order is flagged manual_review_required (insufficient_balance, creditShortfall). PARTIAL refunds are flagged manual_review_required (partial_refund) with no automatic credit change. Both review states appear in the reconciliation report. Policy for consumed credits and partial refunds is a separate approval item. PHASE 2D POLICY IMPLEMENTED: refunds whose credits could not be reconciled automatically (partial refund, credits already consumed) go to an auditable manual workflow. GET /admin/payment-orders/refund-credit-reviews lists them; POST /admin/payment-orders/:orderId/refund-credit-review/resolve records a Super Admin decision (remove a stated number of credits, never more than the balance, or close with no credit change) with a mandatory reason, atomically and once, writing an append-only FinancialAdjustmentAudit row. No negative balance is ever created and unrelated credits are never removed. The reconciliation report includes reviews in progress.
+- **Reproduction:**
+  1. Buy the SMALL pack (balance 1 -> 6).
+  2. Refund it from the Razorpay dashboard: deliver signed refund.processed with amount_refunded = 39900.
+- **Actual:** Order status refunded; balance stays 6; no ledger entry.
+- **Expected:** Unused pack credits are removed exactly as the admin refund path does (balance back to 1, negative ledger row; manual-review flag if already consumed).
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-PAY-025`, `TC-FIN-REF-015`, `TC-FIN-REF-016`, `TC-FIN-REF-017`, `TC-FIN-REF-018`
+
+### QA-BL-117: A scheduled downgrade to a cheaper PAID plan starts a new paid period (and grants its credits) without any payment
+
+- **Priority / severity:** P1 / Major (launch-blocking)
+- **Type / status:** Billing / fixed
+- **Where:** M04 Subscription, credits and B2C billing; backend/src/services/UserSubscriptionService.ts:applyScheduledPlanChange
+- **Detail:** ROOT CAUSE: at the billing boundary the scheduled lower paid plan is activated in place with a fresh period and plan credits, but there is no renewal charge (no recurring billing exists). BUSINESS-POLICY DECISION REQUIRED (not changed in Phase 2B): either require a payment (checkout) to start the lower plan, or document it as an intentional grace period. PHASE 2C FIX: Approved policy implemented: the paid plan runs to its expiry; a scheduled cheaper PAID plan starts a new period only when a confirmed payment is attached to the schedule (UserSubscription.pendingPlanPaymentOrderId, set atomically by activatePaidPlan when the paid order's plan matches pendingPlanCode). At the boundary refreshSubscriptionStatus activates the paid plan exactly once (changePlan keyed to the payment order, credits granted once); with no confirmed payment the subscription expires to FREE (existing expiry behaviour) and no paid credits are granted. Free-plan downgrades need no payment. A schedule that already holds a payment is locked (409) against cancel/reschedule/immediate cancel; a second, different payment for the same schedule is 409; checkout for a plan already paid-and-pending is 400. No automatic charging was introduced. PHASE 2D DECISION: paid downgrade cancellation keeps the existing safe rejection (409 when the schedule already holds a confirmed payment). A controlled cancellation/refund workflow is required before that changes; proposal in docs/qa/README.md, Phase 2D. No behaviour changed.
+- **Reproduction:**
+  1. Buy PRO
+  2. Schedule a downgrade to BASIC
+  3. Let the period end
+  4. GET /subscription/me
+- **Actual:** An active BASIC subscription with BASIC credits and no BASIC payment.
+- **Expected:** No paid period starts without a payment (or the product owner documents the grace policy).
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FIN-AUD-901`, `TC-FIN-SUB-010`, `TC-FIN-SUB-011`, `TC-FIN-SUB-012`, `TC-FIN-SUB-013`
+
+### QA-BL-118: Contract activation marks the contract active before granting; a failed grant can never be retried
+
+- **Priority / severity:** P1 / Major (launch-blocking)
+- **Type / status:** Data integrity / fixed
+- **Where:** M17 Super Admin (contracts); M14 Organization billing; backend/src/services/OrganizationContractService.ts:activateContract
+- **Detail:** ROOT CAUSE: the draft->active claim is written first; if grantCredits or activateFromContract throws, the contract is already 'active' and every retry gets 409 CONTRACT_ALREADY_ACTIVE, so the credits/subscription are never granted. Same pattern as QA-BL-116 (fixed for payments); deferred to Phase 2C. PHASE 2C FIX: Contract activation is claimed atomically (draft -> active with activationStatus in_progress, activationClaimedAt, activationAttempts). A failed grant records activationStatus failed + activationError and returns 503 CONTRACT_ACTIVATION_INCOMPLETE; a retry of POST /activate resumes a failed activation, or an in_progress one whose claim is older than the fulfillment lease, and grants through the existing idempotent org-credit key, so credits are never granted twice and a second contract is never activated. A live in-progress claim answers 409 'being activated'.
+- **Reproduction:**
+  1. Create a draft contract with a credit allowance
+  2. Make the credit grant fail once
+  3. POST .../activate twice
+- **Actual:** Contract active, organization balance 0, retry refused.
+- **Expected:** A retry (or reconciliation) completes the grant exactly once.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FIN-AUD-902`, `TC-FIN-CON-010`, `TC-FIN-CON-011`, `TC-FIN-CON-012`
+
+### QA-BL-119: A refund the provider reports as still pending is recorded as a completed refund
+
+- **Priority / severity:** P1 / Major (launch-blocking)
+- **Type / status:** Billing / fixed
+- **Where:** M17 Super Admin (payment orders); backend/src/services/BillingAdminService.ts:refundOrder
+- **Detail:** ROOT CAUSE: refundOrder applies the refunded total and removes credits from the provider's synchronous response regardless of its status ('pending' is possible for Razorpay). If the refund later fails, the order shows refunded and the credits are gone. PHASE 2C FIX: Refund entries now carry status pending|processed|failed. A provider 'pending' refund is recorded and reserves its amount (refundable = amount - refunded - pending) but does not change order status, refundedPaise or credits. refund.processed (webhook) or a processed admin response finalizes it once (applyRefundedTotal pipeline; duplicates are no-ops); refund.failed or a failed provider response marks it failed and releases the reservation (admin call answers 502 REFUND_FAILED). Credit reconciliation runs only on finalization.
+- **Reproduction:**
+  1. Refund a paid order while the provider returns status pending
+- **Actual:** Order 'refunded' immediately.
+- **Expected:** Recorded as refund pending; finalised by refund.processed (or refund.failed reverses it).
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FIN-AUD-903`, `TC-FIN-REF-010`, `TC-FIN-REF-011`, `TC-FIN-REF-012`, `TC-FIN-REF-014`
+
+### QA-BL-120: A credit-operation claim left PENDING by a crashed process blocks that idempotency key forever (organization and user credit ledgers)
+
+- **Priority / severity:** P1 / Major (launch-blocking)
+- **Type / status:** Data integrity / fixed
+- **Where:** M04 credits; M14 organization credits; backend/src/services/OrganizationInterviewCreditService.ts:claimIdempotencyKey; backend/src/services/InterviewCreditService.ts:claimOperation
+- **Detail:** ROOT CAUSE: claims are PENDING until the ledger row is written; a process crash in between leaves PENDING with no expiry, so every retry with that key gets 409. A safe automatic takeover is not possible because the balance may already have been changed without a ledger row (crash between the two writes). Phase 2B brought the user ledger onto the same claim-first design (fixing the balanceAfter race), so it shares this limitation. Payment fulfillment is not blocked silently: it is recorded as failed and retried by the sweep, and the stuck claim is visible. PHASE 2C FIX: Credit operations store their payload and mark the balance with the in-flight operation id (pendingOps) in the same atomic update that changes the balance. A PENDING claim older than CREDIT_CLAIM_STALE_MS (2 min) is taken over by compare-and-swap: if the ledger row exists the claim is completed; if the balance carries the mark the missing ledger row is written from the payload (metadata.recoveredFromInterruptedOperation) without touching the balance again; otherwise the operation runs normally. A balance update is refused while its own mark is present, so a retry can never apply twice. Same design for personal and organization credits. Stale claims are listed by the reconciliation report.
+- **Reproduction:**
+  1. Insert a PENDING claim older than a day for key K
+  2. grantCredits with key K
+- **Actual:** 409 This credit operation is already in progress.
+- **Expected:** A stale claim is reconciled (ledger vs balance) and the operation completes once.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FIN-AUD-904`, `TC-FIN-CRD-010`, `TC-FIN-CRD-011`, `TC-FIN-CRD-012`, `TC-FIN-CRD-013`, `TC-FIN-CRD-014`, `TC-FIN-CRD-015`
+
+### QA-BL-123: Saved or uploaded questions shorter than 10 characters are accepted but can never be started
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Functional / fixed
+- **Where:** M02 Practice interview; M03 question sets; backend/src/models/interview.model.ts
+- **Detail:** Question sets and the file parser accept short questions (e.g. "Why Go?"), but the Interview question schema required 10 characters, so the start failed with 400. PHASE 2C FIX: the 10-character floor applies to AI-generated questions only; uploaded questions must be non-empty. Related: QA-BL-063.
+- **Reproduction:**
+  1. Start an interview from a saved set containing "Why Go?"
+- **Actual:** 400 validation error
+- **Expected:** The interview starts with every question
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-QSET-079`
+
+### QA-BL-132: Rate limits and abuse counters are per process: a shared store is required before running more than one API instance
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Operations / fixed
+- **Where:** M18 Operations; backend/src/middleware/abuseRateLimits.ts; backend/src/app.ts (express-rate-limit memory stores)
+- **Detail:** All limiters (global, auth, public token guessing, public assessment actions, AI practice) use express-rate-limit's in-memory store. Behind a load balancer with N instances the effective limit is N times the configured value, and a deploy or restart resets every counter. Requirements before multi-instance production: a shared store (Redis via rate-limit-redis, or a MongoDB store) with atomic increment and TTL equal to the window; the same keys as today (IP after trust proxy, token hash, user id); explicit fail-open or fail-closed behaviour per limiter when the store is unavailable; correct trust proxy configuration so the client IP is not the load balancer; monitoring of 429 rates. Local testing keeps the memory store (approved). QA-6C FIX: every express-rate-limit limiter is built by createRateLimiter (backend/src/middleware/rateLimitStore.ts) with its existing windowMs/max/keys/handler/skip options. RATE_LIMIT_STORE=memory|mongo (default mongo in production, memory elsewhere); MongoRateLimitStore (no new dependency): one atomic pipeline findOneAndUpdate with upsert per hit on collection rate_limit_counters, window evaluated with the database clock ($$NOW), TTL index on resetAt, sha256 of the key (no raw IP stored), decrement/resetKey/resetAll/get. Production refuses RATE_LIMIT_STORE=memory unless RATE_LIMIT_SINGLE_INSTANCE=true. Store unavailable: login, register, forgot/reset password, verify email (link/code), resend verification, invitation activation, account deletion and public token guessing fail CLOSED (503 RATE_LIMIT_UNAVAILABLE, Retry-After 30); global, data export, public assessment actions and AI practice limiters fail OPEN; both log rate_limit_store_unavailable. Two app instances on one database share one counter (TC-QA6C-OPS-008). Remaining: correct TRUST_PROXY in production and alerting on rate_limited / rate_limit_store_unavailable logs. QA-6C2 FIX (approved: authentication, sensitive mutations and paid operations never unlimited on store failure): failureMode 'open' removed; modes are 'closed' (503 RATE_LIMIT_UNAVAILABLE: login, register, forgot/reset password, verify email link/code, resend verification, invitation activation, account deletion, public token guessing) and 'fallback' (global, exportRequest, publicAssessmentAction, aiInterviewStart, aiInterviewAnswer): a request whose shared-store call fails is counted by an in-process MemoryStore built with the same windowMs/max/key/skip/handler, so it is still limited per instance; decided per request, so the shared counter is used again as soon as the store answers. Logged rate_limit_store_unavailable with limiter and failureMode. createRateLimiter rejects any other mode and registers every limiter (listRateLimiters) so TC-QA6C2-OPS-002 enumerates all 15 limiters and asserts none is unlimited. Remaining: on store failure the fallback limits are per instance (N instances x max); paid employer AI routes without a dedicated limiter recorded as QA-BL-480.
+- **Expected:** Shared rate-limit store configured and tested before more than one instance serves traffic.
+- **Test cases:** `TC-QA6C-OPS-001`, `TC-QA6C-OPS-002`, `TC-QA6C-OPS-003`, `TC-QA6C-OPS-004`, `TC-QA6C-OPS-005`, `TC-QA6C-OPS-006`, `TC-QA6C-OPS-007`, `TC-QA6C-OPS-008`, `TC-QA6C-OPS-009`, `TC-QA6C-OPS-010`, `TC-QA6C-OPS-011`, `TC-QA6C-OPS-013`, `TC-QA6C2-OPS-001`, `TC-QA6C2-OPS-002`, `TC-QA6C2-OPS-003`
+
+### QA-BL-135: A plain member still sees candidate names and note bodies through the collaboration inbox (mentions and notifications)
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Security / fixed
+- **Where:** M13 Collaboration; EmployerJobApplicationNoteService, EmployerCollaborationNotificationService, EmployerJobApplicationCollaborationService
+- **Detail:** Found by the Phase 2D code review of QA-BL-006. GET mentions and notifications stay on organization:view (so a member can open their inbox), but their payloads include the note body and the candidate name, and recruiters can mention or add as collaborator any active member, including a plain member; a recruiter demoted to member keeps seeing old mentions. PHASE 2D FIX: for a caller without candidates:view, mention and notification items keep note, application, job and author references but drop the note body and every candidate field, and carry candidateDetailsRestricted: true. New mentions and collaborator assignments targeting a member without candidates:view are 400 TARGET_LACKS_CANDIDATE_ACCESS. Route guards unchanged.
+- **Expected:** Callers without candidates:view get the inbox item with candidate-derived content redacted; new mentions and collaborator additions cannot target a member without candidates:view
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-EMP-P2D-RF-001`, `TC-EMP-P2D-RF-002`, `TC-EMP-P2D-RF-003`
+
+### QA-BL-138: Students of a suspended institute can still start new assignment attempts (credits consumed)
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Security / fixed
+- **Where:** M08 Student portal; backend/src/services/InstituteStudentInterviewAssignmentService.ts startAssignmentForStudent
+- **Detail:** Found by the Phase 2D code review: the policy "suspended organizations cannot initiate new assessments" was applied to public employer assessments only. The student-portal start route has no organization middleware and the service blocks only ARCHIVED, so a new session is created and organization credits are consumed. PHASE 2D FIX: starting a new assignment attempt (student portal and admin start) while the institute is suspended returns 409 ASSESSMENT_UNAVAILABLE (candidate-safe, shared constants) before any claim, credit consumption or interview creation. An attempt already started continues; archived behaviour unchanged.
+- **Expected:** 409 ASSESSMENT_UNAVAILABLE (candidate-safe) before any credit consumption; in-progress attempts unchanged pending QA-BL-130
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-INST-P2D-001`, `TC-INST-P2D-002`, `TC-INST-P2D-003`, `TC-INST-P2D-004`, `TC-INST-P2D-005`, `TC-INST-P2D-006`
+
+### QA-BL-150: Super Admin user search and email template filter keep only the first typed character
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Functional defect (UI state) / fixed
+- **Where:** M17 Super Admin - AdminDashboard Users and Email tabs; frontend/src/pages/AdminDashboard.tsx:557 (whole tab body replaced by the Loading spinner), :636 (setUsersSearch), :1034 (setEmailTemplateCode)
+- **Detail:** Every keystroke changes usersSearch/emailTemplateCode, which re-runs the fetch effect and sets loading=true. While loading, the page renders only the spinner, so the tab body including the input unmounts; the input remounts afterwards without focus. Typing 'react' therefore searches only for 'r' and leaves 'r' in the box. Pasting a whole value works, which is why the UI-7 encoding fix (QA-BL-023) passed. QA-3A FIX: AdminDashboard keeps the toolbar mounted during loads (only the list area shows the spinner); each free-text filter has its own input state with a 300 ms debounced request value (new hook frontend/src/hooks/useDebouncedValue.ts).
+- **Reproduction:**
+  1. Sign in as Super Admin and open /admin
+  2. Open the Users tab
+  3. Click 'Search users' and type 'react'
+  4. Observe the box and the request sent
+- **Actual:** The box shows 'r', focus is lost after the first character, and the last request is search=r.
+- **Expected:** The box keeps 'react' with focus, and the list is filtered by 'react' (ideally debounced).
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FE-ADM-068`, `TC-FE-ADM-069`
+
+### QA-BL-156: Organizations Manage panel shows the previous organization when the selected one fails to load
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Functional defect (stale data with destructive actions) / fixed
+- **Where:** M06 Super Admin organization provisioning - OrganizationsAdminPage; frontend/src/pages/OrganizationsAdminPage.tsx:219 (fetchDetail error path keeps selectedOrg), :677
+- **Detail:** When Manage is clicked for organization B and GET /admin/organizations/B fails, selectedOrg still holds organization A, so the panel shows A's name, status, owner and buttons (Suspend, Revoke, Change Owner, contracts) under the error, while every action posts to B's id. A Super Admin can suspend or transfer the wrong organization believing it is A. QA-3A FIX: Changing the selected organization clears the previous detail, contracts, payments and errors; responses apply only if their organization is still selected; detail and actions render only when the loaded id matches the selection.
+- **Reproduction:**
+  1. Open /admin/organizations, click Manage on Org 1 (loads)
+  2. Click Manage on Org 2 while its detail endpoint fails
+- **Actual:** The panel shows 'Detail service unavailable' and Org 1's details and action buttons.
+- **Expected:** The panel clears the previous organization and shows only the error (and a retry), with no actions.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FE-ADM-074`
+
+### QA-BL-160: File uploads on the employer and institute API clients send JSON ({"file":{}}) instead of multipart, so people import and resume upload never deliver the file
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Functional / fixed
+- **Where:** M10 employer people import; M10 candidate resume upload; M07 Institute management - Students page, Import People (preview/commit); frontend/src/api/employerApi.ts (axios.create default headers 'Content-Type: application/json'; previewPeopleImport, commitPeopleImport, uploadCandidateResume) || ALSO (WS6): frontend/src/api/instituteApi.ts previewPeopleImport (~line 1071) and commitPeopleImport (~line 1086): this.api.post(url, formData) on an axios instance created with headers { 'Content-Type': 'application/json' }
+- **Detail:** The employerApi axios instance has a default Content-Type of application/json. Because of that, axios's transformRequest turns the FormData into the JSON text {"file":{}} or {"resume":{}}, and the request goes out as application/json with no file part. The backend multer middleware never receives the file, so import preview and commit and resume upload cannot work against the real backend. interviewApi.parseQuestionFile avoids this with headers: { 'Content-Type': undefined }. This has the same root cause as QA-BL-WS6-01 (instituteApi people import). Also found independently by WS6: With the instance default Content-Type application/json, axios (1.x transformRequest) converts the FormData to JSON. The request arrives as Content-Type application/json with body {"file":{}}; no multipart body and no file bytes are sent, so the backend upload middleware sees no file and the import cannot work in a real browser. interviewApi.parseQuestionFile already avoids this by passing { headers: { 'Content-Type': undefined } }. The page-level import flow test (TC-FE-INST-063) passes only because the fake backend does not inspect the body. Note for the coordinator: employerApi.previewPeopleImport/commitPeopleImport (~lines 5095/5110) use the same pattern and are likely affected (other workstream's area, not verified here). QA-3A FIX: New shared helper frontend/src/api/multipart.ts (buildMultipartBody + multipartRequestConfig, which unsets the JSON Content-Type so the browser sets the multipart boundary) used by every FormData call in employerApi and instituteApi. Backend API tests send browser-encoded multipart and verify the bytes (SHA-256) reach the backend.
+- **Reproduction:**
+  1. Call employerApi.previewPeopleImport(orgId, csvFile), or choose a CSV on the candidates page import panel, or upload a resume on a candidate's page.
+  2. Inspect the outgoing request headers and body.
+- **Actual:** Content-Type is application/json and the body is {"file":{}} (or {"resume":{}}). No file is sent.
+- **Expected:** A multipart/form-data request with a boundary, carrying the chosen file under the 'file' (import) or 'resume' (upload) field.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FE-EMP-152`, `TC-FE-EMP-153`, `TC-FE-INST-063`, `TC-FE-INST-170`, `TC-FE-INST-171`
+
+### QA-BL-166: Collaboration Notifications page crashes (blank screen) for a plain member as soon as the inbox holds an item
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Functional defect (runtime crash) / fixed
+- **Where:** M13 Collaboration notifications - EmployerNotificationsPage; frontend/src/pages/employer/EmployerNotificationsPage.tsx:210 (`n.candidate.firstName ? ... : 'Candidate'`)
+- **Detail:** Since QA-BL-135 the backend returns restricted notification items for members without candidates:view: no `candidate` object, `candidateDetailsRestricted: true`. The page dereferences `n.candidate.firstName` unconditionally, so rendering throws `TypeError: Cannot read properties of undefined (reading 'firstName')` and the whole route unmounts (no error boundary on this page). The Mentions page handles the same restricted shape without crashing. QA-3A FIX: Notification and mention items may be restricted (candidate/body absent, candidateDetailsRestricted); the types make them optional and the pages show a neutral "Candidate details restricted" / "Note details restricted" label.
+- **Reproduction:**
+  1. Sign in as ORG_MEMBER of a company organization
+  2. Have an owner mention that member in an internal application note (creates a notification for the member)
+  3. Open /organizations/:org/employer/notifications
+- **Actual:** TypeError: Cannot read properties of undefined (reading 'firstName'); the page renders nothing.
+- **Expected:** The notification is listed with actor and event (e.g. "Cora Owner mentioned you in an internal note") and no candidate data (or a 'restricted' label).
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FE-COLLAB-024`
+
+### QA-BL-167: Organization-scoped pages spin on "Loading organization..." forever for an organization id the user cannot access
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Functional defect (error state unreachable) / fixed
+- **Where:** M11/M12/M13 organization-scoped employer pages; M06 organization members, settings, dashboard, profile; frontend/src/pages/employer/*.tsx using `const isSyncing = !organizationId || activeOrganizationId !== organizationId` together with `if (isSyncing || contextLoading) return <spinner/>` - 19 pages: EmployerApplicationDetailPage, EmployerBillingPage, EmployerCandidateDetailPage, EmployerCandidateFormPage, EmployerCandidatesPage, EmployerCodingQuestionDetailPage, EmployerCodingQuestionsPage, EmployerIntegrationsPage, EmployerJobDescriptionPage, EmployerJobDetailPage, EmployerJobFormPage, EmployerJobsPage, EmployerKnowledgeBaseDetailPage, EmployerKnowledgeBasesPage, EmployerMentionsPage, EmployerNotificationsPage, EmployerProfilePage, EmployerRecruitersPage, EmployerTalentSkillsPage || ALSO (WS4): frontend/src/pages/OrganizationMembersPage.tsx, OrganizationSettingsPage.tsx (and the same isSyncing pattern in OrganizationDashboardPage/OrganizationProfilePage); frontend/src/contexts/OrganizationContext.tsx (setActiveOrganization clears the active org on failure)
+- **Detail:** When the URL carries an organization id that is not among the user's memberships (removed from org, stale bookmark, deleted org), OrganizationContext cannot activate it, so activeOrganizationId never equals the URL id, `isSyncing` stays true and the spinner branch wins over the existing "Couldn't load organization" branch. EmployerTalentIntelligenceDashboardPage gates the spinner on contextLoading only and correctly shows the error card (TC-FE-TAL-011 passes), which shows the intended behaviour. Verified for Notifications, Knowledge Bases list and Application detail; the other pages share the identical code pattern (not individually executed). Also found independently by WS4: When the URL names an organization the user cannot access, setActiveOrganization fails and clears the active organization. activeOrganizationId (null) then never equals the URL id, so isSyncing stays true and the page never reaches its 'Couldn't load organization' branch. This has the same root cause as QA-BL-WS5-02 (employer pages). The coordinator may merge the two. QA-3A FIX: New shared hook frontend/src/hooks/useRouteOrganization.ts ({isSyncing, isLoading, isUnavailable}); setActiveOrganization returns whether the backend granted access. Applied to 24 employer/organization pages and 18 institute/trainer pages: a refused organization shows the existing error state instead of an endless spinner. Access is still decided by the backend.
+- **Reproduction:**
+  1. Sign in as COMPANY_OWNER of org A
+  2. Navigate to /organizations/<id-of-an-org-you-are-not-a-member-of>/employer/notifications (or /knowledge-bases, /applications/:id)
+  3. Wait
+- **Actual:** "Loading organization..." spinner indefinitely; no message and no way back.
+- **Expected:** "Couldn't load organization" with "You don't have access to this organization, or it no longer exists." and a Back to Dashboard button (as on the Talent Intelligence page).
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FE-COLLAB-015`, `TC-FE-HIRE-090`, `TC-FE-KB-030`, `TC-FE-ORG-091`, `TC-FE-ORG-092`
+
+### QA-BL-177: Closed mobile navigation drawer stays in the tab order and inside an aria-hidden container (axe aria-hidden-focus)
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Accessibility defect (keyboard / screen reader) / fixed
+- **Where:** Application shell (every signed-in page using AuthenticatedLayout) at phone widths; frontend/src/components/AuthenticatedLayout.tsx (mobile drawer)
+- **Detail:** The drawer is always mounted and only translated off-screen with aria-hidden="true" when closed. Its links and buttons stay focusable, so keyboard users tab through 20+ invisible navigation stops before the page content, and screen readers get focus inside an aria-hidden region (axe aria-hidden-focus, serious). Found by QA-4 at 360/390 px. QA-4 FIX: the drawer container is inert while closed; opening moves focus to Close menu and closing returns focus to the control that opened it. Visual design and animation unchanged.
+- **Reproduction:**
+  1. Open any signed-in page (e.g. /organizations/new) at 390 px width
+  2. Press Tab repeatedly from the top of the page
+- **Actual:** Focus moves to EnterSkill, Close menu, the organization switcher and every sidebar link of the hidden drawer (off-screen); axe reports aria-hidden-focus.
+- **Expected:** With the drawer closed, Tab goes from the header to the page content; the hidden drawer is not focusable or announced.
+- **Recommended fix:** Implemented (see detail).
+- **Evidence:** qa/ui/defects-evidence/QA-BL-177.md
+- **Test cases:** `TC-UI-SHELL-001`, `TC-UI-SHELL-002`, `TC-UI-SHELL-003`, `TC-UI-SHELL-007`
+
+### QA-BL-211: Members page role and status filters and per-member role selects had no accessible name
+
+- **Priority / severity:** P1 / High
+- **Type / status:** Accessibility / fixed
+- **Where:** Organization members; frontend/src/pages/OrganizationMembersPage.tsx
+- **Detail:** The two filter dropdowns above the members table and the role dropdown in each manageable member row were bare <select> elements with no label, aria-label or title. Screen readers announced only "combo box, All roles". axe-core select-name (critical, WCAG 4.1.2) failed on every members screen for owners, institute owners and recruiters, in both themes and at every width.
+- **Reproduction:**
+  1. Sign in as a company owner and open /organizations/org-company/members.
+  2. Inspect the "All roles" and "All statuses" dropdowns and the role dropdown in the Riya Recruiter row.
+  3. Run axe: select-name, 5 nodes (2 for a recruiter).
+- **Actual:** Three kinds of select have no accessible name.
+- **Expected:** Each select is announced with its purpose, e.g. "Filter by role", "Filter by status", "Role for Riya Recruiter".
+- **Recommended fix:** Applied: aria-label="Filter by role", aria-label="Filter by status", and aria-label={`Role for ${member name}`} on the row select (same pattern as the Super Admin filters).
+- **Evidence:** Playwright run before the fix: axe select-name (critical) on TC-UI-ORG-014, 016, 018, 020 and 021 at all widths in both themes; passing after the fix.
+- **Test cases:** `TC-UI-ORG-014`, `TC-UI-ORG-015`, `TC-UI-ORG-016`, `TC-UI-ORG-017`, `TC-UI-ORG-018`, `TC-UI-ORG-020`, `TC-UI-ORG-021`
+
+### QA-BL-251: Institute management form fields have visual labels that are not associated with their inputs
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Accessibility / fixed
+- **Where:** M07 Institute management; frontend/src/pages/institute/Institute{Batches,Billing,Branches,Courses,InterviewAssignments,Profile,Readiness,StudentDetail,Students,Templates,TrainerDetail,Trainers}Page.tsx
+- **Detail:** axe "label" and "select-name" (critical, WCAG 1.3.1 / 4.1.2): every create and edit form on the institute pages rendered <label className="label">Text</label> next to its input, select or textarea without htmlFor/id, so screen readers announced the fields without names (for example 11 unnamed fields on the institute profile edit form, 6 on student detail, 4 on trainer detail, 2 in the invite trainer dialog). QA-4 FIX: 77 labels are now associated with their control through htmlFor and a unique id (prefix f-<page>-). The same association was applied to the assign-interview panel (TC-UI-INST-021) before that screen first ran, so it never failed there. Markup and appearance are unchanged. The ws6 Vitest suites (263 tests) and the ws6 defect suites pass.
+- **Reproduction:**
+  1. Sign in as INSTITUTE_OWNER.
+  2. Open /organizations/<id>/institute/profile and choose Edit (or open student detail, trainer detail or the invite trainer dialog).
+  3. Run axe, or inspect the accessible name of each field.
+- **Actual:** Inputs and selects have no accessible name (axe label / select-name).
+- **Expected:** Each field is named by its visible label.
+- **Recommended fix:** Associate each label with its control through htmlFor and id (applied).
+- **Evidence:** axe output of TC-UI-INST-002/011/014/017 in the first QA-4 run (label 11x, 6x, 2x, 4x).
+- **Test cases:** `TC-UI-INST-002`, `TC-UI-INST-011`, `TC-UI-INST-014`, `TC-UI-INST-017`
+
+### QA-BL-252: List filter dropdowns on institute and student pages have no accessible name
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Accessibility / fixed
+- **Where:** M07 Institute management, M08 Student portal; frontend/src/pages/institute/Institute{Batches,Branches,Courses,InterviewAssignments,Students,Templates,Trainers}Page.tsx, frontend/src/pages/student/Student{Assignments,History}Page.tsx
+- **Detail:** axe "select-name" (critical): the status, branch, course, batch, student, template and institute filter selects above each list had only an "All …" first option and no label, so assistive technology announced them as unnamed combo boxes. QA-4 FIX: each filter select has aria-label "Filter by <field>" (20 selects), and the trainer-detail assignment target select has aria-label "Select course|batch". Appearance is unchanged. The student-portal filters (My Assignments, Interview History) share the pattern and were fixed in the same change, before their screens (TC-UI-STU-005, TC-UI-STU-014) first ran.
+- **Reproduction:**
+  1. Sign in as INSTITUTE_OWNER.
+  2. Open /organizations/<id>/institute/students (or branches, courses, batches, templates, trainers, interview-assignments),
+  3. Run axe.
+- **Actual:** select-name violations (1 to 4 per page).
+- **Expected:** Every filter control has an accessible name.
+- **Recommended fix:** aria-label per filter (applied).
+- **Evidence:** axe output of the first QA-4 run (select-name on every list page).
+- **Test cases:** `TC-UI-INST-003`, `TC-UI-INST-004`, `TC-UI-INST-005`, `TC-UI-INST-006`, `TC-UI-INST-007`, `TC-UI-INST-008`, `TC-UI-INST-009`, `TC-UI-INST-013`, `TC-UI-INST-015`, `TC-UI-INST-018`, `TC-UI-INST-019`, `TC-UI-INST-020`, `TC-UI-INST-023`, `TC-UI-INST-027`, `TC-UI-INST-029`
+
+### QA-BL-254: Trainer invitation rows overflow the page on phones and tablets, pushing Resend/Revoke and the invite dialog off-screen
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Responsive / fixed
+- **Where:** M07 Institute management; frontend/src/pages/institute/InstituteTrainersPage.tsx (pending invitations list)
+- **Detail:** Each invitation row was a non-wrapping flex row (email + status badge, then Resend and Revoke). At 360 and 390 px the page became 560 px wide, and at 768 px 801 px wide. Revoke (and at phone widths Resend) sat outside the viewport, and because the mobile layout viewport widened, the fixed "Invite Trainer" dialog was centred off-screen too (its Close, name, email and Send Invite controls were outside the viewport). QA-4 FIX: the row wraps (flex-wrap, gap-2), the text block has min-w-0, and the email line wraps (flex-wrap, break-all), so the actions drop below the email on narrow screens. Desktop layout is unchanged.
+- **Reproduction:**
+  1. Sign in as INSTITUTE_OWNER with a pending invitation.
+  2. Open /organizations/<id>/institute/trainers at 390x844 (or 768x1024).
+  3. Scroll horizontally; open Invite Trainer.
+- **Actual:** Page overflow 560 px in a 390 px viewport; Revoke spans 470..560 px; the invite dialog controls are outside the viewport.
+- **Expected:** No horizontal page overflow; invitation actions and the dialog are fully visible.
+- **Recommended fix:** Wrap the row and its email line (applied).
+- **Evidence:** layout output of TC-UI-INST-013..016 at mobile-360/390 and tablet-768 in the first full QA-4 run.
+- **Test cases:** `TC-UI-INST-013`, `TC-UI-INST-014`, `TC-UI-INST-015`, `TC-UI-INST-016`
+
+### QA-BL-320: Reloading the interview room mid-interview reopens question 1 (already answered) and re-answering loops on a 409
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Functional / fixed
+- **Where:** Practice interview room (M02); frontend/src/pages/InterviewScreen.tsx (load effect)
+- **Detail:** Setup hands the fresh start response to the room in router state. Browser history keeps router state across a reload, so after answering question 1 a reload re-used the stale hand-over (Question 1 of N, already answered) and never asked GET /interview/:id/session. Submitting a new answer returns 409 'An answer is already saved for this question. Reload the interview to continue safely.', and every further reload repeats the loop; only leaving through History recovered. QA-5 FIX: the room uses the hand-over once and then replaces the history entry without state (navigate(pathname, {replace: true, state: null})); a ref keeps the room as it is on the effect re-run, so a reload now asks the server for the session and resumes at the right question. Presentation-only, no backend change.
+- **Reproduction:**
+  1. Start an AI-generated interview with 3 questions from /setup
+  2. Answer the warm-up and question 1
+  3. Reload the page and click Start Interview
+  4. Observe 'Question 1 of 3' with question 1's text; type a new answer and submit
+- **Actual:** Question 1 is shown again; submit fails with 409 INTERVIEW_ANSWER_CONFLICT; reloading again shows the same stale question.
+- **Expected:** A reload resumes at question 2 from the server session (as Resume from History does).
+- **Recommended fix:** Treat the router-state hand-over as one-time (implemented).
+- **Evidence:** First E2E run of TC-E2E-IND-001: after page.reload() no GET /interview/<id>/session was made (waitForResponse timeout) and the page snapshot showed 'Advanced Level · Question 1 of 3' in the Ready state. Component regression frontend/src/__tests__/ws2/InterviewReload.qa5.test.tsx [TC-QA5E2-IV-001].
+- **Test cases:** `TC-E2E-IND-001`, `TC-QA5E2-IV-001`
+
+### QA-BL-340: JD page never offers 'Finalize JD Intelligence' after the analysis/skills/competency steps until the page is reloaded
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Functional / fixed
+- **Where:** M09 employer jobs (JD intelligence); frontend/src/pages/employer/EmployerJobDescriptionPage.tsx (handleAnalyze, handleExtractSkills, handleGenerateCompetencies)
+- **Detail:** The JD Intelligence readiness checklist (and the Finalize button gated on it) is loaded once on page load. After Analyze / Extract Skills / Generate Competencies succeed, only the step's own card is updated, so the checklist stays stale and Finalize never appears: a recruiter doing the documented sequence is stuck, and without a finalized JD the candidate cannot be screened or invited. QA-5 FIX: after each successful step the page re-reads the server's readiness (fetchCurrentIntelligence), so the checklist ticks and Finalize appears immediately. Presentation-only; no API change.
+- **Reproduction:**
+  1. Create a job, open its Job Description page
+  2. Paste a JD, Save New Version
+  3. Click Analyze Job Description, Extract Skills, Generate Competencies (all succeed)
+  4. Look at the JD Intelligence card
+- **Actual:** Checklist still shows only 'JD added'; no Finalize JD Intelligence button until a manual reload
+- **Expected:** Checklist reflects each completed step and Finalize JD Intelligence is offered as soon as competencies are generated
+- **Recommended fix:** Implemented (re-read readiness after each successful step).
+- **Evidence:** qa/ui/defects-evidence/QA-BL-340.png; E2E TC-E2E-P0-05 (qa/ui/e2e/specs/employer-hiring.e2e.spec.ts); Vitest [TC-QA5E4-EMP-001] in frontend/src/__tests__/ws4/EmployerJobDescription.test.tsx
+- **Test cases:** `TC-E2E-P0-05`, `TC-QA5E4-EMP-001`
+
+### QA-BL-341: Résumé analysis fails with 502 'Failed to analyze resume' for valid small (< 4 KB) PDF résumés (QA-BL-075 root cause, unfixed in the résumé path)
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Functional / fixed
+- **Where:** M10 candidates (résumé analysis); backend/src/services/ResumeTextExtractionService.ts (pdfParse call)
+- **Detail:** The résumé file is read from storage with fs.promises.readFile; small files come back as slices of Node's shared Buffer pool, and pdf-parse 1.x makes pdf.js read the pool's ArrayBuffer from offset 0, so every xref offset is wrong ('bad XRef entry'). QA-BL-075 fixed exactly this in QuestionFileParserService but the résumé path still passed the pooled Buffer. Reproduced 3/3 with a valid one-page PDF read from disk. Analysis is marked failed, so screening, shortlisting and the interview invitation are blocked for that candidate. QA-5 FIX: pdfParse(new Uint8Array(buffer)) (same fix as QA-BL-075), no dependency change.
+- **Reproduction:**
+  1. Create a candidate
+  2. Upload a valid one-page text PDF résumé under 4 KB
+  3. Click Analyze Resume
+- **Actual:** 502 {message: 'Failed to analyze resume'}; backend log FormatError 'bad XRef entry'; analysis row status failed
+- **Expected:** 200 and a completed résumé analysis
+- **Recommended fix:** Implemented (copy into a Uint8Array before pdf-parse).
+- **Evidence:** qa/ui/defects-evidence/QA-BL-341.png; backend API test [TC-QA5E4-RES-001] in backend/test/api/employer/resumes.api.test.ts
+- **Test cases:** `TC-E2E-P0-05`, `TC-E2E-EMP-020`, `TC-QA5E4-RES-001`
+
+### QA-BL-350: A branch cannot be created or edited without a contact email: the form sends '' and the API answers 400 'contactEmail must be a valid email'
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Validation / fixed
+- **Where:** M07 Institute management; backend/src/routes/organization.routes.ts (branchOptionalFieldValidators.contactEmail); frontend/src/pages/institute/InstituteBranchesPage.tsx (sends the form state, blank fields as '')
+- **Detail:** The QA-BL-069 fix made blank optional fields accepted for courses, batches and students but missed the branch contact email: body('contactEmail').optional().isEmail() rejects ''. Every branch created through the UI needed an invented email; clearing one on edit was impossible. InstituteBranchService already stores '' as unset. QA-5 FIX: the branch contactEmail validator follows the QA-BL-159 organization rule: '' = not provided / clear; any other value must be a valid email (non-strings still 400). Authorization unchanged.
+- **Reproduction:**
+  1. Institute owner opens Branches -> Add Branch
+  2. Fill only Name (and City)
+  3. Create Branch
+- **Actual:** POST /organizations/:id/branches 400 {field: contactEmail, message: 'contactEmail must be a valid email'}; form shows the error; no branch.
+- **Expected:** 201: the branch is created with no contact email; on edit a blank contact email clears it.
+- **Recommended fix:** Implemented (see detail).
+- **Evidence:** qa/ui/defects-evidence/QA-BL-350.png (first TC-E2E-P0-07 run); backend/test/api/institute/qa5-branchContactEmail.api.test.ts
+- **Test cases:** `TC-E2E-P0-07`, `TC-E2E-INST-003`, `TC-QA5-E5-001`, `TC-QA5-E5-002`, `TC-QA5-E5-003`, `TC-QA5-E5-004`
+
+### QA-BL-430: Email suppression of a deleted person was lifted by an organization-provisioned, never-activated account at the same address
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Security / fixed
+- **Where:** Transactional email / account deletion; backend/src/services/TransactionalEmailService.ts isSuppressed
+- **Detail:** QA-BL-139 item 1. isSuppressed treated ANY live account at a suppressed address as proof the owner was back, so an institute adding a student (or an organization inviting a member) with a deleted person's address created a pendingPasswordActivation account and the deleted person started receiving setup/reset mail again. QA-6B FIX: only a live account that is not pending password activation lifts the suppression.
+- **Reproduction:**
+  1. Delete an account (address suppressed)
+  2. Institute adds a student with that address
+  3. Observe setup email delivered
+- **Actual:** Setup and reset emails delivered to the deleted person's address.
+- **Expected:** Suppressed until the owner registers again.
+- **Recommended fix:** Done; see QA-BL-431 for the residual policy.
+- **Evidence:** backend/test/api/account/qa6bPolicyFollowups.api.test.ts
+- **Test cases:** `TC-QA6B-I139-001`, `TC-QA6B-I139-002`, `TC-QA6B-I139-003`
+
+### QA-BL-432: Legacy EVALUATED interviews without a final report never generated one
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Functional / fixed
+- **Where:** Interview reports; backend/src/services/InterviewService.ts getInterviewReport / generateFinalReportWithBackoff
+- **Detail:** QA-BL-139 item 2. Report generation ran only for COMPLETED interviews and its atomic claim filtered status COMPLETED, so legacy EVALUATED interviews without finalReport stayed 'pending' forever. QA-6B FIX: the first report view generates the report for EVALUATED-without-report too (claim accepts COMPLETED or EVALUATED), with the existing bounded retry/backoff.
+- **Reproduction:**
+  1. Interview status EVALUATED, no finalReport
+  2. Open report
+- **Actual:** Pending forever.
+- **Expected:** Report generated once.
+- **Recommended fix:** Done.
+- **Evidence:** backend/test/api/account/qa6bPolicyFollowups.api.test.ts
+- **Test cases:** `TC-QA6B-I139-010`, `TC-QA6B-I139-011`
+
+### QA-BL-450: Shipped JWT_SECRET placeholders passed the production safety gate
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Security / fixed
+- **Where:** Production configuration; backend/src/config/environment.ts (getProductionConfigProblems)
+- **Detail:** backend/.env.example (copied by setup.sh) ships JWT_SECRET=your-super-secret-jwt-key-change-this-in-production-min-32-chars and backend/docker-compose.yml ships your-secret-key-change-in-production (NODE_ENV=production). Both are >= 32 characters and not in the weak-secret list, so a production start with either was accepted and every JWT could be forged by anyone who read the repository. QA-6C FIX: the gate also refuses secrets that read like a replace-me placeholder (change-this/change-me/change-in-production/your-secret patterns).
+- **Reproduction:**
+  1. getProductionConfigProblems({nodeEnv:'production', jwtSecret:'your-secret-key-change-in-production', ...valid})
+- **Actual:** [] (start allowed)
+- **Expected:** JWT_SECRET problem reported, start refused
+- **Recommended fix:** Implemented. Owner should also replace the compose placeholder (deployment file, not changed).
+- **Evidence:** src/config/__tests__/environment.test.ts
+- **Test cases:** `TC-QA6C-OPS-014`, `TC-QA6C-OPS-012`
+
+### QA-BL-460: Backend Docker image cannot start and cannot render PDFs (Node 18, no usable Chromium, unwritable logs directory)
+
+- **Priority / severity:** P1 / Critical (launch-blocking)
+- **Type / status:** Deployment / fixed
+- **Where:** Deployment image; backend/Dockerfile
+- **Detail:** Found in QA-6C by building backend/Dockerfile unchanged with a local Docker daemon and running it on an internal-only Docker network against a throwaway mongo:7 container, with fake configuration and no outside network. Three defects: (1) node:18-alpine, while the root package.json requires Node >=20 and @aws-sdk/client-s3 3.1131 and its 18 sub-packages declare node >=20 (270 EBADENGINE warnings at npm ci). (2) Chromium PDF rendering fails: puppeteer downloads a glibc Chrome into /root/.cache/puppeteer during npm ci, but the image is Alpine (musl) and the process runs as USER node, so PDFService.renderPdf throws 'Could not find Chrome (ver. 148.0.7778.97)' - every report and hiring-report PDF export would fail. (3) The API exits at start-up with 'EACCES: permission denied, mkdir /app/logs': logger.ts writes winston files to <cwd>/logs and /app is root-owned. The repo Dockerfile was not changed (standing constraint). A validated candidate, /private/tmp/claude-501/s/340565834239/scratchpad/docker/Dockerfile.candidate (node:20-bookworm-slim, Debian chromium with PUPPETEER_SKIP_DOWNLOAD and PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium, node-owned /app/logs), builds with 0 engine warnings. Run with NODE_ENV=production it starts, /health returns 200 and the Docker healthcheck reports healthy. PDFService renders a 36 KB PDF in about 0.35 s with the Chromium sandbox enabled. The login rate limit counts through the shared MongoDB store (hashed keys, TTL index). node dist/worker.js runs the pollers. QA-6C2 FIX (approved): backend/Dockerfile replaced: node:24-trixie-slim (Node 24 LTS 'Krypton', supported to 2028-04-30; Node 26 LTS verified equally), Debian chromium via PUPPETEER_EXECUTABLE_PATH with PUPPETEER_SKIP_DOWNLOAD, node-owned /app/logs, USER node, HEALTHCHECK, builder tsc with a 4 GB heap (mongoose 9 types need ~2.4 GB; the container default ~2.2 GB ran out of memory). Verified locally on an internal-only Docker network with a throwaway mongo:7 and fake configuration: build with 0 engine warnings on Node 24 and 26; backend unit project 1,036/1,036 inside node:24 and node:26 containers; NODE_ENV=production API healthy (/health 200, Docker health 'healthy'), runs as node, writes logs; separate worker (node dist/worker.js) runs; login limiter counts in the shared rate_limit_counters store with TTL index; with mongoose 9.13.7, MongoDB driver 7.9.1 and puppeteer 26.3.0 PDFService renders a valid PDF and Chromium 156 (Debian trixie) reports 'You are adequately sandboxed' (PID/network namespaces, seccomp-BPF; no --no-sandbox). Static guard: backend/src/config/__tests__/deploymentFiles.test.ts. All temporary containers, networks and images removed; Docker Desktop stopped.
+- **Reproduction:**
+  1. cd backend && docker build -t es-backend .
+  2. docker run --rm es-backend node -e "new (require('/app/dist/services/PDFService').PDFService)().generateHiringReportPDF({...})" -> Could not find Chrome
+  3. docker run with NODE_ENV=production and a reachable MongoDB -> exits 1 with EACCES mkdir /app/logs
+- **Actual:** Image builds but the API crashes at start-up; PDFs cannot be rendered; runtime Node below supported engines.
+- **Expected:** The production image starts as a non-root user, renders PDFs with a supported Chromium and runs on a supported Node version.
+- **Recommended fix:** Adopt the validated candidate Dockerfile (owner approval needed because backend/Dockerfile was frozen), or an equivalent: Node 20+ Debian base, distribution Chromium with PUPPETEER_EXECUTABLE_PATH, writable logs directory (or log to stdout only).
+- **Evidence:** QA-6C local Docker build and isolated run, 2026-12-27
+- **Test cases:** `TC-QA6C2-DEP-003`, `TC-QA6C2-DEP-004`, `TC-QA6C2-DEP-005`
+
+### QA-BL-480: Paid employer AI operations and PDF rendering have no dedicated rate limiter (global /api limiter only)
+
+- **Priority / severity:** P1 / Major
+- **Type / status:** Security / cost control / decision-needed
+- **Where:** M09/M10/M11/M12/M04 rate limiting; backend/src/routes/organization.routes.ts, backend/src/routes/interview.routes.ts
+- **Detail:** QA-6C2 review of routes that trigger a paid provider call or a heavy/sensitive operation and are not behind a dedicated limiter. Authenticated, organisation-permission-gated staff routes calling the AI provider on each POST, limited only by the global limiter (100 per 15 min per IP, degrades to per-instance on store failure): jobs/:jobId/jd/analyze, jd/competencies/generate, candidates/:candidateId/resumes/analyze, applications/:applicationId/screening, screening/score, screening/gaps, interview-blueprint, interview-blueprint/rubric, interview-session/evaluate, interview-session/report, interviews/:interviewId/questions/:questionId/reasoning-signals/generate and confidence-signals/generate, consistency/generate, claim-verification/generate, questions/:questionIndex/follow-up-route, knowledge-evaluation, scenarios/:scenarioId/questions/generate, scenarios/:scenarioId/responses/:questionSequence/evaluate, coding-submissions/:submissionId/evaluate, knowledge-bases/.../documents/:documentId/reprocess; practice GET /interview/report/:id/pdf renders Chromium per request. Reviewed and bounded otherwise: public assessment session/questions/answers/scenarios/coding submit+run (publicAssessmentActionLimiter); public session/complete, accept, consent, proctoring-events (status-only, no paid call); practice report view (AI only for a missing expected answer, persisted once); student assignment start (single claim + credit per assignment); privacy export download (reads the stored file); Super Admin report retry (rate-limited from InterviewReportRetryAudit rows in the database, independent of the limiter store); AI usage has no spend budget (AIUsageService records cost only). No dedicated limiter added: no existing limiter pattern applies to organisation-scoped staff AI calls and the limits are a product/cost setting.
+- **Reproduction:**
+  1. As a recruiter with the needed permission, POST /api/v1/organizations/:id/candidates/:cid/resumes/analyze repeatedly
+- **Actual:** Each call reaches the AI provider; only the global per-IP limiter bounds it.
+- **Expected:** Paid AI operations bounded per user and per organisation.
+- **Recommended fix:** Options: (a) accept for launch (staff-only, permission-gated, audited usage) and alert on AI cost; (b) add one employerAiAction limiter (createRateLimiter, failureMode fallback) keyed per organisation+user, e.g. 60 per 15 minutes, on the listed routes, plus a pdfExport limiter (e.g. 20 per 15 minutes per user); (c) per-organisation daily AI spend budget enforced in AIService. Recommendation: (b) now (route guard chains change: route-inventory snapshot must be regenerated), (c) after launch.
+- **Evidence:** grep of router.post routes in organization.routes.ts vs abuseRateLimits usage; AIUsageService has no budget check.
+- **Test cases:** `TC-QA6C2-OPS-002`
 
 ### QA-BL-012: Backend lint baseline: 13 errors, 610 warnings
 
 - **Priority / severity:** P2 / Minor
-- **Type / status:** Test infrastructure / open
+- **Type / status:** Test infrastructure / fixed
 - **Where:** Tooling; backend/src
-- **Detail:** Errors: 9 no-var-requires (8 in tests), 1 no-unused-vars, 1 prefer-const, 1 no-useless-escape, all pre-existing. Previously only 4 errors were visible because the lint script's unquoted glob skipped 114 files (fixed in Phase 0). CI runs lint as a reported, non-blocking job until this baseline is cleared. Since Phase 0 the lint ratchet (npm run lint:ratchet, blocking in CI) fails on any new error; the existing errors are recorded in qa/lint-baseline.json.
+- **Detail:** Errors: 9 no-var-requires (8 in tests), 1 no-unused-vars, 1 prefer-const, 1 no-useless-escape, all pre-existing. Previously only 4 errors were visible because the lint script's unquoted glob skipped 114 files (fixed in Phase 0). CI runs lint as a reported, non-blocking job until this baseline is cleared. Since Phase 0 the lint ratchet (npm run lint:ratchet, blocking in CI) fails on any new error; the existing errors are recorded in qa/lint-baseline.json. PHASE 2D: backend lint now reports 0 errors (all 13 baseline errors cleared during Phase 2C/2D); the ratchet baseline was lowered to 0 with npm run lint:ratchet:update, so any new backend error fails CI. Warnings remain and are non-blocking.
 - **Expected:** 0 errors; lower the baseline with npm run lint:ratchet:update as errors are fixed.
 
 ### QA-BL-013: Frontend lint baseline: 796 errors, 15 warnings
 
 - **Priority / severity:** P2 / Minor
-- **Type / status:** Test infrastructure / open
+- **Type / status:** Test infrastructure / decision-needed
 - **Where:** Tooling; frontend/src
-- **Detail:** First run ever (the config could not load before Phase 0). 789 no-explicit-any, 12 react-hooks/exhaustive-deps warnings, 3 no-useless-catch, 3 unused eslint-disable directives, 3 react-refresh warnings, 1 no-unused-vars. No rule was relaxed to hide these. The lint ratchet blocks new errors; existing ones are recorded in qa/lint-baseline.json.
+- **Detail:** First run ever (the config could not load before Phase 0). 789 no-explicit-any, 12 react-hooks/exhaustive-deps warnings, 3 no-useless-catch, 3 unused eslint-disable directives, 3 react-refresh warnings, 1 no-unused-vars. No rule was relaxed to hide these. The lint ratchet blocks new errors; existing ones are recorded in qa/lint-baseline.json. PHASE 2D: 786 frontend errors (was 796); baseline lowered. Still needs the product decision on no-explicit-any before lint becomes blocking. Frontend code is out of scope until the UI/UX phase. UI-7: frontend lint is 784 errors against a baseline of 786; the baseline was deliberately not lowered. Making lint blocking still needs the no-explicit-any decision.
 - **Expected:** Product team decides whether no-explicit-any is fixed or downgraded by explicit decision; then lint becomes blocking.
 
 ### QA-BL-014: Role not checked against organization type (trainer in a company org)
 
 - **Priority / severity:** P2 / Minor
-- **Type / status:** Security / decision-needed
+- **Type / status:** Security / fixed
 - **Where:** M06 Organizations; member and invitation services
+- **Detail:** PHASE 2D ANALYSIS (no change): CURRENT BEHAVIOUR — member, invitation and staff services accept every role in every organization type, so a company can hold trainers and an institute can hold recruiters; the role matrix is type-independent. SECURITY IMPLICATION — low: no permission is gained that the role does not already define, but a trainer in a company now holds candidates:view and interviews:manage (candidate access), and a recruiter in an institute holds analytics:view over students. RECOMMENDED DECISION — allowed roles per type (company: owner, admin, recruiter, member; institute: owner, admin, trainer, member), enforced on add, invite and role change, plus a report of existing mismatched rows before enforcing. Needs product approval. QA-5C FIX: allowed roles by type (constants/organizationMember.ts ALLOWED_MEMBER_ROLES_BY_ORGANIZATION_TYPE: company owner/admin/recruiter/member; institute owner/admin/trainer/member; students are InstituteStudent rows, not memberships) enforced on invite (400), direct add (400), role change (400) and invitation accept/activate (409, checked before the password is set), code ROLE_NOT_ALLOWED_FOR_ORGANIZATION_TYPE with errors {role, organizationType, allowedRoles}. Existing mismatched rows keep their role, still work, can be deactivated/reactivated/removed and only moved to a valid role. Read-only report backend/src/migrations/organizationRoleTypeMismatchReport.ts lists mismatched memberships and pending invitations (ids/roles only, never writes). Members page offers only the type's roles and shows a legacy role as a disabled option.
 - **Expected:** Product owner decides.
+- **Test cases:** `TC-QA5C-MEM-010`, `TC-QA5C-MEM-011`, `TC-QA5C-MEM-012`, `TC-QA5C-MEM-013`, `TC-QA5C-MEM-014`, `TC-QA5C-MEM-033`
 
 ### QA-BL-015: Two writes are guarded by view permissions, so a suspended org can still run them
 
 - **Priority / severity:** P2 / Minor
-- **Type / status:** Security / open
+- **Type / status:** Security / fixed
 - **Where:** M13 Knowledge base; collaboration; knowledge-analytics build, notification read
+- **Detail:**  PHASE 2C FIX: Knowledge-analytics build requires org:interviews:manage; notification mark-read/read-all pass requireWritableOrganization (409 on suspended/archived organizations).
 - **Expected:** Mutations require a manage permission and respect suspension.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-ORG-P2CD-010`, `TC-ORG-P2CD-011`, `TC-ORG-P2CD-012`
 
 ### QA-BL-016: Candidates of a suspended company can still take assessments through public links
 
 - **Priority / severity:** P2 / Minor
-- **Type / status:** Security / decision-needed
+- **Type / status:** Security / fixed
 - **Where:** M15 Public candidate assessment; PublicEmployerInterviewInvitationService
+- **Detail:** PHASE 2D FIX: Approved policy "suspended organizations cannot initiate new assessments". Accepting an ACTIVE invitation and creating the hiring session now return 409 ASSESSMENT_UNAVAILABLE with a candidate-safe message that never reveals the suspension; an ARCHIVED organization stays the generic 404. Assessments ALREADY IN PROGRESS (answers, scenarios, coding, proctoring, completion) are deliberately unchanged: see QA-BL-130 for the recommended handling, which needs approval.
 - **Expected:** Product owner decides.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-PUB-P2D-001`, `TC-PUB-P2D-002`, `TC-PUB-P2D-003`, `TC-PUB-P2D-004`
 
 ### QA-BL-017: Adding a member requires a raw database user ID
 
 - **Priority / severity:** P2 / Minor
-- **Type / status:** Defect / open
+- **Type / status:** Defect / fixed
 - **Where:** M06 Organizations; Members page
+- **Detail:** PHASE 2D: no backend change needed. The backend already offers the consent-based path: POST /organizations/:id/invitations by email (the person must accept), covered by orgInvitationsManagement.api and onboardingJourneys.api. The defect is the Members page still offering the raw-user-ID "Add member" form next to the invitation form. Transferred to the UI/UX phase: remove or hide the raw-ID form and use the invitation flow. Adding a direct add-by-email endpoint was rejected because it would widen QA-BL-009 (attachment without consent). UI-4 FIX: the raw user-ID 'Add member' form was removed; 'Invite by Email' opens the consent-based invitation flow. Re-verified in UI-7: the Members page has no user-ID field and offers Invite by Email.
 - **Expected:** Add by email or invitation.
+- **Recommended fix:** Implemented (see detail).
 
 ### QA-BL-018: Credit grant route needs Super Admin and organization membership
 
 - **Priority / severity:** P2 / Minor
-- **Type / status:** Defect / open
+- **Type / status:** Defect / fixed
 - **Where:** M14 Organization billing; interview-credits/grant route
-- **Detail:** protect + authorize('admin') + an organization permission, so a Super Admin outside the org cannot grant credits. Confirmed by the route inventory: the only route guarded by role:admin and an organization permission together.
+- **Detail:** protect + authorize('admin') + an organization permission, so a Super Admin outside the org cannot grant credits. Confirmed by the route inventory: the only route guarded by role:admin and an organization permission together. PHASE 2C: not changed. Granting as a non-member Super Admin needs the controller/service to work without an org membership; product owner to decide who grants credits (possibly an admin route). PHASE 2D FIX: Approved policy "organization credits originate only from authorized purchases, approved contracts or audited Super Admin adjustments". New Super Admin routes GET /admin/organizations/:organizationId/interview-credits and POST .../interview-credits/adjust (no organization membership needed; reason and idempotency key required; positive or negative adjustment that never drives the balance below zero), each writing an append-only FinancialAdjustmentAudit row. The legacy grant route (role:admin + organization permission) is kept for compatibility and now writes the same audit row; a retry with the same key writes nothing new. Purchases (checkout/webhook) and contract activation are unchanged and remain the only other credit sources.
 - **Expected:** Product owner confirms who grants credits.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-ORG-CRADJ-001`, `TC-ORG-CRADJ-002`, `TC-ORG-CRADJ-003`, `TC-ORG-CRADJ-004`
 
 ### QA-BL-030: About 75 existing tests only pattern-match source text
 
 - **Priority / severity:** P2 / Minor
 - **Type / status:** Test infrastructure / open
 - **Where:** Tooling; interview.voiceAudioHardening, employerCandidateStaffIsolation.structural, routes/__tests__/*.routes.security, parts of interview.regression.legacy
-- **Detail:** They pass without running the code and break on harmless reformatting.
+- **Detail:** They pass without running the code and break on harmless reformatting. PHASE 2D PROGRESS: behavioural companions now cover the guarantees of interview.voiceAudioHardening (unit: interview.voiceAudio.behaviour.test.ts), employerCandidateStaffIsolation.structural, the people-import upload size layer, candidate-portal read-only, organization-provisioning owner-unreachable routes (api: phase2dBehaviouralGuards.api.test.ts) and the app middleware order for rate-limit logging (phase2dRateLimitLogging.api.test.ts); the permission matrix already verifies every route guard chain from the live stack. The structural tests are kept until the remaining ones (parts of interview.regression.legacy and the other routes/__tests__/*.routes.security files) have behavioural equivalents.
 - **Expected:** Rewrite as behavioural tests in Phases 1 to 3; keep until replaced.
 
 ### QA-BL-033: Production build compiled test files into dist
@@ -299,90 +1330,1488 @@ Priority: **P0** launch-blocking, **P1** fix before launch, **P2** schedule, **P
 ### QA-BL-046: Residual identity-reuse risks in email-based candidate linking
 
 - **Priority / severity:** P2 / Major
-- **Type / status:** Security / review-required-before-production
+- **Type / status:** Security / fixed
 - **Where:** M16 Candidate portal; M01 Authentication; backend/src/services/CandidatePortalService.ts; backend/src/controllers/auth.controller.ts register
-- **Detail:** MANDATORY REVIEW BEFORE PRODUCTION (product and security owners must record a decision; not a code change in Phase 1B). After the S1 fix, linking requires PROOF of the current address, which closes the reported attack. Remaining risks, all requiring control of a mailbox: (1) address recycling — if an email provider re-issues an address, or a company reassigns a work address, the new holder can verify it and will see candidate records created for the previous holder; (2) address squatting — anyone can register an unverified account with a candidate's address first; it sees nothing, but the real owner then cannot register with that address (409) and must use password reset, which works because reset is sent to the address; (3) an employer typo in a candidate's email links the records to whoever owns the mistyped address once they verify; (4) shared mailboxes (team@) let every holder see the same candidate records. Mitigations to decide: durable linkedUserId (QA-BL-047) so a link is made once and not re-derived from the current address; show the employer name to the candidate only after they confirm the invitation; let unverified duplicate registrations expire after N days; employer-side email confirmation for candidates.
+- **Detail:** MANDATORY REVIEW BEFORE PRODUCTION (product and security owners must record a decision; not a code change in Phase 1B). After the S1 fix, linking requires PROOF of the current address, which closes the reported attack. Remaining risks, all requiring control of a mailbox: (1) address recycling — if an email provider re-issues an address, or a company reassigns a work address, the new holder can verify it and will see candidate records created for the previous holder; (2) address squatting — anyone can register an unverified account with a candidate's address first; it sees nothing, but the real owner then cannot register with that address (409) and must use password reset, which works because reset is sent to the address; (3) an employer typo in a candidate's email links the records to whoever owns the mistyped address once they verify; (4) shared mailboxes (team@) let every holder see the same candidate records. Mitigations to decide: durable linkedUserId (QA-BL-047) so a link is made once and not re-derived from the current address; show the employer name to the candidate only after they confirm the invitation; let unverified duplicate registrations expire after N days; employer-side email confirmation for candidates. PHASE 2D RECOMMENDATION: not launch-blocking for a controlled launch, provided (a) the four residual risks are accepted in writing by the product and security owners, (b) the employer invitation flow shows the candidate email back to the recruiter for confirmation before sending, and (c) unverified duplicate registrations expire. Implement the durable link (QA-BL-047) before opening candidate self-signup at scale or supporting email changes on candidate accounts; it is the only mitigation for address recycling. QA-5C: minimal pre-public-launch proposal recorded in docs/design/candidate-identity-linking.md section 13 (token-claim durable link + verification-time rule; ~2 days); awaiting product/security decision. QA-6B FIX: design 13.1 implemented. Portal visibility is now (a) records linked to the user (EmployerCandidate.linkedUserId) or (b) unlinked ACTIVE records with the user's email whose first invitation (sentAt, else invitation/record createdAt) is at or after user.emailVerifiedAt, so a recycled address never inherits the previous holder's records; a verified user without emailVerifiedAt sees linked records only. Invite-then-register users add records by POST /api/v1/candidate-portal/links/claim {token} (verified, active account; invitedEmail must equal the account email; atomic first-claim-wins; every refusal is the generic 409 CANDIDATE_LINK_REFUSED). Employer email edit, anonymization and account deletion (self and admin) remove links, one candidate_record_unlinked audit event each. Employer UI confirms recipient addresses before Create/Regenerate/bulk invitation (13.1.5). Residual R2 (mailbox compromise before claim) and R3 (wrong address typed by employer) are accepted per design 13.1.5/13.2.
 - **Expected:** A documented decision for each risk; automated tests for whichever mitigations are chosen.
-- **Test cases:** `TC-SEC-S1-007`, `TC-SEC-S1-008`
+- **Test cases:** `TC-QA6B-LNK-002`, `TC-QA6B-LNK-003`, `TC-QA6B-LNK-004`, `TC-QA6B-LNK-005`, `TC-QA6B-LNK-010`, `TC-QA6B-LNK-011`, `TC-QA6B-LNK-012`, `TC-QA6B-LNK-013`, `TC-QA6B-LNK-023`, `TC-QA6B-LNK-040`, `TC-QA6B-LNK-041`, `TC-QA6B-LNK-044`, `TC-SEC-S1-007`, `TC-SEC-S1-008`
+
+### QA-BL-070: Background work claimed by a crashed worker is never recovered (operational jobs stay "active", emails stay "sending")
+
+- **Priority / severity:** P2 / Major
+- **Type / status:** Error handling / fixed
+- **Where:** M18 Platform and operations; backend/src/services/OperationalJobService.ts:107
+- **Detail:** ROOT CAUSE: claimNext only selects status pending/queued; there is no lease/heartbeat or stale-active sweep, and manualRetry accepts only dead_letter. PHASE 2C FIX: Operational jobs and email deliveries are lease-based: each claim records claimToken + leaseExpiresAt, workers renew the lease, expired claims are reclaimed (or dead-lettered with LEASE_EXPIRED / failed when attempts are exhausted), and every later write is conditional on still holding the claim. Inline first sends are created already claimed. QA-6C verification: a crashed worker's held-evaluation release job is reclaimed after lease expiry and completes exactly once; two job runners (worker.ts and the in-process poller) never process a job twice (TC-QA6C-OPS-020/025). Edge fixed as QA-BL-451.
+- **Reproduction:**
+  1. Leave an OperationalJob in status active (or an EmailDelivery in status sending) with an old updatedAt, as a process crash/deploy mid-run would
+  2. Run OperationalJobService.runOnce / EmailRetryService.runOnce
+  3. Try POST /api/v1/admin/operational-jobs/<id>/retry
+- **Actual:** Never claimed again; manual retry is refused (only dead_letter allowed). Account-deletion cleanup, privacy exports, reconciliation and transactional emails can be stuck forever.
+- **Expected:** A claimed row whose lease has expired is reclaimed (or moved to dead_letter for admin retry).
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-OPS-EML-007`, `TC-OPS-EML-030`, `TC-OPS-EML-031`, `TC-OPS-EML-032`, `TC-OPS-JOB-012`, `TC-OPS-JOB-030`, `TC-OPS-JOB-031`, `TC-OPS-JOB-032`, `TC-OPS-JOB-033`, `TC-OPS-JOB-034`, `TC-QA6C-OPS-020`, `TC-QA6C-OPS-021`, `TC-QA6C-OPS-025`
+
+### QA-BL-071: Unknown plan codes become active organization subscriptions (provisioning planCode and contract activation)
+
+- **Priority / severity:** P2 / Major
+- **Type / status:** Validation / fixed
+- **Where:** M14 Organization billing; backend/src/services/OrganizationSubscriptionService.ts:94
+- **Detail:** ROOT CAUSE: activateFromContract and the routes accept any string; no catalogue lookup (getCompanyPlan/getInstituteBillingPlan) is made. PHASE 2C FIX: OrganizationSubscriptionService.activateFromContract and OrganizationContractService.createContract accept only known company/institute plan codes (400 ORGANIZATION_PLAN_INVALID). Provisioning with an unknown plan creates the organization without a subscription.
+- **Reproduction:**
+  1. POST /api/v1/admin/organizations {..., "planCode":"NOT_A_PLAN"}
+  2. or create a contract with planCode NOT_A_PLAN and activate it
+- **Actual:** 201/200 and an OrganizationSubscription {planCode:"NOT_A_PLAN", status:"active"} is stored.
+- **Expected:** Plan codes are validated against the company/institute catalogue for the organization type; unknown codes are rejected (400) and never activated.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-ADM-ORG-019`
+
+### QA-BL-073: A student can permanently delete an institute-assigned interview attempt through DELETE /interview/:id
+
+- **Priority / severity:** P2 / Major
+- **Type / status:** Data integrity / fixed
+- **Where:** M02 Practice interview (B2C) / M13 Institute assignments; backend/src/services/InterviewService.ts:2406
+- **Detail:** ROOT CAUSE: deleteInterview only checks userId ownership and ignores organizationId/purpose. PHASE 2C FIX: The personal DELETE route deletes only personal interviews: an organization-owned attempt is 403 and the delete query repeats {userId, organizationId: null}. Whether personal history/stats should exclude institute attempts remains a product decision. PHASE 2D POLICY IMPLEMENTED: personal statistics (GET /users/stats) and personal history (GET /interview/history) cover only the user's own personal practice interviews by default; institute-assigned attempts are excluded. scope=all is the explicit combined view (each item carries an additive source: personal | organization); any other scope value is 400.
+- **Reproduction:**
+  1. Create an institute-linked interview for a student (organizationId set, as InstituteStudentInterviewAssignmentService does) and an assignment referencing it
+  2. As the student, DELETE /api/v1/interview/:id
+- **Actual:** 200; the interview is hard-deleted while the institute assignment still references it, so trainers lose the attempt and its scores.
+- **Expected:** 403 (or 409): organisation-owned attempts cannot be deleted from the personal practice route; deletion should be limited to the user's own B2C interviews (no organizationId / purpose practice).
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-IV-ISO-003`, `TC-IV-ISO-030`, `TC-IV-ISO-031`
+
+### QA-BL-074: Final report that fails to save is still returned as 'evaluated', and every report view repeats the paid final-report AI call
+
+- **Priority / severity:** P2 / Major
+- **Type / status:** Data integrity / fixed
+- **Where:** M02 Practice interview (B2C) - AI evaluation / reports; backend/src/services/InterviewService.ts:2135-2141 with backend/src/services/OpenAIService.ts:749 and backend/src/models/interview.model.ts:830
+- **Detail:** ROOT CAUSE: Interview.methods.generateFinalReport mutates the in-memory document (finalReport, status) before save(); when save() throws, getInterviewReport swallows the error and builds the response from the mutated in-memory document. The provider fallback summary is shorter than the schema's 50-character minimum. PHASE 2C FIX: buildPersistableFinalReport shapes the AI reply to the schema (summary extended to the 50-character minimum, capped at 2000; 1..10 recommendations), so the report is saved and generated once; on failure the response is rebuilt from the persisted document. No backoff after a failed AI call (decision item). PHASE 2D POLICY IMPLEMENTED: bounded AI final-report retry. A failed generation is persisted on the interview (reportGeneration); further automatic attempts back off exponentially (1 minute doubling to a 1 hour cap) and stop after 5 failures; while a retry is not due, a report view returns the persisted state without calling the provider. A time-limited single-flight claim (5 minutes) prevents parallel provider calls. GET /interview/report/:id exposes an additive reportStatus (ready, not_ready, pending, generating, pending_retry, failed) and retryAfter. A manual reset after the cap is not implemented (decision: who may trigger it).
+- **Reproduction:**
+  1. Complete an interview while the final-report AI reply omits 'summary' (OpenAIService then substitutes 'Interview performance summary unavailable.', 42 characters)
+  2. GET /api/v1/interview/report/:id three times
+  3. Compare the response status with the database and count final-report AI calls
+- **Actual:** Each view returns 200 with interview.status 'evaluated' and a finalReport, but the database stays 'completed' without a finalReport (save fails: 'Summary must be at least 50 characters'); history and stats never show the score; each view makes another paid final-report call (3 calls for 3 views).
+- **Expected:** Either the report is persisted (status evaluated in the database) or the response reflects the persisted state (completed, no finalReport); no repeated AI cost for the same failure.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-EVAL-006`, `TC-EVAL-030`, `TC-EVAL-031`, `TC-EVAL-032`, `TC-EVAL-033`, `TC-EVAL-034`
+
+### QA-BL-075: Small (<4 KB) valid PDFs intermittently fail to parse with 500 "bad XRef entry"
+
+- **Priority / severity:** P2 / Major
+- **Type / status:** Functional / fixed
+- **Where:** M03 file import; QuestionFileParserService (pdf-parse 1.1.4 call)
+- **Detail:** ROOT CAUSE: pdf-parse hands pdf.js a Node Buffer; small Buffers are slices of the shared pool, and the structured clone in pdf.js copies the whole pool ArrayBuffer so byte offsets are wrong PHASE 2C FIX: pdf-parse receives a copy (new Uint8Array(buffer)) instead of a pooled Buffer slice, so small PDFs parse reliably. No dependency upgrade.
+- **Reproduction:**
+  1. Upload a valid one-page text PDF under 4 KB several times in a row
+- **Actual:** Intermittently 500 "bad XRef entry" / "Command token too long" (observed 3 of 6 uploads); same PDFs over 4 KB always parse
+- **Expected:** Every valid PDF parses (200)
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-QIMP-021`, `TC-QIMP-030`
+
+### QA-BL-076: Placement readiness, batch analytics average and trainer report scores ignore a completed interview until someone opens its report
+
+- **Priority / severity:** P2 / Major
+- **Type / status:** Data integrity / fixed
+- **Where:** M08 Student portal / M07 trainer analytics; backend/src/services/PlacementReadinessService.ts:131 (reads finalReport.overallScore); final report is generated lazily in backend/src/services/InterviewService.ts getInterviewReport
+- **Detail:** ROOT CAUSE: finalReport (overallScore) is generated on first report access; readiness/analytics read only finalReport.overallScore. PHASE 2C FIX: interviewOverallScore() computes the score as the report does (mean of evaluation scores) and is used by placement readiness, batch analytics, skill gaps, trainer student report and student history.
+- **Reproduction:**
+  1. Assign a template to a linked student, grant 1 credit, student starts it
+  2. Student answers every question via POST /interview/answer (interview completes, assignment completed)
+  3. GET /student-portal/readiness before anyone opens the report
+  4. Open GET /student-portal/assignments/:id/result, then GET /student-portal/readiness again
+- **Actual:** Before the report is opened: scoredInterviews 0, overallPerformance null, readinessScore 73.33. After: scoredInterviews 1, overallPerformance 75, readinessScore 74. Trainer batch analytics averageScore and trainer report 'score' are likewise null/absent until then.
+- **Expected:** Readiness and analytics depend only on the completed, evaluated interview, not on whether a report was viewed.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-SP-018`, `TC-INST-P2CD-015`
+
+### QA-BL-077: Trainer assignment scope is bypassable: a trainer reads placement readiness of any batch via /batches/:batchId/readiness (and the whole roster via /students)
+
+- **Priority / severity:** P2 / Major
+- **Type / status:** Security / fixed
+- **Where:** M07 Institute management; backend/src/routes/organization.routes.ts:5035 (ANALYTICS_VIEW guard) and backend/src/services/InstituteBatchReadinessService.ts:64
+- **Detail:** ROOT CAUSE: The UI-08 management route is guarded by analytics:view, which trainers and recruiters also hold; the service has no role or assignment check. PHASE 2C FIX: InstituteBatchReadinessService refuses anyone but owner/admin (403); trainers keep the assignment-scoped trainer route. Permission matrix records it as service-stricter-than-route.
+- **Reproduction:**
+  1. Create an institute with a batch of students and a trainer who is NOT assigned to that batch
+  2. As the trainer GET /organizations/:id/trainer-batches/:batchId/readiness -> 404 (scoped)
+  3. As the trainer GET /organizations/:id/batches/:batchId/readiness -> 200 with every student's readiness
+- **Actual:** 200 with per-student readiness scores for an unassigned batch. The trainer can also list every student with contact details through GET /students (organization:view).
+- **Expected:** Trainer-only data scoping is enforced on every route that exposes student performance; the management readiness route refuses trainers (403) or applies the same assignment scope.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-TRN-018`, `TC-INST-P2CD-014`
+
+### QA-BL-078: Admin user search and interview topic filter build a RegExp from raw input: "C++" or "(" returns 500
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Error handling / fixed
+- **Where:** M17 Super Admin; backend/src/controllers/admin.controller.ts:130
+- **Detail:** ROOT CAUSE: getAllUsers (lines 130-131) and getAllInterviews (line 269) pass req.query text straight to new RegExp(...); listOrganizations already escapes metacharacters. PHASE 2C FIX: escapeRegExp is applied to admin user search and the interview topic filter; search/topic capped at 200 characters.
+- **Reproduction:**
+  1. Sign in as Super Admin
+  2. GET /api/v1/admin/users?search=C%2B%2B (or search=( )
+  3. GET /api/v1/admin/interviews?topic=C%2B%2B
+- **Actual:** 500 Internal Server Error (SyntaxError: Invalid regular expression). Any admin searching a topic such as C++ breaks the page; arbitrary patterns also allow expensive (ReDoS-style) regexes.
+- **Expected:** 200 with a literal, case-insensitive match.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-ADM-USR-019`, `TC-ADM-USR-030`, `TC-ADM-USR-031`
+
+### QA-BL-079: A manual payment can reference another organization's contract
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Data integrity / fixed
+- **Where:** M14 Organization billing; backend/src/services/OrganizationContractService.ts:191
+- **Detail:** ROOT CAUSE: recordManualPayment stores contractId without checking it belongs to organizationId. PHASE 2C FIX: recordManualPayment verifies that the organization exists and that contractId belongs to the same organization (400).
+- **Reproduction:**
+  1. Create a contract in organization A
+  2. POST /api/v1/admin/organizations/<B>/manual-payments {..., "contractId":"<A's contract>"}
+- **Actual:** 201; B's payment is linked to A's contract.
+- **Expected:** 400/404; payments may only reference the same organization's contracts.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-ADM-CON-010`
+
+### QA-BL-080: A provisioning request that fails validation leaves an orphan owner account and permanently burns its idempotency key
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Data integrity / fixed
+- **Where:** M17 Super Admin (organization provisioning); backend/src/services/OrganizationProvisioningService.ts:123
+- **Detail:** ROOT CAUSE: The owner is created before organizationService.createOrganization validates the profile; on failure the audit row is marked failed but the 11000 branch only accepts status success. PHASE 2C FIX: Organization input is validated with an unsaved probe before any account is created; an owner account created by a failed attempt is removed only if it is still unactivated and unreferenced; a failed idempotency key is reclaimed atomically, and a key that already created an organization is never reclaimed.
+- **Reproduction:**
+  1. POST /api/v1/admin/organizations with a new ownerEmail and companyProfile.companySize "gigantic" and idempotencyKey K
+  2. Fix the body and retry with the same key K
+- **Actual:** First call 400 but the owner User (pendingPasswordActivation) was created; the retry returns 409 "already being processed" forever because the audit row is left status failed.
+- **Expected:** No account created on failure, and a retry with the same key after a failure is processed.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-ADM-ORG-018`, `TC-ADM-ORG-032`, `TC-ADM-ORG-035`, `TC-ADM-ORG-033`, `TC-ADM-ORG-034`
+
+### QA-BL-081: Contracts and manual payments can be created for an organization id that does not exist
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Data integrity / fixed
+- **Where:** M14 Organization billing; backend/src/services/OrganizationContractService.ts:67
+- **Detail:** ROOT CAUSE: createContract and recordManualPayment never load the organization. PHASE 2C FIX: createContract and recordManualPayment return 404 for an organization id that does not exist.
+- **Reproduction:**
+  1. POST /api/v1/admin/organizations/<random ObjectId>/contracts
+  2. POST /api/v1/admin/organizations/<random ObjectId>/manual-payments
+- **Actual:** 201 for both; orphan financial records.
+- **Expected:** 404 Organization not found; nothing stored.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-ADM-CON-009`
+
+### QA-BL-082: List endpoints accept negative page/limit: page=-1 returns 500 with the raw database error; limit unbounded
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Validation / fixed
+- **Where:** M13 Collaboration; M17 Super Admin; backend/src/controllers/user.controller.ts:13-17; backend/src/routes/user.routes.ts:15; backend/src/controllers/EmployerCollaborationNotificationController.ts:17-18; backend/src/controllers/EmployerCollaborationMentionsController.ts:17-18; routes at backend/src/routes/organization.routes.ts:2643-2680 have no query validators
+- **Detail:** ROOT CAUSE: Reported independently by 2 module groups (B12, H3). No express-validator rules on the route; parseInt values are used directly for skip/limit. | parseInt(...) || default only replaces 0/NaN; negative numbers pass through to skip()/limit(), and these two routes lack the query('page').isInt({min:1}) / query('limit').isInt({min:1,max:100}) validators used elsewhere. PHASE 2C FIX: GET /users validates page >= 1 and limit 1..100; collaboration notification/mention inboxes validate at the route and through parseListPaging (400 for invalid values, limit clamped to 100).
+- **Reproduction:**
+  1. As super admin GET /api/v1/users?page=-1
+  2. GET /api/v1/users?limit=100000
+  3. Any company member
+  4. GET /api/v1/organizations/:id/collaboration/notifications?page=-1
+  5. GET /api/v1/organizations/:id/collaboration/mentions?page=-2&limit=-5
+- **Actual:** [B12] 500 ("BSON field 'skip' value must be >= 0", message echoed outside production); the second returns every user in one response. | [H3] notifications: 500 {message:"BSON field 'skip' value must be >= 0, actual value '-40'"}; mentions: 200 with pagination {page:-2, limit:-5, pages:0}.
+- **Expected:** 400 validation error for page < 1 and limit > 100, as the other list endpoints do.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-COLLAB-901`, `TC-COLLAB-902`, `TC-PROF-010`, `TC-ORG-P2CD-009`, `TC-COLLAB-030`, `TC-COLLAB-031`, `TC-PROF-030`, `TC-COLLAB-032`
+
+### QA-BL-083: Payment provider failures (create order, fetch payment, refund) return an unexplained 500 instead of 502/503
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Error handling / fixed
+- **Where:** M04 Subscription, credits and B2C billing; M04 Subscription, credits and B2C billing (payment records); M14 Organization billing; backend/src/services/BillingAdminService.ts:174; backend/src/services/BillingCheckoutService.ts:175; backend/src/services/BillingVerificationService.ts:65 (same pattern in OrganizationBillingCheckoutService.ts:242); backend/src/services/OrganizationBillingCheckoutService.ts:242
+- **Detail:** ROOT CAUSE: Reported independently by 3 module groups (A13, B5, E3). provider.refundPayment errors are not caught/classified in refundOrder or RazorpayPaymentProvider. | Provider SDK errors are not caught/wrapped; Razorpay SDK rejects with plain objects that reach the generic 500 branch. | ensureProviderOrder does not catch provider.createOrder failures; the raw Error reaches the generic 500 handler. The B2C BillingCheckoutService has the same pattern (group B). PHASE 2C FIX: New providerErrors.toProviderError maps provider failures to 503 PAYMENT_PROVIDER_UNAVAILABLE (create order, fetch payment) and 502 PAYMENT_PROVIDER_ERROR (refund); the provider text is logged, never returned. Applied in checkoutProviderOrder, BillingVerificationService and BillingAdminService.
+- **Reproduction:**
+  1. Make the provider refund call fail (provider down / rejection)
+  2. POST /api/v1/admin/payment-orders/<id>/refund
+  3. Make the provider reject createOrder (outage) and POST /billing/checkout/credit-pack.
+  4. Make fetchPayment reject and POST /billing/payments/verify with a valid signature.
+  5. Make the provider's createOrder reject (gateway outage/timeout)
+  6. As institute owner POST /api/v1/organizations/:id/billing/checkout/credits {planCode:'STARTER', idempotencyKey}
+- **Actual:** [A13] 500 "Internal Server Error" with the provider error text in non-production; logged as an unhandled error. | [B5] HTTP 500 'Internal Server Error' (verify also echoes the raw provider message outside production). | [E3] 500 {error:'Internal Server Error', message:<raw gateway error>} in non-production; the client cannot tell a gateway outage from a server bug. (Recovery works: retrying the same key creates the provider order.)
+- **Expected:** A retryable 503 with code PAYMENT_PROVIDER_UNAVAILABLE (order intent kept, as it already is).
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-ADM-PAY-013`, `TC-BILL-017`, `TC-OBILL-032`, `TC-PAY-026`, `TC-FIN-REF-013`
+
+### QA-BL-084: Concurrent first reads of /subscription/me create several active FREE subscriptions
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Data integrity / fixed
+- **Where:** M04 Subscription, credits and B2C billing; backend/src/services/UserSubscriptionService.ts:181-212 (ensureFreeSubscription); backend/src/models/UserSubscription.model.ts:102-105
+- **Detail:** ROOT CAUSE: The race guard relies on a create error, but there is no unique index on (userId, current status), so every concurrent create succeeds. TIMING NOTE: this is a race; its regression test fires the requests concurrently and reproduces it reliably when run on its own, but under a heavily loaded full parallel run it can pass by chance. A passing regression is not proof of a fix: verify the fix removes the race (atomic update or unique index). PHASE 2B FIX: Fixed by the QA-BL-056 unique partial index on the current subscription: the existing create-error race guard now works, so concurrent first reads leave exactly one current FREE subscription. Depends on the same migration.
+- **Reproduction:**
+  1. Use an account that has no subscription yet (e.g. created by invitation activation).
+  2. Send 8 GET /subscription/me in parallel.
+- **Actual:** Up to 6 'active' FREE subscription documents for the user (starter credit still granted once).
+- **Expected:** Exactly one current subscription.
+- **Recommended fix:** Add a partial unique index on {userId} where status in [active, trial, past_due] (after cleaning duplicates) so the existing catch path works, or use an atomic upsert.
+- **Test cases:** `TC-SUB-015`
+
+### QA-BL-085: Practice report PDF always shows 0.0 for Technical/Communication/Leadership/Problem Solving/Confidence
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Functional / fixed
+- **Where:** M02 Practice interview (B2C) - PDF export; backend/src/services/PDFService.ts:521-537 with backend/src/services/InterviewService.ts:2256-2266
+- **Detail:** ROOT CAUSE: getInterviewReport() returns finalReport with only overallScore/summary/lists; PDFService reads finalReport.average*Score, which are undefined, and falls back to '0.0'. PHASE 2C FIX: The report DTO returns the persisted dimension averages, so the PDF shows real values (additive API change).
+- **Reproduction:**
+  1. Complete an interview where every dimension score is 7 and open the report (finalReport.averageTechnicalScore = 7 in the database)
+  2. GET /api/v1/interview/report/:id/pdf
+- **Actual:** The 'Performance Breakdown' boxes print 0.0 for every category.
+- **Expected:** The boxes show the persisted dimension averages (7.0).
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-RPT-016`, `TC-RPT-030`
+
+### QA-BL-086: Two-character topics (e.g. 'Go') pass request validation but fail with 500 after a paid blueprint AI call
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Validation / fixed
+- **Where:** M02 Practice interview (B2C) - interview setup; backend/src/routes/interview.routes.ts:38 vs backend/src/models/interview.model.ts:916
+- **Detail:** ROOT CAUSE: Route validator allows 2-100 characters, the Interview schema requires 3-100; the schema error surfaces inside the service's catch-all and is rethrown as ApiError(500). PHASE 2C FIX: Topic minimum is 2 in the model and the service checks 2..100 before any AI call or debit; client errors in generated-mode start pass through instead of becoming 500.
+- **Reproduction:**
+  1. POST /api/v1/interview/start with topic 'Go' (custom topic), valid difficulty and experienceYears
+- **Actual:** 500 'Failed to start interview: Interview validation failed: topic: Topic must be at least 3 characters'; the blueprint generation AI call has already been made and a blueprint persisted. No credit is consumed.
+- **Expected:** Either the topic is accepted (201) or it is rejected up-front by request validation with 400 before any AI call; the route and model limits must agree.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-IV-START-027`, `TC-IV-START-030`, `TC-IV-START-031`, `TC-IV-START-032`
+
+### QA-BL-087: Concurrent updates of the same question set return 500 (Mongoose VersionError)
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Error handling / fixed
+- **Where:** M03/M06 question sets; src/middleware/errorHandler.ts; question set update services
+- **Detail:** ROOT CAUSE: Mongoose VersionError on array save is not mapped in errorHandler TIMING NOTE: this is a race; its regression test fires the requests concurrently and reproduces it reliably when run on its own, but under a heavily loaded full parallel run it can pass by chance. A passing regression is not proof of a fix: verify the fix removes the race (atomic update or unique index). PHASE 2C FIX: Personal and organization question-set updates are a single scoped findOneAndUpdate ($set/$unset, $inc __v, runValidators): concurrent full replacements resolve as last-write-wins with one complete payload stored, never a 500. Residual VersionError anywhere maps to 409 CONCURRENT_MODIFICATION. PHASE 2D POLICY IMPLEMENTED: explicit conflict detection. Question-set reads return an additive version; a PUT that sends it back (personal and organization question sets) is applied only if the set is unchanged and otherwise returns 409 CONCURRENT_MODIFICATION without writing. A PUT without version keeps last-write-wins for existing clients.
+- **Reproduction:**
+  1. Send two parallel PUT /api/v1/question-sets/:id (or org variant) with different question lists
+- **Actual:** One request returns 500 "No matching document found for id ... version 0 modifiedPaths questions"
+- **Expected:** Loser gets 409 Conflict (or last-write-wins 200); never 5xx
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-QSET-048`, `TC-QSET-049`, `TC-QSET-070`, `TC-QSET-071`, `TC-QSET-072`, `TC-QSET-073`, `TC-QSET-080`, `TC-PLAT-ERR-034`
+
+### QA-BL-088: Corrupted DOCX/PDF uploads return 500 with internal library error text
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Error handling / fixed
+- **Where:** M03 file import; QuestionFileParserService.parseFile
+- **Detail:** ROOT CAUSE: mammoth/pdf-parse exceptions not caught PHASE 2C FIX: mammoth/pdf-parse failures become 400 'We could not read this DOCX/PDF file'; library text is logged only.
+- **Reproduction:**
+  1. Upload random bytes named .docx or .pdf
+- **Actual:** 500 with "Can't find end of central directory" / "Invalid PDF structure"
+- **Expected:** 400 with a user-facing "could not read this file" message
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-QIMP-020`, `TC-QIMP-031`
+
+### QA-BL-089: Coding execution summary ignores missing hidden test results (reports 100%)
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Data integrity / fixed
+- **Where:** M12/M15 coding execution; EmployerCodingExecutionService.runAndFinalize
+- **Detail:** ROOT CAUSE: Summary computed only from returned results, not from the expected test-case set PHASE 2C FIX: Coding results are built per expected test case; a missing result is runtime_error, duplicates count once, unknown ids ignored.
+- **Reproduction:**
+  1. With a provider that returns a result only for the sample test case, run a candidate coding submission
+- **Actual:** Execution completed with passPercent 100 over the sample only
+- **Expected:** Missing test-case results count as failed/errored (or execution marked error)
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-CODE-068`, `TC-CODE-P2CE-001`, `TC-CODE-P2CE-002`
+
+### QA-BL-090: Malformed or oversized JSON bodies return 500
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Error handling / fixed
+- **Where:** M18 platform (cross-cutting); src/middleware/errorHandler.ts (body-parser errors)
+- **Detail:** ROOT CAUSE: body-parser errors (type entity.parse.failed / entity.too.large, with status) not mapped PHASE 2C FIX: errorHandler maps body-parser errors: malformed JSON 400 MALFORMED_BODY, too large 413 PAYLOAD_TOO_LARGE, unsupported charset/encoding 415, other read errors 400, all with fixed messages. Generic 500s never echo err.message in any environment.
+- **Reproduction:**
+  1. Send a truncated JSON body, or a JSON body over 10 MB, to any JSON endpoint (e.g. POST /api/v1/question-sets)
+- **Actual:** 500 "Unexpected end of JSON input" / "request entity too large"
+- **Expected:** 400 / 413
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-QSET-054`, `TC-QSET-055`, `TC-PLAT-ERR-030`, `TC-PLAT-ERR-031`, `TC-PLAT-ERR-032`, `TC-PLAT-ERR-035`, `TC-PLAT-ERR-036`
+
+### QA-BL-091: PUT /organizations/:id with settings resets every organization setting except timezone
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Data integrity / fixed
+- **Where:** M06 Organizations; backend/src/services/OrganizationService.ts:245
+- **Detail:** ROOT CAUSE: updateOrganizationTrusted replaces the whole embedded object: `organization.settings = { timezone: settings.timezone }` (written before Sprint 9B added locale/dateFormat/timeFormat/defaultInterviewLanguage). Also `{settings:{}}` clears timezone. PHASE 2C FIX: updateOrganizationTrusted sets only settings.timezone; {settings:{}} is a no-op.
+- **Reproduction:**
+  1. As owner, PUT /api/v1/organizations/:id/settings {locale:'fr-FR', dateFormat:'YYYY-MM-DD', timeFormat:'24h', defaultInterviewLanguage:'hi-IN'}
+  2. PUT /api/v1/organizations/:id {settings:{timezone:'Europe/London'}}
+  3. GET /api/v1/organizations/:id/settings
+- **Actual:** locale, dateFormat, timeFormat and defaultInterviewLanguage silently revert to defaults (en-IN, DD/MM/YYYY, 12h, en-IN); only timezone is kept.
+- **Expected:** Only timezone changes; the other saved settings are preserved (same PATCH-like merge as PUT /settings).
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-ORG-MGMT-018`, `TC-ORG-P2CD-001`, `TC-ORG-P2CD-002`
+
+### QA-BL-092: Simultaneous invitations of the same email create several pending invitations, each with a live accept link
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Data integrity / fixed
+- **Where:** M06 Organizations, members and invitations; M10 Employer recruiters (shared OrganizationInvitationService, M06); backend/src/services/OrganizationInvitationService.ts:155; backend/src/services/OrganizationInvitationService.ts:upsertPendingInvitation (find-then-create; backend/src/models/OrganizationInvitation.model.ts has no unique partial index on {organizationId,email} for status pending)
+- **Detail:** ROOT CAUSE: Reported independently by 2 module groups (E2, F5). upsertPendingInvitation does findOne(pending)-then-create with no unique constraint; the index {organizationId, email, status} is not unique. (For a brand-new email the User unique index happens to serialise the race.) | No uniqueness constraint backs the "one pending invitation per email" rule; the find/create in upsertPendingInvitation races. TIMING NOTE: this is a race; its regression test fires the requests concurrently and reproduces it reliably when run on its own, but under a heavily loaded full parallel run it can pass by chance. A passing regression is not proof of a fix: verify the fix removes the race (atomic update or unique index). PHASE 2C FIX: Partial unique index organization_email_pending_unique on {organizationId, email} where status pending; upsertPendingInvitation retries on duplicate key and rotates the row (409 INVITATION_CONFLICT if it keeps changing). Existing databases need src/migrations/organizationInvitationPendingUniqueIndex.ts (--apply --revoke-duplicates) before deploy.
+- **Reproduction:**
+  1. As owner, send 5 identical POST /api/v1/organizations/:id/invitations {email:<existing user>, role:'member'} at the same time (double-click)
+  2. Count OrganizationInvitation rows with status pending for that email
+  3. As owner, send three POST /api/v1/organizations/:orgId/recruiters/invite {"email": same} at the same time (Promise.all)
+  4. All three return 201; OrganizationInvitation has 2 pending rows for that email and 3 emails are sent
+- **Actual:** [E2] 2-5 pending invitations (and as many emails with distinct valid tokens); the dashboard pendingInvitations count is inflated; revoking one leaves the others usable. Race-dependent: reproduced in 4 of 5 runs with 5 parallel requests (1 of 3 with 2). | [F5] Duplicate pending invitations with different valid tokens; reproduced 5/5 runs.
+- **Expected:** At most one pending invitation per organization and email; duplicates rotate it or are refused with 409.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-ORG-MEM-021`, `TC-REC-003`, `TC-ORG-P2CD-003`, `TC-ORG-P2CD-004`, `TC-ORG-P2CD-005`, `TC-ORG-P2CD-006`, `TC-ORG-P2CD-007`, `TC-ORG-P2CD-014`
+
+### QA-BL-093: Organization payment orders appear in the purchaser's personal billing history and stay readable there after they leave the organization
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Security / fixed
+- **Where:** M14 Organization billing / M04 B2C billing; backend/src/services/BillingOrderService.ts:68 and :80
+- **Detail:** ROOT CAUSE: BillingOrderService filters only by userId; organization orders store the acting member as userId (needed by BillingVerificationService) and are not excluded. PHASE 2C FIX: BillingOrderService list/count/get use personal orders only (buyerType != organization); organization orders stay in organization billing.
+- **Reproduction:**
+  1. Institute admin buys credits for the organization (checkout + verify)
+  2. Owner removes the admin from the organization
+  3. Admin calls GET /api/v1/billing/orders, GET /api/v1/billing/orders/:id and /receipt
+- **Actual:** The organization order is listed in the admin's personal history and its personal receipt (naming the individual as customer, not the organization) is still returned after the admin lost access to the organization.
+- **Expected:** Personal billing endpoints only return buyerType='user' orders; organization orders are only reachable through /organizations/:id/billing/* with organization permissions.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-OBILL-034`
+
+### QA-BL-094: Hiring workflow rule create/update crashes with 500 when a condition or action entry is null
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Validation / fixed
+- **Where:** M13 Workflows (job workflow rules, M09 job sub-resource); backend/src/services/EmployerHiringWorkflowRuleService.ts:validateInput (conditions.map / actions.map dereference c.field / a.type); route validators only check isArray
+- **Detail:** ROOT CAUSE: validateInput assumes every array element is an object; express-validator only checks that conditions/actions are arrays. PHASE 2C FIX: Workflow rule validation returns 400 when conditions/actions are not arrays of objects.
+- **Reproduction:**
+  1. As owner, POST /api/v1/organizations/:orgId/jobs/:jobId/workflow-rules with {"name":"x","trigger":"report_ready","actions":[null]}
+  2. Observe 500 "Cannot read properties of null (reading 'type')"
+  3. PATCH .../workflow-rules/:ruleId with {"conditions":[null]}: 500 "Cannot read properties of null (reading 'field')"
+- **Actual:** HTTP 500 with a TypeError message.
+- **Expected:** HTTP 400 naming the invalid entry; nothing stored/changed.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-JOB-057`, `TC-JOB-058`, `TC-JOB-P2CE-005`, `TC-JOB-P2CE-006`
+
+### QA-BL-095: Concurrent job status transitions are all accepted, forking the status history
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Data integrity / fixed
+- **Where:** M09 Employer jobs; backend/src/services/EmployerJobService.ts:updateJobStatus (findOne + save without a status precondition)
+- **Detail:** ROOT CAUSE: Transition check happens on a read copy; the update is not conditional on the previous status. TIMING NOTE: this is a race; its regression test fires the requests concurrently and reproduces it reliably when run on its own, but under a heavily loaded full parallel run it can pass by chance. A passing regression is not proof of a fix: verify the fix removes the race (atomic update or unique index). PHASE 2C FIX: Job status transitions save conditionally on the previous status; loser 409, one history row.
+- **Reproduction:**
+  1. Create and open a job
+  2. Simultaneously POST .../status {"status":"paused"} and {"status":"closed"}
+  3. Both return 200; history holds open->paused AND open->closed; the final status is whichever saved last (also two draft->open rows when the same transition is sent twice concurrently)
+- **Actual:** Both transitions succeed; audit history is inconsistent with the final state. Reproduced 5/5 runs.
+- **Expected:** Exactly one transition from a given status wins; the other gets 409; history remains a single chain.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-JOB-060`, `TC-JOB-P2CE-001`, `TC-JOB-P2CE-002`
+
+### QA-BL-096: Concurrent answers to the same question both succeed; the later silently overwrites the saved answer
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Concurrency / fixed
+- **Where:** Public candidate assessment; backend/src/services/PublicEmployerInterviewInvitationService.ts submitAnswer (~line 444) then interview.submitAnswer save
+- **Detail:** ROOT CAUSE: Check-then-save on a loaded document instead of an atomic conditional update. TIMING NOTE: this is a race; its regression test fires the requests concurrently and reproduces it reliably when run on its own, but under a heavily loaded full parallel run it can pass by chance. A passing regression is not proof of a fix: verify the fix removes the race (atomic update or unique index). PHASE 2C FIX: Answer save matches only while the question is unanswered and the interview not completed; losers get 409; unrelated version conflicts retry (max 3).
+- **Reproduction:**
+  1. Start an assessment with the token
+  2. Send two POST /session/answers for questionIndex 0 with different text in parallel
+  3. Both return 200; the stored answer is whichever saved last
+- **Actual:** Both 200; "cannot overwrite" rule bypassed under a race.
+- **Expected:** One 200, one 409 "This question has already been answered."; stored text equals the winner.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-PUB-019`, `TC-PUB-P2CE-001`, `TC-PUB-P2CE-002`, `TC-PUB-P2CE-003`
+
+### QA-BL-097: Duplicate interview_started integration events under concurrent session creation
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Data integrity / fixed
+- **Where:** Integration events / webhooks; backend/src/models/EmployerIntegrationEvent.model.ts dedupe index (~line 78, not unique); EmployerIntegrationEventService.recordEvent
+- **Detail:** ROOT CAUSE: The index documented as the dedupe key is not unique; deliveries dedupe only per event id. TIMING NOTE: this is a race; its regression test fires the requests concurrently and reproduces it reliably when run on its own, but under a heavily loaded full parallel run it can pass by chance. A passing regression is not proof of a fix: verify the fix removes the race (atomic update or unique index). PHASE 2C FIX: EmployerIntegrationEvent.dedupeKey with a unique partial index {organizationId, dedupeKey} for once-per-record events; duplicate-key is an idempotent hit.
+- **Reproduction:**
+  1. Accept and consent with the token
+  2. Send three POST /session in parallel
+  3. One Interview is created (correct) but three interview_started events are stored and each is delivered to webhooks
+- **Actual:** 3 interview_started events for one session.
+- **Expected:** Exactly one event per (organization, eventType, sourceArtifact).
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-PUB-020`, `TC-INTG-P2CE-001`, `TC-INTG-P2CE-002`, `TC-INTG-P2CE-003`, `TC-INTG-P2CE-004`
+
+### QA-BL-098: AI provider outages return a raw 500 (with the provider message) instead of 502 on assessment and interview-intelligence routes
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Error handling / fixed
+- **Where:** Hiring assessment AI stages; M12 Interview intelligence; HiringQuestionMaterializationService / HiringAnswerEvaluationService (also follow-up plan) propagate AIProviderError; backend/src/middleware/errorHandler.ts (~line 72) hides messages only in production; backend/src/ai/errorClassification.ts:29 (AIProviderError extends Error, not ApiError); backend/src/middleware/errorHandler.ts:69
+- **Detail:** ROOT CAUSE: Reported independently by 2 module groups (G5, H5). These stages do not wrap AIProviderError in ApiError(502). | AIProviderError is not an ApiError, so errorHandler treats it as an unknown server fault (500) and passes the raw message through outside production. The generate() catch blocks in the employer intelligence services mark the row failed and rethrow the provider error unchanged. This affects every employer intelligence generate endpoint (reasoning, confidence, consistency, claim verification, follow-up route, knowledge evaluation, scenario questions and evaluation). PHASE 2C FIX: toClientSafeAIError maps AI provider failures in the hiring/intelligence/coding services to 502 with a fixed message and an AI_* code; provider text is not returned. (503/504 split is a decision item.)
+- **Reproduction:**
+  1. Make the AI provider return an error for the materialization (or evaluation) prompt
+  2. POST /session/questions (public) or POST /applications/:id/interview-session/evaluate
+  3. Response is 500 containing "OpenAI API error: 400 ..."
+  4. Company org owner; hiring interview with answered and evaluated questions
+  5. OpenAI chat completion fails (connection error)
+  6. POST /api/v1/organizations/:organizationId/interviews/:interviewId/questions/0/reasoning-signals/generate
+- **Actual:** [G5] HTTP 500 with provider detail (outside production). | [H5] HTTP 500 {success:false,error:'Internal Server Error',message:'OpenAI API error: Connection error.'}. The reasoning-signal row is correctly left 'failed' (no partial write). The same unmapped AIProviderError also turns an embedding outage during knowledge retrieval (POST .../knowledge-retrieval/search) into a raw 500.
+- **Expected:** Safe 502 like screening/blueprint, no provider detail, status failed and retry possible (retry already works).
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-ASMT-041`, `TC-OIV-901`, `TC-PUB-021`, `TC-KB-P2CE-006`, `TC-OIV-P2CE-002`, `TC-AI-P2CE-001`, `TC-AI-P2CE-002`
+
+### QA-BL-099: Validating a disabled integration connection silently re-enables it and resumes outbound webhook deliveries
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Functional / fixed
+- **Where:** M13 Integrations; backend/src/services/EmployerIntegrationConnectionService.ts:178 (status = available ? 'active' : ...)
+- **Detail:** ROOT CAUSE: validateConnection sets status from the probe result unconditionally when available; only the unavailable branch preserves 'disabled'. PHASE 2C FIX: Validation writes health fields separately; status changes are conditional on status != disabled, so a disabled connection stays disabled. PHASE 2D POLICY IMPLEMENTED: the only way to re-enable a disabled integration connection is POST /organizations/:organizationId/integrations/:connectionId/enable (organization:update; refused for suspended/archived organizations). It validates the connection first, re-enables only if it is still disabled at write time (conditional update), and records an OrganizationProvisioningAudit row (action integration_connection_reenabled) with the actor, previous status and validation result for every attempt that reaches the check. Validation alone never re-enables.
+- **Reproduction:**
+  1. Company owner creates a generic webhook with a reachable endpoint
+  2. POST .../integrations/:id/disable -> status disabled
+  3. POST .../integrations/:id/validate
+- **Actual:** 200 with status 'active'; the connection is active again and receives future milestone deliveries, although nobody re-enabled it (the UI shows Validate on disabled connections and has no Enable action).
+- **Expected:** Validation reports availability without changing a disabled connection's status; re-enabling is an explicit action.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-INTG-902`, `TC-INTG-P2CE-005`, `TC-INTG-P2CE-006`
+
+### QA-BL-100: Deactivated (soft-deleted) branches, courses and batches still accept new courses, batches and student enrolments
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Data integrity / fixed
+- **Where:** M07 Institute management; backend/src/services/InstituteStudentService.ts:755 (loadBatchInOrganization), InstituteBatchService.ts:240 (loadCourseInOrganization), InstituteCourseService.ts:189 (assertBranchInOrganization)
+- **Detail:** ROOT CAUSE: Parent lookups filter by organization only, not status. PHASE 2C FIX: A newly assigned parent branch/course/batch must be active (400); re-sending the current parent is still accepted.
+- **Reproduction:**
+  1. DELETE a batch (status becomes inactive), then POST /students with that batchId
+  2. DELETE a course, then POST /batches with that courseId
+  3. DELETE a branch, then POST /courses with that branchId
+- **Actual:** 201 in all three cases; new active children hang off inactive parents.
+- **Expected:** 400 (parent is not active), consistent with 'Template is not active' / 'Student is not active' elsewhere.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-BAT-009`, `TC-CRS-008`, `TC-STU-023`, `TC-INST-P2CD-007`, `TC-INST-P2CD-008`, `TC-INST-P2CD-009`, `TC-INST-P2CD-010`
+
+### QA-BL-101: A linked student's email can be changed to any address while the record stays linked to the original account
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Security / fixed
+- **Where:** M07 Institute management; backend/src/services/InstituteStudentService.ts:410 (updateStudent sets email without checking userId)
+- **Detail:** ROOT CAUSE: The email-match invariant is enforced only in linkUser. PHASE 2C FIX: Changing a linked student's email (other than to the linked account's own email) is 409 STUDENT_LINKED_EMAIL_MISMATCH.
+- **Reproduction:**
+  1. Create a student with the email of an existing account (auto-linked)
+  2. PUT /students/:id with a different email
+- **Actual:** 200; roster email and linked account email now differ, defeating the email-match rule enforced by link-user (identity-linking risk related to QA-BL-046/047).
+- **Expected:** 409 (or the change unlinks the account explicitly); the stored email is unchanged on refusal.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-STU-025`, `TC-INST-P2CD-012`, `TC-INST-P2CD-013`
+
+### QA-BL-122: Concurrent (re)indexing of one knowledge document fails with a raw duplicate-key 409 or a 500 and leaves chunk state dependent on timing
+
+- **Priority / severity:** P2 / Major
+- **Type / status:** Concurrency / fixed
+- **Where:** M13 Knowledge bases; backend/src/services/OrganizationKnowledgeIndexService.ts:indexOneDocument
+- **Detail:** ROOT CAUSE: the rebuild has no claim: deleteMany(chunks) -> insertMany(new chunks, unique {organizationId, documentId, chunkIndex}) -> per-chunk save. A second request interleaving with the first either hits the unique index (409 DUPLICATE_RECORD) or deletes the chunks the first is still saving (DocumentNotFoundError -> 500). Found as an intermittent failure of TC-KB-113 in Phase 2B regression run 2 (passed in run 1); TC-KB-113 is therefore FLAKY until this is fixed (linked, not quarantined or weakened). Deterministic regression: TC-KB-904. Outside the Phase 2B scope; assigned to Phase 2C. PHASE 2C FIX: Atomic indexing claim on the document (indexStatus processing, indexingClaimId, 10-minute lease renewed per batch); concurrent requests get 409 'already in progress'; expired or legacy claims are reclaimable; chunk replacement and rollup are conditional on the claim.
+- **Reproduction:**
+  1. Create a knowledge document
+  2. POST .../documents/:id/index twice at the same time
+- **Actual:** One 200 and one 409 DUPLICATE_RECORD or 500.
+- **Expected:** Both succeed, or the second is refused with a clear "indexing already in progress" 409; one consistent chunk set.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-KB-904`, `TC-KB-113`, `TC-KB-P2CE-001`, `TC-KB-P2CE-002`, `TC-KB-P2CE-003`, `TC-KB-P2CE-004`, `TC-KB-P2CE-005`
+
+### QA-BL-124: An answer that takes over a completed claim can be applied to the next question
+
+- **Priority / severity:** P2 / Major
+- **Type / status:** Concurrency / fixed
+- **Where:** M02 Practice interview; backend/src/services/InterviewAnswerOrchestratorService.ts
+- **Detail:** A request taking over a completed answer claim called submitAnswer without checking the current question. PHASE 2C FIX: submitAnswer takes expectedQuestionNumber and answers 409 INTERVIEW_QUESTION_STALE when the interview has moved on. Related: QA-BL-106.
+- **Reproduction:**
+  1. Submit the same answer twice so the second takes over after the first completed
+- **Actual:** The stale answer is stored against the next question
+- **Expected:** 409 INTERVIEW_QUESTION_STALE
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-IV-ANS-030`
+
+### QA-BL-126: Inline first email send can be claimed and sent again by the retry worker
+
+- **Priority / severity:** P2 / Major
+- **Type / status:** Concurrency / fixed
+- **Where:** M18 Platform and operations; backend/src/services/TransactionalEmailService.ts
+- **Detail:** The inline send created a queued delivery without nextAttemptAt, which matches the retry worker query, so a tick could send it again while the inline send was in flight. PHASE 2C FIX: inline sends are created already claimed (sending + lease). Related: QA-BL-070.
+- **Reproduction:**
+  1. Send an email while the retry worker ticks
+- **Actual:** Possible duplicate send (only the provider idempotency key prevented it)
+- **Expected:** One send
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-OPS-EML-032`
+
+### QA-BL-130: Assessments already in progress when an organization is suspended continue to completion
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Security / fixed
+- **Where:** M15 Public candidate assessment; backend/src/services/PublicEmployerInterviewInvitationService.ts
+- **Detail:** QA-BL-016 now blocks only the start of a new assessment. A candidate who already accepted and started can still answer, run scenarios and coding, send proctoring events and complete; public hiring assessments consume no organization credits today, and AI evaluation of the answers still runs at platform cost while the organization is suspended. RECOMMENDED HANDLING (needs approval): let in-progress sessions finish within their existing expiry (the candidate is not at fault and has invested time), but hold AI evaluation and report release until the organization is reactivated, and show recruiters the held state; alternatively freeze immediately with a candidate-safe message and an automatic resume on reactivation. Do not delete or expire candidate work on suspension. QA-6B FIX: an assessment started before suspension may still submit answers; answers are saved without AI and the interview carries an explicit, queryable evaluationHold {status held|releasing|released, reason organization_suspended|organization_archived, holdId}. Report status is 'held' and the student sees 'Results pending'. New starts stay refused. Reactivation enqueues one INTERVIEW_HELD_EVALUATION_RELEASE job per held interview (idempotency key per holdId); the release claims held->releasing atomically, evaluates each unevaluated answer once and generates the report once (report views also self-heal the enqueue). Archived institutes are never released (archived is terminal; reactivation of archived is refused), so their work stays held. Hiring assessments have no automatic AI; their recruiter-triggered evaluation is refused while suspended. QA-6C verification: repeated suspend/reactivate cycles never double-evaluate; a release run after archiving makes no AI call; a dead-lettered release is recovered by Super Admin job retry (no automatic re-run on report views, so no repeated paid AI calls) (TC-QA6C-OPS-022..024).
+- **Expected:** Product owner chooses the handling; tests pin it.
+- **Test cases:** `TC-QA6B-SUS-001`, `TC-QA6B-SUS-002`, `TC-QA6B-SUS-003`, `TC-QA6B-SUS-010`, `TC-QA6B-SUS-011`, `TC-QA6B-SUS-012`, `TC-QA6B-SUS-013`, `TC-QA6B-SUS-020`, `TC-QA6B-SUS-030`, `TC-QA6B-SUS-031`, `TC-QA6C-OPS-022`, `TC-QA6C-OPS-023`, `TC-QA6C-OPS-024`
+
+### QA-BL-134: Super Admin credit adjustment: a reused key with a different amount returns 200 with the original transaction, and audit rows are written after the ledger
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Defect / fixed
+- **Where:** M14 Organization billing; backend/src/services/BillingAdminService.ts adjustOrganizationCredits; OrganizationInterviewCreditService.claimIdempotencyKey; InstituteInterviewCreditController
+- **Detail:** Found by the Phase 2D code review of the QA-BL-018 workflow. A replay with the same idempotency key but a different amount answers 200 with the first transaction, so the admin believes the new amount was applied. The FinancialAdjustmentAudit row is written after the ledger mutation without atomicity, so a crash in between leaves an unaudited credit change unless the client retries. PHASE 2D FIX: a reused adjustment key with a different amount, or on another organization, is 409 IDEMPOTENCY_KEY_CONFLICT (identical replay stays 200); the legacy grant does the same. The FinancialAdjustmentAudit row is written as pending before the ledger change and completed after it; a retry completes a pending row; a pending row with no ledger change is removed; financialReconciliationReport lists pending rows older than 5 minutes (pendingFinancialAudits, with ledgerChangeApplied).
+- **Expected:** Different amount on a reused key is 409; the audit row exists before the ledger change and is finalized after it
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-ORG-CRADJ-P2D-001`, `TC-ORG-CRADJ-P2D-002`, `TC-ORG-CRADJ-P2D-003`, `TC-ORG-CRADJ-P2D-004`, `TC-ORG-CRADJ-P2D-005`
+
+### QA-BL-136: Closed-job freeze incomplete: JD analysis, skills, competencies and intelligence finalize (paid AI calls), hiring team and workflow rules still change a closed job
+
+- **Priority / severity:** P2 / Major
+- **Type / status:** Defect / fixed
+- **Where:** M09 Employer jobs and job descriptions; EmployerJobDescriptionAnalysisService, EmployerJobDescriptionSkillsService, EmployerJobDescriptionCompetencyService, EmployerJobIntelligenceSnapshotService, EmployerJobHiringTeamService, EmployerHiringWorkflowRuleService
+- **Detail:** Found by the Phase 2D code review of QA-BL-110: these guards check ARCHIVED only. PHASE 2D FIX: JD analysis, skills extraction, competency generation, intelligence finalize (all before any AI call), hiring-team changes and workflow rule create/update return 409 JOB_CLOSED on a closed job. Archiving a workflow rule stays allowed so automation can be switched off for applications still moving (decision noted). A close landing during an in-flight AI call can still persist that one result.
+- **Expected:** 409 JOB_CLOSED before any AI call or mutation on a closed job
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-EMP-P2D-RF-004`, `TC-EMP-P2D-RF-005`, `TC-EMP-P2D-RF-006`
+
+### QA-BL-137: An anonymized candidate can still be edited, and a repeated privacy deletion skips identifiers re-added afterwards
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Data integrity / fixed
+- **Where:** M10 Employer candidates; EmployerCandidateService.updateCandidate; CandidateAnonymizationService
+- **Detail:** Found by the Phase 2D code review of QA-BL-128: with anonymizedAt deciding the state, personal data re-added after anonymization is reported as anonymized: true and a second deletion skips the row's current identifiers when redacting related records. PHASE 2D FIX: updating an anonymized candidate returns 409 CANDIDATE_ANONYMIZED (explicit anonymizedAt or full legacy evidence). The anonymization sweep always includes the row's current non-placeholder identifiers. Other write paths (resume upload, re-parse, people import) are not yet refused on anonymized rows: follow-up noted in QA-BL-139.
+- **Expected:** Updates to an anonymized candidate are refused (409); the sweep always redacts the row's current non-placeholder identifiers
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-EMP-P2D-RF-007`, `TC-EMP-P2D-RF-008`
+
+### QA-BL-139: Policy follow-ups from the Phase 2D review that need product decisions
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Defect / fixed
+- **Where:** Several; See detail
+- **Detail:** (1) Organization and assessment invitations to a reused address now held by a NEW live account stay suppressed by the old deletion suppression (transactional_service category): confirm, or let a live account lift it for invitations too; ACCOUNT_SETUP counts as essential although an organization triggers it. (2) After 5 failed report generations the report is terminal with no manual retry; legacy EVALUATED interviews without a report show pending: decide who may reset it. (3) A disabled integration can be bypassed by creating a new connection with the same configuration (unaudited); providers reporting not_configured or provider_not_implemented can never be re-enabled. (4) Calendar events and their ICS file (organization:view) expose application, job and schedule (no contact details) to members; interview integrity and cross-assessment intelligence are on analytics:view rather than candidates:view (no role leaks today). (5) Institute student records and trainer reports are open to institute members: decide whether the candidate-data policy covers students. (6) The legacy organization credit grant route does not require a reason. (7) Anonymized candidates: resume upload, re-parse and people import may still write personal data onto an anonymized row (updateCandidate is refused). (8) Workflow rules still accept create/edit on archived jobs; archiving a rule on a closed job stays allowed. (9) The collaborator picker lists members who would now be refused (UI should filter). QA-5C FIX (item 7 only): resume upload (EmployerCandidateResumeService.uploadResume) and resume re-parse (EmployerCandidateResumeAnalysisService.analyzeCurrentResume) on an anonymized candidate (isAnonymizedCandidate: anonymizedAt or full legacy evidence) are refused with 409 CANDIDATE_ANONYMIZED, the code updateCandidate uses, before any file is stored, downloaded or sent to AI. Employer people import classifies a row matching an anonymized candidate as conflict with reason "This candidate has been anonymized and cannot be re-imported" (reported in preview and commit results) and never updates it or creates a row for it. No other path writes personal fields onto EmployerCandidate (createCandidate rejects reserved placeholder domains; status changes, job applications and invitations write no personal fields onto the candidate row; not changed). Reads stay allowed. Tests TC-QA5C-CAN-001..008. Items 1-6, 8 and 9 untouched and still need product decisions. QA-6B (Y1, items 3, 4, 8, 9): item 8 FIXED - workflow rule create/update on an archived job are refused 409 JOB_ARCHIVED (closed jobs were already refused with JOB_CLOSED); archiving a rule stays allowed; job detail hides Create Rule/Edit on closed and archived jobs. Item 9 VERIFIED already fixed by QA-BL-135 (collaborator picker filters to candidate-access roles, TC-FE-HIRE-084; backend assignment refuses 400); the backend availableMembers list still returns all members (UI-only filter, no data exposure beyond member names). Item 3 moved to QA-BL-420 and item 4 to QA-BL-421 (decision-needed). QA-6B RESOLUTION (all nine items reviewed): (1) defect fixed as QA-BL-430, policy split to QA-BL-431 (decision-needed); (2) defect fixed as QA-BL-432, manual retry split to QA-BL-433 (decision-needed); (3) split to QA-BL-420 (decision-needed); (4) split to QA-BL-421 (decision-needed); (5) split to QA-BL-434 (decision-needed); (6) split to QA-BL-435 (decision-needed); (7) fixed in QA-5C; (8) fixed in QA-6B (409 JOB_ARCHIVED for workflow rules on archived jobs); (9) already fixed by QA-BL-135. This umbrella item is closed; the open decisions are tracked by the split items.
+- **Expected:** Product owner decides each item; tests pin the decisions.
+- **Recommended fix:** See detail.
+- **Test cases:** `TC-QA5C-CAN-001`, `TC-QA5C-CAN-002`, `TC-QA5C-CAN-003`, `TC-QA5C-CAN-004`, `TC-QA5C-CAN-005`, `TC-QA5C-CAN-006`, `TC-QA5C-CAN-007`, `TC-QA5C-CAN-008`, `TC-QA6B-E139-001`, `TC-QA6B-E139-002`, `TC-QA6B-E139-003`, `TC-QA6B-E139-010`
+
+### QA-BL-143: Auth forms show a bare "Validation Error" instead of the backend field reason
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Error handling / UX / fixed
+- **Where:** M01 Authentication (register, forgot password, reset password); frontend/src/pages/RegisterPage.tsx (via AuthContext.register), ForgotPasswordPage.tsx handleSubmit, ResetPasswordPage.tsx handleSubmit
+- **Detail:** The backend validate middleware answers 400 { message: "Validation Error", errors: [{ field, message }] }. The three auth forms show only response.data.message, so the reason in errors[] is never displayed. Inputs that pass the browser checks but fail the backend reach this path: an email such as "a@b" (valid for <input type=email>, rejected by express-validator isEmail) and passwords longer than 128 characters (the frontend has no maximum). QA-3A FIX: Auth forms now show the backend field messages through the shared getApiErrorMessage/getValidationErrorMessages helpers (frontend/src/utils/apiErrorMessage.ts) instead of a bare "Validation Error".
+- **Reproduction:**
+  1. Open /forgot-password as a guest.
+  2. Enter "a@b" and press "Send Reset Instructions".
+  3. Backend answers 400 Validation Error with errors[0].message "Please provide a valid email".
+  4. Same for /register or /reset-password/:token with a 129-character password.
+- **Actual:** The alert reads only "Validation Error".
+- **Expected:** The alert shows the field reason, e.g. "Please provide a valid email" or "Password must be between 8 and 128 characters" (or the frontend validates the same limits before submitting).
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FE-AUTH-032`, `TC-FE-AUTH-046`, `TC-FE-AUTH-057`
+
+### QA-BL-144: Opening the verify-email link while signed in does not refresh the user, so the "verify your email" banner stays
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** State / fixed
+- **Where:** M01 Email verification; frontend/src/pages/VerifyEmailPage.tsx verify effect (deps [token], reads isAuthenticated from the first render)
+- **Detail:** The verification effect runs once on mount, when AuthContext is still checking the session (isAuthenticated=false), and it captures that value. After a successful verification it therefore never calls refreshUser(). If the bootstrap /auth/me answered before the verification write, the signed-in user keeps isVerified=false in memory and the UnverifiedEmailBanner keeps asking to verify until a full reload. The page itself does switch to "Go to Dashboard", which then shows the stale banner. QA-3A FIX: VerifyEmailPage refreshes the signed-in user in a separate effect after a successful verification, so the banner and profile update without a reload.
+- **Reproduction:**
+  1. Sign in as an unverified user (token stored).
+  2. Open /verify-email/<valid token> in the same browser.
+  3. The /auth/me bootstrap answers before the verification completes (normal: a read vs a write).
+  4. Page shows "Email verified!"; the UnverifiedEmailBanner (rendered on every authenticated page) still says "Please verify your email".
+- **Actual:** Banner keeps showing "Please verify your email to unlock all EnterSkill features." after verification.
+- **Expected:** After a successful verification for a signed-in user, the user is refreshed and the banner disappears.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FE-AUTH-067`
+
+### QA-BL-145: The remembered active organization is wiped on every page load, so multi-organization users always land in the first organization
+
+- **Priority / severity:** P2 / Major
+- **Type / status:** State / fixed
+- **Where:** M06 Organizations / M19 navigation (OrganizationContext); frontend/src/contexts/OrganizationContext.tsx useEffect([isAuthenticated]) signed-out branch -> clearActive() -> localStorage.removeItem("activeOrganizationId")
+- **Detail:** On load AuthContext is still verifying the stored token, so isAuthenticated is false on the first render. OrganizationProvider's effect treats that as "logged out" and calls clearActive(), which deletes activeOrganizationId from localStorage. When the session check finishes, initialize() finds no stored id and activates the first accessible organization. The documented behaviour ("stored activeOrganizationId honoured when accessible") never happens. A user who switched to organization B is moved back to organization A on every reload or new tab, while a deep link such as /organizations/B/... keeps B in the URL: sidebar links, permissions and the header switcher then describe organization A. QA-3A FIX: OrganizationContext resets only when the auth check has finished and the user is signed out (!isAuthenticated && !authLoading); the stored id is still validated against GET /organizations, so no permission check is bypassed.
+- **Reproduction:**
+  1. Sign in as a user with two organizations (e.g. owner of company A, trainer in institute B).
+  2. Switch to institute B with the organization switcher (localStorage activeOrganizationId = B).
+  3. Reload the page.
+- **Actual:** Organization A (the first one) is active again; activeOrganizationId in localStorage is A.
+- **Expected:** Institute B (still accessible) is restored as the active organization with its role (trainer) and navigation.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FE-NAV-061`
+
+### QA-BL-151: Settings password and delete-account inputs have no accessible name (labels not associated)
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Accessibility / fixed
+- **Where:** M01/M05 Settings - Security (Change Password) and Privacy (Delete Account); frontend/src/pages/SettingsPage.tsx:370, :381, :393, :528, :539
+- **Detail:** The five <label className="label mb-1 block"> elements have no htmlFor and the inputs have no id or aria-label, so screen readers announce unnamed password fields (WCAG 1.3.1 / 4.1.2). OrganizationsAdminPage uses htmlFor/id correctly. QA-3A FIX: Settings password and delete-account inputs have htmlFor/id label associations.
+- **Reproduction:**
+  1. Sign in and open /settings
+  2. Inspect the Change Password form, or query getByLabelText('Current Password')
+  3. Click 'Delete My Account' and inspect its form
+- **Actual:** No input is associated with 'Current Password', 'New Password', 'Confirm New Password' or 'Type DELETE to confirm'.
+- **Expected:** Each input is labelled by its visible label (htmlFor/id).
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FE-ACCT-046`, `TC-FE-ACCT-047`
+
+### QA-BL-152: Super Admin load-error banner is never cleared and stays on every tab
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Functional defect (error state) / fixed
+- **Where:** M17 Super Admin - AdminDashboard; frontend/src/pages/AdminDashboard.tsx:162 (error state; setError is only ever called with a message, never reset)
+- **Detail:** All eight fetchers call setError(message) on failure but nothing resets it on a new load, success, or tab change. After one failed load the red alert persists above every other tab even when their data loads. QA-3A FIX: All admin tab loads go through runLoad, which clears the page error at the start and applies only the newest request (request counter).
+- **Reproduction:**
+  1. Sign in as Super Admin and open /admin
+  2. Make GET /admin/users fail (e.g. 500) and open the Users tab
+  3. Open the Interviews tab (loads successfully)
+- **Actual:** Interviews are listed under the stale 'User directory unavailable' alert.
+- **Expected:** The error banner reflects only the current load: it is cleared when a new load starts or succeeds, or on tab change.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FE-ADM-070`
+
+### QA-BL-153: Contract value (Rs) field rejects paise, so a contract with a non-whole rupee value cannot be created
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Validation defect / fixed
+- **Where:** M14 Organization billing - Super Admin Organizations > Manage > New Contract; frontend/src/pages/OrganizationsAdminPage.tsx:844 (input id=contract-value: type=number min=0, no step)
+- **Detail:** Without step, the browser's default step is 1, so 1250.50 is a step mismatch and native validation blocks the submit, although handleCreateContract converts rupees to paise (x100, rounded) and the sibling payment Amount field uses step=0.01. QA-3A FIX: Contract Value input accepts paise (step="0.01"); the existing x100 rounding sends 125050 for 1250.50.
+- **Reproduction:**
+  1. Sign in as Super Admin, open /admin/organizations
+  2. Manage an organization, click New Contract
+  3. Enter a start date and Contract Value 1250.50, click Create Contract (draft)
+- **Actual:** The browser rejects the value (validity.stepMismatch) and no request is sent.
+- **Expected:** The value is accepted and sent as contractValueInrPaise 125050.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FE-ADM-071`
+
+### QA-BL-154: Super Admin email template-code filter is not URL-encoded (query parameter injection)
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Functional defect (request construction) / fixed
+- **Where:** M17 Super Admin - AdminDashboard Email tab; frontend/src/pages/AdminDashboard.tsx:424
+- **Detail:** The query string is concatenated with the raw template code. '+' becomes a space, and '&status=sent' injects a status filter. Same class as UI-7 QA-BL-023, which was fixed only for the user search. QA-3A FIX: All admin list queries use axios params, so values are URL-encoded; empty filters are still omitted.
+- **Reproduction:**
+  1. Open /admin as Super Admin, Email tab
+  2. Enter 'org+invite&status=sent' in Template code
+- **Actual:** The server receives templateCode='org invite' and status='sent'.
+- **Expected:** templateCode='org+invite&status=sent' and no status parameter.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FE-ADM-072`
+
+### QA-BL-157: Pricing allows a second checkout while one is in flight and re-enables the first plan's button
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Functional defect (double submit) / fixed
+- **Where:** M04 Subscription, credits and B2C billing - PricingPage; frontend/src/pages/PricingPage.tsx:84 (single processingCode), :301, :307, :342 (each button disabled only for its own code)
+- **Detail:** Only the clicked card is disabled. Clicking another plan or a credit pack during a pending checkout starts a second checkout and replaces processingCode, which re-enables the first button while its order/popup/verify is still in progress. A second click on it creates another payment order with a new idempotency key. QA-3A FIX: One in-flight guard (ref + state) for checkout, downgrade and cancel-scheduled-change; all billing buttons are disabled while an action is in flight.
+- **Reproduction:**
+  1. Open /pricing on the Free plan
+  2. Click 'Upgrade to Pro' while the checkout request is slow
+  3. Click 'Upgrade to Premium' or 'Buy Now'
+- **Actual:** A second checkout request is sent and 'Upgrade to Pro' becomes clickable again.
+- **Expected:** While any checkout or plan change is in progress, other purchase buttons are disabled and the in-flight button stays disabled.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FE-BILL-055`
+
+### QA-BL-159: Clearing an optional field on organization profile, job, candidate or trainer edit is silently ignored (blank values are dropped from the update)
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Functional / fixed
+- **Where:** M06 organization profile; M09 job edit; M10 candidate edit; M07 Institute management - Trainer detail, Profile; frontend/src/pages/OrganizationProfilePage.tsx (handleSave); frontend/src/pages/employer/jobFormUtils.ts (jobFormToPayload, used by EmployerJobDetailPage edit); frontend/src/pages/employer/candidateFormUtils.ts (candidateFormToPayload, used by EmployerCandidateDetailPage edit) || ALSO (WS6): frontend/src/pages/institute/InstituteTrainerDetailPage.tsx handleSave (~lines 110-125): employeeCode/designation/department/bio sent as `value || undefined`, specialization as undefined when empty
+- **Detail:** Blank optional fields are mapped to undefined, which JSON.stringify drops, so the PUT body never names the field. The backend only updates fields that are present and accepts '' to clear them (OrganizationService.updateOrganizationTrusted, EmployerJobService.updateJob, EmployerCandidateService.updateCandidate). So the old value stays, but the page shows a success message. A blank contactEmail sent as '' would also need the backend's optional-email rule to allow ''. This has the same root cause as QA-BL-WS6-02 (trainer profile). Also found independently by WS6: Blank fields are dropped from the JSON, and the backend PUT merges only the provided keys, so the old value is kept and reappears after save. If every field is cleared the body is {} and the API rejects it with 400 'At least one field is required'. The backend (InstituteTrainerService.updateTrainerProfile) supports clearing a field sent as '' or []. QA-3A FIX: Edit payloads send empty strings for cleared text fields (organization profile, job, candidate, trainer). Backend validators for contactEmail, applicationDeadline and candidate linkedin/portfolio/github URLs now accept an empty string as "clear" (services already stored it as unset); invalid non-empty values, null and non-strings are still refused. Numeric and enum fields remain unclearable pending a business decision (see Open decisions). QA-5 follow-up (optional numbers/selections): on the job, candidate and company-profile edit endpoints null is now the explicit clear value for optional numeric and enum fields (job workplaceType, employmentType, experienceMin/MaxYears, openings, salaryMin/Max; candidate totalExperienceYears, noticePeriodDays, currentSalary, expectedSalary; company companySize, establishedYear). Update validators accept null only for these; create still refuses null; mandatory title/firstName/lastName/email/source still refused when cleared. Frontend edit payloads send null for cleared numbers/selections; job deadline and candidate URLs now send '' too.
+- **Reproduction:**
+  1. Sign in as a company owner and open /organizations/:id/profile for an organization that has a description.
+  2. Click Edit, clear Description and click Save Changes.
+  3. Inspect the PUT /organizations/:id body (or reload the page).
+- **Actual:** The PUT body has no description key. The description is not cleared and returns on reload. The same happens when clearing a job's Department or a candidate's Headline on their edit forms.
+- **Expected:** The PUT body names the cleared field with a clearing value ('' or null), and the field is removed.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FE-EMP-150`, `TC-FE-EMP-151`, `TC-FE-INST-172`, `TC-FE-INST-173`, `TC-FE-ORG-090`, `TC-QA5A-EMP-010`, `TC-QA5A-EMP-011`, `TC-QA5A-EMP-012`, `TC-QA5A-EMP-013`, `TC-QA5A-EMP-020`, `TC-QA5A-EMP-021`, `TC-QA5A-EMP-030`, `TC-QA5A-EMP-032`, `TC-QA5A-EMP-054`, `TC-QA5A-EMP-055`, `TC-QA5A-EMP-056`
+
+### QA-BL-164: Public invitation: a failed consent-disclosure load is hidden and 'Prepare Interview' is offered without consent
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Error handling / fixed
+- **Where:** M15 public candidate assessment (PR-PRIVACY-4 consent); frontend/src/pages/EmployerInterviewInvitePage.tsx (consent branch: consentError is only rendered inside the 'consentDisclosure && !alreadyConsented' block)
+- **Detail:** If GET /public/employer-interview-invitations/:token/consent fails, consentDisclosure stays null. The render then falls through to the Prepare Interview button, and the error is never displayed. The backend still refuses to prepare a session without consent, so the candidate gets a confusing server error and has no way to reload the disclosure. Consent is not bypassed server-side; this is a UI gating and error-display defect. QA-3A FIX: A failed consent-disclosure load shows the error with Try Again; Prepare Interview appears only after consent is recorded.
+- **Reproduction:**
+  1. Open an accepted invitation link with no prepared session.
+  2. Make GET .../consent fail (500).
+- **Actual:** No error is shown, and 'Prepare Interview' is offered.
+- **Expected:** The disclosure load error is shown with a retry, and Prepare Interview is not offered until consent is recorded.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FE-PUB-032`
+
+### QA-BL-168: Coding question editor offers editing of a draft to roles that cannot save it (plain member; any role in an archived organization)
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Permission/UI gating defect / fixed
+- **Where:** M12 Coding questions - EmployerCodingQuestionDetailPage; frontend/src/pages/employer/EmployerCodingQuestionDetailPage.tsx (editability derived from question status only, not from interviews:manage / archived organization)
+- **Detail:** For a draft question the page renders enabled fields, Save Changes, Add Test Case and Remove for ORG_MEMBER (no interviews:manage) and for the owner of an archived organization. The backend refuses every one of those writes (PATCH /coding-questions/:id, POST/DELETE test-cases require INTERVIEWS_MANAGE and a non-archived organization; backend/src/routes/organization.routes.ts ~4275-4380), so the user can fill in a form that can never be saved. The list page already hides Create for these roles (TC-FE-CODE-006, TC-FE-CODE-012). QA-3A FIX: canEdit = interviews:manage && organization not archived && draft drives every editor control on the coding question page.
+- **Reproduction:**
+  1. Sign in as ORG_MEMBER (or as owner of an archived company)
+  2. Open /organizations/:org/employer/coding-questions/:id for a draft question
+- **Actual:** Editable inputs with Save Changes, Add Test Case and Remove buttons.
+- **Expected:** Read-only view (disabled fields, no save/add/remove/mark-ready/archive) as for a ready question.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FE-CODE-028`, `TC-FE-CODE-029`
+
+### QA-BL-169: Finalization checklist stays stale after "Mark as Reviewed" - Finalize remains disabled until a page reload
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Functional defect (stale state) / fixed
+- **Where:** M11 Applications and hiring assessments - EmployerApplicationDetailPage, Employer Review / Assessment Finalization; frontend/src/pages/employer/EmployerApplicationDetailPage.tsx:2899 handleSaveReview (does not call fetchFinalization)
+- **Detail:** The backend derives `currentUserReviewed` and `canFinalize` from the reviewer's saved review (backend/src/services/EmployerHiringAssessmentFinalizationService.ts buildChecklist). handleSaveReview only stores the returned review summary; the finalization effect depends on isReportCompleted, which does not change, so the checklist is never re-read. The button flips to "Update Review" while the checklist still says "Your review completed (not yet)" and Finalize Assessment Package remains disabled. QA-3A FIX: After a successful review save on a completed report the finalization checklist is re-read.
+- **Reproduction:**
+  1. Sign in as COMPANY_OWNER; open an application whose interview has a completed hiring report and no review by you
+  2. In Employer Review click Mark as Reviewed
+  3. Look at the Assessment Finalization checklist and the Finalize button
+- **Actual:** "Your review completed (not yet)" and Finalize disabled until the page is reloaded.
+- **Expected:** Checklist shows "Your review completed (done)" and Finalize becomes enabled when the backend reports canFinalize.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FE-HIRE-094`
+
+### QA-BL-173: Trainer invitation Resend failures are unhandled and Revoke failures replace the trainer list with a load error
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Error handling defect / fixed
+- **Where:** M07 Institute management - Trainers page, Invitations; frontend/src/pages/institute/InstituteTrainersPage.tsx: Resend onClick `instituteApi.resendTrainerInvitation(...).then(fetchPendingInvitations)` (~line 279, no catch); handleRevokeInvitation (~line 122) calls setError(...)
+- **Detail:** A failed resend (e.g. 429 rate limit) becomes an unhandled promise rejection and the user sees nothing. A failed revoke (e.g. invitation already accepted) is written to the page-level error state, which swaps the whole trainer table for "Couldn't load trainers" with the revoke message. QA-3A FIX: Trainer invitation Resend has error handling; Resend/Revoke failures use a separate inline invitationActionError and the trainer list stays.
+- **Reproduction:**
+  1. Sign in as an institute owner with a pending trainer invitation
+  2. Click Resend while the API answers with an error (e.g. 429)
+  3. Click Revoke while the API answers with an error (e.g. 409)
+- **Actual:** Resend: no feedback, unhandled rejection in the console. Revoke: the trainer list disappears behind "Couldn't load trainers".
+- **Expected:** Both show the server message as an inline action error while the trainer list and invitations stay visible.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FE-INST-176`, `TC-FE-INST-177`
+
+### QA-BL-191: Report "Your next steps" step labels fail colour contrast in the light theme
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Accessibility / fixed
+- **Where:** M02 Practice interview (B2C); frontend/src/pages/ReportDashboard.tsx (Next Steps card, "Step N" label)
+- **Detail:** "Step 1", "Step 2"... use text-accent (#F2A93B amber) on a white/10 tile over the primary teal card. The contrast is below 4.5:1 for 12px bold text. axe: color-contrast (serious). Fixed with the existing accent-soft token (#FDF1DC), which keeps the warm accent and passes AA in both themes.
+- **Reproduction:**
+  1. Open /report/:interviewId for an evaluated interview with nextSteps (light theme).
+  2. Run axe, or inspect the "Step 1" label in the "Your next N steps" card.
+- **Actual:** color-contrast violation on both "Step N" labels (2 nodes).
+- **Expected:** Step labels meet WCAG AA 4.5:1.
+- **Recommended fix:** Implemented: text-accent -> text-accent-soft.
+- **Evidence:** qa/ui/defects-evidence/QA-BL-191.png
+- **Test cases:** `TC-UI-IND-013`
+
+### QA-BL-193: Horizontally scrollable tables cannot be scrolled with the keyboard on phones
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Accessibility / fixed
+- **Where:** M02 Practice interview (B2C), M04 Subscription, credits and B2C billing; frontend/src/pages/ReportDashboard.tsx (key-point comparison and AI cost tables), CreditHistoryPage.tsx, BillingHistoryPage.tsx
+- **Detail:** At 360 and 390 px the tables overflow inside overflow-x-auto wrappers that are not focusable, so keyboard users cannot reach the hidden columns. axe: scrollable-region-focusable (serious) on the report Question Analysis tab and on Credit History. Fixed with the pattern AdminDashboard already uses: tabIndex={0} role="region" and a descriptive aria-label. The global :focus-visible style draws the focus ring.
+- **Reproduction:**
+  1. At 390 px, open /report/:interviewId and select "Question Analysis", or open /account/credits.
+  2. Run axe, or Tab through the page and try to scroll the table horizontally.
+- **Actual:** The table cannot be scrolled with the keyboard; axe reports scrollable-region-focusable.
+- **Expected:** Each scrollable table region is focusable, named and scrollable with the arrow keys.
+- **Recommended fix:** Implemented (see detail).
+- **Evidence:** qa/ui/defects-evidence/QA-BL-193.png
+- **Test cases:** `TC-UI-IND-014`, `TC-UI-IND-027`, `TC-UI-IND-029`
+
+### QA-BL-194: Report "Key Points Expected" box stays light in the dark theme (unreadable text)
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Accessibility / fixed
+- **Where:** M02 Practice interview (B2C); frontend/src/pages/ReportDashboard.tsx (Question Analysis, Key Points Expected box)
+- **Detail:** The box uses bg-emerald-50/60 and border-emerald-100 with no dark variant, while its text switches to the light dark-theme colour, so the expected points are pale on pale. axe: color-contrast (serious), 2 nodes, dark theme at 390, 768 and 1440 px. Fixed with the success-tint tokens the design system already uses for dark badges and alerts (dark:bg-future-success/10, dark:border-future-success/30).
+- **Reproduction:**
+  1. Switch to the dark theme.
+  2. Open /report/:interviewId and select "Question Analysis" for a question with expectedPoints.
+- **Actual:** Expected-point text has a contrast ratio well below 4.5:1 on the light emerald box.
+- **Expected:** The box uses the dark success tint and the text meets WCAG AA.
+- **Recommended fix:** Implemented (see detail).
+- **Evidence:** qa/ui/defects-evidence/QA-BL-194.png
+- **Test cases:** `TC-UI-IND-014`
+
+### QA-BL-210: Horizontally scrolling admin and members tables could not be reached or scrolled with the keyboard
+
+- **Priority / severity:** P2 / Medium
+- **Type / status:** Accessibility / fixed
+- **Where:** Super Admin dashboard, Super Admin organizations, organization members; frontend/src/pages/AdminDashboard.tsx (8 table wrappers), frontend/src/pages/OrganizationsAdminPage.tsx (3), frontend/src/pages/OrganizationMembersPage.tsx (2)
+- **Detail:** Each data table sits in a div.overflow-x-auto. At phone widths the table is wider than the viewport, so the wrapper scrolls, but it was not focusable and had no name: keyboard-only users could not scroll to the hidden columns (Status, Actions). axe-core reported scrollable-region-focusable (serious, WCAG 2.1.1) on the recent interviews, users, interviews, payments, jobs, privacy, email and storage tables, the organizations, contracts and manual payments tables, and the members and invitations tables.
+- **Reproduction:**
+  1. Sign in as Super Admin and open /admin at 390 px wide.
+  2. Open the Users tab (or Privacy, Email, Storage).
+  3. Press Tab repeatedly: focus jumps over the table, so the clipped Status and Actions columns cannot be scrolled into view without a pointer.
+  4. Run axe: scrollable-region-focusable.
+- **Actual:** The scroll container is skipped by keyboard focus; axe scrollable-region-focusable fails at 360 and 390 px.
+- **Expected:** Every scrollable table region can be focused (with a visible focus ring) and scrolled with the arrow keys, and is announced by name.
+- **Recommended fix:** Applied: tabIndex={0}, role="region" and a descriptive aria-label on each overflow-x-auto table wrapper; the global [tabindex]:focus-visible outline in index.css provides the focus indicator.
+- **Evidence:** Playwright @layout runs before the fix: axe scrollable-region-focusable on TC-UI-ADM-001/005/012/013/015/016/019/020/021 at mobile-360 and mobile-390; passing after the fix (qa/reports/ui/results-wsB.json).
+- **Test cases:** `TC-UI-ADM-001`, `TC-UI-ADM-004`, `TC-UI-ADM-005`, `TC-UI-ADM-007`, `TC-UI-ADM-012`, `TC-UI-ADM-013`, `TC-UI-ADM-015`, `TC-UI-ADM-016`, `TC-UI-ADM-017`, `TC-UI-ADM-018`, `TC-UI-ADM-019`, `TC-UI-ADM-020`, `TC-UI-ADM-021`, `TC-UI-ORG-014`, `TC-UI-ORG-015`, `TC-UI-ORG-016`, `TC-UI-ORG-017`, `TC-UI-ORG-018`
+
+### QA-BL-230: Employer filter selects and hiring-team/pipeline selects have no accessible name (select-name)
+
+- **Priority / severity:** P2 / Major
+- **Type / status:** Accessibility / fixed
+- **Where:** M09/M10/M13 employer lists; frontend/src/pages/employer/EmployerJobsPage.tsx, EmployerCandidatesPage.tsx, EmployerRecruitersPage.tsx, EmployerTalentSkillsPage.tsx, EmployerJobDetailPage.tsx
+- **Detail:** Status, workplace, employment, source, evidence-classification and recency filters, the hiring-team role select and the pipeline "Move to..." selects relied on the first option text only; screen readers announce an unnamed combobox. axe select-name (critical) at every width on jobs, candidates, recruiters, talent skills and job detail.
+- **Reproduction:**
+  1. Sign in as a company owner.
+  2. Open /organizations/org-company/employer/jobs (or candidates, recruiters, talent-skills, jobs/job-1).
+  3. Run axe (WCAG 2.2 AA).
+- **Actual:** axe select-name: 1 to 3 unnamed selects per page.
+- **Expected:** Every filter and inline select has an accessible name.
+- **Recommended fix:** Implemented: aria-label on each select (and on the jobs/candidates search inputs).
+- **Evidence:** Pre-fix axe output in the QA-4 wsC run logs; no visual change
+- **Test cases:** `TC-UI-EMP-001`, `TC-UI-EMP-006`, `TC-UI-EMP-010`, `TC-UI-EMP-024`, `TC-UI-EMP-052`
+
+### QA-BL-231: Employer form labels are not associated with their controls (label / select-name)
+
+- **Priority / severity:** P2 / Major
+- **Type / status:** Accessibility / fixed
+- **Where:** M11/M12/M13 employer forms; frontend/src/pages/employer/EmployerApplicationDetailPage.tsx (40 fields), EmployerCodingQuestionDetailPage.tsx, EmployerCodingQuestionsPage.tsx, EmployerIntegrationsPage.tsx, EmployerKnowledgeBasesPage.tsx, EmployerKnowledgeBaseDetailPage.tsx, EmployerJobDescriptionPage.tsx
+- **Detail:** Visual <label className="label"> elements had no htmlFor and the controls no id, so the fields (application source/notes, decision, hiring outcome, communication, scenario, coding question, integration, knowledge base, JD source type) had no programmatic label. File inputs (KB document, people import), coding starter-code textareas and the test-case type select had no name at all. axe label / select-name (critical).
+- **Reproduction:**
+  1. Sign in as a company owner.
+  2. Open /organizations/org-company/employer/applications/app-1 or /coding-questions/cq-1 or /knowledge-base/kb-1.
+  3. Run axe (WCAG 2.2 AA).
+- **Actual:** axe label and select-name violations on the application detail, coding question detail and knowledge base detail.
+- **Expected:** Each form control has a programmatic label.
+- **Recommended fix:** Implemented: htmlFor/id pairs for every visual label followed by its control, aria-label on unlabeled file inputs, starter-code textareas, test-case type and weight.
+- **Evidence:** Pre-fix axe output in the QA-4 wsC run logs; no visual change
+- **Test cases:** `TC-UI-EMP-009`, `TC-UI-EMP-013`, `TC-UI-EMP-017`, `TC-UI-EMP-037`, `TC-UI-EMP-043`
+
+### QA-BL-232: Icon-only close and remove buttons on employer create/edit forms have no accessible name
+
+- **Priority / severity:** P2 / Major
+- **Type / status:** Accessibility / fixed
+- **Where:** M12/M13 coding, knowledge base, integrations; frontend/src/pages/employer/EmployerKnowledgeBasesPage.tsx, EmployerCodingQuestionsPage.tsx, EmployerIntegrationsPage.tsx, EmployerCodingQuestionDetailPage.tsx
+- **Detail:** The X button that closes the Create Knowledge Base, Create Coding Question and Add Integration forms, and the trash buttons that remove a coding example or function parameter, render only an SVG icon. axe button-name (critical); the 16px trash targets were also below 24px.
+- **Reproduction:**
+  1. Sign in as a company owner.
+  2. Open /organizations/org-company/employer/coding-questions and press Create (or open the knowledge base or integrations form, or coding-questions/cq-1).
+  3. Run axe.
+- **Actual:** axe button-name on the close and trash buttons.
+- **Expected:** Each icon button announces its action and is at least 24px.
+- **Recommended fix:** Implemented: aria-label "Close form" / "Remove example N" / "Remove parameter N"; p-1 padding on the trash buttons.
+- **Evidence:** Pre-fix axe output in the QA-4 wsC run logs
+- **Test cases:** `TC-UI-EMP-036`, `TC-UI-EMP-042`, `TC-UI-EMP-043`, `TC-UI-EMP-046`
+
+### QA-BL-233: Horizontally scrollable employer tables cannot be reached by keyboard (scrollable-region-focusable)
+
+- **Priority / severity:** P2 / Major
+- **Type / status:** Accessibility / fixed
+- **Where:** M09-M14 employer tables; frontend/src/pages/employer/* (19 overflow-x-auto table containers)
+- **Detail:** At phone and tablet widths the recruiters, billing purchase history, job ranking/comparison, talent intelligence, integration deliveries and other tables scroll horizontally inside an overflow-x-auto container with no focusable content, so keyboard users cannot scroll to the clipped columns. axe scrollable-region-focusable (serious) on 35 screen/width combinations.
+- **Reproduction:**
+  1. Sign in as a company owner.
+  2. Open /organizations/org-company/employer/recruiters at 390px.
+  3. Run axe; try to scroll the table with the keyboard.
+- **Actual:** The table container is not focusable; columns beyond the viewport cannot be reached by keyboard.
+- **Expected:** Each scrollable table region is focusable, named and shows the focus ring.
+- **Recommended fix:** Implemented: tabIndex=0, role="region" and aria-label on the containers (the global :focus-visible ring applies).
+- **Evidence:** Pre-fix axe output in the QA-4 wsC run logs
+- **Test cases:** `TC-UI-EMP-045`, `TC-UI-EMP-052`, `TC-UI-EMP-056`, `TC-UI-EMP-006`, `TC-UI-EMP-020`
+
+### QA-BL-234: Candidates header actions overflow the page at 768px
+
+- **Priority / severity:** P2 / Major
+- **Type / status:** Responsive / fixed
+- **Where:** M10 candidates; frontend/src/pages/employer/EmployerCandidatesPage.tsx (page header)
+- **Detail:** At 768px the header switches to a row and the "Import File (CSV/XLSX)" and "New Candidate" buttons were shrink-0 in a non-wrapping flex row, pushing "New Candidate" to 644..805px: the page became 805px wide and the button was partly off-screen.
+- **Reproduction:**
+  1. Sign in as a company owner.
+  2. Open /organizations/org-company/employer/candidates at 768x1024.
+  3. Check document scroll width.
+- **Actual:** Page is 805px wide in a 768px viewport; New Candidate is clipped.
+- **Expected:** No horizontal page overflow; both actions fully visible.
+- **Recommended fix:** Implemented: flex-wrap on the action group (shrink-0 removed).
+- **Evidence:** Pre-fix layout output in the QA-4 wsC run logs
+- **Test cases:** `TC-UI-EMP-010`, `TC-UI-EMP-011`, `TC-UI-EMP-012`
+
+### QA-BL-237: Invite Recruiter and people-import modals have no dialog semantics
+
+- **Priority / severity:** P2 / Major
+- **Type / status:** Accessibility / fixed
+- **Where:** M06/M10 recruiters and candidates; frontend/src/pages/employer/EmployerRecruitersPage.tsx (InviteRecruiterModal), EmployerCandidatesPage.tsx (import modal)
+- **Detail:** Both modals were plain divs: no role="dialog", aria-modal or accessible name, so screen readers did not announce a dialog, and focus stayed on the page behind the overlay when Invite Recruiter opened. QA-5 FIX: both modals now use the shared Modal component, adding the previously missing focus trap (Tab/Shift+Tab wrap), Escape/backdrop dismissal that is blocked while a request is in flight, and focus restoration to the opener.
+- **Reproduction:**
+  1. Sign in as a company owner.
+  2. Open /organizations/org-company/employer/recruiters and press Invite Recruiter (or Candidates > Import File).
+  3. Inspect the accessibility tree and the focused element.
+- **Actual:** No dialog role or name; focus remains on the trigger behind the overlay.
+- **Expected:** The modal is announced as a named dialog and focus moves into it.
+- **Recommended fix:** Implemented: role="dialog", aria-modal="true", aria-labelledby the heading; autoFocus on the invite Name field. A full focus trap is not implemented (recommended for the shared modal pattern).
+- **Evidence:** Pre-fix markup; no visual change
+- **Test cases:** `TC-QA5A-SHELL-030`, `TC-QA5A-SHELL-031`, `TC-QA5A-SHELL-032`, `TC-UI-EMP-013`, `TC-UI-EMP-053`
+
+### QA-BL-250: Readiness distribution legend labels overlap their counts at tablet width
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Visual / fixed
+- **Where:** M07 Institute management; frontend/src/components/ReadinessSummary.tsx (legend <ul className="grid grid-cols-2 sm:grid-cols-5">)
+- **Detail:** Found by QA Phase 4 workstream D on the institute placement readiness screen (TC-UI-INST-024) at 768 px. The shared ReadinessSummary legend switched to five columns from the sm breakpoint, which is too narrow inside the tablet content area (sidebar visible), so each level label overflowed its grid cell and drew over the neighbouring count ("0" over "Developing", "1" over "Interview Ready" and "Strong"). The trainer batch readiness page (TC-UI-TRN-015) uses the same component. The automated layout checks compare interactive controls only, so this text overlap was caught by baseline review. QA-4 FIX (coordinator, shared component): legend is grid-cols-2 sm:grid-cols-3 xl:grid-cols-5, items and labels have min-w-0 and the label break-words; 1440 px keeps five columns. Permanent regression assertion expectReadinessLegendClear (qa/ui/support/fixtures/institute-checks.ts) runs in the ready step of TC-UI-INST-024 and TC-UI-TRN-015 at every width: legend items must not intersect, and each label and count must not intersect or spill outside their item. It was verified to fail against the pre-fix classes. The two 768 px baselines that captured the defect were re-recorded.
+- **Reproduction:**
+  1. Sign in as INSTITUTE_OWNER of an institute.
+  2. Open /organizations/<id>/institute/readiness at 768x1024.
+  3. Select a batch that has readiness levels.
+  4. Look at the Readiness distribution legend.
+- **Actual:** Five legend columns about 80 px wide; level labels overflow their cells and overlap the counts of the next level.
+- **Expected:** Every legend label and count is readable, with no text drawing over another item at any width.
+- **Recommended fix:** Fewer columns below xl, min-w-0 on items and break-words on labels (applied).
+- **Evidence:** qa/ui/defects-evidence/QA-BL-250.png (before the fix, 768 px light)
+- **Test cases:** `TC-UI-INST-024`, `TC-UI-TRN-015`
+
+### QA-BL-253: Student roster row checkboxes and the people-import file input are unlabeled
+
+- **Priority / severity:** P2 / Major
+- **Type / status:** Accessibility / fixed
+- **Where:** M07 Institute management; frontend/src/pages/institute/InstituteStudentsPage.tsx (roster table checkbox, PeopleFileImportModal file input)
+- **Detail:** axe "label" (critical): the per-row selection checkboxes of the student roster and the CSV/XLSX file input in the "Import Trainers & Students" dialog had no accessible name. QA-4 FIX: row checkboxes have aria-label "Select <student name>", and the file input has aria-label "People file (CSV or XLSX)".
+- **Reproduction:**
+  1. Sign in as INSTITUTE_OWNER.
+  2. Open /organizations/<id>/institute/students, then choose Import File (CSV/XLSX).
+  3. Run axe.
+- **Actual:** 3 unlabeled checkboxes and 1 unlabeled file input.
+- **Expected:** Each checkbox names its student; the file input is named.
+- **Recommended fix:** aria-label (applied).
+- **Evidence:** axe output of TC-UI-INST-006 and TC-UI-INST-010 in the first QA-4 run.
+- **Test cases:** `TC-UI-INST-006`, `TC-UI-INST-010`
+
+### QA-BL-255: Horizontally scrollable trainer and billing tables cannot be scrolled with the keyboard
+
+- **Priority / severity:** P2 / Major
+- **Type / status:** Accessibility / fixed
+- **Where:** M07 Institute management, M14 Organization billing; frontend/src/pages/institute/InstituteTrainersPage.tsx (trainer table), InstituteBillingPage.tsx (credit transactions and online purchases tables)
+- **Detail:** axe "scrollable-region-focusable" (serious, WCAG 2.1.1) at 360 to 768 px: these tables scroll horizontally inside an overflow-x-auto wrapper that contains no focusable element, so keyboard users could not reach the clipped columns. Tables that contain buttons or links were not affected. QA-4 FIX: the three wrappers are focusable named regions (tabIndex=0, role="region", aria-label "Trainers" / "Credit transactions" / "Online purchases"), and the global focus-visible style draws their focus ring.
+- **Reproduction:**
+  1. Sign in as INSTITUTE_OWNER (or TRAINER).
+  2. Open /organizations/<id>/institute/trainers or /institute/billing at 390x844.
+  3. Try to reach the clipped table columns with the keyboard; run axe.
+- **Actual:** scrollable-region-focusable violations; clipped columns not keyboard reachable.
+- **Expected:** Every scrollable region can be focused and scrolled with the keyboard.
+- **Recommended fix:** Focusable, named region wrappers (applied).
+- **Evidence:** axe output of TC-UI-INST-013/014/026/027/028 at mobile and tablet widths in the first full QA-4 run.
+- **Test cases:** `TC-UI-INST-013`, `TC-UI-INST-014`, `TC-UI-INST-026`, `TC-UI-INST-027`, `TC-UI-INST-028`
+
+### QA-BL-280: Employer Profile: clearing Website, Careers Page, LinkedIn or Hiring Email fails with 400
+
+- **Priority / severity:** P2 / Minor
+- **Type / status:** Functional / fixed
+- **Where:** M06 company profile; backend/src/routes/organization.routes.ts (updateCompanyProfileValidation); frontend/src/pages/employer/EmployerProfilePage.tsx
+- **Detail:** The company-profile validators ran isURL / isEmail on '' so a cleared optional URL or hiring email was refused with 400 ('website must be a valid URL'), although the service already stores '' as unset (QA-BL-159 covered other forms only). QA-5 FIX: '' is accepted as clear for website, careersUrl, linkedinUrl and hiringEmail; any other value must still be a valid URL/email; null and non-strings still 400. The page now sends only the cleared fields' clear values.
+- **Reproduction:**
+  1. Open /organizations/:id/employer/profile for a company with a website
+  2. Edit, clear Website, Save
+- **Actual:** 400 website must be a valid URL; value kept
+- **Expected:** Website removed
+- **Recommended fix:** Accept empty string as clear (done)
+- **Evidence:** backend/test/api/employer/qa5EmployerImprovements.api.test.ts
+- **Test cases:** `TC-QA5A-EMP-031`, `TC-QA5A-EMP-058`
+
+### QA-BL-285: Invite Trainer, institute people-import and knowledge-base Parsed Content overlays had no dialog semantics (and the viewer Close button was unlabeled)
+
+- **Priority / severity:** P2 / Medium
+- **Type / status:** Accessibility / fixed
+- **Where:** M07 institute, M15 knowledge base; frontend/src/pages/institute/InstituteTrainersPage.tsx (InviteTrainerModal), frontend/src/pages/institute/InstituteStudentsPage.tsx (PeopleFileImportModal), frontend/src/pages/employer/EmployerKnowledgeBaseDetailPage.tsx (Parsed Content viewer)
+- **Detail:** The three overlays were plain divs: no role="dialog", aria-modal or accessible name (QA-BL-237 had fixed only the employer equivalents), focus stayed behind the overlay, and the viewer's icon-only close button had no accessible name. QA-5 FIX: all three use the shared Modal (named by their heading, focus trap, Escape/backdrop close, focus restoration); the viewer Close button has aria-label="Close". Copy and styling unchanged (the viewer keeps its bg-black/50 backdrop and 80vh panel).
+- **Reproduction:**
+  1. Sign in as INSTITUTE_OWNER, open Trainers > Invite Trainer (or Students > Import File); or as RECRUITER open a knowledge base > View Parsed Text.
+  2. Inspect the accessibility tree and Tab.
+- **Actual:** No dialog role/name; Tab reaches the page behind; close button unnamed.
+- **Expected:** Named modal dialog with trapped focus and a labelled Close button.
+- **Recommended fix:** Adopt the shared Modal (applied).
+- **Evidence:** Pre-fix markup; Vitest adoption tests.
+- **Test cases:** `TC-QA5A-SHELL-033`, `TC-QA5A-SHELL-034`, `TC-QA5A-SHELL-035`
+
+### QA-BL-290: Saving an interview template with a blank description fails with 400
+
+- **Priority / severity:** P2 / Medium
+- **Type / status:** Functional / fixed
+- **Where:** M07 Institute management (interview templates); backend/src/routes/organization.routes.ts (templateOptionalFieldValidators), backend/src/services/InstituteInterviewTemplateService.ts
+- **Detail:** The template form sends a blank description as null (as it does for courseId, batchId and interviewConfig), but the validator only accepted a string, so creating or editing a template without a description, or clearing it, was refused with "description must be a string". QA-5 FIX: description accepts null (optional values:null); null means not provided on create and clear on update; non-string values are still refused; the service unsets the stored description.
+- **Reproduction:**
+  1. Sign in as INSTITUTE_OWNER
+  2. Templates > Edit a template, empty Description, Save
+- **Actual:** 400 description must be a string; the description cannot be cleared.
+- **Expected:** Saved; description cleared.
+- **Recommended fix:** Accept null for the optional description and unset it.
+- **Evidence:** backend/test/api/institute/qa5aOptionalNumberSelectClear.api.test.ts
+- **Test cases:** `TC-QA5A-INST-008`, `TC-QA5A-INST-010`, `TC-QA5A-INST-035`
+
+### QA-BL-291: Archived institute: Trainers page still offers Invite Trainer, Resend and Revoke
+
+- **Priority / severity:** P2 / Medium
+- **Type / status:** Functional / fixed
+- **Where:** M07 Institute management (trainers); frontend/src/pages/institute/InstituteTrainersPage.tsx
+- **Detail:** canManage was members:manage only, so the owner of an archived institute saw Invite Trainer and the invitation card with Resend/Revoke, all refused by the backend with 409 "Organization is archived"; the page also requested the members:manage invitation list, which the backend refuses with 409 as well. Every other institute management page already used hasPermission(...) && status !== "archived". QA-5 FIX: the same rule on the Trainers page; the invitation list is not requested for an archived institute; trainers stay listed.
+- **Reproduction:**
+  1. Sign in as owner of an archived institute
+  2. Open /organizations/<id>/institute/trainers
+- **Actual:** Invite Trainer, Resend and Revoke offered; each fails with 409.
+- **Expected:** Read-only list of trainers, no write controls.
+- **Recommended fix:** Gate on organization status like the other pages.
+- **Evidence:** frontend/src/__tests__/ws6/qa5-institute-archived-readonly.test.tsx
+- **Test cases:** `TC-QA5A-INST-046`, `TC-QA5A-INST-052`
+
+### QA-BL-292: Interview Assignments "Filter by student" cannot reach students beyond the first 100
+
+- **Priority / severity:** P2 / Major
+- **Type / status:** Functional / fixed
+- **Where:** M07 Institute management (interview assignments); frontend/src/pages/institute/InstituteInterviewAssignmentsPage.tsx, frontend/src/components/StudentSearchCombobox.tsx
+- **Detail:** The filter was a <select> filled once from the students list, which the backend caps at 100 per page, so in a larger institute students #101+ could not be selected and their assignments could not be filtered. QA-5 FIX: a reusable, server-backed StudentSearchCombobox (ARIA 1.2 combobox + listbox; arrows, Home/End, Enter, Escape, clear button, visually hidden label, polite status line) queries GET /students with search/status/limit as the user types (debounced, stale responses dropped), shows the selected name even when it is not in the loaded roster, and filters assignments by studentId exactly as before. The backend students search already matches first name, last name, email and enrollment number (escaped, case-insensitive) with pagination. No other institute/trainer page has a 100-capped student filter.
+- **Reproduction:**
+  1. Institute with 150 active students
+  2. Interview Assignments > Filter by student
+- **Actual:** Only the first 100 students are listed.
+- **Expected:** Any student can be found and used as the filter.
+- **Recommended fix:** Server-backed searchable combobox.
+- **Evidence:** frontend/src/__tests__/ws6/qa5-student-filter-combobox.test.tsx
+- **Test cases:** `TC-QA5A-INST-011`, `TC-QA5A-INST-020`, `TC-QA5A-INST-021`, `TC-QA5A-INST-022`, `TC-QA5A-INST-023`, `TC-QA5A-INST-024`, `TC-QA5A-INST-025`, `TC-QA5A-INST-026`
+
+### QA-BL-293: Institute profile: clearing Established Year, Student Count or Institute Type does not clear it
+
+- **Priority / severity:** P2 / Medium
+- **Type / status:** Functional / fixed
+- **Where:** M07 Institute management (institute profile); frontend/src/pages/institute/InstituteProfilePage.tsx, frontend/src/api/instituteApi.ts
+- **Detail:** A cleared number was set to undefined and dropped from the JSON body, so the old value silently stayed; a cleared Institute Type was sent as "" and refused with 400. The API already accepts null as the clear value for these optional fields (QA-BL-069). QA-5 FIX: the form sends null for a cleared optional number or selection; types allow null; the saved view shows the field empty.
+- **Reproduction:**
+  1. Sign in as INSTITUTE_OWNER
+  2. Profile > Edit, empty Established Year and set Institute Type to Select type, Save
+- **Actual:** Year unchanged after save; type change refused with 400.
+- **Expected:** Both cleared.
+- **Recommended fix:** Send null for cleared optional numbers/selections.
+- **Evidence:** frontend/src/__tests__/ws6/qa5-institute-optional-clear.test.tsx
+- **Test cases:** `TC-QA5A-INST-001`, `TC-QA5A-INST-030`
+
+### QA-BL-294: Institute pages treat only archived as read-only, so a suspended institute's owner is offered write controls the backend refuses (409)
+
+- **Priority / severity:** P2 / Medium
+- **Type / status:** Functional / fixed
+- **Where:** M07 Institute management, M08 trainer/student management; frontend/src/pages/institute/* (Profile, Billing, Branches, Courses, Batches, Students, StudentDetail, Trainers, TrainerDetail, Templates, InterviewAssignments)
+- **Detail:** Approved policy D6 / QA-BL-007: organizationAccess.ts assertOrganizationWritable refuses every write for SUSPENDED and ARCHIVED organizations with 409. The institute pages checked only status === "archived", so for a suspended institute every add/edit/deactivate/import/invite/assign/grant control was offered and failed with 409 "Organization is suspended". QA-5 FIX: all eleven pages use the shared isOrganizationReadOnly(status) helper (frontend/src/utils/organizationReadOnly.ts); the Profile and Billing notices use organizationReadOnlyLabel(status), so the archived wording is unchanged and a suspended institute reads "suspended". Student and trainer portal pages do not check organization status and were not changed.
+- **Reproduction:**
+  1. Suspend an institute (Super Admin)
+  2. Sign in as its owner and open any institute management page
+- **Actual:** Write controls offered; each write fails with 409.
+- **Expected:** Read-only pages, as for an archived institute.
+- **Recommended fix:** Use the shared read-only helper.
+- **Evidence:** frontend/src/__tests__/ws6/qa5-institute-archived-readonly.test.tsx
+- **Test cases:** `TC-QA5A-INST-053`, `TC-QA5A-INST-054`, `TC-QA5A-INST-055`, `TC-QA5A-INST-056`, `TC-QA5A-INST-057`, `TC-QA5A-INST-058`, `TC-QA5A-INST-059`, `TC-QA5A-INST-060`, `TC-QA5A-INST-061`, `TC-QA5A-INST-062`, `TC-QA5A-INST-063`, `TC-QA5A-INST-064`
+
+### QA-BL-295: User credit adjustments have no FinancialAdjustmentAudit row and the admin read endpoint does not expose who made an adjustment
+
+- **Priority / severity:** P2 / Medium
+- **Type / status:** Functional / fixed
+- **Where:** M17 Super Admin / M05 billing; backend/src/services/InterviewCreditService.ts adjustCredits; backend/src/controllers/admin.controller.ts getUserCreditsAdmin; backend/src/models/FinancialAdjustmentAudit.model.ts
+- **Detail:** POST /admin/users/:userId/credits/adjust writes only an InterviewCreditLedger row (type ADMIN_ADJUSTMENT, referenceType 'admin', referenceId and metadata.adminUserId = acting admin). Unlike organization adjustments (QA-BL-018/134), no FinancialAdjustmentAudit row is written, and GET /admin/users/:userId/credits returns type, amount, balanceAfter, description, referenceType, createdAt only, so the new QA-5 UI can show when, amount, reason and resulting balance but not which Super Admin made the change. There is no admin read endpoint for FinancialAdjustmentAudit at all (organization audit rows are only visible to the reconciliation report). QA-5 FIX (approved): POST /admin/users/:userId/credits/adjust now goes through BillingAdminService.adjustUserCredits, which writes a FinancialAdjustmentAudit row (new action 'user_credit_adjustment', userId target, metadata.ledgerIdempotencyKey) pending BEFORE the ledger change and completed after it, exactly like the organization adjustment (QA-BL-134); a failed request with no ledger row removes the pending row; the reconciliation report lists pending user rows (ledger checked on the user ledger). Completed rows (user and organization) now also record balanceBefore (balanceAfter - creditChange); new index {userId, createdAt}. GET /admin/users/:userId/credits and GET /admin/organizations/:organizationId/interview-credits return actor {id, name, email} per ledger row (from the audit row; falls back to the admin id recorded on older ledger rows; null otherwise), Super Admin only. Both admin dialogs show it in a 'By' column.
+- **Reproduction:**
+  1. Adjust a user's credits as Super Admin
+  2. GET /admin/users/:userId/credits
+- **Actual:** Actor not returned; no financial audit row for user adjustments
+- **Expected:** Product decision: expose the actor (e.g. referenceId resolved to an admin name/email) and/or write user adjustments to FinancialAdjustmentAudit with an admin read endpoint
+- **Recommended fix:** Decide the audit policy for B2C adjustments; then add actor to the ledger read response or an audit list endpoint (backend change, separate approval)
+- **Evidence:** Backend code review in QA-5 A-4; TC-ADM-BIL-006 asserts metadata/idempotencyKey are not exposed
+- **Test cases:** `TC-QA5A-ADM-002`, `TC-QA5A-ADM-015`, `TC-QA5A-ADM-016`, `TC-QA5A-ADM-017`, `TC-QA5A-ADM-022`, `TC-QA5A-ADM-023`, `TC-QA5A-ADM-024`, `TC-QA5A-ADM-025`, `TC-QA5A-ADM-026`, `TC-QA5A-ADM-028`
+
+### QA-BL-300: Admin deactivation does not revoke sessions: a session opened before deactivation works again after reactivation
+
+- **Priority / severity:** P2 / Medium
+- **Type / status:** Security / fixed
+- **Where:** M01 Authentication / M17 Super Admin; backend/src/controllers/admin.controller.ts updateUser (no authSessionService.revokeAllSessions on isActive=false); backend/src/services/AuthSessionService.ts documents deactivation as a revocation trigger
+- **Detail:** Deactivation is enforced only by the isActive check on each request; authsessions rows stay active. If the admin deactivated because of a suspected compromise and later reactivates, every stolen/old token is valid again. Found by QA-5 E2E (E1). QA-5B FIX: every account deactivation path (PUT /admin/users/:id and legacy PUT /users/:id with isActive=false) now calls AuthSessionService.revokeForAccountDeactivation: sets tokensInvalidBefore, revokes all active AuthSession rows (revokedReason account_deactivated) and records a session_revoked AuthSecurityEvent (metadata reason, revokedSessions, actorUserId). Reactivation restores nothing; the user signs in again. The product has no refresh tokens (JWT + server-side AuthSession only). TC-ADM-USR-008 assertion updated to the approved behaviour; E2E TC-E2E-AUTH-016 converted from test.fail.
+- **Reproduction:**
+  1. User signs in (browser)
+  2. Super Admin PUT /admin/users/:id {isActive:false}: user's next request 401
+  3. Super Admin PUT {isActive:true}
+  4. Old token/browser session works again; authsessions status still active
+- **Actual:** authsessions row remains 'active'; old session usable after reactivation.
+- **Expected:** Deactivation revokes all sessions (revokedReason e.g. account_deactivated) and sets tokensInvalidBefore, as logout-all/password change do.
+- **Recommended fix:** In updateUser, when isActive transitions to false, call authSessionService.revokeAllSessions(userId,'account_deactivated') and record an auth security event; add a backend API test.
+- **Evidence:** qa/reports/e2e/results-E1.json (TC-E2E-AUTH-016 expected-fail: Expected 'revoked', Received 'active')
+- **Test cases:** `TC-ADM-USR-008`, `TC-E2E-AUTH-016`, `TC-QA5B-AUTH-001`, `TC-QA5B-AUTH-002`, `TC-QA5B-AUTH-003`
+
+### QA-BL-301: Self-service account deletion of an organization's only owner leaves the organization active and owned by a deleted account
+
+- **Priority / severity:** P2 / Medium
+- **Type / status:** Defect / fixed
+- **Where:** M19 Privacy / M06 Organizations; backend/src/services/AccountDeletionService.ts (no ownership check or transfer)
+- **Detail:** Deletion succeeds (202) for the sole owner; organization stays status active with ownerUserId pointing to the anonymised account and no other active owner member, so nobody can administer or close it. Product must choose: refuse deletion until ownership is transferred (common), or transfer/archive the organization. Found by QA-5 E2E (E1). QA-5B FIX: POST /privacy/delete-account refuses the owner of record (Organization.ownerUserId; ownership is single-owner) of any non-archived company or institute (active or suspended) with 409 code SOLE_OWNER_ORGANIZATIONS, errors.organizations [{id,name,type,status}], checked before and after the QA-BL-104 deletion claim (claim released on refusal). Self-service jobs carry payload.source='self_service' and processAccountDeletion re-checks ownership: a late ownership change dead-letters the job (failureCode SOLE_OWNER_ORGANIZATIONS), keeps the data and leaves the audit 'processing' until the org is transferred/archived and the job is retried. Settings delete form lists the organizations owned alone. Super Admin deletion unchanged (QA-BL-370). E2E TC-E2E-ACCT-005 converted from test.fail.
+- **Reproduction:**
+  1. Register user; POST /organizations (company)
+  2. Settings > Delete My Account with password + DELETE
+- **Actual:** HTTP 202; users.isDeleted true; organization active; owner isDeleted true; 0 other active owners.
+- **Expected:** Deletion refused with a clear message until ownership is transferred, or organization handled by an approved policy.
+- **Recommended fix:** Product decision; then enforce in AccountDeletionService.requestDeletion (and admin deletion) with API tests.
+- **Evidence:** qa/reports/e2e/results-E1.json (TC-E2E-ACCT-005 expected-fail; observed annotation)
+- **Test cases:** `TC-E2E-ACCT-005`, `TC-QA5B-AUTH-010`, `TC-QA5B-AUTH-011`, `TC-QA5B-AUTH-012`, `TC-QA5B-AUTH-013`, `TC-QA5B-AUTH-014`, `TC-QA5B-AUTH-015`, `TC-QA5B-AUTH-030`
+
+### QA-BL-313: Suspended organization: employer and organization pages offer every write control (only archived was treated as read-only)
+
+- **Priority / severity:** P2 / Medium
+- **Type / status:** UI/permission / fixed
+- **Where:** M06/M09/M10 employer and organization pages; frontend/src/pages/employer/*.tsx, frontend/src/pages/Organization{Dashboard,Profile,Members,Settings}Page.tsx
+- **Detail:** Policy D6 / QA-BL-007: suspended and archived organizations are both read-only; organizationAccess.ts assertOrganizationWritable refuses every write with 409 'Organization is suspended'. The pages (including the QA-BL-168/170 fixes) checked only status === 'archived', so a suspended organization's owner was offered create/edit/invite/purchase controls that all fail. QA-5 FIX: new helper frontend/src/utils/organizationReadOnly.ts (isOrganizationReadOnly(status): archived or suspended; organizationReadOnlyLabel(status) for notices) used on every employer and organization page; the read-only notices say 'suspended' or 'archived' as appropriate (archived text unchanged).
+- **Reproduction:**
+  1. Suspend a company (Super Admin)
+  2. Open its Jobs, Candidates, Profile or Members pages as owner
+- **Actual:** Write controls offered; each fails with 409
+- **Expected:** Read-only pages with a suspended notice
+- **Recommended fix:** Treat suspended like archived in the UI
+- **Evidence:** Vitest frontend/src/__tests__/ws4/qa5-archived-readonly.test.tsx
+- **Test cases:** `TC-QA5A-EMP-080`
+
+### QA-BL-316: Super Admin organization credit adjustment is accepted for SUSPENDED organizations (only ARCHIVED is refused)
+
+- **Priority / severity:** P2 / Medium
+- **Type / status:** Decision / fixed
+- **Where:** M05 Billing / M06 Organizations; backend/src/services/BillingAdminService.ts adjustOrganizationCredits
+- **Detail:** Approved policy D6/QA-BL-007 makes suspended and archived organizations read-only for organization members (central middleware); Super Admin routes deliberately bypass that middleware, and adjustOrganizationCredits refuses only ARCHIVED (409 'Organization is archived'). A Super Admin can therefore add or remove credits of a suspended organization. QA-5 did not change backend policy: the new UI hides the action for archived organizations and offers it for suspended ones, matching the backend. QA-5B FIX (approved): Super Admin adjustment of a SUSPENDED organization stays allowed (archived still 409) and the audit row records metadata.organizationStatus at the time. AdminCreditAdjustmentDialog shows an alert-warning (form and confirmation, in aria-describedby): 'This organization is suspended. It cannot use interview credits until it is reactivated.'; the Manage panel note says the same. Reason and confirmation unchanged (mandatory). Consumption stays blocked (student start 409 ASSESSMENT_UNAVAILABLE, member start 409 'Organization is suspended').
+- **Reproduction:**
+  1. Suspend an organization
+  2. POST /admin/organizations/:id/interview-credits/adjust as Super Admin
+- **Actual:** 200, credits change
+- **Expected:** Product decision: allow (support corrections on suspended orgs) or refuse 409 like archived
+- **Recommended fix:** If refused: add the SUSPENDED check next to the ARCHIVED one and hide the UI action for suspended organizations
+- **Evidence:** backend/src/services/BillingAdminService.ts; frontend/src/__tests__/ws3/OrganizationCreditAdjustment.test.tsx
+- **Test cases:** `TC-QA5A-ADM-033`, `TC-QA5B-CRD-020`, `TC-QA5B-CRD-021`, `TC-QA5B-CRD-040`, `TC-QA5B-CRD-041`, `TC-QA5B-CRD-042`, `TC-QA5B-CRD-050`
+
+### QA-BL-351: Accounts created by an institute (students, trainers via import, recruiters) stay 'unverified' after activating from the emailed set-up link
+
+- **Priority / severity:** P2 / Medium
+- **Type / status:** Functional / fixed
+- **Where:** M01 Authentication / M08 Student portal; backend/src/controllers/auth.controller.ts resetPassword (first activation branch, wasFirstActivation) vs backend/src/services/OrganizationInvitationService.ts activate (sets isVerified=true)
+- **Detail:** UserIdentityService.createUserAwaitingActivation creates the user with isVerified=false and AccountActivationService emails a /reset-password/<token> link. Opening that emailed link proves ownership of the address exactly like the organization-invitation activation, which sets isVerified=true, but resetPassword only clears pendingPasswordActivation. Result: after activation the student sees 'Please verify your email to unlock all EnterSkill features' and every requireVerifiedEmail route (personal /interview/start, billing checkout) is refused until they also complete a separate verification. Assigned institute interviews still work. Not changed in QA-5: it is authentication logic (recorded, E2E asserts the correct behaviour under test.fail). QA-5B FIX: reset/set-up links are now bound to the address they are emailed to (new select:false User.resetPasswordEmailHash = sha256(normalized email), set by AccountActivationService.issuePasswordSetupToken and forgotPassword, cleared on use and on deletion, listed in USER_PRIVATE_FIELDS). PUT /auth/reset-password/:token verifies the email (isVerified, emailVerifiedAt, clears the verification challenge, email_verified event metadata.method account_setup_link) only when it is the account's FIRST activation (pendingPasswordActivation), the account is unverified and the bound hash matches the CURRENT email. Tokens stay single-use; expired/unknown tokens refused; changed email or pre-binding link does not verify; an ordinary password reset of an activated account does not change verification. TC-ONB-006 updated (pending invitee who activates via forgot-password link is now verified). E2E TC-E2E-STU-002 converted from test.fail; QA-BL-351 403 allowance removed from roles-smoke.
+- **Reproduction:**
+  1. Owner adds a student with an email (or imports one by CSV)
+  2. Student opens the 'Set up your EnterSkill account' email and sets a password
+  3. Student signs in
+- **Actual:** users.isVerified=false; the verify-email banner is shown; verified-only actions refused.
+- **Expected:** First activation through the emailed set-up link marks the email verified (same as /organization-invitations/:token/activate).
+- **Recommended fix:** In resetPassword, when wasFirstActivation is true also set user.isVerified=true (and record the verification event), with an API regression test; product owner to confirm.
+- **Evidence:** qa/ui/defects-evidence/QA-BL-351.png (student dashboard with the verify banner right after activation); TC-E2E-STU-002 expected-fail: 'email ownership proven by the emailed link' Expected true Received false
+- **Test cases:** `TC-E2E-STU-002`, `TC-ONB-006`, `TC-QA5B-AUTH-020`, `TC-QA5B-AUTH-021`, `TC-QA5B-AUTH-022`, `TC-QA5B-AUTH-023`, `TC-QA5B-AUTH-024`
+
+### QA-BL-370: Super Admin deletion of an organization's only owner still leaves the organization owned by a deleted account
+
+- **Priority / severity:** P2 / Medium
+- **Type / status:** Defect / fixed
+- **Where:** M17 Super Admin / M19 Privacy; backend/src/services/AccountDeletionService.ts requestDeletionByAdmin
+- **Detail:** QA-BL-301 (approved for self-service deletion) blocks the sole owner in POST /privacy/delete-account only. DELETE /admin/users/:id runs the same lifecycle without the ownership rule (left unchanged by instruction), so a Super Admin can still orphan an organization. QA-5C FIX: DELETE /admin/users/:id (AccountDeletionService.requestDeletionByAdmin) applies the QA-BL-301 rule: the owner of record of a non-archived company or institute is refused with 409 SOLE_OWNER_ORGANIZATIONS and the same errors.organizations list (admin wording: transfer via Organizations > Change Owner or archive), checked before and after the deletion claim (claim released). Admin jobs now carry payload.source 'admin' and processAccountDeletion re-checks ownership for admin jobs too (dead-letter SOLE_OWNER_ORGANIZATIONS); legacy jobs without source are not re-checked. Admin Dashboard shows the server message plus 'Organizations owned: name (type, status)'. TC-QA5B-AUTH-015 and TC-ADM-USR-014 payload assertion updated (now includes source admin).
+- **Reproduction:**
+  1. User owns an active organization
+  2. Super Admin DELETE /admin/users/:id
+- **Actual:** 202; organization active with ownerUserId pointing to the anonymised account.
+- **Expected:** Product decision: refuse (409 SOLE_OWNER_ORGANIZATIONS) or require transfer/archive in the same admin flow.
+- **Recommended fix:** Apply the same findSoleOwnedOrganizations check to requestDeletionByAdmin (or offer transfer in the admin UI) after product approval.
+- **Evidence:** backend/test/api/auth/qa5bAccountSecurity.api.test.ts TC-QA5B-AUTH-015 (admin deletion of a sole owner answers 202)
+- **Test cases:** `TC-QA5B-AUTH-015`, `TC-QA5C-DEL-001`, `TC-QA5C-DEL-002`, `TC-QA5C-DEL-003`, `TC-QA5C-DEL-004`, `TC-QA5C-DEL-010`
+
+### QA-BL-371: Admin console email change (PUT /admin/users/:id) keeps the account marked verified
+
+- **Priority / severity:** P2 / Medium (launch-blocking)
+- **Type / status:** Security / fixed
+- **Where:** M17 Super Admin / M01 Authentication; backend/src/controllers/admin.controller.ts updateUser
+- **Detail:** updateUser writes the new email with findByIdAndUpdate and never resets isVerified/emailVerifiedAt or sends a verification to the new address, unlike PUT /users/:id and /auth/profile (which reset verification). Found while checking QA-BL-351's email-changed-after-issue case; outstanding set-up links are protected by the new address binding, but the verified flag itself is wrong. Not changed (admin.controller is shared with W2 and outside the approved scope). QA-5C FIX (launch-blocking): admin.controller updateUser normalizes the email (trim + lower case, as the schema stores it) and compares it with the stored address; only a real change sets isVerified=false, emailVerificationCodeAttempts=0 and unsets emailVerifiedAt and the old verification token/code hashes and expiries in the same atomic findByIdAndUpdate, then sends a fresh challenge through EmailVerificationService.sendVerificationEmail (EMAIL_VERIFICATION template, link + code) to the new address, mirroring PUT /users/:id and PUT /auth/profile. Same address in other case/whitespace is not a change. Duplicate address keeps the existing 409 DUPLICATE_RECORD and writes nothing. Outstanding reset/set-up links stay bound to the old address (QA-BL-351), so they can set a password but never verify the new address (TC-QA5C-ACC-008/009). Security event: the other email-change paths record no dedicated event (AuthSecurityEventType has no email_changed type); the paths match, and email_verified is recorded when the new address is proven (TC-QA5C-ACC-003). TC-ADM-USR-007 assertion updated (isVerified true -> false after a real email change, approved behaviour).
+- **Reproduction:**
+  1. Verified user
+  2. Super Admin PUT /admin/users/:id {email:new}
+  3. GET user
+- **Actual:** isVerified true for an address nobody has proven.
+- **Expected:** Email change resets verification and sends a fresh challenge to the new address, as the other email-change paths do.
+- **Recommended fix:** Reuse the user.controller email-change handling (reset verification fields, assertEmailAvailable, sendVerificationEmail) in admin updateUser, with an API test.
+- **Evidence:** Code inspection: backend/src/controllers/admin.controller.ts updateUser vs backend/src/controllers/user.controller.ts updateUser
+- **Test cases:** `TC-ADM-USR-007`, `TC-ADM-USR-010`, `TC-ADM-USR-011`, `TC-QA5C-ACC-001`, `TC-QA5C-ACC-002`, `TC-QA5C-ACC-003`, `TC-QA5C-ACC-004`, `TC-QA5C-ACC-005`, `TC-QA5C-ACC-006`, `TC-QA5C-ACC-007`, `TC-QA5C-ACC-008`, `TC-QA5C-ACC-009`, `TC-QA5C-ACC-010`
+
+### QA-BL-391: Institute assignment lists paginate on createdAt alone, so rows created together can repeat on one page and be missing from the next
+
+- **Priority / severity:** P2 / Major
+- **Type / status:** Defect / fixed
+- **Where:** M07 Institute — interview and trainer assignments; backend/src/services/InstituteStudentInterviewAssignmentService.ts:207 and backend/src/services/InstituteTrainerAssignmentService.ts:55 (.sort({ createdAt: -1 }).skip().limit())
+- **Detail:** Found in the QA-5B backend verification: TC-QA3A-INST-001 failed once in the full run and once in three isolated reruns (passed twice). Bulk assignment writes many rows with the same createdAt; MongoDB does not guarantee a stable order for equal sort keys across skip/limit queries, so page 1 and page 2 of GET /organizations/:id/institute/interview-assignments can overlap and omit a row. The test asserts the correct behaviour (every row exactly once across pages) and is left unchanged; it fails intermittently until this is fixed. Pre-existing: neither query was changed in QA-5 or QA-5B. Not fixed in QA-5B because it is outside the approved closure scope. QA-5C FIX: InstituteStudentInterviewAssignmentService.getAssignments and InstituteTrainerAssignmentService.getAssignments now sort { createdAt: -1, _id: -1 } (unique tie-breaker, same direction). Response shape and totals unchanged; no index change needed (lists are small and organization-scoped). Regression TC-QA5C-PAG-001..004 forces identical createdAt via direct inserts and reads every page 5 times; without the fix PAG-001/002 fail (duplicate/missing rows reproduced). TC-QA3A-INST-001 unchanged and passed 4 consecutive isolated runs plus the full file. Observation only (not changed, outside approved scope): other skip/limit lists sorted only by createdAt: InstituteCourseService:59, InstituteBranchService:55, InstituteBatchService:73, InstituteStudentService:160, InstituteInterviewTemplateService:80, StudentPortalService:302 (student assignment list), EmployerCandidateService:105, EmployerJobService:117, EmployerJobApplicationService:109, EmployerJobApplicationNoteService:190, EmployerCollaborationNotificationService:141, OrganizationInvitationService:281, admin.controller getAllInterviews; plus single-timestamp sorts with skip in QuestionSetService:197, OrganizationService:184, EmployerJobService:387, InstituteQuestionSetService:115, BillingAdminService:815; user.controller getUsers has skip/limit with no sort at all. QA-6B: employer lists also given an _id tie-breaker: candidates, jobs, job status history, applications, collaboration mentions and notifications. QA-6B FIX: every remaining timestamp-only skip/limit sort outside the employer/candidate services gained an _id tie-breaker (admin users/interviews/privacy audit, billing orders, provisioning, recruiters, institute courses/branches/batches/students/trainers/templates/question sets/reports, organizations, members, invitations, credits, subscriptions, contracts, operational jobs, email delivery admin, student portal, interview history); GET /users (previously unsorted) sorts createdAt desc, _id desc.
+- **Reproduction:**
+  1. Create an institute with more than 100 active students.
+  2. Assign one template to all of them in one bulk request.
+  3. Read GET .../interview-assignments?page=1&limit=100 and page=2&limit=100 several times.
+- **Actual:** Intermittently one student's row appears on both pages and another student's row on neither (TypeError at test line 77: the student is missing).
+- **Expected:** Every assignment appears exactly once across pages, in a deterministic order.
+- **Recommended fix:** Add a unique tie-breaker to both sorts: .sort({ createdAt: -1, _id: -1 }). Check other skip/limit lists sorted only by a timestamp for the same pattern.
+- **Evidence:** QA-5B backend run (qa/reports/backend-jest.json): api 2187/2188, the failure is TC-QA3A-INST-001; isolated reruns: 1 failed, 2 passed
+- **Test cases:** `TC-QA3A-INST-001`, `TC-QA5C-PAG-001`, `TC-QA5C-PAG-002`, `TC-QA5C-PAG-003`, `TC-QA5C-PAG-004`, `TC-QA6B-PAGE-001`, `TC-QA6B-PAGE-002`, `TC-QA6B-PAGE-003`, `TC-QA6B-PAGE-004`, `TC-QA6B-PAGE-005`, `TC-QA6B-PAGE-006`, `TC-QA6B-PAGI-001`, `TC-QA6B-PAGI-002`, `TC-QA6B-PAGI-003`, `TC-QA6B-PAGI-004`, `TC-QA6B-PAGI-010`, `TC-QA6B-PAGI-011`, `TC-QA6B-PAGI-012`, `TC-QA6B-PAGI-020`, `TC-QA6B-PAGI-021`, `TC-QA6B-PAGI-022`
+
+### QA-BL-420: Disabled integrations can be bypassed by a new connection; some disabled providers can never be re-enabled
+
+- **Priority / severity:** P2 / Medium
+- **Type / status:** Policy / fixed
+- **Where:** Employer integrations (M14); backend/src/services/EmployerIntegrationConnectionService.ts
+- **Detail:** Split from QA-BL-139 item 3 in QA-6B. A connection disabled by an admin can be replaced by creating a new connection with the same provider/configuration (no audit link to the disabled one). Connections whose provider reports not_configured or provider_not_implemented cannot be re-enabled. Options: (A) keep as is and document; (B) refuse creating a connection for a provider that has a disabled connection in the organization unless the caller re-enables or deletes it, audit re-enable; (C) block only identical configuration. Recommendation: B, plus allow re-enable once the provider reports configured. QA-6C FIX: option B. createConnection returns 409 INTEGRATION_PROVIDER_DISABLED (details.disabledConnectionId) when the org has a disabled connection for that provider. Re-enable is POST .../integrations/:id/enable (organization:update), validated by the provider probe (422 INTEGRATION_VALIDATION_FAILED) and audited (integration_connection_reenabled). PATCH on a disabled connection lets a not_configured provider be configured and re-enabled. Frontend: Enable button on disabled cards. Residual: no delete endpoint (QA-BL-442).
+- **Reproduction:**
+  1. Disable an integration connection
+  2. Create a new connection with the same provider and configuration
+- **Actual:** New connection is active; disable is effectively bypassed without audit.
+- **Expected:** Product decision on whether disable is an organization-level block.
+- **Recommended fix:** Option B after product approval.
+- **Evidence:** Code review in QA-6B (Y1)
+- **Test cases:** `TC-QA6C-POL-001`, `TC-QA6C-POL-002`, `TC-QA6C-POL-003`, `TC-QA6C-POL-004`
+
+### QA-BL-421: Calendar/ICS on organization:view and interview integrity/intelligence on analytics:view instead of candidates:view
+
+- **Priority / severity:** P2 / Medium
+- **Type / status:** Policy / fixed
+- **Where:** Employer calendar and intelligence (M13); employer calendar, integrity and intelligence routes
+- **Detail:** Split from QA-BL-139 item 4 in QA-6B. Calendar events and ICS (organization:view) expose application id, job title and schedule (no contact details) to all members. Integrity and cross-assessment intelligence use analytics:view; every role holding analytics:view also holds candidates:view today, so no leak now, but a future custom role could diverge. Options: (A) keep; (B) require candidates:view in addition for integrity/intelligence and limit calendar to interviews:view or candidates:view; (C) B for intelligence only. Recommendation: C now (no visible change for current roles), revisit calendar with custom roles. QA-6C FIX: candidates:view is required in addition to the existing guard (route + service) on interview integrity, cross-assessment intelligence, knowledge analytics, graph analytics, calendar-event and calendar-event/ics. Only company MEMBER loses access (calendar/ICS); no role loses intelligence access.
+- **Reproduction:**
+  1. Sign in as a member with organization:view but not candidates:view
+  2. Open the calendar/ICS
+- **Actual:** Job title and interview schedule visible.
+- **Expected:** Product decision on candidate-adjacent data scope.
+- **Recommended fix:** Option C after approval.
+- **Evidence:** Permission review in QA-6B (Y1)
+- **Test cases:** `TC-QA6C-POL-005`, `TC-QA6C-POL-006`
+
+### QA-BL-431: Decision: when should a reused, now-verified address escape transactional suppression?
+
+- **Priority / severity:** P2 / Medium
+- **Type / status:** Business decision / fixed
+- **Where:** Transactional email; backend/src/services/TransactionalEmailService.ts
+- **Detail:** After QA-BL-430, a person who deletes their account and later has an organization provision an account for the same address cannot receive setup/reset mail until the suppression is cleared (they can still self-register, which lifts it). Options: (a) keep as is; (b) lift transactional suppression when a live account verified its email after the suppression's createdAt (recommended); (c) Super Admin clears suppression manually. QA-6C FIX: a deletion suppression is lifted only for a live, non-provisioned account with isVerified and emailVerifiedAt later than the suppression. Until then only the EMAIL_VERIFICATION email is delivered (so fresh verification is possible). Bounce/complaint and non-essential templates unchanged; no unsubscribe mechanism exists. Residual: provisioned accounts (QA-BL-440). QA-6C2 FIX: residual closed with QA-BL-440 (essential activation mail for provisioned accounts at reused addresses).
+- **Reproduction:**
+  1. Delete account
+  2. Organization re-provisions the address
+  3. Setup email suppressed
+- **Actual:** Suppressed until self-registration.
+- **Expected:** Product decision.
+- **Recommended fix:** Option (b).
+- **Evidence:** analysis
+- **Test cases:** `TC-QA6B-I139-001`, `TC-QA6B-I139-002`, `TC-QA6B-I139-003`, `TC-QA6C-POL-007`, `TC-QA6C-POL-008`, `TC-QA6C-POL-009`, `TC-QA6C2-POL-001`, `TC-QA6C2-POL-004`
+
+### QA-BL-434: Decision: plain institute MEMBER can read student records and trainer reports
+
+- **Priority / severity:** P2 / Medium
+- **Type / status:** Business decision / fixed
+- **Where:** Institute permissions; backend/src/constants/organizationPermissions.ts (ORGANIZATION_VIEW, REPORTS_VIEW for MEMBER)
+- **Detail:** QA-BL-139 item 6. Student records (organization:view) and trainer/student reports (reports:view) are granted to the MEMBER role, which exposes student personal data and scores to every member. Options: (a) keep; (b) apply the CANDIDATES_VIEW-style restriction (owner, admin, trainer) to student records and reports (recommended); (c) a new students:view permission. Changing it alters the permission matrix and the institute frontend gating. QA-6C FIX: candidates:view is required in addition to the existing guard (route + service) on institute students list/detail/link-invitation, interview-assignments list/detail and trainer-students reports list/detail; trainer scoping unchanged. Institute MEMBER loses access; students keep their portal access. Frontend sidebar and pages gate on candidates:view and show No access.
+- **Reproduction:**
+  1. Sign in as institute MEMBER
+  2. GET /organizations/:id/students
+- **Actual:** 200 with student data.
+- **Expected:** Product decision.
+- **Recommended fix:** Option (b).
+- **Evidence:** analysis
+- **Test cases:** `TC-QA6C-POL-012`, `TC-QA6C-POL-013`, `TC-QA6C-POL-014`, `TC-QA6C-POL-015`
+
+### QA-BL-440: Organization-provisioned account at a deletion-suppressed address can never receive setup or reset mail
+
+- **Priority / severity:** P2 / Medium
+- **Type / status:** Policy / fixed
+- **Where:** Transactional email / account deletion (M19); backend/src/services/TransactionalEmailService.ts isSuppressed
+- **Detail:** With QA-BL-430/431, a pendingPasswordActivation account never lifts the deletion suppression, and it cannot verify because it never receives mail, so an institute/organization that provisions the returning person at that address cannot onboard them. QA-6C2 FIX (approved): until the deletion suppression is lifted (fresh verification, unchanged), EMAIL_VERIFICATION is delivered to any live account and the set-up links of an organization-provisioned account still awaiting activation (pendingPasswordActivation) are delivered: ACCOUNT_SETUP, PASSWORD_RESET and ORGANIZATION_INVITATION (PROVISIONED_ACTIVATION_EMAIL_TEMPLATES). Completing the set-up link verifies the address and then lifts the suppression. Bounce/complaint suppressions still block everything; EMPLOYER_INTERVIEW_INVITATION and STUDENT_LINK_INVITATION stay suppressed; ORGANIZATION_INVITATION to any non-provisioned account stays suppressed. No unsubscribe/preference mechanism exists.
+- **Reproduction:**
+  1. Delete an account
+  2. Institute adds a student with that address
+  3. Student requests setup/reset
+- **Actual:** Every essential email is suppressed indefinitely.
+- **Expected:** Product decision on how the returning person regains mail.
+- **Recommended fix:** Option A: audited Super Admin clear of the suppression. Option B: allow verification-only mail to provisioned accounts and lift after fresh verification.
+- **Evidence:** Code review QA-6C (Z1)
+- **Test cases:** `TC-QA6B-I139-001`, `TC-QA6B-I139-002`, `TC-QA6C-POL-007`, `TC-QA6C2-POL-001`, `TC-QA6C2-POL-002`, `TC-QA6C2-POL-003`, `TC-QA6C2-POL-004`, `TC-QA6C2-POL-005`
+
+### QA-BL-441: Contract activation, payment settlement and plan grants add credits without a reason or actor audit
+
+- **Priority / severity:** P2 / Medium
+- **Type / status:** Policy / fixed
+- **Where:** Billing / credits (M05); backend/src/services/OrganizationContractService.ts; payment settlement; plan grants
+- **Detail:** QA-BL-435 was applied to every manual grant path (institute grant, admin user/org adjustments). Automated grants tied to a contract or payment carry no free-text reason; contract activation has idempotency (contract-activate:id) but no FinancialAdjustmentAudit actor row. QA-6C2 FIX (approved): every automated grant writes metadata.grantAudit {actorType 'system', actor, grantSource, transactionReference {type,id}, reason} on its ledger row (built by systemCreditGrantMetadata, backend/src/constants/creditGrantAudit.ts): contract activation (contract_activation, organization_contract, contract id, plus triggeredByUserId of the Super Admin), user and organization credit-pack settlement (payment_settlement, payment order id), plan grants incl. FREE starter (subscription_plan_grant, subscription id), automatic refunds (interview_refund, interview/assignment id). Idempotency unchanged and verified (existing keys contract-activate:, pack-grant:, org-credit-grant:, plan-grant:/free-starter-credit:, refund keys; existing unique {owner, idempotencyKey} ledger indexes). Ledger metadata chosen over FinancialAdjustmentAudit (which needs a real actorUserId). No new index or migration; legacy rows keep no grantAudit.
+- **Reproduction:**
+  1. Activate an organization contract
+  2. Inspect ledger and audit
+- **Actual:** Ledger entry without reason; no actor audit.
+- **Expected:** Decision whether the contract/payment reference satisfies the reason requirement.
+- **Recommended fix:** Treat the contract/payment id as the reason; add an actor audit row for contract activation.
+- **Evidence:** Code review QA-6C (Z1)
+- **Test cases:** `TC-QA6C-POL-010`, `TC-QA6C2-POL-010`, `TC-QA6C2-POL-011`, `TC-QA6C2-POL-012`, `TC-QA6C2-POL-013`, `TC-QA6C2-POL-014`, `TC-QA6C2-POL-015`
+
+### QA-BL-442: No integration delete endpoint: a disabled connection whose provider can never validate permanently blocks that provider
+
+- **Priority / severity:** P2 / Medium
+- **Type / status:** Policy / fixed
+- **Where:** Employer integrations (M14); backend/src/services/EmployerIntegrationConnectionService.ts
+- **Detail:** QA-BL-420 refuses new connections while a disabled one exists 'until it is re-enabled or deleted', but there is no delete endpoint. For providers whose validation is not implemented (Google/Microsoft calendar, Greenhouse/Lever/Workday) re-enable always returns 422, so the organization can never connect that provider again. QA-6C2 FIX (approved): POST .../integrations/:id/disconnect (organization:update) unsets secretConfigEncrypted and clears config in one conditional update, status 'disconnected' (disconnectedAt/By), fails pending deliveries, audit integration_connection_disconnected (pending then success/failed; no secret or URL). 409 INTEGRATION_ALREADY_DISCONNECTED / INTEGRATION_STATUS_CHANGED; PATCH, disable and test on a disconnected connection 409 INTEGRATION_DISCONNECTED; validate never reactivates it. A disconnected connection never blocks create (QA-BL-420). POST .../integrations/:id/reconnect (organization:update) re-configures with fresh config, probe-validated (422 INTEGRATION_VALIDATION_FAILED), QA-BL-420 rule applies, new signing secret shown once, audit integration_connection_reconnected. Frontend: Disconnect with alertdialog confirmation (shared Modal), server message shown; reconnect UI is 'add a new integration'.
+- **Reproduction:**
+  1. Create and disable a Greenhouse connection
+  2. Enable (422)
+  3. Create a new Greenhouse connection (409)
+- **Actual:** Provider blocked permanently.
+- **Expected:** A way to retire a disabled connection.
+- **Recommended fix:** Add an audited delete (or archive) endpoint guarded by organization:update.
+- **Evidence:** Code review QA-6C (Z1)
+- **Test cases:** `TC-QA6C-POL-001`, `TC-QA6C-POL-002`, `TC-QA6C2-POL-020`, `TC-QA6C2-POL-021`, `TC-QA6C2-POL-022`, `TC-QA6C2-POL-023`, `TC-QA6C2-POL-024`, `TC-QA6C2-POL-025`, `TC-QA6C2-POL-026`
+
+### QA-BL-451: Reclaimed held-evaluation release completed as a no-op, leaving the interview 'releasing' forever
+
+- **Priority / severity:** P2 / Major
+- **Type / status:** Reliability / fixed
+- **Where:** Operational jobs / held evaluation (QA-BL-130); backend/src/services/OperationalJobService.ts handleInterviewHeldEvaluationRelease
+- **Detail:** The job lease (OPERATIONAL_JOB_LEASE_MS) and the hold's own release claim (HELD_EVALUATION_RELEASE_CLAIM_MS) are both 15 minutes. If a worker dies before its first lease renewal, the job can be reclaimed a moment before the hold claim expires; releaseHeldEvaluation then finds the hold claimed and returns, the job is marked completed, and nothing re-queues a 'releasing' hold (report views only re-enqueue 'held'). Clock skew between instances widens the window. QA-6C FIX: after the release call the handler re-reads the hold; if it is still 'releasing' for the job's holdId it throws a TransientOperationalError, so the job retries with backoff until the stale claim expires. Note: a Super Admin retry of a job dead-lettered by LEASE_EXPIRED while the hold claim is still live dead-letters again (attemptCount is not reset); retry after 15 minutes.
+- **Reproduction:**
+  1. Held interview, reactivate
+  2. Job active with expired lease; hold releasing with releaseClaimedUntil in the future
+  3. runOnce
+- **Actual:** Job completed, hold stays releasing, report 'held' forever
+- **Expected:** Job retried; released once the stale claim expires
+- **Recommended fix:** Implemented.
+- **Evidence:** test/api/ops/qa6cHeldEvaluationRecovery.api.test.ts (fails without the fix: Expected pending, Received completed)
+- **Test cases:** `TC-QA6C-OPS-021`, `TC-QA6C-OPS-020`
+
+### QA-BL-452: backend/docker-compose.yml ships default MongoDB root credentials and a placeholder JWT secret
+
+- **Priority / severity:** P2 / Major
+- **Type / status:** Security / fixed
+- **Where:** Deployment configuration; backend/docker-compose.yml
+- **Detail:** MONGO_INITDB_ROOT_USERNAME=admin / MONGO_INITDB_ROOT_PASSWORD=password, MONGODB_URI with admin:password, port 27017 published on the host, and JWT_SECRET your-secret-key-change-in-production for NODE_ENV=production backend and worker services. The JWT placeholder is now refused by the production gate (QA-BL-450) and the file cannot start a production backend as is (MONGODB_URI_PROD and STORAGE_PROVIDER also required), but the MongoDB container itself starts with known root credentials reachable from the host network. Deployment files are outside the QA change scope. QA-6C2 FIX: backend/docker-compose.yml no longer contains credentials or secrets: MONGO_INITDB_ROOT_USERNAME/PASSWORD, MONGODB_URI (also passed as MONGODB_URI_PROD, which production actually reads - the old file would not have started in production) and JWT_SECRET are required ${VAR:?} interpolations; the MongoDB service publishes no host port; logs use a named volume (a ./logs bind mount would be root-owned and break the non-root API).
+- **Reproduction:**
+  1. docker compose up mongodb
+  2. Connect with admin/password
+- **Actual:** Known root credentials
+- **Expected:** Credentials from an env file / secrets, port not published or bound to 127.0.0.1
+- **Recommended fix:** Use ${MONGO_ROOT_PASSWORD:?} style required variables and an env_file; bind 127.0.0.1:27017 or drop the port; remove the JWT literal.
+- **Evidence:** backend/docker-compose.yml lines 10-31, 66-67
+- **Test cases:** `TC-QA6C-OPS-014`, `TC-QA6C2-DEP-001`, `TC-QA6C2-DEP-002`
+
+### QA-BL-453: Legacy candidates' older records stay hidden until claimed now that the link backfill is report-only
+
+- **Priority / severity:** P2 / Medium
+- **Type / status:** Product decision / fixed
+- **Where:** Candidate portal identity linking (QA-BL-046/047); backend/src/migrations/candidateIdentityLinkBackfill.ts; backend/src/services/CandidatePortalService.ts
+- **Detail:** Approved QA-6C rule: never create a link from an email match alone. The data model holds no other ownership proof for unlinked records (public sessions are token-based, no user id is recorded), so the backfill is report-only. Users whose emailVerifiedAt was stamped by the legacy verification backfill do not see records first invited before that date (rule b) until they claim one via an invitation token; if their invitation expired they have no self-service path. Options: (a) accept and let support explain; (b) recruiters re-send invitation links to the reported emailMatchIds; (c) add a claim link that does not require a live assessment (new token-bound flow). Recommendation: (b) for launch, (c) later. QA-6C2 FIX (approved option b): verified that a recruiter can regenerate an expired invitation, the reissued link has a fresh token, the old token cannot claim, and the new token links only for a signed-in verified account with the matching email (TC-QA6C2-POL-030); regenerate now binds to the record's current email (QA-BL-470). candidateIdentityLinkBackfill (still report-only, never links) adds emailMatchInvitations [{id, organizationId, state: live_invitation|reissue_needed|reissue_unavailable|no_invitation, applicationIds, liveUntil}] and invitationSummary. Accepted+expired records have no reissue path: QA-BL-471.
+- **Reproduction:**
+  1. Run candidateIdentityLinkBackfill (report)
+  2. Check emailMatchIds
+- **Actual:** Records listed, not linked
+- **Expected:** Product decision on how affected users regain visibility
+- **Recommended fix:** Decide between (a)/(b)/(c).
+- **Evidence:** qa/evidence/QA-6/migration-validation.md
+- **Test cases:** `TC-QA6B-LNK-030`, `TC-QA6C-OPS-030`, `TC-QA6C2-POL-030`, `TC-QA6C2-POL-031`, `TC-QA6C2-POL-032`
+
+### QA-BL-470: Regenerated interview invitation kept the address of the original invitation after the employer corrected the candidate email
+
+- **Priority / severity:** P2 / Medium
+- **Type / status:** Defect / fixed
+- **Where:** Employer interview invitations / candidate identity linking (M16); backend/src/services/EmployerInterviewInvitationService.ts regenerateInvitation
+- **Detail:** regenerateInvitation rotated the token in place but left invitedEmail/invitedName from the first invitation. After an employer email correction the reissued link was emailed to the old address, and the claim (which requires the record's current email) could never succeed. QA-6C2 FIX: regenerate re-derives invitedEmail/invitedName from the candidate record, like create.
+- **Reproduction:**
+  1. Invite a candidate
+  2. Let it expire
+  3. Correct the candidate email
+  4. Regenerate
+- **Actual:** Reissued link emailed to the old address; unclaimable.
+- **Expected:** Reissued link bound to and sent to the current address.
+- **Recommended fix:** Derive invitedEmail from the record on regenerate (done).
+- **Evidence:** TC-QA6C2-POL-031
+- **Test cases:** `TC-QA6C2-POL-031`
+
+### QA-BL-471: Accepted invitations whose link expired cannot be reissued, so those legacy records have no claim path
+
+- **Priority / severity:** P2 / Medium
+- **Type / status:** Product decision / decision-needed
+- **Where:** Candidate portal identity linking (QA-BL-453); backend/src/services/EmployerInterviewInvitationService.ts regenerateInvitation; PublicEmployerInterviewInvitationService.resolveInvitationForClaim
+- **Detail:** The claim needs an unexpired token. regenerate refuses ACCEPTED invitations (reissuing would reopen an assessment the candidate already started), so a candidate whose only invitation was accepted and has since expired cannot be re-invited for claiming. The backfill reports these as reissue_unavailable.
+- **Reproduction:**
+  1. Accept an invitation
+  2. Let it expire
+  3. Run candidateIdentityLinkBackfill
+- **Actual:** reissue_unavailable; no self-service or recruiter path.
+- **Expected:** Product decision.
+- **Recommended fix:** Options: (a) accept, support explains; (b) a claim-only token (new, token-bound, does not reopen the assessment) issued by the recruiter (QA-BL-453 option c) — recommended; (c) allow claiming with an expired token of an accepted invitation for a grace period (weakens the token rule, not recommended).
+- **Evidence:** TC-QA6C2-POL-032
+- **Test cases:** `TC-QA6C2-POL-032`
 
 ### QA-BL-019: Anonymized candidate email uses the non-reserved domain deleted.inv
 
 - **Priority / severity:** P3 / Minor
-- **Type / status:** Defect / open
+- **Type / status:** Defect / fixed
 - **Where:** M10 Employer candidates; backend/src/services/EmployerCandidateService.ts:387
-- **Detail:** deleted.<id>@deleted.inv is not a reserved domain; .invalid (RFC 6761) is guaranteed never to resolve.
+- **Detail:** deleted.<id>@deleted.inv is not a reserved domain; .invalid (RFC 6761) is guaranteed never to resolve. PHASE 2C FIX: New candidate anonymizations use deleted.<id>@deleted.invalid; legacy @deleted.inv rows are still recognised. User-account deletion still writes @deleted.inv (tracked as QA-BL-129).
 - **Expected:** Use @deleted.invalid; update the asserting test in the same change.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-CAND-P2CE-001`, `TC-CAND-P2CE-002`
 
 ### QA-BL-020: A 429 during session verification shows 'check your connection'
 
 - **Priority / severity:** P3 / Minor
-- **Type / status:** UX / open
+- **Type / status:** UX / fixed
 - **Where:** M01 Authentication; frontend session verification screen
-- **Detail:** Seen in Phase 0 when the global limit was exhausted: the page says 'We could not verify your session right now. Check your connection and try again.' Access is still correctly denied; the message is misleading.
+- **Detail:** Seen in Phase 0 when the global limit was exhausted: the page says 'We could not verify your session right now. Check your connection and try again.' Access is still correctly denied; the message is misleading. PHASE 2D: frontend defect, transferred to the UI/UX phase (no backend change needed). UI-7 FIX: a 429 while verifying the session shows the rate-limit message (the backend's own retry-after text) instead of 'check your connection'. Access is still denied until verification succeeds. Verified in UI-7 on the isolated QA stack (scratchpad ui7.js, 42/42 checks). (429 simulated by request interception.)
 - **Expected:** Show the rate-limit message with the retry time.
+- **Recommended fix:** Implemented (see detail).
 
 ### QA-BL-021: Sidebar shows Knowledge Base to member, but the API returns 403
 
 - **Priority / severity:** P3 / Minor
-- **Type / status:** UX / open
+- **Type / status:** UX / fixed
 - **Where:** M19 Shared UI; frontend Sidebar.tsx
+- **Detail:** PHASE 2D: frontend defect, transferred to the UI/UX phase (no backend change needed). UI-7 FIX: the Knowledge Base sidebar link is shown only with question-sets:view, the permission the list endpoint requires. Owner still sees it; a plain member no longer does. Verified in UI-7 on the isolated QA stack (scratchpad ui7.js, 42/42 checks).
 - **Expected:** Menu follows the permission matrix.
+- **Recommended fix:** Implemented (see detail).
 
 ### QA-BL-022: Every 401 is shown as 'session expired', so a deactivated user never sees why
 
 - **Priority / severity:** P3 / Minor
-- **Type / status:** UX / open
+- **Type / status:** UX / fixed
 - **Where:** M01 Authentication; frontend/src/utils/authExpiry.ts
+- **Detail:** PHASE 2D: frontend defect, transferred to the UI/UX phase (no backend change needed). UI-7 FIX: a 401 with code ACCOUNT_INACTIVE now leads to the sign-in page with 'Your account has been deactivated...'; every other 401 keeps 'Your session has expired'. Applies to both the shared 401 handler and the initial session check. Verified in UI-7 on the isolated QA stack (scratchpad ui7.js, 42/42 checks). (a QA user was deactivated through the admin API and reactivated afterwards).
 - **Expected:** ACCOUNT_INACTIVE shows its own message.
+- **Recommended fix:** Implemented (see detail).
 
 ### QA-BL-023: Admin user search text is not URL-encoded
 
 - **Priority / severity:** P3 / Minor
-- **Type / status:** Defect / open
+- **Type / status:** Defect / fixed
 - **Where:** M17 Super Admin; admin users search
+- **Detail:** PHASE 2D: frontend defect, transferred to the UI/UX phase (no backend change needed). UI-7 FIX: the admin user search value is passed through encodeURIComponent. Verified in UI-7 on the isolated QA stack (scratchpad ui7.js, 42/42 checks). ('a&b+c' is sent as a%26b%2Bc).
 - **Expected:** Search terms with & # ? work.
+- **Recommended fix:** Implemented (see detail).
 
 ### QA-BL-024: Product name differs: 'AI Interview Coach', 'Interview Prepared Pro', 'EnterSkill'
 
 - **Priority / severity:** P3 / Minor
-- **Type / status:** Defect / open
+- **Type / status:** Defect / fixed
 - **Where:** M19 Shared UI; frontend shell, emails
+- **Detail:** PHASE 2D: frontend defect, transferred to the UI/UX phase (no backend change needed). UI-2 and UI-7: every active frontend screen, the browser title and the favicon use EnterSkill (config/brand.ts). The old names remain only in unused legacy files (components/Layout.tsx, pages/Dashboard.tsx), left unchanged by instruction, and in the backend PDF footer, tracked separately as QA-BL-142.
 - **Expected:** One product name.
+- **Recommended fix:** Frontend implemented; PDF footer in QA-BL-142.
 
 ### QA-BL-025: Signed-in users can still open /login and /register
 
 - **Priority / severity:** P3 / Minor
-- **Type / status:** Defect / open
+- **Type / status:** Defect / fixed
 - **Where:** M01 Authentication; frontend routing
+- **Detail:** PHASE 2D: frontend defect, transferred to the UI/UX phase (no backend change needed). UI-7 FIX: /login and /register are wrapped in GuestRoute; a signed-in user is sent to /dashboard. While the initial session check runs, the page still renders so a stale token never blocks signing in. Verified in UI-7 on the isolated QA stack (scratchpad ui7.js, 42/42 checks).
 - **Expected:** Redirect to the dashboard.
+- **Recommended fix:** Implemented (see detail).
 
 ### QA-BL-026: Theme choice resets to light on every reload
 
 - **Priority / severity:** P3 / Minor
-- **Type / status:** Defect / open
+- **Type / status:** Defect / fixed
 - **Where:** M19 Shared UI; zustand theme store (not persisted)
+- **Detail:** PHASE 2D: frontend defect, transferred to the UI/UX phase (no backend change needed). UI-1 FIX: the theme is stored in localStorage (key 'theme') and applied before first paint by public/theme-init.js. Re-verified in UI-7: the stored dark theme survives full page reloads on every reviewed screen.
 - **Expected:** Theme persists.
+- **Recommended fix:** Implemented (see detail).
 
 ### QA-BL-027: Several pages report errors with alert()
 
 - **Priority / severity:** P3 / Minor
-- **Type / status:** UX / open
+- **Type / status:** UX / fixed
 - **Where:** M17 Super Admin; M02 report; frontend pages
+- **Detail:** PHASE 2D: frontend defect, transferred to the UI/UX phase (no backend change needed). UI-7 FIX: no active page uses alert() any more. Report exports show an inline error next to the export buttons; Super Admin row actions (reconcile, refund, retry, delete, activate or deactivate) show a dismissible inline alert, and a reconciliation result shows its details inline. Confirmation prompts (confirm/prompt) are unchanged. The only remaining alert() is in the unused components/Interview/examples.tsx. Verified in UI-7 on the isolated QA stack (scratchpad ui7.js, 42/42 checks).
 - **Expected:** Toasts or inline messages.
+- **Recommended fix:** Implemented (see detail).
 
 ### QA-BL-028: Header shows the wrong title on several routes
 
 - **Priority / severity:** P3 / Cosmetic
-- **Type / status:** Defect / open
+- **Type / status:** Defect / fixed
 - **Where:** M19 Shared UI; frontend header
+- **Detail:** PHASE 2D: frontend defect, transferred to the UI/UX phase (no backend change needed). UI-7 FIX: the header now has titles for Recruiters, Talent Intelligence, Talent Skills, Knowledge Base, Coding Assessments, Integrations, Mentions, Notifications, Billing History, Receipt, Candidate Portal, a single student assignment, and /admin/organizations. Verified in UI-7 on the isolated QA stack (scratchpad ui7.js, 42/42 checks).
 - **Expected:** Title matches the route.
+- **Recommended fix:** Implemented (see detail).
 
 ### QA-BL-029: Favicon /vite.svg is missing
 
 - **Priority / severity:** P3 / Cosmetic
-- **Type / status:** Defect / open
+- **Type / status:** Defect / fixed
 - **Where:** M19 Shared UI; frontend/index.html
+- **Detail:** PHASE 2D: frontend defect, transferred to the UI/UX phase (no backend change needed). UI-7 FIX: public/favicon.svg (the EnterSkill microphone tile) replaces the missing /vite.svg. Verified in UI-7 on the isolated QA stack (scratchpad ui7.js, 42/42 checks).
 - **Expected:** Product favicon.
+- **Recommended fix:** Implemented (see detail).
 
 ### QA-BL-036: Local test account bug001-normal-user@example.com remains in the development database
 
@@ -439,7 +2868,1055 @@ Priority: **P0** launch-blocking, **P1** fix before launch, **P2** schedule, **P
 ### QA-BL-047: Evaluate durable user-ID-based candidate linking (EmployerCandidate.linkedUserId)
 
 - **Priority / severity:** P3 / Minor
-- **Type / status:** Security / review-required-before-production
+- **Type / status:** Security / fixed
 - **Where:** M16 Candidate portal; backend/src/models/EmployerCandidate.model.ts; backend/src/services/CandidatePortalService.ts
-- **Detail:** MANDATORY REVIEW BEFORE PRODUCTION (product and security owners must record a decision; not a code change in Phase 1B). Today links are derived at read time from the account's current verified email. A durable link would set EmployerCandidate.linkedUserId the first time a verified user matches (or when the candidate accepts an assessment invitation while signed in) and authorize by linkedUserId afterwards. Benefits: a later email change keeps access to the person's own records and never transfers them; recycled addresses do not inherit history (QA-BL-046). Costs: migration for existing records; a rule for records whose email changes on the employer side; clearing links on account deletion (PR-PRIVACY-3); a way for support to unlink. Recommendation: design in Phase 2 alongside the candidate-portal API coverage; not required for launch now that verification is enforced.
+- **Detail:** MANDATORY REVIEW BEFORE PRODUCTION (product and security owners must record a decision; not a code change in Phase 1B). Today links are derived at read time from the account's current verified email. A durable link would set EmployerCandidate.linkedUserId the first time a verified user matches (or when the candidate accepts an assessment invitation while signed in) and authorize by linkedUserId afterwards. Benefits: a later email change keeps access to the person's own records and never transfers them; recycled addresses do not inherit history (QA-BL-046). Costs: migration for existing records; a rule for records whose email changes on the employer side; clearing links on account deletion (PR-PRIVACY-3); a way for support to unlink. Recommendation: design in Phase 2 alongside the candidate-portal API coverage; not required for launch now that verification is enforced. PHASE 2D RECOMMENDATION: do not implement before the UI/UX phase without separate approval (design: docs/design/candidate-identity-linking.md). Required before launch only if candidates may change their account email or if recycled-address exposure is unacceptable; otherwise schedule immediately after launch. The anonymizedAt state added for QA-BL-128 is compatible with it (an anonymized candidate must clear linkedUserId). QA-5C: minimal pre-public-launch proposal recorded in docs/design/candidate-identity-linking.md section 13 (token-claim durable link + verification-time rule; ~2 days); awaiting product/security decision. QA-6B FIX: durable linking added: EmployerCandidate.linkedUserId/linkedAt/linkMethod (invitation_token|backfill) with partial unique index organizationId_1_linkedUserId_1_partial; CandidateIdentityLinkService (claim, atomic link, unlink, unlinkAllForUser); AuthSecurityEvent types candidate_record_linked/candidate_record_unlinked; operator backfill backend/src/migrations/candidateIdentityLinkBackfill.ts (dry run default, --apply, idempotent, ambiguous rows left unlinked with reason). Public invite page offers 'Add to my account' when signed in. Build the index and run the backfill dry run before deploy. QA-6C (approved rule: never link solely from an email match): candidateIdentityLinkBackfill.ts is report-only; it classifies records (emailMatches/ambiguous/noAccount) and --apply is refused; links are created only by the invitation-token claim. Deployment step changes from 'dry run, then --apply' to 'run the report'. Follow-up decision QA-BL-453.
 - **Expected:** Design decision recorded; if adopted, tests for link creation, email change, deletion and unlinking.
+- **Test cases:** `TC-E2E-QA6B-LNK-001`, `TC-QA6B-LNK-001`, `TC-QA6B-LNK-006`, `TC-QA6B-LNK-007`, `TC-QA6B-LNK-020`, `TC-QA6B-LNK-021`, `TC-QA6B-LNK-022`, `TC-QA6B-LNK-030`, `TC-QA6B-LNK-031`, `TC-QA6B-LNK-032`, `TC-QA6B-LNK-042`, `TC-QA6B-LNK-043`, `TC-QA6C-OPS-030`
+
+### QA-BL-102: Contract status transitions are unrestricted: cancelled contracts can be re-labelled expired, drafts can be expired
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Data integrity / fixed
+- **Where:** M14 Organization billing; backend/src/services/OrganizationContractService.ts:165
+- **Detail:** ROOT CAUSE: expireContract/cancelContract only short-circuit the same status and otherwise overwrite. PHASE 2C FIX: expireContract only transitions active contracts (409 otherwise).
+- **Reproduction:**
+  1. Cancel a contract, then POST .../expire
+  2. Create a draft and POST .../expire
+- **Actual:** 200; cancelled becomes expired (history rewritten), draft becomes expired.
+- **Expected:** Only active -> expired (and draft/active -> cancelled); other transitions 409.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-ADM-CON-011`
+
+### QA-BL-103: Analytics score distribution puts a perfect 10 score in an "Other" bucket
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Functional / fixed
+- **Where:** M17 Super Admin; backend/src/controllers/admin.controller.ts:349
+- **Detail:** ROOT CAUSE: $bucket boundaries [0,2,4,6,8,10] are upper-exclusive, so 10 falls to the default bucket. PHASE 2C FIX: Score buckets [0,2,4,6,8,10.000001]: a perfect 10 lands in the top bucket (_id 8, contract unchanged).
+- **Reproduction:**
+  1. Have an evaluated interview with averageOverallScore 10
+  2. GET /api/v1/admin/analytics
+- **Actual:** scoreDistribution contains {_id:"Other", count:1}.
+- **Expected:** The top bucket includes 10 (no "Other" bucket for valid scores).
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-ADM-ANL-002`, `TC-ADM-ANL-030`
+
+### QA-BL-104: Concurrent account deletions (admin or self-service) write duplicate deletion audits; one stays processing forever
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Data integrity / fixed
+- **Where:** M05 Privacy and consent; M17 Super Admin; backend/src/services/AccountDeletionService.ts:39; backend/src/services/AccountDeletionService.ts:20-23 and 58-65
+- **Detail:** ROOT CAUSE: Reported independently by 2 module groups (A3, B11). requestDeletionByAdmin checks user.isDeleted on a plain read; both requests pass before either saves. | isDeleted check-then-act without an atomic claim; the audit is created before the user row is marked deleted; the job's updateOne completes only one audit. TIMING NOTE: this is a race; its regression test fires the requests concurrently and reproduces it reliably when run on its own, but under a heavily loaded full parallel run it can pass by chance. A passing regression is not proof of a fix: verify the fix removes the race (atomic update or unique index). PHASE 2B FIX: beginDeletion claims the deletion atomically (User.deletionClaimedAt set by a conditional update on isDeleted != true and no live claim) before writing the audit; a concurrent request reports 'processing' without a second audit or job. A claim older than 10 minutes (crashed request) can be re-taken.
+- **Reproduction:**
+  1. Fire two DELETE /api/v1/admin/users/<id> requests at the same time
+  2. Send two POST /privacy/delete-account with the same token at once (both 202).
+  3. Run the ACCOUNT_DELETION job.
+- **Actual:** [A3] Both 202 and two deletion_requested PrivacyActionAudit rows for one subject (the job enqueue is deduplicated, the audit is not). | [B11] Two deletion_requested audits; the job completes one, the other remains 'processing'.
+- **Expected:** Exactly one deletion_requested audit per subject.
+- **Recommended fix:** Claim the deletion atomically (findOneAndUpdate {_id, isDeleted:false} -> isDeleted:true) before writing the audit, or add a unique partial index on {subjectUserId, action:"deletion_requested"}. | Claim deletion atomically (findOneAndUpdate {_id, isDeleted:false} -> isDeleted:true) before writing the audit, or upsert the audit by subjectUserId+action; complete with updateMany.
+- **Test cases:** `TC-ADM-USR-021`, `TC-PRIV-020`
+
+### QA-BL-105: GET /users/stats reports the OLDEST interview as lastInterviewDate (and persists it to user.stats)
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Functional / fixed
+- **Where:** M01 Authentication and account; backend/src/controllers/user.controller.ts:147-156
+- **Detail:** ROOT CAUSE: interviews.sort(...) sorts the array in place newest-first for recentInterviews; lastInterviewDate then reads the last element, which is now the oldest. PHASE 2C FIX: Stats sort a copy newest-first; lastInterviewDate (response and persisted stats) is the newest interview.
+- **Reproduction:**
+  1. User with interviews created on 2026-01-01 and 2026-06-01 calls GET /users/stats.
+- **Actual:** lastInterviewDate = 2026-01-01.
+- **Expected:** lastInterviewDate = 2026-06-01.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-PROF-011`, `TC-PROF-031`
+
+### QA-BL-106: Concurrent answer submissions without questionNumber (legacy clients) are evaluated twice and one returns 500 with internal Mongoose details
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Concurrency / fixed
+- **Where:** M02 Practice interview (B2C) - answer submission; backend/src/services/InterviewAnswerOrchestratorService.ts:99
+- **Detail:** ROOT CAUSE: Requests without questionNumber bypass the recovery-claim serialization and go straight to InterviewService.submitAnswer, which has no concurrency guard; the VersionError is wrapped into a 500 whose message includes internal details. TIMING NOTE: this is a race; its regression test fires the requests concurrently and reproduces it reliably when run on its own, but under a heavily loaded full parallel run it can pass by chance. A passing regression is not proof of a fix: verify the fix removes the race (atomic update or unique index). PHASE 2C FIX: Legacy answer submissions resolve the current question from the persisted interview and use the same unique claim as the questionNumber path (one 200, duplicate 409 ANSWER_PROCESSING_IN_PROGRESS, one evaluation). submitAnswer also takes expectedQuestionNumber (409 INTERVIEW_QUESTION_STALE).
+- **Reproduction:**
+  1. Start an interview
+  2. Send two POST /api/v1/interview/answer requests for the same interview at once without questionNumber (evaluation held ~300 ms by the test proxy)
+- **Actual:** Reproduced 3/3: one 200 and one 500 'Failed to submit answer: No matching document found for id ... version 1 modifiedPaths ...'; two paid evaluation calls. (Questions are not duplicated thanks to document versioning.)
+- **Expected:** One success, the duplicate refused with 409 (as the questionNumber path does), and a single evaluation.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-IV-ANS-020`, `TC-IV-ANS-030`, `TC-IV-ANS-031`, `TC-IV-ANS-032`
+
+### QA-BL-107: Uploaded-mode start without topic returns 500
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Validation / fixed
+- **Where:** M02 start from question set; src/services/OpenAIAdapter.ts inferInterviewStyle (≈line 36)
+- **Detail:** ROOT CAUSE: Validator treats topic as optional but adapter dereferences it PHASE 2C FIX: Uploaded-mode start without topic/difficulty/experience uses the web client's defaults (UPLOADED_INTERVIEW_DEFAULTS); inferInterviewStyle tolerates undefined.
+- **Reproduction:**
+  1. POST /api/v1/interview/start {interviewMode:"uploaded", questions:[...]} without topic
+- **Actual:** 500 TypeError (toLowerCase of undefined)
+- **Expected:** 201 with a default topic, or 400 validation error; no credit debited on failure
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-QSET-052`, `TC-QSET-077`, `TC-QSET-082`
+
+### QA-BL-108: No length limit on question text / reference answer in question sets
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Validation / fixed
+- **Where:** M03 question sets; question set validators / QuestionSet model
+- **Detail:** ROOT CAUSE: No maxlength on questionText/referenceAnswer PHASE 2C FIX: Question text max 1000 and reference answer max 5000 characters, enforced in the personal and organization route validators, the shared service check and the QuestionSet schema.
+- **Reproduction:**
+  1. POST /api/v1/question-sets with one 100,000-character question
+- **Actual:** 201, stored
+- **Expected:** 400 with a field-length error
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-QSET-053`, `TC-QSET-074`, `TC-QSET-075`, `TC-QSET-076`, `TC-QSET-081`
+
+### QA-BL-109: Organization billing profile accepts a billingEmail that is not an email address
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Validation / fixed
+- **Where:** M14 Organization billing; backend/src/routes/organization.routes.ts:5623
+- **Detail:** ROOT CAUSE: The validator is only isString().trim().isLength({max:254}); the model has no email match. PHASE 2C FIX: billingEmail must be a valid email (max 254); empty/null clears it.
+- **Reproduction:**
+  1. As owner PATCH /api/v1/organizations/:id/billing/profile {billingEmail:'not-an-email'}
+- **Actual:** 200 and 'not-an-email' is stored as the billing email.
+- **Expected:** 400 Validation Error on billingEmail; nothing stored.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-OBILL-033`, `TC-ORG-P2CD-008`
+
+### QA-BL-110: An archived job (terminal status) can still be edited through PUT /jobs/:jobId
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Functional / fixed
+- **Where:** M09 Employer jobs; backend/src/services/EmployerJobService.ts:updateJob (checks organization mutability only, never job.status)
+- **Detail:** ROOT CAUSE: updateJob has no assertJobMutable equivalent. PHASE 2C FIX: Archived jobs are read-only (409), including an edit racing an archive. Closed jobs stay editable (decision item). PHASE 2D POLICY IMPLEMENTED: closed jobs reject normal mutations (posting fields, job description and AI-derived intelligence) with 409 JOB_CLOSED, including an edit racing a close; reads continue and existing applications keep moving through the pipeline. Closed -> archived remains allowed. Reopening a closed job is NOT a supported transition today (paused is the reversible state); whether to add an authorized reopen is QA-BL-131.
+- **Reproduction:**
+  1. Create a job, POST .../jobs/:jobId/status {"status":"archived"}
+  2. PUT .../jobs/:jobId {"title":"Edited After Archive"} -> 200 and the title changes
+- **Actual:** 200; archived job fields are mutable.
+- **Expected:** 409 (archived is a terminal, read-only state): the job's JD, hiring team and AI pipeline already refuse mutations on an archived job, and archived candidates are read-only through the analogous update endpoint.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-JOB-059`, `TC-JOB-P2CE-003`, `TC-JOB-P2CE-004`
+
+### QA-BL-111: Candidate portal shows an overdue ACTIVE invitation as "invited" and upcoming until someone opens the link
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Functional / fixed
+- **Where:** Candidate portal; backend/src/services/CandidatePortalService.ts toCandidateStatus (~line 301)
+- **Detail:** ROOT CAUSE: Portal mapping ignores expiresAt for ACTIVE invitations. PHASE 2C FIX: An ACTIVE invitation past expiresAt is shown as expired (read-only mapping).
+- **Reproduction:**
+  1. Invite a candidate whose email matches a verified user
+  2. Let expiresAt pass without opening the link
+  3. GET /candidate-portal/assessments and /dashboard
+- **Actual:** status "invited" and listed under upcoming.
+- **Expected:** status "expired", not upcoming (employer reads already expire lazily).
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-CPORT-008`, `TC-CPORT-P2CE-001`
+
+### QA-BL-112: A student without a batch can be given a branch-scoped course together with a different branch
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Data integrity / fixed
+- **Where:** M07 Institute management; backend/src/services/InstituteStudentService.ts:699 (resolveRelationships, no-batch path)
+- **Detail:** ROOT CAUSE: The no-batch path loads course and branch independently without comparing course.branchId. PHASE 2C FIX: The no-batch path applies the same course/branch scope check as batches (400), including bulk create/assign.
+- **Reproduction:**
+  1. Create branches A and B and a course scoped to branch A
+  2. POST /students with {courseId: <course in A>, branchId: <B>}
+- **Actual:** 201; the student is in branch B taking a branch-A course. The batch API refuses the same pair (400).
+- **Expected:** 400 "branchId does not match the selected course's branch".
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-STU-024`, `TC-INST-P2CD-011`
+
+### QA-BL-113: Operational job attemptCount understates attempts when transient retries are exhausted
+
+- **Priority / severity:** P3 / Trivial
+- **Type / status:** Data integrity / fixed
+- **Where:** M18 Platform and operations; backend/src/services/OperationalJobService.ts:259
+- **Detail:** ROOT CAUSE: recordFailure increments attemptCount only when retrying or for permanent errors, not for the final transient attempt. PHASE 2C FIX: recordFailure increments attemptCount once per attempt before choosing retry or dead_letter.
+- **Reproduction:**
+  1. Enqueue a job with maxAttempts 2 that fails transiently
+  2. Run two ticks (making it due in between)
+  3. GET /api/v1/admin/operational-jobs/<id>
+- **Actual:** status dead_letter with attemptCount 1 although two attempts ran (a permanent failure does increment, so the two paths disagree).
+- **Expected:** attemptCount equals the number of attempts made (2).
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-OPS-JOB-013`, `TC-OPS-JOB-035`
+
+### QA-BL-114: The first GET /subscription/me reports credits.balance 0 although it just granted the starter credit
+
+- **Priority / severity:** P3 / Trivial
+- **Type / status:** Functional / fixed
+- **Where:** M04 Subscription, credits and B2C billing; backend/src/controllers/subscription.controller.ts:27-31
+- **Detail:** ROOT CAUSE: getSubscriptionDetails (which grants the credit) and getBalance run in parallel via Promise.all. PHASE 2C FIX: getMySubscription reads the credit balance after getSubscriptionDetails (which grants the starting credits), so the first response is correct.
+- **Reproduction:**
+  1. Account without subscription calls GET /subscription/me.
+- **Actual:** credits.balance 0 (1 on the next call).
+- **Expected:** credits.balance 1.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-SUB-016`
+
+### QA-BL-115: Cancelling a downgrade when none is scheduled answers 'Scheduled downgrade cancelled'
+
+- **Priority / severity:** P3 / Trivial
+- **Type / status:** Functional / fixed
+- **Where:** M04 Subscription, credits and B2C billing; backend/src/services/UserSubscriptionService.ts:376-380; backend/src/controllers/billing.controller.ts:106
+- **Detail:** ROOT CAUSE: Service returns the current subscription (not null) when nothing is scheduled, so the controller's no-op branch is unreachable for subscribed users. PHASE 2C FIX: Cancel reads the subscription first and answers 'No scheduled downgrade to cancel' when nothing is pending (still 200 with data).
+- **Reproduction:**
+  1. Paid user with no pending downgrade POSTs /billing/subscription/downgrade/cancel.
+- **Actual:** 200 'Scheduled downgrade cancelled' (nothing changed).
+- **Expected:** 200 'No scheduled downgrade to cancel' (the controller's own no-op message).
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-SUB-017`
+
+### QA-BL-121: An idempotency key the buyer already used for a personal checkout blocks an organization checkout (409 DUPLICATE_RECORD)
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Billing / fixed
+- **Where:** M14 Organization billing; backend/src/models/PaymentOrder.model.ts (unique {userId, idempotencyKey}); OrganizationBillingCheckoutService.createOrder
+- **Detail:** ROOT CAUSE: organization orders store the acting user in userId, so they share the B2C unique {userId, idempotencyKey} index; the organization lookup uses {organizationId, idempotencyKey} and misses the personal order, then the insert hits the duplicate key. Clients generate random keys, so impact is low. PHASE 2C FIX: Personal checkout lookups are scoped to buyerType != organization, and the unique {userId, idempotencyKey} index is now partial on buyerType 'user' (userId_1_idempotencyKey_1_personal), so a key used for a personal checkout no longer blocks an organization checkout (organization keys keep their own org-scoped index). Duplicate-payment protection within each scope is unchanged. Existing databases need the controlled migration src/migrations/paymentOrderIdempotencyScope.ts (dry run by default; backfills buyerType, builds the new index, drops the legacy one; aborts on ambiguous rows).
+- **Reproduction:**
+  1. Personal credit-pack checkout with key K
+  2. Organization credit checkout by the same user with key K
+- **Actual:** 409 DUPLICATE_RECORD
+- **Expected:** A separate organization order.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FIN-AUD-905`, `TC-FIN-KEY-010`, `TC-FIN-KEY-011`, `TC-MIG-KEY-001`, `TC-MIG-KEY-002`, `TC-MIG-KEY-003`, `TC-MIG-KEY-004`
+
+### QA-BL-125: Organization profile/type mismatch returns 500 instead of 400
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Error handling / fixed
+- **Where:** M06 Organizations; M17 Super Admin; backend/src/models/Organization.model.ts
+- **Detail:** The pre-validate hook threw a plain Error for a company with instituteProfile (or the reverse). PHASE 2C FIX: the hook calls this.invalidate(), producing a ValidationError (400). Related: QA-BL-080.
+- **Reproduction:**
+  1. POST /api/v1/admin/organizations with type company and instituteProfile
+- **Actual:** 500
+- **Expected:** 400 validation error
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-ADM-ORG-035`
+
+### QA-BL-127: Interview start failure returns raw provider/library text in a 500
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Security / fixed
+- **Where:** M02 Practice interview; backend/src/services/InterviewService.ts
+- **Detail:** ApiError(500, `Failed to start interview: ${message}`) put raw text in the response. PHASE 2C FIX: fixed message "Failed to start interview. Please try again."; details logged server-side. Related: QA-BL-090.
+- **Reproduction:**
+  1. Make question generation throw during start
+- **Actual:** 500 containing provider text
+- **Expected:** 500 with a generic message
+- **Recommended fix:** Implemented (see detail).
+
+### QA-BL-128: A real candidate whose email looks like an anonymization placeholder is treated as anonymized
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Data integrity / fixed
+- **Where:** M10 Employer candidates; backend/src/services/CandidateAnonymizationService.ts
+- **Detail:** isAnonymizedCandidate matches deleted.<x>@deleted.invalid / @deleted.inv addresses, so a candidate created with such an address is treated as already anonymized. Found in Phase 2C (stream E); not fixed. Related: QA-BL-019. PHASE 2D FIX: Anonymization is decided by explicit state: EmployerCandidate.anonymizedAt is set in the same write that replaces the personal fields, and isAnonymizedCandidate reads it, never the email pattern alone. Legacy rows anonymized before Phase 2D (no anonymizedAt) are recognised only when EVERY placeholder field matches together (name, email on the reserved domain, cleared profile), and controlled migration 5 (backend/src/migrations/candidateAnonymizationStateBackfill.ts) backfills anonymizedAt for them. Creating or updating a candidate with an address on a reserved deletion-placeholder domain (deleted.invalid, deleted.inv) is rejected with 400, so a real candidate can never look anonymized. API responses expose anonymized as an additive boolean.
+- **Reproduction:**
+  1. Create a candidate with email deleted.x@deleted.invalid
+- **Actual:** Treated as anonymized
+- **Expected:** Reserved placeholder addresses are rejected at creation, or anonymization is tracked by a flag
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-CAND-P2D-010`, `TC-CAND-P2D-001`, `TC-CAND-P2D-002`, `TC-CAND-P2D-003`, `TC-CAND-P2D-004`, `TC-CAND-P2D-005`, `TC-CAND-P2D-006`, `TC-CAND-P2D-007`, `TC-CAND-P2D-008`, `TC-CAND-P2D-009`
+
+### QA-BL-129: Deleted user accounts still use the non-reserved domain deleted.inv
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Data integrity / fixed
+- **Where:** M05 Privacy and consent; backend/src/services/AccountDeletionService.ts
+- **Detail:** QA-BL-019 moved candidate anonymization to the reserved .invalid TLD; user-account deletion still writes @deleted.inv (asserted by privacy.api and adminUsers.api tests). Phase 2C follow-up; not changed because QA-BL-019 covers candidates only. Related: QA-BL-019. PHASE 2D FIX: backend/src/utils/deletionPlaceholder.ts is the single definition of the deletion placeholder: user-account deletion and candidate anonymization both write deleted.<id>@deleted.invalid (reserved .invalid TLD, RFC 2606/6761, never deliverable). Rows written earlier with @deleted.inv are still recognised everywhere (login refusal, suppression, admin views) and are not rewritten. Registration and profile updates refuse both placeholder domains. privacy.api, adminUsers.api and AccountDeletionService tests updated to the new domain; legacy recognition is tested.
+- **Reproduction:**
+  1. Delete an account
+- **Actual:** Email becomes ...@deleted.inv
+- **Expected:** Email uses a reserved domain (.invalid)
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-PRIV-P2D-009`, `TC-ACC-P2D-001`, `TC-ACC-P2D-002`, `TC-ACC-P2D-003`, `TC-PRIV-P2D-001`, `TC-PRIV-P2D-002`, `TC-PRIV-P2D-003`
+
+### QA-BL-131: A closed job cannot be reopened
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Defect / fixed
+- **Where:** M09 Employer jobs; backend/src/constants (EMPLOYER_JOB_STATUS_TRANSITIONS); backend/src/services/EmployerJobService.ts
+- **Detail:** Phase 2D made closed jobs read-only (QA-BL-110). The status machine allows closed -> archived only, so a job closed by mistake cannot be reopened; paused is the reversible state. RECOMMENDED: allow closed -> published for organization:update holders only, record actor and time, and refuse it for suspended or archived organizations. QA-6B FIX: closed -> open is now a legal transition (EMPLOYER_JOB_STATUS_TRANSITIONS), with the permission that closes a job (interviews:manage); recorded in EmployerJobStatusHistory with the acting membership; archived stays terminal; suspended/archived organizations get 409. Job detail shows a Reopen action. Assertions TC-JOB-031 (removed from illegal list) and TC-JOB-P2D-002 (closed -> open dropped) changed accordingly.
+- **Expected:** Product owner decides whether reopening is supported.
+- **Test cases:** `TC-QA6B-JOB-001`, `TC-QA6B-JOB-002`, `TC-QA6B-JOB-003`, `TC-QA6B-JOB-004`, `TC-QA6B-JOB-005`, `TC-QA6B-JOB-010`, `TC-QA6B-JOB-011`, `TC-QA6B-JOB-012`
+
+### QA-BL-140: Interview Assignments shows raw IDs for students beyond the first 100 in an institute roster
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Functional / fixed
+- **Where:** M07 Institute management; frontend/src/pages/institute/InstituteInterviewAssignmentsPage.tsx (fetchOptions); GET /organizations/:id/interview-assignments
+- **Detail:** The assignment list returns studentId and templateId only. The page resolves names from one lookup of active students, and the students list endpoint caps limit at 100 (UI-5 corrected the request from 200, which the backend rejected with 400 and which also dropped template names). In an institute with more than 100 active students, rows for students outside that first page show the raw student ID, and the student filter and assign form list only those 100. Inactive students are never resolved. No frontend workaround was added, by decision. QA-3A FIX: getAssignments adds studentName and templateName to each row from one batched student query and one template query per page, both scoped to the organization (null when unresolved, no cross-tenant joins). The page uses the row names; the assign picker queries the existing backend student search when the roster lookup is truncated. The student filter dropdown still lists the first 100 active students (UI decision recorded).
+- **Reproduction:**
+  1. Create more than 100 active students in an institute.
+  2. Assign an interview to a student outside the first 100 returned by GET /organizations/:id/students?limit=100&status=active.
+  3. Open Interview Assignments as the institute owner.
+- **Actual:** The Student column shows the raw ID for that row.
+- **Expected:** Every assignment row shows the student's name, whatever the roster size.
+- **Recommended fix:** Implemented (see detail).
+
+### QA-BL-141: Feature gap: no Super Admin screen for adjusting a user's interview credits
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Functional / fixed
+- **Where:** M17 Super Admin; frontend/src/pages/AdminDashboard.tsx (no UI); backend admin credit-adjustment endpoint exists
+- **Detail:** Found while restyling the Super Admin dashboard (UI-6). The backend exposes an admin credit-adjustment endpoint, but no frontend screen calls it, so support staff cannot correct a user's credits without API access. Not built in UI-6 or UI-7, because those phases add no new features. QA-5 FIX: product owner approved a minimal screen. AdminDashboard Users tab now has an 'Adjust credits' (btn-financial) row action opening AdminCreditAdjustmentDialog (shared Modal): current balance and credit ledger from GET /admin/users/:userId/credits (date, type, signed amount, balance after, reason; paged), signed non-zero integer amount and required 1-300 character reason validated exactly as the backend route (removal may not exceed balance), a role=alertdialog confirmation restating user, change, current and expected balance and reason, duplicate-submission protection (synchronous guard, disabled controls, non-dismissible while in flight) and one idempotency key per confirmed attempt reused on retry, success state with the server-returned amount and balanceAfter, and backend refusals shown verbatim. No backend change. Remaining decisions: QA-BL-295 (actor not visible, no financial audit row for user adjustments), QA-BL-296 (rule differences vs organization adjustments), QA-BL-297 (no organization adjustment UI). The gaps.json FE entry 'Super Admin credit adjustment for a user' should be removed/closed.
+- **Expected:** A product decision on whether Super Admins adjust credits from the dashboard; if yes, a screen styled as financial administration, with a required reason and an audit trail.
+- **Recommended fix:** For review: decide scope, then build a financial-administration action on the Users tab that calls the existing endpoint.
+- **Test cases:** `TC-QA5A-ADM-001`, `TC-QA5A-ADM-002`, `TC-QA5A-ADM-003`, `TC-QA5A-ADM-004`, `TC-QA5A-ADM-005`, `TC-QA5A-ADM-006`, `TC-QA5A-ADM-007`, `TC-QA5A-ADM-008`, `TC-QA5A-ADM-009`, `TC-QA5A-ADM-010`, `TC-QA5A-ADM-011`, `TC-QA5A-ADM-012`, `TC-QA5A-ADM-013`, `TC-QA5A-ADM-014`, `TC-UI-ADM-023`, `TC-UI-ADM-024`
+
+### QA-BL-142: Interview report PDF footer still says 'AI Interview Coach - Powered by OpenAI'
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Defect / fixed
+- **Where:** M02 Practice interview (B2C) - PDF export; backend/src/services/PDFService.ts (report HTML footer)
+- **Detail:** The downloadable interview report PDF is rendered on the server and its footer still carries an old product name, while every active screen uses EnterSkill (QA-BL-024). Not changed in UI-7, because backend code was out of scope. QA-3A FIX: Practice report PDF footer now reads "EnterSkill Interview Practice Report"; the AI vendor is no longer named. Regression TC-SEC-PDF-008.
+- **Expected:** The PDF footer uses the EnterSkill name, matching the application.
+- **Recommended fix:** Implemented (see detail).
+
+### QA-BL-146: Unverified-email banner claims "Verification email sent" when the server says the email is already verified
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Error handling / UX / fixed
+- **Where:** M01 Email verification (UnverifiedEmailBanner); frontend/src/components/UnverifiedEmailBanner.tsx handleResend (status !== "cooldown" -> "sent")
+- **Detail:** POST /auth/resend-verification returns { status: "already_verified" } when the address was verified meanwhile (e.g. via the link in another tab); no email is sent. The banner maps every non-cooldown status to "sent", tells the user to check the inbox, and does not refresh the user, so the banner stays. QA-3A FIX: UnverifiedEmailBanner treats already_verified as verified (refreshUser) and reports the real outcome instead of always claiming the email was sent.
+- **Reproduction:**
+  1. Sign in as an unverified user; verify the email in another tab.
+  2. In the first tab press "Resend verification email".
+- **Actual:** "Verification email sent — check your inbox." and the banner remains.
+- **Expected:** No claim that an email was sent; the user is refreshed and the banner disappears (or a message says the email is already verified).
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FE-UI-055`
+
+### QA-BL-147: Rate-limited (429) resend / code verification in the banner hides the backend wait time
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Error handling / fixed
+- **Where:** M01 Email verification (UnverifiedEmailBanner); frontend/src/components/UnverifiedEmailBanner.tsx handleResend catch and submitCode catch
+- **Detail:** The resend limiter (5 per 15 min) and the verify-code limiter (10 per 15 min) answer 429 RATE_LIMITED with "... Please try again in N minutes." The banner shows the generic "Couldn't send right now — please try again." / "Couldn't verify that code — please try again.", inviting an immediate retry that is rejected again. Same pattern as the fixed UI-7 QA-BL-020; utils/rateLimit.getRateLimitMessage exists for this. QA-3A FIX: The banner shows the server rate-limit (429) message for resend and code verification.
+- **Reproduction:**
+  1. As an unverified user press "Resend verification email" more than 5 times within 15 minutes (or submit codes more than 10 times).
+- **Actual:** Generic "please try again" text; no wait time.
+- **Expected:** The backend message with the wait time (e.g. "Too many verification email requests. Please try again in 14 minutes.").
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FE-UI-056`, `TC-FE-UI-057`
+
+### QA-BL-148: loginWithToken sends a redundant GET /auth/me despite its "no second round trip" contract
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Performance / contract / fixed
+- **Where:** M01 Session (AuthContext), used by AcceptInvitationPage owner activation; frontend/src/contexts/AuthContext.tsx loginWithToken (does not set profileKnownForTokenRef like login/register do)
+- **Detail:** login() and register() mark the new token as "profile known" so the token effect skips /auth/me (BUG-001). loginWithToken(), documented to "mirror login/register exactly ... without a second network round trip", omits that, so adopting an activation token immediately triggers GET /auth/me and toggles loading. No user-visible breakage was observed (ProtectedRoute keeps the page because the user is already set). QA-3A FIX: loginWithToken marks the profile as known for that token (profileKnownForTokenRef), so no second GET /auth/me is sent; refreshUser uses the current token ref.
+- **Reproduction:**
+  1. Render AuthProvider with no token.
+  2. Call loginWithToken("t", user).
+  3. Count GET /auth/me requests.
+- **Actual:** 1 GET /auth/me request.
+- **Expected:** 0 requests (as for login/register).
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FE-SESS-024`
+
+### QA-BL-149: Report Question Analysis shows a stray "0" on every question answered by typing (duration 0)
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Functional defect (rendering) / fixed
+- **Where:** M02 Practice interview - ReportDashboard, Question Analysis tab; frontend/src/pages/ReportDashboard.tsx (question card: `{question.duration && (<div>Duration: ...</div>)}`)
+- **Detail:** InterviewScreen submits typed answers with duration 0 (handleTypedSubmit passes 0), and the backend stores and returns it (interview.model.ts submitAnswer saves duration when it is not undefined; InterviewService report maps duration: q.duration). In JSX, `0 && <div/>` evaluates to the number 0, which React renders as the text "0" at the bottom of the question card. Every typed-answer question (the default path whenever speech recognition is unavailable) therefore shows a stray 0 under its feedback. QA-3A FIX: ReportDashboard renders the duration only when it is greater than 0.
+- **Reproduction:**
+  1. Sign in as an individual user and start an AI interview in a browser without speech recognition (or click Type Answer)
+  2. Type and submit an answer for each question until the interview completes
+  3. On the report, open the Question Analysis tab
+  4. Look at the bottom of each question card
+- **Actual:** A bare "0" text node is rendered at the end of each typed-answer question card.
+- **Expected:** No stray text; the Duration line is omitted (or shown as 0:00) when the duration is 0.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FE-RPT-032`, `TC-FE-RPT-014`
+
+### QA-BL-155: Super Admin user search does not reset to page 1
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Functional defect (pagination) / fixed
+- **Where:** M17 Super Admin - AdminDashboard Users tab; frontend/src/pages/AdminDashboard.tsx:636
+- **Detail:** Changing the search keeps usersPage, so a search started from page 2 or later asks for that page of the filtered results and usually shows 'No users match this search.' The payment, job and email filters reset to page 1. QA-3A FIX: A change of the debounced user search (and template code) sets page 1 in the same render; one request with page=1.
+- **Reproduction:**
+  1. Open the Users tab with more than 10 users
+  2. Click Next (page 2)
+  3. Enter a search term
+- **Actual:** The request is page=2&search=...
+- **Expected:** The request is page=1&search=...
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FE-ADM-073`
+
+### QA-BL-158: Organizations search shows results of an older query when responses arrive out of order
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Functional defect (stale response) / fixed
+- **Where:** M06 Super Admin organization provisioning - OrganizationsAdminPage; frontend/src/pages/OrganizationsAdminPage.tsx:198 (every response is applied; no request id, abort or debounce)
+- **Detail:** One request is sent per keystroke and every response is applied. If the response for 'A' arrives after the one for 'Acme', the table and total show the 'A' results while the box says 'Acme'. QA-3A FIX: Organizations search is debounced and a request counter drops responses that are not from the newest request.
+- **Reproduction:**
+  1. Open /admin/organizations
+  2. Type 'Acme' quickly while the server is slow for the first keystroke's query
+- **Actual:** Table shows all organizations starting with 'A' (Total: 3).
+- **Expected:** Only results for the current text 'Acme' (Total: 1).
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FE-ADM-075`
+
+### QA-BL-161: Recruiter invitation Resend gives no feedback, and a failure is an unhandled rejection
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Error handling / fixed
+- **Where:** M06 employer recruiters; frontend/src/pages/employer/EmployerRecruitersPage.tsx (Resend onClick: employerApi.resendRecruiterInvitation(...).then(fetchPendingInvitations))
+- **Detail:** Resend shows no confirmation on success. On failure (rate limit, already a member, archived org) the promise rejects with no catch, so nothing is shown and the browser logs an unhandled rejection. QA-3A FIX: Recruiter invitation Resend has try/catch, a per-row busy state and an inline success/error notice; a failed Revoke is shown in the same inline notice and no longer replaces the recruiter list.
+- **Reproduction:**
+  1. Sign in as a company owner and open the recruiters page with a pending invitation.
+  2. Make POST /organizations/:id/recruiters/invite fail (e.g. 429).
+  3. Click Resend.
+- **Actual:** Nothing is shown, and an unhandled promise rejection is raised. On success there is also no confirmation.
+- **Expected:** The server's message is shown on failure, and a short 'Invitation resent' confirmation is shown on success.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FE-EMP-154`, `TC-FE-EMP-155`
+
+### QA-BL-162: Employer job and candidate form labels are not associated with their inputs
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Accessibility / fixed
+- **Where:** M09 job form/edit; M10 candidate form/edit; employer profile edit; recruiter invite modal; frontend/src/pages/employer/EmployerJobFormPage.tsx, EmployerCandidateFormPage.tsx, EmployerJobDetailPage.tsx (edit), EmployerCandidateDetailPage.tsx (edit), EmployerProfilePage.tsx, EmployerRecruitersPage.tsx
+- **Detail:** Labels are rendered as <label className="label"> without htmlFor and with no id or aria-labelledby on the control. Screen readers therefore announce unlabeled edit fields, and clicking a label does not focus its input. QA-3A FIX: htmlFor/id pairs added on the employer job, candidate, job-detail, candidate-detail, employer-profile and recruiter invite forms (attributes only).
+- **Reproduction:**
+  1. Open /organizations/:id/employer/jobs/new.
+  2. Query the Title input by its label (e.g. with a screen reader, or getByLabelText('Title')).
+- **Actual:** The label is found, but no form control is associated with it.
+- **Expected:** Each label is associated with its control (htmlFor plus id, or the input wrapped in the label).
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FE-EMP-156`, `TC-FE-EMP-157`
+
+### QA-BL-163: Jobs list rows cannot be opened from the keyboard
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Accessibility / fixed
+- **Where:** M09 employer jobs list; frontend/src/pages/employer/EmployerJobsPage.tsx (<tr onClick> rows)
+- **Detail:** Job rows only have a mouse onClick: no tabIndex, role or Enter/Space handling. The candidates list received this fix in UI-7, but the jobs list did not. QA-3A FIX: Job rows are focusable (tabIndex 0, aria-label "Open {title}") and open with Enter or Space, matching the candidates list.
+- **Reproduction:**
+  1. Open /organizations/:id/employer/jobs.
+  2. Tab through the page and try to focus and open a job row.
+- **Actual:** Rows are not focusable (tabIndex -1), and Enter does nothing.
+- **Expected:** Rows are focusable, and Enter (and Space) opens the job, as on the candidates list.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FE-EMP-158`
+
+### QA-BL-165: Public coding section says execution is unavailable ('No fake "Run" button') while showing Run Tests
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Content / fixed
+- **Where:** M15 public candidate assessment, coding section; frontend/src/pages/EmployerInterviewInvitePage.tsx (Coding Assessment heading copy)
+- **Detail:** Outdated Sprint 30B developer copy is shown to candidates: 'Execution is not available yet — your code is saved for review. No fake "Run" button.' The same section has offered a working 'Run Tests' action since Sprint 30C. QA-3A FIX: Public coding section copy replaced with "Save drafts, submit your code, then run the tests on your latest submission."
+- **Reproduction:**
+  1. Open an accepted invitation that has a prepared session and a configured coding question with a submission.
+- **Actual:** Both the 'Execution is not available yet ... No fake "Run" button.' text and a Run Tests button are shown.
+- **Expected:** Candidate-facing copy that matches the available actions, with no internal developer wording.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FE-PUB-033`
+
+### QA-BL-170: Archived organization: application detail still offers assessment generation actions that the backend refuses
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Permission/UI gating defect / fixed
+- **Where:** M11 Applications and hiring assessments - EmployerApplicationDetailPage, interview assessment chain; frontend/src/pages/employer/EmployerApplicationDetailPage.tsx ~5236 (Generate Assessment Result), ~5330 (Generate Evidence Analysis), ~5406 (Generate Follow-up Questions), ~5890 (Generate Hiring Report) - not gated by canManage/canEdit
+- **Detail:** The page shows "This organization is archived. This application is read-only." and hides status actions, notes, decisions, collaborators, coverage and coding-report builds (TC-FE-HIRE-010, -080, -092), but the assessment chain buttons are rendered unconditionally. The backend refuses them on an archived organization (EmployerHiringAssessmentResultService: 400 'This organization is archived and read-only'). The same buttons are also visible to any candidates:view role; in the current role matrix every such role also has interviews:manage, so only the archived case is user-visible today. Review/finalize gating in archived orgs was not verified against the backend. QA-3A FIX: Assessment generation and retry buttons on the application detail page require canManage; otherwise "Not generated yet." is shown.
+- **Reproduction:**
+  1. Sign in as owner of an archived company organization
+  2. Open an application whose interview session is completed and evaluated but has no assessment result
+- **Actual:** "Generate Assessment Result" is offered; clicking it can only fail.
+- **Expected:** No generation controls in a read-only (archived) organization, consistent with the rest of the page.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FE-HIRE-095`
+
+### QA-BL-171: Institute placement email cannot be cleared: the profile API rejects the empty string the UI sends
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** API contract mismatch (backend validator) / fixed
+- **Where:** M07 Institute management - Institute profile; backend/src/routes/organization.routes.ts ~line 397: body('placementEmail').optional().isEmail(); frontend/src/pages/institute/InstituteProfilePage.tsx sends placementEmail: '' when the field is cleared
+- **Detail:** OrganizationService (~line 372) already treats '' as 'clear' (trim().toLowerCase() || undefined), but the route validator runs isEmail() on '' because optional() only skips undefined. Clearing the placement email therefore fails with 400 'placementEmail must be a valid email'. The frontend behaviour is correct; the fix belongs in the backend validator, so no frontend regression test was written (a backend regression under backend/test/defects is recommended; outside this workstream's write scope). QA-3A FIX: ROOT CAUSE: the placementEmail validator applied isEmail to the empty string. It now accepts an empty or blank string (service maps it to unset) and still rejects invalid, null and non-string values. Regression TC-INST-ORG-030..033 was shown to fail on the old validator.
+- **Reproduction:**
+  1. Sign in as an institute owner with a placement email set
+  2. Edit the institute profile, clear Placement Email and save
+- **Actual:** 400 placementEmail must be a valid email; the email cannot be removed.
+- **Expected:** The placement email is cleared.
+- **Recommended fix:** Implemented (see detail).
+
+### QA-BL-172: Institute student and trainer detail pages spin forever for a company organization (no institute-type guard)
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Functional defect (state handling) / fixed
+- **Where:** M07 Institute management - Student detail, Trainer detail; frontend/src/pages/institute/InstituteStudentDetailPage.tsx (~line 90) and InstituteTrainerDetailPage.tsx (~line 104): data is fetched only when activeOrganization.type === 'institute', but there is no 'Not available' branch
+- **Detail:** When the organization in the URL is a company (deep link, stale bookmark, switching organizations), nothing is fetched and loading stays true, so 'Loading student...' / 'Loading trainer...' is shown indefinitely. The corresponding list pages show 'Students/Trainers are only available for institute organizations.' QA-3A FIX: Student and trainer detail pages show the list pages' "only available for institute organizations" state for a company organization.
+- **Reproduction:**
+  1. Sign in as a company owner
+  2. Open /organizations/<companyId>/institute/students/<anyId> (or /institute/trainers/<anyId>)
+- **Actual:** Endless 'Loading student...' / 'Loading trainer...' spinner.
+- **Expected:** A 'Not available' message stating the page is only available for institute organizations, like the list pages.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FE-INST-174`, `TC-FE-INST-175`
+
+### QA-BL-174: Stale responses overwrite newer data on the institute students search and readiness batch switch
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Race condition / fixed
+- **Where:** M07 Institute management - Students list, Placement readiness; frontend/src/pages/institute/InstituteStudentsPage.tsx fetchStudents (search is a useCallback dependency, so each keystroke fetches); frontend/src/pages/institute/InstituteReadinessPage.tsx fetchReadiness (~lines 88-113)
+- **Detail:** Neither page ignores responses for superseded requests. Typing a search term issues one request per keystroke (the Search button is effectively redundant) and a slower response for an earlier prefix can land last and replace the result for the full term. On the readiness page, selecting batch A then batch B quickly lets A's slower response replace B's data while B is shown as selected. QA-3A FIX: Students search, trainers search and readiness batch switch use a request-id ref so only the latest request applies data, error or loading.
+- **Reproduction:**
+  1. Students: type 'ka' quickly where the request for 'k' is slower than the one for 'ka'
+  2. Readiness: select one batch, then immediately another while the first is still loading
+- **Actual:** The list shows the results for 'k'; the readiness table shows the previously selected batch's students.
+- **Expected:** Only the response for the latest search term / currently selected batch is rendered.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FE-INST-178`, `TC-FE-INST-179`
+
+### QA-BL-175: Students list deactivate confirmation shows a doubled question mark ("Deactivate Asha Student??")
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Cosmetic / copy / fixed
+- **Where:** M07 Institute management - Students list; frontend/src/pages/institute/InstituteStudentsPage.tsx handleDeactivate (~line 446): `Deactivate ${student.firstName} ${student.lastName || ''}?`.trim() + '?'
+- **Detail:** The template already ends with '?', and another '?' is appended after trim(). Without a last name the text is 'Deactivate Kiran ??'. The student detail page shows the correct 'Deactivate Asha Student?'. QA-3A FIX: The confirmation reads "Deactivate {first last}?" with a single question mark.
+- **Reproduction:**
+  1. Sign in as an institute owner, open Students and click Deactivate on a student
+- **Actual:** Confirm dialog: 'Deactivate Asha Student??' / 'Deactivate Kiran ??'.
+- **Expected:** 'Deactivate Asha Student?' / 'Deactivate Kiran?'.
+- **Recommended fix:** Implemented (see detail).
+- **Test cases:** `TC-FE-INST-180`
+
+### QA-BL-178: Interview report radar: scale numbers drawn on top of the 'Technical depth' label and the plotted shape
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Visual / fixed
+- **Where:** M02 Practice interview (B2C): interview report overview; frontend/src/pages/ReportDashboard.tsx (Performance Radar, PolarRadiusAxis angle={90})
+- **Detail:** The radar's 0-10 scale ran up the top skill axis, so its tick numbers sat on that axis's plotted point and the '10' collided with the 'Technical depth' skill label at every width, in both themes. Noticed by QA-4 workstream A in the report-overview screenshots and recorded by the coordinator. The screenshot comparison alone could not guard it: the fix moved only ~270-415 faint pixels on a 1,800-2,600 px tall page, below both the 0.2% ratio and the per-pixel colour tolerance. QA-4 FIX: the scale sits midway between the first two skill axes (angle 90 - 180/N, so it never lands on an axis whatever the skill count) and its stray axis line is hidden. Regression guard: the layout check now fails on any two overlapping SVG chart text elements (chart-text-overlap), proven to fail on the old rendering at all five widths ('Technical depth' overlaps '10'); screenshot comparison also gained a 100-pixel cap.
+- **Reproduction:**
+  1. Sign in as an individual user.
+  2. Open a completed interview report (Overview tab) whose final report has three or more skill scores.
+  3. Look at the Performance Radar.
+- **Actual:** The scale numbers run up the top axis; '10' overlaps the 'Technical depth' label.
+- **Expected:** Scale numbers never overlap a skill label, another number or a plotted point.
+- **Recommended fix:** Place the radius axis between skill axes and hide its line (done).
+- **Evidence:** qa/ui/defects-evidence/QA-BL-178.png (before-fix 1440 baseline); layout check output: chart-text-overlap: chart text "Technical depth" overlaps "10"
+- **Test cases:** `TC-UI-IND-013`
+
+### QA-BL-179: Line charts: the first date label collides with the y-axis '0'
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Visual / fixed
+- **Where:** M02 interview report Progress History; M17 Super Admin Analytics (Interview Trend); frontend/src/pages/ReportDashboard.tsx (Score Progression XAxis); frontend/src/pages/AdminDashboard.tsx (Interview Trend XAxis)
+- **Detail:** Found by the chart-text-overlap layout check added for QA-BL-178. In both date line charts the first x-axis label is centred on the y-axis, so its left half runs under the y-axis '0', and the two labels touch ('0' sits on 'Nov 18' / '2026-12-01') at every tested width (report progress: 360-1440 px; admin analytics: 390-1440 px). QA-4 FIX: tickMargin on the two date x-axes (12 px for the report chart's default 16 px ticks, 8 px for the admin chart's 12 px ticks) moves the date row below the '0'. Bar charts centre their labels in each band and are unaffected.
+- **Reproduction:**
+  1. Sign in as an individual user and open a report's Progress History tab (or as super admin open /admin, Analytics tab).
+  2. Look at the bottom-left corner of the line chart.
+- **Actual:** The y-axis '0' touches or overlaps the first date label.
+- **Expected:** Axis labels never overlap.
+- **Recommended fix:** Add a tick margin to the date x-axes (done).
+- **Evidence:** qa/ui/defects-evidence/QA-BL-179-report-progress-390.png, qa/ui/defects-evidence/QA-BL-179-admin-analytics-1440.png (before the fix); layout check output: chart-text-overlap: chart text "Nov 18" overlaps "0" / "2026-12-01" overlaps "0"
+- **Test cases:** `TC-UI-IND-015`, `TC-UI-ADM-008`
+
+### QA-BL-190: Dashboard loading skeleton uses aria-label on a plain div (aria-prohibited-attr)
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Accessibility / fixed
+- **Where:** M02 Practice interview (B2C); frontend/src/pages/DashboardPage.tsx (hero loading skeleton)
+- **Detail:** The hero loading skeleton is <div aria-busy="true" aria-label="Loading your interviews"> with no role. aria-label is not permitted on a generic element, so screen readers ignore the label and the loading state is not announced. axe: aria-prohibited-attr (serious) at every width. Fixed by adding role="status" (a live region that may carry a label).
+- **Reproduction:**
+  1. Sign in as an individual user.
+  2. Open /dashboard while GET /interview/history and /interview/stats are still pending.
+  3. Run axe (WCAG 2.2 AA).
+- **Actual:** axe reports aria-prohibited-attr on .space-y-3; the loading state has no accessible announcement.
+- **Expected:** The loading skeleton is a status region announced as "Loading your interviews".
+- **Recommended fix:** Implemented: role="status" on the skeleton container.
+- **Evidence:** qa/ui/defects-evidence/QA-BL-190.png
+- **Test cases:** `TC-UI-IND-004`
+
+### QA-BL-192: Six individual pages nest a second <main> inside the shell; the interview room has none
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Accessibility / fixed
+- **Where:** M02 Practice interview (B2C), M04 Subscription, credits and B2C billing; frontend/src/pages/{DashboardPage,HistoryPage,AccountPage,CreditHistoryPage,BillingHistoryPage,ReceiptPage}.tsx; frontend/src/pages/InterviewScreen.tsx
+- **Detail:** AppShell already wraps page content in <main>. These six pages render their own <main className="page-container">, so screen-reader landmark navigation lists two main regions. The full-screen interview room (outside the shell) had no main landmark at all. axe reports this only under best-practice rules (landmark-no-duplicate-main, landmark-one-main), which are outside the WCAG tag set, so a dedicated test (TC-UI-IND-039) now checks it. Fixed: inner <main> changed to <div>, and the room's interviewer and answer grid is now <main>.
+- **Reproduction:**
+  1. Sign in as an individual user and open /account (or /dashboard, /history, /account/credits, /billing/history, /billing/orders/:id/receipt).
+  2. List landmarks with a screen reader, or count role=main.
+  3. Open /interview/:id and count role=main.
+- **Actual:** Two main landmarks (nested) on six pages; zero in the interview room.
+- **Expected:** Exactly one main landmark on every page.
+- **Recommended fix:** Implemented (see detail).
+- **Evidence:** qa/ui/defects-evidence/QA-BL-192.png
+- **Test cases:** `TC-UI-IND-039`
+
+### QA-BL-195: Report radar axis labels are clipped at phone widths
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** UI / fixed
+- **Where:** M02 Practice interview (B2C); frontend/src/pages/ReportDashboard.tsx (Performance Radar)
+- **Detail:** At 360-390 px the radar uses the default 80% outer radius of a ~310 px card, so the side axis labels ("Problem solving", "Communication") extend past the SVG and are cut ("ı solving", "Commu"). Fixed with horizontal chart margins (56 px), and the SVG may draw labels into the card padding. Labels now sit 8 px inside the card at 360 px, and the desktop radius is almost unchanged (131 vs 140 px).
+- **Reproduction:**
+  1. At 390 px, open /report/:interviewId (Overview).
+  2. Look at the Performance Radar labels.
+- **Actual:** The left and right axis labels are truncated at the chart edge.
+- **Expected:** Every axis label is fully visible inside the card at all widths.
+- **Recommended fix:** Implemented (see detail).
+- **Evidence:** qa/ui/defects-evidence/QA-BL-195.png
+- **Test cases:** `TC-UI-IND-013`
+
+### QA-BL-212: Accept-invitation "Log in" link was distinguishable from surrounding text by colour only
+
+- **Priority / severity:** P3 / Low
+- **Type / status:** Accessibility / fixed
+- **Where:** Organization invitation acceptance (public); frontend/src/pages/AcceptInvitationPage.tsx
+- **Detail:** In "Already have an account with this email? Log in and return to this link." the link was underlined only on hover. Its colour contrast against the muted surrounding text is below 3:1, so axe-core link-in-text-block (serious, WCAG 1.4.1) failed in both themes at every width.
+- **Reproduction:**
+  1. Open /accept-invite/<valid token> signed out.
+  2. Look at the sentence under "Set Password & Activate".
+  3. Run axe: link-in-text-block.
+- **Actual:** "Log in" is identified only by colour until hovered.
+- **Expected:** An inline link carries a non-colour cue (underline).
+- **Recommended fix:** Applied: the link is always underlined (underline underline-offset-2), keeping the primary colour and adding a hover colour.
+- **Evidence:** Playwright run before the fix: axe link-in-text-block on TC-UI-TOK-009 at 360/390/768/1280/1440 px, light and dark; passing after the fix.
+- **Test cases:** `TC-UI-TOK-009`
+
+### QA-BL-235: Integration event-type checkboxes are packed below the 24px target spacing
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Accessibility / fixed
+- **Where:** M13 integrations; frontend/src/pages/employer/EmployerIntegrationsPage.tsx (Add Integration form)
+- **Detail:** The event-type checkboxes (13px) sit in text-xs rows with a 6px gap, so adjacent targets are closer than 24px. axe target-size (serious, WCAG 2.5.8) 7x.
+- **Reproduction:**
+  1. Sign in as a company owner.
+  2. Open /organizations/org-company/employer/integrations and press Add Integration.
+  3. Run axe.
+- **Actual:** axe target-size on 7 checkboxes.
+- **Expected:** Targets meet the 24px spacing.
+- **Recommended fix:** Implemented: py-1 on each option row.
+- **Evidence:** Pre-fix axe output in the QA-4 wsC run logs
+- **Test cases:** `TC-UI-EMP-046`
+
+### QA-BL-236: "Search Talent Skills" link in running text is distinguishable only by colour
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Accessibility / fixed
+- **Where:** M13 talent intelligence; frontend/src/pages/employer/EmployerTalentIntelligenceDashboardPage.tsx (Skills Landscape)
+- **Detail:** The inline link was underlined only on hover; axe link-in-text-block (serious, WCAG 1.4.1).
+- **Reproduction:**
+  1. Sign in as a company owner.
+  2. Open /organizations/org-company/employer/talent-intelligence.
+  3. Run axe.
+- **Actual:** axe link-in-text-block.
+- **Expected:** The inline link is underlined.
+- **Recommended fix:** Implemented: underline (hover removes it).
+- **Evidence:** Pre-fix axe output in the QA-4 wsC run logs
+- **Test cases:** `TC-UI-EMP-020`, `TC-UI-EMP-021`
+
+### QA-BL-238: Billing shows raw plan codes (company_growth) instead of plan names
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Visual / fixed
+- **Where:** M14 organization billing; frontend/src/pages/employer/EmployerBillingPage.tsx (Current Plan heading line 360, Purchase History plan column line 520)
+- **Detail:** The Current Plan card heading and the Purchase History plan column print subscription.planCode / order.planCode verbatim ("company_growth"), although the plan list with display names ("Growth") is already loaded on the page. Not fixed here: the ws4 billing tests and the recorded baselines assert the current text, and the wording is a product decision. QA-5 FIX: Employer billing (Current Plan, contract plan, scheduled change, Purchase History, checkout description) shows names from the loaded plan list; individual billing history and receipt use new backend planName/creditPackName (resolved from the SubscriptionPlan/CreditPack/org plan catalogs, never invented); Super Admin organization panel uses the new detail subscription.planName. A code with no catalog name falls back to a readable label (frontend/src/utils/planLabel.ts). Remaining locations (institute purchase history, Super Admin payments table, Account scheduled change, organization credit ledger lines) fixed under QA-BL-284.
+- **Reproduction:**
+  1. Sign in as a company owner with an active Growth subscription.
+  2. Open /organizations/org-company/employer/billing.
+- **Actual:** Current Plan reads "company_growth"; purchase rows read "company_growth".
+- **Expected:** The plan display name ("Growth") with the code at most as secondary text.
+- **Recommended fix:** Look up the plan name from the loaded plans list (fallback to the code); update the billing baselines when approved.
+- **Evidence:** qa/ui/defects-evidence/QA-BL-238.png
+- **Test cases:** `TC-QA5A-EMP-040`, `TC-QA5A-EMP-041`, `TC-QA5A-EMP-042`, `TC-QA5A-EMP-043`, `TC-QA5A-EMP-050`, `TC-QA5A-EMP-051`, `TC-QA5A-EMP-052`, `TC-QA5A-EMP-064`, `TC-QA5A-EMP-065`, `TC-QA5A-EMP-074`, `TC-QA5A-EMP-075`, `TC-UI-EMP-056`
+
+### QA-BL-239: Job status history shows a raw membership ID ("by membership mem-owner")
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Visual / fixed
+- **Where:** M09 jobs; frontend/src/pages/employer/EmployerJobDetailPage.tsx (Status History, line ~1479); backend status-history response
+- **Detail:** Each status-history row ends with "by membership <changedByMembershipId>", exposing an internal identifier instead of a person. The API row has no display name, so a fix needs the backend to return the actor name (out of scope for a presentation fix). QA-5 FIX: GET .../jobs/:jobId/status-history returns changedByName, resolved only within the job's organization (OrganizationMember filtered by organizationId); a deleted account (isDeleted) is 'Deleted User', a missing/foreign membership or missing user is 'Former member'; only the name is read. The page renders 'by <name>' and never the membership id. The resolver now lives in backend/src/services/organizationMemberDisplayName.ts and is reused for the other actor labels (QA-BL-283).
+- **Reproduction:**
+  1. Sign in as a company owner.
+  2. Open /organizations/org-company/employer/jobs/job-1 for a job with a status change.
+- **Actual:** "1/12/2026, 3:30:00 pm · by membership mem-owner".
+- **Expected:** "... by Cora Owner" (or the date only when the actor is unknown).
+- **Recommended fix:** Return changedBy {name} from GET /jobs/:id/status-history and render it; hide the raw ID.
+- **Evidence:** qa/ui/defects-evidence/QA-BL-239.png
+- **Test cases:** `TC-QA5A-EMP-001`, `TC-QA5A-EMP-002`, `TC-QA5A-EMP-003`, `TC-QA5A-EMP-004`, `TC-QA5A-EMP-053`, `TC-UI-EMP-006`
+
+### QA-BL-281: Candidate edit offers a blank "Select" source that is silently ignored
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Functional / fixed
+- **Where:** M10 candidate edit; frontend/src/pages/employer/EmployerCandidateDetailPage.tsx (Source select)
+- **Detail:** source is mandatory (required with default in EmployerCandidate). Picking 'Select' sent nothing, so the save reported success and the old source reappeared. QA-5 FIX: the blank option is disabled on the edit form; the backend still refuses null/'' for source.
+- **Reproduction:**
+  1. Edit a candidate
+  2. Choose Source = Select, Save
+- **Actual:** Success shown, source unchanged
+- **Expected:** A mandatory field cannot be blanked
+- **Recommended fix:** Disable blank option (done)
+- **Evidence:** frontend/src/__tests__/ws4/qa5-employer-improvements.test.tsx
+- **Test cases:** `TC-QA5A-EMP-057`, `TC-QA5A-EMP-021`
+
+### QA-BL-282: Organization profile cannot clear the contact email
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Functional / fixed
+- **Where:** M06 organization profile; frontend/src/pages/OrganizationProfilePage.tsx handleSave
+- **Detail:** A blank contact email was still omitted from the PUT (stale comment said the backend refused ''), but the backend accepts '' since QA-3A (TC-QA3A-CLR-004). QA-5 FIX: contactEmail is sent as '' when cleared.
+- **Reproduction:**
+  1. Edit organization profile with a contact email
+  2. Clear it, Save
+- **Actual:** Email kept
+- **Expected:** Email removed
+- **Recommended fix:** Send empty string (done)
+- **Evidence:** frontend/src/__tests__/ws4/qa5-employer-improvements.test.tsx
+- **Test cases:** `TC-QA5A-EMP-059`
+
+### QA-BL-283: Other employer pages still print raw membership ids ("by membership <id>")
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Privacy/UX / fixed
+- **Where:** M09/M10; frontend/src/pages/employer/EmployerJobDescriptionPage.tsx ~406 (Finalized by membership); EmployerCandidateDetailPage.tsx ~1653 (recorded by membership); EmployerApplicationDetailPage.tsx ~3810 (Shortlisted ... by membership)
+- **Detail:** Same class as QA-BL-239 on three more endpoints (JD intelligence snapshot finalize, source attribution, shortlist decision). Each needs the backend to return an org-scoped display name like the status-history fix; not changed in A-1 (outside the approved item). QA-5 FIX: new backend/src/services/organizationMemberDisplayName.ts (one resolver shared with the QA-BL-239 status history: same-organization lookup only, isDeleted -> 'Deleted User', removed/foreign membership or missing user -> 'Former member', name only). Source attributions return recordedByName, shortlist decisions decidedByName, JD intelligence snapshots finalizedByName (ids kept). The candidate, application and JD pages render 'recorded by / by / Finalized by <name>'; the hiring-team row falls back to 'Former member' instead of the membership id.
+- **Reproduction:**
+  1. Finalize a JD snapshot / record a source attribution / shortlist an application
+  2. View the page
+- **Actual:** Raw membership id shown
+- **Expected:** Actor name or neutral label
+- **Recommended fix:** Reuse the org-scoped name resolution (EmployerJobService.resolveStatusHistoryActorNames pattern) on those endpoints and render the name
+- **Evidence:** grep "by membership" frontend/src/pages/employer
+- **Test cases:** `TC-QA5A-EMP-060`, `TC-QA5A-EMP-061`, `TC-QA5A-EMP-062`, `TC-QA5A-EMP-076`, `TC-QA5A-EMP-077`, `TC-QA5A-EMP-078`, `TC-QA5A-EMP-079`
+
+### QA-BL-284: Institute billing purchase history and Super Admin payment table still print plan codes
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** UX / fixed
+- **Where:** M05/M07/M17; frontend/src/pages/institute/InstituteBillingPage.tsx ~706 (order.planCode) and ~239 (checkout description); frontend/src/pages/AdminDashboard.tsx ~872 (order.planCode || order.creditPackCode); frontend/src/pages/AccountPage.tsx (pendingPlanCode); backend/src/services/BillingSettlementService.ts (ledger description)
+- **Detail:** Remaining QA-BL-238 locations in files owned by other QA-5 workstreams (A-1 was told not to edit them). The backend admin order list now returns planName/creditPackName, and frontend/src/utils/planLabel.ts provides planDisplayName(code, { plans, name }); InstituteBillingPage already loads the plan list. QA-5 FIX: institute purchase history and checkout description use the loaded plan names; the Super Admin payments table uses the backend planName/creditPackName (readable fallback, never the code); /subscription/me returns pendingPlanName and the Account page shows it; new organization credit ledger lines say '<n> interview credit(s) — Starter plan' instead of 'plan STARTER'. Ledger rows written before this change keep their stored text.
+- **Reproduction:**
+  1. Open institute billing purchase history / Super Admin payments
+- **Actual:** Codes such as STARTER shown
+- **Expected:** Plan names
+- **Recommended fix:** InstituteBillingPage: planDisplayName(order.planCode, { plans }); AdminDashboard: planDisplayName(order.planCode, { name: order.planName }) || planDisplayName(order.creditPackCode, { name: order.creditPackName })
+- **Evidence:** frontend/src/utils/planLabel.ts
+- **Test cases:** `TC-QA5A-EMP-064`, `TC-QA5A-EMP-065`, `TC-QA5A-EMP-074`, `TC-QA5A-EMP-075`
+
+### QA-BL-286: Header account menu and organization switcher do not close on Escape and do not expose their expanded state
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Accessibility / fixed
+- **Where:** Application shell (M06 switcher); frontend/src/components/Header.tsx, frontend/src/components/OrganizationSwitcher.tsx
+- **Detail:** Both disclosure menus could only be closed by clicking the invisible backdrop or toggling the trigger; Escape did nothing, the trigger had no aria-expanded, and focus could Tab away leaving the menu open. QA-5 FIX: aria-expanded on the trigger; Escape closes and returns focus to the trigger; keyboard focus leaving the control closes it (a null relatedTarget is ignored so Safari clicks still land). Menu content and styling unchanged.
+- **Reproduction:**
+  1. Open the profile menu (or the organization switcher) and press Escape.
+- **Actual:** Menu stays open; no expanded state announced.
+- **Expected:** Escape closes the menu and focus returns to its button; aria-expanded reflects state.
+- **Recommended fix:** Applied.
+- **Evidence:** Vitest HeaderAndShell tests.
+- **Test cases:** `TC-QA5A-SHELL-021`, `TC-QA5A-SHELL-022`
+
+### QA-BL-287: Open mobile navigation drawer does not contain keyboard focus
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Accessibility / fixed
+- **Where:** Application shell; frontend/src/components/AuthenticatedLayout.tsx
+- **Detail:** QA-BL-177 made the closed drawer inert and moved focus in/out, but while open (a modal overlay with a backdrop) Tab and Shift+Tab left the drawer into the obscured page. QA-5 FIX: the drawer uses the shared useFocusTrap while open (Tab/Shift+Tab wrap, Escape closes, focus restored to Open menu); inert handling unchanged.
+- **Reproduction:**
+  1. At a phone width open the menu; press Shift+Tab from Close menu.
+- **Actual:** Focus moves to the header/page behind the backdrop.
+- **Expected:** Focus stays within the drawer until it is closed.
+- **Recommended fix:** Applied.
+- **Evidence:** Vitest TC-QA5A-SHELL-020; QA-4 TC-UI-SHELL-003/007 still pass.
+- **Test cases:** `TC-QA5A-SHELL-020`
+
+### QA-BL-296: User and organization credit-adjustment rules differ: no amount bound, no reason minimum, optional key, and a reused key with a different amount silently returns the original result
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Functional / fixed
+- **Where:** M17 Super Admin / M05 billing; backend/src/routes/admin.routes.ts (users/:userId/credits/adjust vs organizations/:organizationId/interview-credits/adjust); InterviewCreditService.applyLedgerMutation
+- **Detail:** User route: amount any non-zero integer (no maximum), reason 1-300 chars, idempotencyKey optional (max 200). Organization route: amount within +/-1,000,000, reason 5-300, idempotencyKey required 8-200, and a reused key with a different amount is refused 409 IDEMPOTENCY_KEY_CONFLICT. For users, a reused key with a different amount/reason returns the first transaction with 200 and no replay indicator (only a different ledger type gives 409). The QA-5 UI mirrors the user route exactly (no invented maximum) and always sends a fresh key per confirmed attempt, reused only for retries of the same confirmation, and displays the server's returned amount/balance; it also refuses non-safe JavaScript integers (technical precision limit, not a policy). QA-5 FIX (approved): both adjust routes share one express-validator chain (the existing organization rules): non-zero integer within +/-1,000,000, reason 5-300 after trim, idempotencyKey required 8-200. A reused key with a different amount for the same user is 409 IDEMPOTENCY_KEY_CONFLICT (an identical retry returns the original result); a key already used by another credit operation for the user is 409 IDEMPOTENCY_KEY_CONFLICT. The UI validation matches (bounds +/-1,000,000, reason minimum 5). Not changed (decision-needed): reason-only difference on a reused key (QA-BL-315), cross-target key reuse (QA-BL-318); status of insufficient balance differs (QA-BL-317).
+- **Reproduction:**
+  1. POST adjust {amount: 5, reason: 'a', idempotencyKey: 'k'}
+  2. POST adjust {amount: 50, reason: 'b', idempotencyKey: 'k'}
+- **Actual:** Second call 200 returning the amount 5 transaction
+- **Expected:** Product decision on a maximum per adjustment, reason minimum and key-conflict behaviour for user adjustments, aligned with the organization policy if desired
+- **Recommended fix:** Decide policy; if aligned, add bounds and conflict check to the user route (backend change, separate approval) and update the UI validation to match
+- **Evidence:** Backend code review in QA-5 A-4
+- **Test cases:** `TC-QA5A-ADM-005`, `TC-QA5A-ADM-006`, `TC-QA5A-ADM-010`, `TC-QA5A-ADM-018`, `TC-QA5A-ADM-019`, `TC-QA5A-ADM-020`, `TC-QA5A-ADM-021`, `TC-QA5A-ADM-029`
+
+### QA-BL-297: No Super Admin UI for organization interview-credit adjustment (backend endpoint exists)
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Functional / fixed
+- **Where:** M17 Super Admin; frontend/src/pages/OrganizationsAdminPage.tsx; backend POST/GET /admin/organizations/:organizationId/interview-credits(/adjust)
+- **Detail:** QA-BL-141 scope was user credits. The audited organization adjustment endpoint (reason 5-300, required idempotency key, +/-1,000,000, archived orgs refused 409) has no frontend; support must use the API. QA-5 FIX (approved): OrganizationsAdminPage Manage panel has an 'Interview Credits' block under Financial administration with a btn-financial 'Adjust credits' action that opens AdminCreditAdjustmentDialog with an organization target (generalized, not copied): balance and history (with actor) from GET .../interview-credits, validated amount and reason, confirmation alertdialog, single in-flight request, one idempotency key per confirmed attempt reused only for retries, resulting balance from the server response, server refusals shown verbatim. Archived organizations show a read-only note and no action; suspended organizations keep the action because the backend accepts it (QA-BL-316).
+- **Reproduction:**
+  1. Open /admin/organizations > Manage
+- **Actual:** No credit balance or adjustment action
+- **Expected:** Product decision on whether to add it to the Manage panel
+- **Recommended fix:** If approved, reuse AdminCreditAdjustmentDialog patterns against the organization endpoints
+- **Evidence:** Code review in QA-5 A-4
+- **Test cases:** `TC-QA5A-ADM-027`, `TC-QA5A-ADM-030`, `TC-QA5A-ADM-031`, `TC-QA5A-ADM-032`, `TC-QA5A-ADM-033`, `TC-QA5A-ADM-034`, `TC-UI-ADM-025`, `TC-UI-ADM-026`
+
+### QA-BL-310: Archived organization: Notifications offers "Mark all as read" and opening a notification sends a refused mark-read
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** UI/permission / fixed
+- **Where:** M18 employer notifications; frontend/src/pages/employer/EmployerNotificationsPage.tsx
+- **Detail:** Marking notifications read requires a writable organization (requireWritableOrganization, QA-BL-015), so on an archived organization both PATCH calls return 409; the page still showed the button and fired the request on every open. QA-5 FIX: for an archived organization the button is hidden and opening a notification only navigates.
+- **Reproduction:**
+  1. Archive a company
+  2. Open Employer > Notifications with unread items
+- **Actual:** "Mark all as read" offered; 409 on click/open (silently swallowed)
+- **Expected:** No mark-read control; no refused request
+- **Recommended fix:** Hide mark-read controls when status is archived
+- **Evidence:** Vitest frontend/src/__tests__/ws4/qa5-archived-readonly.test.tsx
+- **Test cases:** `TC-QA5A-EMP-070`, `TC-QA5A-EMP-072`
+
+### QA-BL-311: Archived organization: Recruiters page offers Invite Recruiter, Resend and Revoke (all refused with 409)
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** UI/permission / fixed
+- **Where:** M06 recruiters; frontend/src/pages/employer/EmployerRecruitersPage.tsx
+- **Detail:** canManage was members:manage only. On an archived organization invite, resend and revoke are refused with 409, and the invitations list itself (members:manage) is refused too. QA-5 FIX: canManage also requires a non-archived organization (same pattern as QA-BL-168/170); an archived notice explains the page is read-only; the list is no longer requested.
+- **Reproduction:**
+  1. Archive a company
+  2. Open Employer > Recruiters as owner
+- **Actual:** Invite / Resend / Revoke offered; invitations request 409
+- **Expected:** Read-only list with archived notice
+- **Recommended fix:** Gate canManage on status
+- **Evidence:** Vitest frontend/src/__tests__/ws4/qa5-archived-readonly.test.tsx
+- **Test cases:** `TC-QA5A-EMP-070`, `TC-QA5A-EMP-073`
+
+### QA-BL-312: Archived organization: Members page offers an Invitations tab whose list the backend refuses (409)
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** UI/permission / fixed
+- **Where:** M06 members; frontend/src/pages/OrganizationMembersPage.tsx
+- **Detail:** GET /organizations/:id/invitations requires members:manage, which the central guard refuses on an archived organization (409), so the tab showed an error. Every invitation action was already hidden. QA-5 FIX: the tab bar is not offered for an archived organization; the read-only member list stays. Assertion change: TC-FE-ORG-057 used to open the tab and see a mocked pending invitation the real backend never returns; it now asserts the tab and list are absent.
+- **Reproduction:**
+  1. Archive a company
+  2. Open Members as owner and click Invitations
+- **Actual:** Error loading invitations (409)
+- **Expected:** No Invitations tab for an archived organization
+- **Recommended fix:** Hide the tab when archived
+- **Evidence:** Vitest frontend/src/__tests__/ws4/qa5-archived-readonly.test.tsx
+- **Test cases:** `TC-QA5A-EMP-073`
+
+### QA-BL-315: Credit adjustment: a reused idempotency key with the same amount but a different reason returns the original adjustment (200) instead of 409
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Decision / fixed
+- **Where:** M05 Billing / M17 Super Admin; backend/src/services/BillingAdminService.ts adjustOrganizationCredits / adjustUserCredits
+- **Detail:** The organization rule (QA-BL-134) refuses a reused key only when the AMOUNT differs; a different reason with the same amount replays the first adjustment and keeps its reason. QA-5 aligned the user route to exactly this rule (QA-BL-296). The coordinator brief described the rule as 'different amount/reason'; refusing a different reason would change the approved organization behaviour, so it was not implemented. The UI always uses a fresh key per confirmed attempt, so it never triggers this. QA-5B FIX (approved): both Super Admin adjust routes share BillingAdminService.applyAuditedAdjustment. A replay is recognised by the normalized payload (same target and kind, same integer amount, same trimmed reason, compared with the stored audit row) and returns the original transaction with no new ledger or audit row; any other amount/sign/reason/target under the key is 409 IDEMPOTENCY_KEY_CONFLICT and changes no balance, ledger or audit row. TC-QA5A-ADM-021 now asserts 409 (approved change).
+- **Reproduction:**
+  1. POST adjust {amount:4, reason:'First reason text', idempotencyKey:K}
+  2. POST adjust {amount:4, reason:'Second reason text', idempotencyKey:K}
+- **Actual:** 200 with the first adjustment (description 'First reason text'), no change
+- **Expected:** Product decision: keep (replay) or refuse 409 IDEMPOTENCY_KEY_CONFLICT on both routes
+- **Recommended fix:** If refusal is chosen, compare stored audit reason with the request in both services
+- **Evidence:** backend/test/api/admin/qa5CreditAdjustmentAudit.api.test.ts
+- **Test cases:** `TC-QA5A-ADM-021`, `TC-QA5B-CRD-001`, `TC-QA5B-CRD-002`, `TC-QA5B-CRD-043`
+
+### QA-BL-317: Insufficient-balance refusal uses different HTTP status for user (400) and organization (402) credit adjustments
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Consistency / fixed
+- **Where:** M05 Billing; InterviewCreditService (ApiError 400) vs OrganizationInterviewCreditService (OrganizationInsufficientCreditsError 402)
+- **Detail:** Both routes refuse a removal larger than the balance and change nothing, but with different statuses/messages. Not standardized in QA-5 because the 402 error class is shared by the organization consume path that clients rely on. The admin UI shows either server message. QA-5B FIX (approved): every insufficient-credit refusal is HTTP 402 with code INSUFFICIENT_INTERVIEW_CREDITS (ApiError.ts INSUFFICIENT_CREDITS_CODE): personal consume/admin removal (was 400 without code), organization consume/admin removal (was 402 INSUFFICIENT_ORGANIZATION_INTERVIEW_CREDITS), practice start (unchanged). BillingAdminService.isInsufficientCredits follows the new shape (refund-review mapping unchanged). Frontend consumers show the server message regardless of status (InterviewSetupPage already keyed on this code).
+- **Reproduction:**
+  1. Remove more credits than the balance on each route
+- **Actual:** user 400 'Insufficient interview credit balance'; organization 402
+- **Expected:** One documented status for admin adjustments
+- **Recommended fix:** Decide whether admin adjustments should map insufficient balance to one status; low priority
+- **Evidence:** backend/test/api/admin/qa5CreditAdjustmentAudit.api.test.ts
+- **Test cases:** `TC-ADM-BIL-007`, `TC-ADM-BIL-010`, `TC-QA5A-ADM-023`, `TC-QA5B-CRD-030`, `TC-QA5B-CRD-031`
+
+### QA-BL-318: Idempotency key reuse across targets differs: organization route refuses the same key on another organization (409); user route applies it for another user (per-user keys, QA-BL-051)
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Decision / fixed
+- **Where:** M05 Billing / M17 Super Admin; BillingAdminService.adjustOrganizationCredits (elsewhere check) vs adjustUserCredits
+- **Detail:** QA-BL-051 (fixed, with regression TC-ADM-BIL-012 / TC-CRD-IDEM-001) requires per-user key scoping where the same key for another user is that user's own adjustment. QA-BL-134 makes the same key on another organization a 409. QA-5 kept both approved behaviours rather than reversing QA-BL-051. No leak occurs in either case. QA-5B FIX (approved): one rule for both routes: a client key identifies exactly one adjustment (one kind, one target). Reuse for another user, another organization or the other kind is 409 IDEMPOTENCY_KEY_CONFLICT. Enforced through FinancialAdjustmentAudit rows (pre-check plus a re-check after this request's pending row exists; a loser withdraws only the pending row it inserted itself, via new claimFinancialAdjustment), so concurrent cross-target requests never both apply. No new index, no data migration (existing per-user/per-org ledger unique indexes and the {action,auditKey} audit index unchanged). QA-BL-051 stays fixed: the ledger is still scoped per user, so a key never returns or touches another account's row; cross-user reuse of an adjustment key is now an explicit 409 instead of a separate adjustment (TC-CRD-IDEM-001 / TC-ADM-BIL-012 updated as approved).
+- **Reproduction:**
+  1. Use one key for user A and user B (200, 200)
+  2. Use one key for org A and org B (200, 409)
+- **Actual:** Different cross-target rules
+- **Expected:** Product decision on one rule
+- **Recommended fix:** If aligned to the organization rule, add the 'elsewhere' audit check to adjustUserCredits and update QA-BL-051 tests
+- **Evidence:** backend/test/defects/phase2-A.defect.test.ts; backend/test/api/billing/creditIdempotency.api.test.ts
+- **Test cases:** `TC-ADM-BIL-012`, `TC-CRD-IDEM-001`, `TC-QA5A-ADM-025`, `TC-QA5B-CRD-010`, `TC-QA5B-CRD-011`, `TC-QA5B-CRD-012`, `TC-QA5B-CRD-013`
+
+### QA-BL-321: Personal question sets have a full backend API but no screen for individual users
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Product gap / deferred
+- **Where:** Question sets (M03); backend/src/routes/questionSet.routes.ts (/api/v1/question-sets); frontend/src/pages/InterviewSetupPage.tsx
+- **Detail:** POST/GET/PUT/DELETE /api/v1/question-sets and starting an uploaded-mode interview with questionSetId exist and are API-tested (backend/test/api/questions/personalQuestionSets.api.test.ts, questionSetInterviewStart.api.test.ts), but the frontend never calls them: 'Practice From My Questions' parses a file for one session only, so an individual cannot save, edit, delete or reuse a question set. The E2E create/edit/delete journey requested for QA-5 therefore cannot be driven through the UI. QA-5B DECISION (product owner): the personal question-set management UI is explicitly deferred and kept in the product backlog; not implemented in QA-5B. The backend API stays as is.
+- **Reproduction:**
+  1. Sign in as an individual user
+  2. Look for a way to save or reuse an uploaded question set (setup, sidebar, account)
+- **Actual:** No screen; each practice requires re-uploading the file.
+- **Expected:** Product decision: either expose personal question sets in the UI or retire the unused API.
+- **Recommended fix:** Product owner to decide; if kept, add a 'My question sets' list with save-from-preview and a picker on the setup screen.
+- **Evidence:** grep of frontend/src: no caller of /question-sets outside organization (institute) routes.
+- **Test cases:** `TC-E2E-IND-010`
+
+### QA-BL-330: Pricing page scheduled-change banner shows the internal plan code (e.g. 'FREE') instead of the plan name
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Presentation / fixed
+- **Where:** Billing / Pricing; frontend/src/pages/PricingPage.tsx (scheduled change banner)
+- **Detail:** After scheduling a downgrade the Pricing page rendered subscription.pendingPlanCode raw ('Scheduled change: moving to FREE on ...'), unlike Account which already used planDisplayName. Missed by the QA-5 readable-plan-names pass. QA-5 FIX: the banner uses planDisplayName(pendingPlanCode, { plans, name: pendingPlanName }) (server name, then catalog name, then readable fallback).
+- **Reproduction:**
+  1. Upgrade to Basic on /pricing
+  2. Click Downgrade to Free
+  3. Read the Scheduled change banner
+- **Actual:** 'Scheduled change: moving to FREE on January 24, 2027.'
+- **Expected:** 'Scheduled change: moving to Free on January 24, 2027.'
+- **Recommended fix:** Use planDisplayName for the pending plan (done).
+- **Evidence:** Observed in the first E3 run of TC-E2E-BILL-001 (Playwright received 'Scheduled change: moving to FREE on January 24, 2027.Cancel Scheduled Change'; log E3-run1.log in the QA-5 scratchpad); passes after the fix in two consecutive full E3 runs.
+- **Test cases:** `TC-E2E-BILL-001`, `TC-QA5-E3-BILL-330`, `TC-FE-BILL-018`, `TC-FE-BILL-034`
+
+### QA-BL-360: A plain company member opening a job gets a 'Collaboration Analytics' card with a 403 error and a Try Again that can never succeed
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Frontend permission handling / fixed
+- **Where:** M09 employer jobs; frontend/src/pages/employer/EmployerJobDetailPage.tsx
+- **Detail:** The job detail page always requested GET /organizations/:id/jobs/:jobId/collaboration-analytics, which requires analytics:view (roles.json: not held by member). For an ORG_MEMBER the backend answered 403 and the page showed the error inside the Collaboration Analytics card. QA-5 FIX: the page fetches and shows the card only when the role holds analytics:view (same pattern as canViewCandidates).
+- **Reproduction:**
+  1. Sign in as an ORG_MEMBER of a company with a job
+  2. Open the job
+- **Actual:** GET .../collaboration-analytics 403; the card shows the error and Try Again
+- **Expected:** No request the role is not permitted to make; no analytics card for a role without analytics:view
+- **Recommended fix:** Gate the fetch and the card on hasPermission('analytics:view') (done)
+- **Evidence:** TC-E2E-P0-12 first run (scratchpad qa5/E6-run12.log): '[ORG_MEMBER /organizations/<id>/employer/jobs/<job>] HTTP 403: GET .../collaboration-analytics'; Vitest frontend/src/__tests__/ws4/qa5-e6-forbidden-lookups.test.tsx
+- **Test cases:** `TC-E2E-P0-12`, `TC-FE-SEC-360`, `TC-FE-SEC-361`
+
+### QA-BL-361: A plain institute member's Interview Assignments page requests the template list (question-sets:view) and is refused 403
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Frontend permission handling / fixed
+- **Where:** M07 institute; frontend/src/pages/institute/InstituteInterviewAssignmentsPage.tsx
+- **Detail:** The page's lookups always included GET /organizations/:id/interview-templates, which needs question-sets:view (not held by member); the 403 was swallowed but is a refused request on every visit. Row names already come from the rows (QA-BL-140). QA-5 FIX: the template lookup is made only when the role holds question-sets:view.
+- **Reproduction:**
+  1. Sign in as an ORG_MEMBER of an institute
+  2. Open Interview Assignments
+- **Actual:** GET .../interview-templates?limit=100&status=active -> 403
+- **Expected:** No request the role is not permitted to make; names still shown from the rows
+- **Recommended fix:** Skip the template lookup without question-sets:view (done)
+- **Evidence:** TC-E2E-P0-12 first run (E6-run12.log); Vitest frontend/src/__tests__/ws4/qa5-e6-forbidden-lookups.test.tsx
+- **Test cases:** `TC-E2E-P0-12`, `TC-FE-SEC-362`, `TC-FE-SEC-363`
+
+### QA-BL-362: Most institute screens of a suspended/archived institute hide write controls but show no read-only notice
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** UX consistency / fixed
+- **Where:** M07 institute; frontend/src/pages/institute/{InstituteStudents,InstituteStudentDetail,InstituteBranches,InstituteCourses,InstituteBatches,InstituteTemplates,InstituteInterviewAssignments,InstituteTrainers,InstituteTrainerDetail}Page.tsx, OrganizationMembersPage.tsx
+- **Detail:** Policy D6 is met (no write control, backend 409), but unlike every employer screen, the institute profile and billing, these pages do not say why the controls are missing ('This organization is suspended/archived. ...'). Owners, admins and trainers of a suspended institute see a list with no add/assign buttons and no explanation. QA-5B FIX (approved): new shared components/OrganizationReadOnlyNotice.tsx (the InstituteProfilePage amber block, driven by organizationReadOnly.ts) added to InstituteStudents, InstituteStudentDetail, InstituteBranches, InstituteCourses, InstituteBatches, InstituteTemplates, InstituteInterviewAssignments, InstituteTrainers, InstituteTrainerDetail and OrganizationMembersPage for suspended and archived organizations. Presentation only.
+- **Reproduction:**
+  1. Suspend an institute in the admin console
+  2. As its owner open Students, Batches or Interview Assignments
+- **Actual:** Controls hidden silently
+- **Expected:** The same amber read-only notice used on the employer pages (organizationReadOnlyLabel)
+- **Recommended fix:** Add the existing notice block to these pages (presentation only; affects QA-4 archived-state screenshots if any)
+- **Evidence:** TC-E2E-SEC-010 / SEC-012 page checks; grep of 'This organization is' per page
+- **Test cases:** `TC-E2E-SEC-010`, `TC-E2E-SEC-012`, `TC-QA5B-INST-001`, `TC-QA5B-INST-002`, `TC-QA5B-INST-003`, `TC-QA5B-INST-004`, `TC-QA5B-INST-005`, `TC-QA5B-INST-006`, `TC-QA5B-INST-007`, `TC-QA5B-INST-008`, `TC-QA5B-INST-009`, `TC-QA5B-INST-010`, `TC-QA5B-INST-011`, `TC-QA5B-INST-012`, `TC-QA5B-INST-013`, `TC-QA5B-INST-014`, `TC-QA5B-INST-015`, `TC-QA5B-INST-016`, `TC-QA5B-INST-017`, `TC-QA5B-INST-018`, `TC-QA5B-INST-019`, `TC-QA5B-INST-020`, `TC-QA5B-INST-021`, `TC-QA5B-INST-022`, `TC-QA5B-INST-023`, `TC-QA5B-INST-024`, `TC-QA5B-INST-025`, `TC-QA5B-INST-026`, `TC-QA5B-INST-027`, `TC-QA5B-INST-030`, `TC-QA5B-INST-031`, `TC-QA5B-INST-032`, `TC-QA5B-INST-033`, `TC-QA5B-INST-040`, `TC-QA5B-INST-041`
+
+### QA-BL-372: Organization-invitation activation sets isVerified without emailVerifiedAt or an email_verified security event
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Defect / fixed
+- **Where:** M01 Authentication / M06 Organizations; backend/src/services/OrganizationInvitationService.ts activateOwnerAccount
+- **Detail:** The invitation activation marks the address verified but records neither emailVerifiedAt nor an AuthSecurityEvent; the QA-5B set-up-link activation (QA-BL-351) and EmailVerificationService record both. Audit-trail inconsistency only. QA-5C FIX: OrganizationInvitationService.activateOwnerAccount (the only invitation activation that sets isVerified) sets emailVerifiedAt and records one AuthSecurityEvent email_verified with metadata.method 'organization_invitation', only when the account was unverified.
+- **Reproduction:**
+  1. Invite a new person
+  2. Activate via /organization-invitations/:token/activate
+  3. Inspect user and authsecurityevents
+- **Actual:** isVerified true, emailVerifiedAt absent, no email_verified event.
+- **Expected:** emailVerifiedAt set and email_verified event recorded, consistent with the other verification paths.
+- **Recommended fix:** Set emailVerifiedAt and record email_verified (metadata.method 'organization_invitation') in activateOwnerAccount.
+- **Evidence:** Code inspection
+- **Test cases:** `TC-QA5C-VER-001`, `TC-QA5C-VER-002`
+
+### QA-BL-390: Profile name editing has no UI ("Edit profile — Coming soon") although the backend endpoint exists
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Feature gap / fixed
+- **Where:** M01 Authentication and account — Profile page; frontend/src/pages/ProfilePage.tsx (read-only, "Edit profile — Coming soon"); backend PUT /api/v1/auth/profile (backend/src/controllers/auth.controller.ts updateProfile)
+- **Detail:** QA-5B investigation of TC-E2E-ACCT-003: PUT /auth/profile (name, avatar, preferences, email) has existed since 2026-07 and is covered by TC-PROF-001..004. The Profile page was introduced read-only on 2026-09-03 (commit 51781ed "theme step 7") with the code comment "there is no user-update API yet", which was already inaccurate, and an explicit "Edit profile — Coming soon" label. No approved requirement for UI profile editing exists in the repository or in the approved QA phases; it is a signposted, not-yet-built feature, not a regression or a broken approved requirement. Recommended resolution (needs product approval, not implemented): either approve a minimal name-only edit on the Profile page using the existing endpoint (email change excluded unless it goes through re-verification, since the endpoint resets verification on email change), or keep it deferred and leave TC-E2E-ACCT-003 blocked/deferred. QA-5C FIX (approved: resolve with existing functionality): ProfilePage gets a name-only edit ("Edit name" -> Name field, Save name / Cancel) using the existing PUT /auth/profile with the session token; email stays read-only. Client validation mirrors the User schema (trimmed, required "Please add a name", max 50 "Name cannot be more than 50 characters"); unchanged name sends nothing; server errors shown via getApiErrorMessage; success calls AuthContext.refreshUser so header and page show the new name. The inaccurate "no user-update API yet" comment and the "Edit profile — Coming soon" label are replaced. Existing classes only (card, section-title, label, input, btn btn-primary/secondary, text-mentor-*). Vitest TC-QA5C-ACC-011..017; TC-FE-ACCT-042 updated (Coming soon label replaced by the Edit name button). E2E TC-E2E-ACCT-003 converted from fixme to a real test asserting the saved DB value; TC-E2E-ACCT-002 updated (asserts the Edit name button instead of the Coming soon label). Both E2E tests still to be run by the coordinator.
+- **Reproduction:**
+  1. Sign in as any user.
+  2. Open /profile.
+- **Actual:** Profile is read-only with "Edit profile — Coming soon"; no screen calls PUT /auth/profile.
+- **Expected:** Product decision: build a minimal name edit using the existing endpoint, or keep the feature deferred.
+- **Recommended fix:** Approve or defer; if approved, a name-only inline edit with the existing endpoint, Vitest + un-fixme TC-E2E-ACCT-003.
+- **Evidence:** qa/ui/e2e/specs/account.e2e.spec.ts (TC-E2E-ACCT-003 fixme reason); git show 51781ed
+- **Test cases:** `TC-E2E-ACCT-002`, `TC-E2E-ACCT-003`, `TC-FE-ACCT-042`, `TC-PROF-002`, `TC-QA5C-ACC-011`, `TC-QA5C-ACC-012`, `TC-QA5C-ACC-013`, `TC-QA5C-ACC-014`, `TC-QA5C-ACC-015`, `TC-QA5C-ACC-016`, `TC-QA5C-ACC-017`
+
+### QA-BL-433: Decision: manual retry of a report that is terminal after 5 failed generation attempts
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Business decision / fixed
+- **Where:** Interview reports; backend/src/services/InterviewService.ts
+- **Detail:** QA-BL-139 item 5. After 5 failures the report is terminal ('failed') with no retry path. Options: (a) keep terminal; (b) Super Admin reset endpoint; (c) owner of the interview may retry once more (AI cost). Recommendation: (b) — Super Admin only, audited, because each retry costs a paid AI call. QA-6C FIX: POST /api/v1/admin/interviews/:interviewId/report/retry (Super Admin, reason 5-300). Atomic reset of a terminal report to one attempt through the normal claim path; 409 REPORT_RETRY_NOT_ALLOWED / REPORT_RETRY_IN_PROGRESS / REPORT_RETRY_CONFLICT; persisted limits from the new interviewreportretryaudits collection (10 per admin per hour -> 429 REPORT_RETRY_RATE_LIMITED, 3 per report per 24h -> 429 REPORT_RETRY_LIMIT_REACHED); every request audited (actor, interview, reason, status, outcome). API only: no Super Admin screen shows report status.
+- **Reproduction:**
+  1. Provider fails 5 times
+- **Actual:** Terminal failed.
+- **Expected:** Product decision.
+- **Recommended fix:** Option (b).
+- **Evidence:** analysis
+- **Test cases:** `TC-QA6C-POL-016`, `TC-QA6C-POL-017`, `TC-QA6C-POL-018`, `TC-QA6C-POL-019`, `TC-QA6C-POL-020`
+
+### QA-BL-435: Decision: the legacy organization credit-grant route takes no reason
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Business decision / fixed
+- **Where:** Billing / credits; Super Admin organization interview-credit grant route
+- **Detail:** QA-BL-139 item 6. The legacy grant route records no reason, unlike /admin/organizations/:id/interview-credits/adjust (reason 5-300 chars). Options: (a) require a 5-300 character reason on the legacy route (recommended); (b) retire it in favour of the adjust route. Either changes the API contract: frontend InstituteBillingPage and tests orgInterviewCredits, phase2dFinancial, phase2dReviewFixes, ws6/InstituteBilling. QA-6C FIX: the institute interview-credit grant requires reason 5-300 (route + service), stores it in the ledger description/metadata and the FinancialAdjustmentAudit, keeps Super Admin authorization and idempotencyKey, and a reused key with a different reason is 409 IDEMPOTENCY_KEY_CONFLICT. Admin user/org adjustments already complied. Institute billing UI collects the reason and reuses the key on resubmit. Contract/payment/plan grants: QA-BL-441.
+- **Reproduction:**
+  1. POST legacy grant without reason
+- **Actual:** Accepted, no reason in ledger.
+- **Expected:** Product decision.
+- **Recommended fix:** Option (a).
+- **Evidence:** analysis
+- **Test cases:** `TC-QA6C-POL-010`, `TC-QA6C-POL-011`
+
+### QA-BL-481: TC-QA6B-JOB-005 (reopen racing archive) is timing-dependent and failed once under load
+
+- **Priority / severity:** P3 / Minor
+- **Type / status:** Test reliability / open
+- **Where:** M09 employer jobs (test); backend/test/api/employer/qa6bJobReopen.api.test.ts:107
+- **Detail:** Seen in the QA-6C2 dependency evaluation copy (mongoose 9): 1 failure in 5 runs, [200, 200] instead of [200, 409]. The job's optimistic guard (doc.$where { status: previousStatus } + save) is still applied by mongoose 9 (verified in lib/model.js). If the archive request reads the job after the reopen has committed, it sees 'open' and open->archived is a legal transition, so both succeed. The test assumes both requests read 'closed'. Not a product defect: the guard works; the assertion is timing-dependent.
+- **Reproduction:**
+  1. Run qa6bJobReopen.api.test.ts repeatedly with --maxWorkers=2 while other suites load the machine
+- **Actual:** Occasionally both requests return 200 and history has four rows.
+- **Expected:** Deterministic test.
+- **Recommended fix:** Force both requests past the read before either writes (e.g. pause the first save with a hook), or accept [200, 200] with a valid four-row chain as an alternative outcome.
+- **Evidence:** deps-eval/mongoose9/api-rd.log
+- **Test cases:** `TC-QA6B-JOB-005`
+
+### QA-BL-482: Backend imports zod without declaring it (resolved only through puppeteer's transitive dependency)
+
+- **Priority / severity:** P3 / Medium
+- **Type / status:** Dependency hygiene / fixed
+- **Where:** M02 evaluation types; backend/src/types/evaluation.types.ts:7, backend/package.json
+- **Detail:** src/types/evaluation.types.ts imports 'zod', but zod is not in backend/package.json; it resolves to zod 3 hoisted from puppeteer -> chromium-bidi. Upgrading puppeteer to 26 hoists zod 4, which removed ZodError.errors, and the build fails (TS2339). The module is not imported by any other source file today, so there is no runtime impact. Fix included in deps-eval/puppeteer26.patch (error.issues, valid in zod 3 and 4) plus a direct "zod": "^4.6.7" dependency (zod >= 4.6.6 also clears GHSA-mrhx-c7xc-m3w5). QA-6C2 FIX: zod declared as a direct dependency (^4.6.7) with the puppeteer 26 upgrade; evaluation.types.ts uses error.issues (zod 4). openai 4 lists zod ^3 only as an optional peer for its zod helpers, which the backend does not use.
+- **Reproduction:**
+  1. Install puppeteer 26 and run npm run typecheck
+- **Actual:** TS2339 Property 'errors' does not exist on type 'ZodError'.
+- **Expected:** Declared direct dependency; build independent of transitive hoisting.
+- **Recommended fix:** Apply puppeteer26.patch together with npm install puppeteer 26.3.0 zod 4.6.7.
+- **Evidence:** deps-eval/puppeteer typecheck
+
+### QA-BL-490: Dev/test-only dependency advisories remain (not shipped)
+
+- **Priority / severity:** P3 / Medium
+- **Type / status:** Dependency / open
+- **Where:** Build and test tooling; backend/package-lock.json, frontend/package-lock.json
+- **Detail:** After QA-6C round 2, npm audit --omit=dev reports 0 vulnerabilities in backend and frontend. Remaining, dev/test only: backend 7 (6 high, 1 moderate: @typescript-eslint 6.x chain with minimatch 9.0.3, nodemon minimatch); frontend 17 (3 critical, 8 high, 6 moderate: vite 5 dev server and esbuild, vitest 2 with tinypool, vite-node and @vitest/mocker, jsdom 25 with parse5, @typescript-eslint 6, @vitest/coverage-v8, glob, test-exclude). None ships in the production image (npm ci --omit=dev) or the built frontend bundle. Each fix is a major toolchain upgrade (vite 6+, vitest 3/4, jsdom 29, @typescript-eslint 8 with lint-config changes affecting the QA-BL-013 ratchet). Mitigation meanwhile: dev server bound to localhost only, Vitest UI never started, CI runners ephemeral.
+- **Reproduction:**
+  1. npm audit (with dev dependencies) in backend/ and frontend/
+- **Actual:** Dev/test-only advisories
+- **Expected:** Tooling upgraded in a planned toolchain phase
+- **Recommended fix:** Upgrade vite/vitest/jsdom/@typescript-eslint together in a dedicated tooling phase, re-baselining nothing without review.
+- **Evidence:** npm audit 2026-12-28

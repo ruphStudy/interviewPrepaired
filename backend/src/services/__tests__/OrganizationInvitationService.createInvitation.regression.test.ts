@@ -49,7 +49,8 @@ const mockUserFindById = User.findById as jest.Mock;
 const mockUserCreate = User.create as jest.Mock;
 
 function makeOrganization() {
-  return { _id: 'org1', name: 'Acme Institute', ownerUserId: { toString: () => 'owner1' }, status: 'active' };
+  // QA-5C (QA-BL-014): the role check needs the organization type.
+  return { _id: 'org1', name: 'Acme Institute', type: 'institute', ownerUserId: { toString: () => 'owner1' }, status: 'active' };
 }
 
 describe('OrganizationInvitationService.createInvitation — via centralized UserIdentityService', () => {
@@ -135,7 +136,7 @@ describe('OrganizationInvitationService.createInvitation — via centralized Use
 
     const result = await organizationInvitationService.createInvitation('org1', OrganizationMemberRole.ADMIN, '507f1f77bcf86cd799439011', {
       email: 'brandnew@example.com',
-      role: OrganizationMemberRole.RECRUITER,
+      role: OrganizationMemberRole.TRAINER,
       name: 'Brand New',
     });
 
@@ -148,7 +149,7 @@ describe('OrganizationInvitationService.createInvitation — via centralized Use
 
     expect(result.token).toBeDefined();
     expect(mockInvitationCreate).toHaveBeenCalledWith(
-      expect.objectContaining({ email: 'brandnew@example.com', role: OrganizationMemberRole.RECRUITER })
+      expect.objectContaining({ email: 'brandnew@example.com', role: OrganizationMemberRole.TRAINER })
     );
   });
 

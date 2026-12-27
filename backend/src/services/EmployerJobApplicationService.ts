@@ -1,4 +1,4 @@
-import { Types } from 'mongoose';
+import mongoose, { Types } from 'mongoose';
 import Organization, { IOrganization } from '../models/Organization.model';
 import EmployerJob from '../models/EmployerJob.model';
 import EmployerCandidate from '../models/EmployerCandidate.model';
@@ -106,7 +106,7 @@ export class EmployerJobApplicationService {
 
     const skip = (params.page - 1) * params.limit;
     const [applications, total] = await Promise.all([
-      EmployerJobApplication.find(filter).sort({ createdAt: -1 }).skip(skip).limit(params.limit).lean(),
+      EmployerJobApplication.find(filter).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(params.limit).lean(),
       EmployerJobApplication.countDocuments(filter),
     ]);
 
@@ -353,7 +353,20 @@ export class EmployerJobApplicationService {
 
     const fromStatus = application.status;
     application.status = targetStatus;
-    await application.save();
+    // QA-BL-065: compare-and-swap on the status this request validated. The save's update filter also requires the
+    // stored status to still be `fromStatus`, so of two concurrent transitions (on any server instance) exactly one
+    // persists; the other matches no document and is refused with 409 before any activity/event is written.
+    application.$where = { status: fromStatus };
+    try {
+      await application.save();
+    } catch (error) {
+      if (error instanceof mongoose.Error.DocumentNotFoundError || error instanceof mongoose.Error.VersionError) {
+        throw new ApiError(409, 'The application status was changed by another request. Refresh and try again.');
+      }
+      throw error;
+    } finally {
+      application.$where = undefined as unknown as Record<string, unknown>;
+    }
 
     // Written only AFTER the transition has successfully persisted — a
     // failure here is logged and swallowed, never undoing the successful

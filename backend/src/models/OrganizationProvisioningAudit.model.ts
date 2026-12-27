@@ -23,7 +23,23 @@ export type OrganizationProvisioningAction =
   // 'people_relationship_reactivated'/'bulk_assignment_created' above are
   // already domain-neutral and reused as-is for Employer events too.
   | 'recruiter_invited'
-  | 'candidate_added';
+  | 'candidate_added'
+  // QA-BL-099 follow-up (Phase 2D) — explicit, validated re-enablement of a disabled integration connection. Same
+  // discipline: metadata carries the connection id/type/provider, previous status and validation result, never a secret.
+  | 'integration_connection_reenabled'
+  // QA-BL-442 (QA-6C2): audited disconnect (credentials removed) and validated reconnect. Never a secret or URL.
+  | 'integration_connection_disconnected'
+  | 'integration_connection_reconnected'
+  // QA-5C (QA-BL-008): a membership role change (metadata: membershipId, previousRole, role). QA-BL-009: an account
+  // this institute created for a student (targetUserId) — the provenance that lets the institute link it directly.
+  | 'member_role_changed'
+  | 'student_account_provisioned'
+  // QA-6B student consent flow (InstituteStudentLinkInvitationService).
+  | 'student_link_invited'
+  | 'student_link_resent'
+  | 'student_link_revoked'
+  | 'student_link_accepted'
+  | 'student_link_declined';
 
 export type OrganizationProvisioningStatus = 'pending' | 'success' | 'failed';
 
@@ -81,6 +97,16 @@ const organizationProvisioningAuditSchema = new Schema<IOrganizationProvisioning
         'bulk_assignment_created',
         'recruiter_invited',
         'candidate_added',
+        'integration_connection_reenabled',
+        'integration_connection_disconnected',
+        'integration_connection_reconnected',
+        'member_role_changed',
+        'student_account_provisioned',
+        'student_link_invited',
+        'student_link_resent',
+        'student_link_revoked',
+        'student_link_accepted',
+        'student_link_declined',
       ],
       required: true,
     },

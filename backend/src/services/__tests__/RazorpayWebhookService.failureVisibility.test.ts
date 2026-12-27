@@ -58,19 +58,22 @@ describe('RazorpayWebhookService — processing-failure visibility', () => {
     mockGetProvider.mockReturnValue({ verifyWebhookSignature: jest.fn().mockReturnValue(true) });
     const eventDoc: any = { _id: { toString: () => 'evt1' }, save: jest.fn().mockResolvedValue(undefined) };
     mockCreate.mockResolvedValue(eventDoc);
-    mockFindOne.mockResolvedValue({ _id: 'order1' });
+    // A realistic order: QA-BL-048 settles only a captured payment matching the order's amount and currency.
+    mockFindOne.mockResolvedValue({ _id: 'order1', amountPaise: 49900, currency: 'INR' });
     mockSettle.mockRejectedValue(new Error('Settlement ledger write failed'));
 
     const payload = {
       event: 'payment.captured',
-      payload: { payment: { entity: { id: 'pay_1', order_id: 'order_1' } } },
+      payload: { payment: { entity: { id: 'pay_1', order_id: 'order_1', amount: 49900, currency: 'INR', status: 'captured' } } },
     };
     const rawBody = Buffer.from(JSON.stringify(payload));
 
     const result = await razorpayWebhookService.handleWebhook(rawBody, 'valid-signature');
 
-    // Always 200 once signature is valid and the delivery is durably recorded — unchanged pre-existing contract.
-    expect(result.httpStatus).toBe(200);
+    // QA-BL-059: a transient processing failure is answered 500 so Razorpay redelivers the event (the
+    // redelivery re-claims it); it is still durably recorded, logged and captured as before.
+    expect(result.httpStatus).toBe(500);
+    expect(eventDoc.retryable).toBe(true);
     expect(eventDoc.processingStatus).toBe('failed');
     expect(eventDoc.failureReason).toMatch(/Settlement ledger write failed/);
 

@@ -82,6 +82,9 @@ export interface PaymentOrder {
   purchaseType: 'subscription' | 'credit_pack';
   planCode?: string;
   creditPackCode?: string;
+  /** QA-BL-238: catalog display names, when the backend knows them. */
+  planName?: string;
+  creditPackName?: string;
   amountPaise: number;
   currency: string;
   status: PaymentOrderStatus;
@@ -119,7 +122,7 @@ export interface Receipt {
   receiptNumber: string;
   paymentDate?: string;
   customer: { name?: string; email?: string };
-  purchase: { type: 'subscription' | 'credit_pack'; planCode?: string; creditPackCode?: string };
+  purchase: { type: 'subscription' | 'credit_pack'; planCode?: string; creditPackCode?: string; planName?: string; creditPackName?: string };
   amountPaise: number;
   currency: string;
   paymentReference?: string;
@@ -201,24 +204,16 @@ class BillingApiService {
   }
 
   async checkoutSubscription(planCode: string, idempotencyKey: string): Promise<CheckoutResponse> {
-    try {
-      const response = await this.api.post<CheckoutResponse>('/billing/checkout/subscription', { planCode, idempotencyKey });
-      return response.data;
-    } catch (error: any) {
-      throw error;
-    }
+    const response = await this.api.post<CheckoutResponse>('/billing/checkout/subscription', { planCode, idempotencyKey });
+    return response.data;
   }
 
   async checkoutCreditPack(creditPackCode: string, idempotencyKey: string): Promise<CheckoutResponse> {
-    try {
-      const response = await this.api.post<CheckoutResponse>('/billing/checkout/credit-pack', {
-        creditPackCode,
-        idempotencyKey,
-      });
-      return response.data;
-    } catch (error: any) {
-      throw error;
-    }
+    const response = await this.api.post<CheckoutResponse>('/billing/checkout/credit-pack', {
+      creditPackCode,
+      idempotencyKey,
+    });
+    return response.data;
   }
 
   async verifyPayment(input: {
@@ -227,12 +222,8 @@ class BillingApiService {
     razorpay_payment_id: string;
     razorpay_signature: string;
   }): Promise<VerifyPaymentResponse> {
-    try {
-      const response = await this.api.post<VerifyPaymentResponse>('/billing/payments/verify', input);
-      return response.data;
-    } catch (error: any) {
-      throw error;
-    }
+    const response = await this.api.post<VerifyPaymentResponse>('/billing/payments/verify', input);
+    return response.data;
   }
 
   async listOrders(params: { page?: number; limit?: number } = {}): Promise<ListOrdersResponse> {

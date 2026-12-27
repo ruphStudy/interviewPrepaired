@@ -2,8 +2,8 @@ import { Types } from 'mongoose';
 import QuestionSet, { IQuestionSetQuestion } from '../models/QuestionSet.model';
 import InstituteInterviewTemplate from '../models/InstituteInterviewTemplate.model';
 import Organization, { IOrganization } from '../models/Organization.model';
-import { normalizeUploadedQuestions, ParsedQuestion } from './QuestionFileParserService';
-import { MAX_UPLOADED_QUESTIONS } from '../constants/interview';
+import { ParsedQuestion } from './QuestionFileParserService';
+import { applyQuestionSetUpdate, normalizeAndValidateQuestions } from './QuestionSetService';
 import { OrganizationStatus } from '../constants/organization';
 import { OrganizationMemberRole } from '../constants/organizationMember';
 import { OrganizationPermission, hasOrganizationPermission } from '../constants/organizationPermissions';
@@ -24,6 +24,8 @@ interface UpdateFields {
   name?: string;
   description?: string;
   questions?: ParsedQuestion[];
+  /** QA-BL-087 follow-up — optional expected version; validated here (the organization route has no validator for it). */
+  version?: unknown;
 }
 
 interface QuestionSetSummary {
@@ -41,17 +43,8 @@ function summarize(questions: IQuestionSetQuestion[]): QuestionSetSummary {
   };
 }
 
-/** Same trust boundary as the personal QuestionSetService — both surfaces agree on the same content contract. */
-function normalizeAndValidateQuestions(questions: ParsedQuestion[]): IQuestionSetQuestion[] {
-  const normalized = normalizeUploadedQuestions(questions);
-  if (normalized.length === 0) {
-    throw new ApiError(400, 'No valid questions found');
-  }
-  if (normalized.length > MAX_UPLOADED_QUESTIONS) {
-    throw new ApiError(400, `Question set must contain at most ${MAX_UPLOADED_QUESTIONS} questions`);
-  }
-  return normalized;
-}
+// Same trust boundary as the personal QuestionSetService — both surfaces agree on the same content contract
+// (normalization, question-count and QA-BL-108 per-question length bounds), imported rather than duplicated.
 
 /**
  * Organization-scoped QuestionSet CRUD (UI-05 unblock). A SEPARATE surface
@@ -119,7 +112,7 @@ export class InstituteQuestionSetService {
     const skip = (params.page - 1) * params.limit;
 
     const [sets, total] = await Promise.all([
-      QuestionSet.find(filter).sort({ updatedAt: -1 }).skip(skip).limit(params.limit).lean(),
+      QuestionSet.find(filter).sort({ updatedAt: -1, _id: -1 }).skip(skip).limit(params.limit).lean(),
       QuestionSet.countDocuments(filter),
     ]);
 
@@ -154,18 +147,12 @@ export class InstituteQuestionSetService {
     const organization = await this.getOrganizationById(organizationId);
     this.assertOrganizationMutable(organization);
 
-    const questionSet = await QuestionSet.findOne({ _id: questionSetId, organizationId: organization._id });
-    if (!questionSet) {
-      throw new ApiError(404, 'Question set not found');
-    }
-
-    if (fields.name !== undefined) questionSet.name = fields.name.trim();
-    if (fields.description !== undefined) questionSet.description = fields.description.trim() || undefined;
-    // Full replacement only — no per-index merge, matching the personal service exactly.
-    if (fields.questions !== undefined) questionSet.questions = normalizeAndValidateQuestions(fields.questions);
-
-    await questionSet.save();
-    return this.toDetail(questionSet.toObject());
+    const filter = { _id: questionSetId, organizationId: organization._id };
+    // Full replacement only — no per-index merge, matching the personal service exactly. Applied as one atomic,
+    // organization-scoped findOneAndUpdate so concurrent edits never fail with a VersionError (QA-BL-087); when the
+    // caller supplies the version it last read, a stale edit is a 409 that changes nothing (QA-BL-087 follow-up).
+    const questionSet = await applyQuestionSetUpdate(filter, fields);
+    return this.toDetail(questionSet);
   }
 
   /**
@@ -236,6 +223,7 @@ export class InstituteQuestionSetService {
     questions: IQuestionSetQuestion[];
     createdAt: Date;
     updatedAt: Date;
+    __v?: number;
   }): Record<string, unknown> {
     const summary = summarize(questionSet.questions);
     return {
@@ -244,6 +232,8 @@ export class InstituteQuestionSetService {
       description: questionSet.description,
       source: questionSet.source,
       ...summary,
+      // QA-BL-087 follow-up — additive: send this back as `version` on PUT for conflict detection.
+      version: questionSet.__v ?? 0,
       createdAt: questionSet.createdAt,
       updatedAt: questionSet.updatedAt,
     };
@@ -257,6 +247,7 @@ export class InstituteQuestionSetService {
     questions: IQuestionSetQuestion[];
     createdAt: Date;
     updatedAt: Date;
+    __v?: number;
   }): Record<string, unknown> {
     const summary = summarize(questionSet.questions);
     return {
@@ -266,6 +257,8 @@ export class InstituteQuestionSetService {
       source: questionSet.source,
       questions: questionSet.questions,
       ...summary,
+      // QA-BL-087 follow-up — additive: send this back as `version` on PUT for conflict detection.
+      version: questionSet.__v ?? 0,
       createdAt: questionSet.createdAt,
       updatedAt: questionSet.updatedAt,
     };

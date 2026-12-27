@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import AuthenticatedLayout from '../../components/AuthenticatedLayout';
+import ReadinessSummary from '../../components/ReadinessSummary';
 import { useOrganization } from '../../contexts/OrganizationContext';
+import { useRouteOrganization } from '../../hooks/useRouteOrganization';
 import instituteApi, { TrainerBatchReadinessAnalytics, InstituteBatch } from '../../api/instituteApi';
 import { ReadinessLevel, ReadinessComponents } from '../../api/studentPortalApi';
 import { AlertCircle, Loader2, ArrowLeft, BarChart3, Target } from 'lucide-react';
@@ -40,12 +42,9 @@ const TrainerBatchReadinessPage: React.FC = () => {
   const { organizationId, batchId } = useParams<{ organizationId: string; batchId: string }>();
   const navigate = useNavigate();
   const {
-    activeOrganizationId,
     activeOrganization,
     activeRole,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -54,13 +53,8 @@ const TrainerBatchReadinessPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
-
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
   const isTrainer = activeRole === 'trainer';
   const canView = hasPermission('analytics:view');
 
@@ -90,7 +84,7 @@ const TrainerBatchReadinessPage: React.FC = () => {
     }
   }, [isSyncing, activeOrganization, isTrainer, canView, fetchAnalytics]);
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -103,7 +97,7 @@ const TrainerBatchReadinessPage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -210,49 +204,7 @@ const TrainerBatchReadinessPage: React.FC = () => {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
-              <div className="stat-tile">
-                <div className="stat-tile-value">{analytics.summary.totalStudents}</div>
-                <div className="stat-tile-label">Students</div>
-              </div>
-              <div className="stat-tile">
-                <div className="stat-tile-value">{analytics.summary.studentsAssessed}</div>
-                <div className="stat-tile-label">Assessed</div>
-              </div>
-              <div className="stat-tile">
-                <div className="stat-tile-value">
-                  {analytics.summary.averageReadinessScore !== null ? analytics.summary.averageReadinessScore.toFixed(0) : '—'}
-                </div>
-                <div className="stat-tile-label">Avg Readiness</div>
-              </div>
-              <div className="stat-tile">
-                <div className="stat-tile-value">{analytics.summary.insufficientData}</div>
-                <div className="stat-tile-label">Insufficient Data</div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">
-              <div className="stat-tile">
-                <div className="stat-tile-value">{analytics.summary.needsFoundation}</div>
-                <div className="stat-tile-label">Needs Foundation</div>
-              </div>
-              <div className="stat-tile">
-                <div className="stat-tile-value">{analytics.summary.developing}</div>
-                <div className="stat-tile-label">Developing</div>
-              </div>
-              <div className="stat-tile">
-                <div className="stat-tile-value">{analytics.summary.interviewReady}</div>
-                <div className="stat-tile-label">Interview Ready</div>
-              </div>
-              <div className="stat-tile">
-                <div className="stat-tile-value">{analytics.summary.strong}</div>
-                <div className="stat-tile-label">Strong</div>
-              </div>
-              <div className="stat-tile">
-                <div className="stat-tile-value">{analytics.summary.excellent}</div>
-                <div className="stat-tile-label">Excellent</div>
-              </div>
-            </div>
+            <ReadinessSummary summary={analytics.summary} />
 
             <div className="card p-0 overflow-hidden">
               <h2 className="section-title px-6 pt-6 mb-2">Student Readiness</h2>

@@ -48,6 +48,28 @@ import { InstituteStudentInterviewAssignmentStatus } from '../constants/institut
 import { OperationalJobType } from '../constants/operationalJob';
 import { TransientOperationalError } from '../utils/operationalError';
 import { recordEvent, recordMoveDecisionEvents } from './InterviewConversationAnalyticsService';
+import {
+  DEFAULT_INTERVIEW_SCOPE,
+  InterviewScope,
+  REPORT_GENERATION_CLAIM_TTL_MS,
+  REPORT_GENERATION_MAX_AUTOMATIC_ATTEMPTS,
+  ReportGenerationStatus,
+  reportRetryDelayMs,
+} from '../constants/interviewReportGeneration';
+import { randomUUID } from 'crypto';
+import Organization from '../models/Organization.model';
+import { OrganizationStatus } from '../constants/organization';
+import type { InterviewEvaluationHoldReason } from '../models/interview.model';
+import { systemCreditGrantMetadata } from '../constants/creditGrantAudit';
+
+/** QA-BL-130: a held release claim older than this belongs to a crashed worker and may be reclaimed. */
+const HELD_EVALUATION_RELEASE_CLAIM_MS = 15 * 60 * 1000;
+
+/** QA-BL-130: true while AI evaluation/report work of this interview is held (or being released). */
+export function isEvaluationHoldActive(interview: { evaluationHold?: { status?: string } | null } | null | undefined): boolean {
+  const status = interview?.evaluationHold?.status;
+  return status === 'held' || status === 'releasing';
+}
 
 /** Same validity rule the frontend/report/PDF must all agree on — never treat a stringified "undefined"/"null"/placeholder/empty value as a real expected answer. */
 function isValidModelAnswer(value: unknown): value is string {
@@ -96,12 +118,21 @@ interface SubmitAnswerParams {
   // this feature. Merged into AnswerSignalService.buildFastSignal's
   // `concepts`, never used for anything else.
   partialConcepts?: string[];
+  /**
+   * QA-BL-106 — set by InterviewAnswerOrchestratorService once it holds the
+   * per-question submission claim: the 1-based question this answer is for.
+   * If the interview has meanwhile moved to another question the submission
+   * is refused (409) instead of being applied to the wrong question.
+   */
+  expectedQuestionNumber?: number;
 }
 
 interface GetHistoryParams {
   userId: string;
   page: number;
   limit: number;
+  /** QA-BL-073 follow-up — 'personal' (default) or the explicit combined view 'all'. */
+  scope?: InterviewScope;
   filters?: {
     topic?: string;
     difficulty?: string;
@@ -143,6 +174,13 @@ interface InterviewReport {
   }>;
   finalReport?: {
     overallScore: number;
+    // QA-BL-085 — additive: the persisted per-dimension averages (the PDF
+    // "Performance Breakdown" reads these; they were missing from the DTO).
+    averageTechnicalScore: number;
+    averageCommunicationScore: number;
+    averageLeadershipScore: number;
+    averageProblemSolvingScore: number;
+    averageConfidenceScore: number;
     summary: string;
     recommendations: string[];
     strengthsOverview: string[];
@@ -159,6 +197,65 @@ interface InterviewReport {
   };
   // null for interviews that predate AI usage tracking — never a fabricated/estimated cost.
   aiCost: AICostReport | null;
+  // QA-BL-074 follow-up (Phase 2D) — additive: where final-report generation stands.
+  reportStatus: ReportGenerationStatus;
+  reportGeneration: ReportGenerationView;
+}
+
+interface ReportGenerationView {
+  status: ReportGenerationStatus;
+  failedAttempts: number;
+  maxAutomaticAttempts: number;
+  lastFailedAt?: Date;
+  /** When the next automatic attempt is allowed (pending_retry only). */
+  retryAfter?: Date;
+  retryAfterSeconds?: number;
+}
+
+/**
+ * QA-BL-073 follow-up — the Mongo filter for the caller's interviews in a scope.
+ * `personal`: the user's own B2C practice interviews only (organizationId null or absent).
+ * `all`: also organization-owned attempts where the user is the candidate.
+ */
+export function buildUserInterviewScopeFilter(userId: string, scope: InterviewScope = DEFAULT_INTERVIEW_SCOPE): Record<string, unknown> {
+  const filter: Record<string, unknown> = { userId: new Types.ObjectId(userId) };
+  if (scope === 'personal') filter.organizationId = null;
+  return filter;
+}
+
+/** QA-BL-074 follow-up — the report's generation status, derived from persisted state only. */
+export function describeReportGeneration(
+  interview: Pick<IInterview, 'status' | 'finalReport' | 'reportGeneration'> & Partial<Pick<IInterview, 'evaluationHold'>>,
+  now: Date = new Date()
+): ReportGenerationView {
+  const state = interview.reportGeneration;
+  const failedAttempts = state?.failedAttempts ?? 0;
+  const base = { failedAttempts, maxAutomaticAttempts: REPORT_GENERATION_MAX_AUTOMATIC_ATTEMPTS };
+  if (interview.finalReport) return { status: ReportGenerationStatus.READY, ...base, failedAttempts: 0 };
+  if (interview.status !== InterviewStatus.COMPLETED && interview.status !== InterviewStatus.EVALUATED) {
+    return { status: ReportGenerationStatus.NOT_READY, ...base };
+  }
+  // QA-BL-130: results are produced after the organization is reactivated.
+  if (isEvaluationHoldActive(interview)) {
+    return { status: ReportGenerationStatus.HELD, ...base };
+  }
+  const lastFailedAt = state?.lastFailedAt;
+  if (failedAttempts >= REPORT_GENERATION_MAX_AUTOMATIC_ATTEMPTS) {
+    return { status: ReportGenerationStatus.FAILED, ...base, lastFailedAt };
+  }
+  if (state?.claimedUntil && state.claimedUntil.getTime() > now.getTime()) {
+    return { status: ReportGenerationStatus.GENERATING, ...base, lastFailedAt };
+  }
+  if (state?.nextRetryAt && state.nextRetryAt.getTime() > now.getTime()) {
+    return {
+      status: ReportGenerationStatus.PENDING_RETRY,
+      ...base,
+      lastFailedAt,
+      retryAfter: state.nextRetryAt,
+      retryAfterSeconds: Math.ceil((state.nextRetryAt.getTime() - now.getTime()) / 1000),
+    };
+  }
+  return { status: ReportGenerationStatus.PENDING, ...base, lastFailedAt };
 }
 
 interface InterviewSession {
@@ -258,6 +355,79 @@ export function buildQuestionTagging(interview: IInterview): {
  * warm-up" beyond this same generic, role/topic-based template — never
  * fabricating candidate history that doesn't exist in this pipeline.
  */
+const FINAL_REPORT_SUMMARY_MIN = 50;
+const FINAL_REPORT_SUMMARY_MAX = 2000;
+const FINAL_REPORT_MAX_RECOMMENDATIONS = 10;
+
+const cleanStringList = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string' && v.trim().length > 0).map((v) => v.trim()) : [];
+
+/**
+ * QA-BL-074 — shapes a final-report AI reply so it always satisfies the
+ * finalReport schema (summary 50–2000 characters, 1–10 recommendations). A
+ * missing/short summary (the provider fallback 'Interview performance summary
+ * unavailable.' is only 42 characters) is extended with a deterministic,
+ * score-based sentence instead of failing the save after the paid AI call.
+ */
+export function buildPersistableFinalReport(input: {
+  summary?: unknown;
+  recommendations?: unknown;
+  overallScore: number;
+  strengthsOverview?: unknown;
+  weaknessesOverview?: unknown;
+  nextSteps?: unknown;
+  evaluatedQuestionCount: number;
+  topic?: string;
+}): {
+  summary: string;
+  recommendations: string[];
+  overallScore: number;
+  strengthsOverview?: string[];
+  weaknessesOverview?: string[];
+  nextSteps?: string[];
+} {
+  const deterministic = `You answered ${input.evaluatedQuestionCount} evaluated question${
+    input.evaluatedQuestionCount === 1 ? '' : 's'
+  }${input.topic ? ` on ${input.topic}` : ''} with an overall score of ${input.overallScore.toFixed(1)} out of 10.`;
+  let summary = typeof input.summary === 'string' ? input.summary.trim() : '';
+  if (summary.length < FINAL_REPORT_SUMMARY_MIN) {
+    summary = summary ? `${deterministic} ${summary}` : deterministic;
+  }
+  if (summary.length < FINAL_REPORT_SUMMARY_MIN) {
+    summary = `${summary} Review the per-question feedback below for details.`;
+  }
+  if (summary.length > FINAL_REPORT_SUMMARY_MAX) {
+    summary = summary.slice(0, FINAL_REPORT_SUMMARY_MAX).trim();
+  }
+
+  let recommendations = cleanStringList(input.recommendations).slice(0, FINAL_REPORT_MAX_RECOMMENDATIONS);
+  if (recommendations.length === 0) {
+    recommendations = ['Review the per-question feedback and practise the areas marked for improvement.'];
+  }
+
+  return {
+    summary,
+    recommendations,
+    overallScore: input.overallScore,
+    // undefined keeps the model's own fallbacks (question strengths/weaknesses, first recommendations).
+    strengthsOverview: Array.isArray(input.strengthsOverview) ? cleanStringList(input.strengthsOverview) : undefined,
+    weaknessesOverview: Array.isArray(input.weaknessesOverview) ? cleanStringList(input.weaknessesOverview) : undefined,
+    nextSteps: Array.isArray(input.nextSteps) ? cleanStringList(input.nextSteps) : undefined,
+  };
+}
+
+/**
+ * Defaults for an uploaded-question interview start that omits topic /
+ * difficulty / experienceYears (QA-BL-107). Identical to the values the web
+ * client sends for uploaded mode (InterviewSetupPage), so the stored
+ * interview is the same whichever client started it.
+ */
+export const UPLOADED_INTERVIEW_DEFAULTS = {
+  topic: 'Uploaded Question Set',
+  difficulty: 'intermediate' as const,
+  experienceYears: 0,
+};
+
 export function buildWarmUpPrompt(interview: { topic: string; roleName?: string; experienceLevel?: string }): string {
   const subject = (interview.roleName || interview.topic || '').trim() || 'this role';
   return `Before we get into the technical questions, can you briefly tell me about the kind of ${subject} work you've been doing recently?`;
@@ -331,6 +501,14 @@ export class InterviewService {
         interviewId,
         idempotencyKey: `interview-refund-start-failure:${interviewId}`,
         description: 'Refund: interview failed to initialize',
+        // QA-BL-441: automatic refunds add credits too — system actor, source, reference and reason.
+        metadata: systemCreditGrantMetadata({
+          actor: 'interview_refund',
+          grantSource: 'interview_start_failure',
+          referenceType: 'interview',
+          referenceId: interviewId,
+          reason: 'Refund: interview failed to initialize',
+        }),
       });
     } catch (refundError) {
       console.error('[InterviewService] Failed to refund credit after start failure:', refundError);
@@ -350,6 +528,13 @@ export class InterviewService {
   private validateGeneratedInterviewInput(params: StartInterviewParams): void {
     if (!params.topic || typeof params.topic !== 'string' || !params.topic.trim()) {
       throw new ApiError(400, 'Topic is required');
+    }
+    // QA-BL-086: same bounds as the route validator and the Interview schema
+    // (2–100), checked before any blueprint/AI call so an invalid topic can
+    // never cost a paid call and then fail on save.
+    const trimmedTopicLength = params.topic.trim().length;
+    if (trimmedTopicLength < 2 || trimmedTopicLength > 100) {
+      throw new ApiError(400, 'Topic must be between 2 and 100 characters');
     }
     if (!params.difficulty) {
       throw new ApiError(400, 'Difficulty is required');
@@ -627,6 +812,253 @@ export class InterviewService {
     }
   }
 
+  /**
+   * QA-BL-130 (QA-6B, approved policy) — why AI work for an organization-owned interview must be held right now, or
+   * null when it may run. SUSPENDED: held until reactivation. ARCHIVED: held for good (never reactivated). Personal
+   * interviews (no organizationId) are never held.
+   */
+  private async organizationHoldReason(organizationId?: Types.ObjectId | null): Promise<InterviewEvaluationHoldReason | null> {
+    if (!organizationId) return null;
+    const organization = await Organization.findById(organizationId).select('status').lean();
+    if (organization?.status === OrganizationStatus.SUSPENDED) return 'organization_suspended';
+    if (organization?.status === OrganizationStatus.ARCHIVED) return 'organization_archived';
+    return null;
+  }
+
+  /** Records (or refreshes) the explicit held state; a new hold after a completed release gets a new holdId. */
+  private async markEvaluationHeld(interviewId: Types.ObjectId, reason: InterviewEvaluationHoldReason): Promise<void> {
+    const refreshed = await Interview.updateOne(
+      { _id: interviewId, 'evaluationHold.status': { $in: ['held', 'releasing'] } },
+      { $set: { 'evaluationHold.status': 'held', 'evaluationHold.reason': reason }, $unset: { 'evaluationHold.releaseClaimedUntil': 1 } }
+    );
+    if (refreshed.matchedCount > 0) return;
+    await Interview.updateOne(
+      { _id: interviewId, $or: [{ evaluationHold: null }, { 'evaluationHold.status': 'released' }] },
+      { $set: { evaluationHold: { status: 'held', reason, holdId: randomUUID(), heldAt: new Date() } } }
+    );
+  }
+
+  /**
+   * QA-BL-130 — queues the release of every held interview of a reactivated organization. Best-effort (never fails
+   * the reactivation); a report view of a held interview of an ACTIVE organization queues it again. One job per
+   * hold (idempotency key on holdId), and the release itself claims the hold atomically, so held work is processed
+   * exactly once however often this runs.
+   */
+  async enqueueHeldEvaluationReleases(organizationId: string): Promise<number> {
+    const held = await Interview.find({ organizationId: new Types.ObjectId(organizationId), 'evaluationHold.status': 'held' })
+      .select('_id evaluationHold.holdId')
+      .lean();
+    for (const row of held) {
+      await this.enqueueHeldEvaluationRelease(row._id.toString(), row.evaluationHold!.holdId);
+    }
+    return held.length;
+  }
+
+  private async enqueueHeldEvaluationRelease(interviewId: string, holdId: string): Promise<void> {
+    try {
+      const { operationalJobService } = await import('./OperationalJobService');
+      await operationalJobService.enqueue({
+        jobType: OperationalJobType.INTERVIEW_HELD_EVALUATION_RELEASE,
+        payload: { interviewId, holdId },
+        idempotencyKey: `held-evaluation-release:${interviewId}:${holdId}`,
+      });
+    } catch (enqueueError) {
+      console.error('[InterviewService] Failed to enqueue held evaluation release (non-critical):', enqueueError);
+    }
+  }
+
+  /**
+   * QA-BL-130 — the job handler. Evaluates every saved answer that has no evaluation yet, runs the deferred
+   * enrichment (idempotent) and generates the final report of a completed interview through the usual single-flight
+   * claim. Runs only while the organization is ACTIVE; otherwise the work stays held (with a fresh holdId so the next
+   * reactivation queues a new job). An AI failure returns the hold to `held` and is retried by the job runner.
+   */
+  async releaseHeldEvaluation(interviewId: string): Promise<void> {
+    const interview = await Interview.findById(interviewId);
+    if (!interview || !isEvaluationHoldActive(interview)) return;
+
+    const reason = await this.organizationHoldReason(interview.organizationId);
+    if (reason) {
+      await Interview.updateOne(
+        { _id: interview._id, 'evaluationHold.status': { $in: ['held', 'releasing'] } },
+        {
+          $set: { 'evaluationHold.status': 'held', 'evaluationHold.reason': reason, 'evaluationHold.holdId': randomUUID() },
+          $unset: { 'evaluationHold.releaseClaimedUntil': 1 },
+        }
+      );
+      return;
+    }
+
+    const now = new Date();
+    const claimed = await Interview.findOneAndUpdate(
+      {
+        _id: interview._id,
+        $or: [
+          { 'evaluationHold.status': 'held' },
+          { 'evaluationHold.status': 'releasing', 'evaluationHold.releaseClaimedUntil': { $lte: now } },
+        ],
+      },
+      { $set: { 'evaluationHold.status': 'releasing', 'evaluationHold.releaseClaimedUntil': new Date(now.getTime() + HELD_EVALUATION_RELEASE_CLAIM_MS) } },
+      { new: true }
+    );
+    if (!claimed) return; // another worker is releasing it, or it was already released
+
+    try {
+      for (let i = 0; i < claimed.questions.length; i++) {
+        const question = claimed.questions[i];
+        if (!question.answerText || question.evaluation) continue;
+        const evaluation = await this.evaluateSavedAnswer(claimed, i);
+        await Interview.updateOne(
+          { _id: claimed._id, [`questions.${i}.evaluation`]: { $exists: false } },
+          {
+            $set: {
+              [`questions.${i}.evaluation`]: {
+                dimensions: evaluation.dimensions,
+                overallScore: evaluation.overallScore,
+                strengths: evaluation.strengths,
+                weaknesses: evaluation.weaknesses,
+                suggestions: evaluation.suggestions,
+                missingPoints: evaluation.missingPoints,
+              },
+            },
+          }
+        );
+      }
+    } catch (error) {
+      await Interview.updateOne(
+        { _id: claimed._id, 'evaluationHold.status': 'releasing' },
+        { $set: { 'evaluationHold.status': 'held' }, $unset: { 'evaluationHold.releaseClaimedUntil': 1 } }
+      );
+      throw new TransientOperationalError(error instanceof Error ? error.message : 'Held evaluation release failed');
+    }
+
+    await Interview.updateOne(
+      { _id: claimed._id, 'evaluationHold.status': 'releasing' },
+      { $set: { 'evaluationHold.status': 'released', 'evaluationHold.releasedAt': new Date() }, $unset: { 'evaluationHold.releaseClaimedUntil': 1 } }
+    );
+
+    // Enrichment and the report are best-effort here: both have their own lazy recovery on the next report view.
+    for (let i = 0; i < claimed.questions.length; i++) {
+      if (!claimed.questions[i].answerText) continue;
+      try {
+        await this.performDeferredEnrichment(claimed._id.toString(), i);
+      } catch (enrichmentError) {
+        console.error('[InterviewService] Enrichment after held release failed (non-critical):', enrichmentError);
+      }
+    }
+    const released = await Interview.findById(claimed._id);
+    if (
+      released &&
+      released.userId &&
+      !released.finalReport &&
+      (released.status === InterviewStatus.COMPLETED || released.status === InterviewStatus.EVALUATED)
+    ) {
+      try {
+        await this.generateFinalReportWithBackoff(released, released.userId.toString());
+      } catch (reportError) {
+        console.error('[InterviewService] Report after held release failed (non-critical):', reportError);
+      }
+    }
+  }
+
+  /** The same evaluation call submitAnswer makes, for an answer that was saved while evaluation was held. */
+  private async evaluateSavedAnswer(interview: IInterview, questionIndex: number): Promise<DynamicEvaluationResponse> {
+    const question = interview.questions[questionIndex];
+    const experienceLevel = interview.experienceLevel || mapExperienceYearsToLevel(interview.experienceYears);
+    const interviewStyle = interview.interviewStyle || inferInterviewStyle(interview.topic);
+    const result = await this.aiService.evaluateAnswer(
+      {
+        sessionConfig: {
+          topic: interview.topic as InterviewTopic,
+          difficulty: interview.difficulty as DifficultyLevel,
+          experienceLevel: experienceLevel as ExperienceLevel,
+          interviewStyle: interviewStyle as InterviewStyle,
+          totalQuestions: interview.totalQuestions,
+        },
+        question: question.questionText,
+        answer: question.answerText || '',
+        expectedPoints: question.expectedPoints,
+        referenceAnswer: isValidModelAnswer(question.referenceAnswer) ? question.referenceAnswer : undefined,
+        interviewId: interview._id.toString(),
+        questionIndex,
+        interviewLanguage: interview.interviewLanguage,
+      },
+      {
+        interviewId: interview._id.toString(),
+        operation: 'answer-evaluation',
+        questionIndex,
+        language: interview.interviewLanguage,
+      }
+    );
+    return result.data;
+  }
+
+  /**
+   * QA-BL-130 — submitAnswer while the organization is suspended/archived: the answer is saved and the interview
+   * advances (uploaded mode: the next question is already stored) or completes, with no AI call at all (no
+   * evaluation, memory/claim/coverage extraction, enrichment or report). The interview is marked held.
+   */
+  private async submitAnswerHeld(
+    interview: IInterview,
+    currentQuestionIndex: number,
+    answer: string,
+    duration: number | undefined,
+    reason: InterviewEvaluationHoldReason
+  ): Promise<{ interview: IInterview; evaluation: DynamicEvaluationResponse; nextQuestion?: QuestionResponse; isCompleted: boolean; evaluationHeld: true }> {
+    const answeredAfter = interview.questions.filter((q, i) => i === currentQuestionIndex || q.answerText).length;
+    const willComplete = answeredAfter >= interview.totalQuestions;
+    if (!willComplete && (interview.interviewMode !== 'uploaded' || !interview.questions[currentQuestionIndex + 1])) {
+      // The next question would have to be generated by AI: nothing can be done until reactivation. Same
+      // candidate-safe refusal as a new start (lazy import: that service imports this one).
+      const { ASSESSMENT_UNAVAILABLE_CODE, ASSESSMENT_UNAVAILABLE_MESSAGE } = await import('./PublicEmployerInterviewInvitationService');
+      throw new ApiError(409, ASSESSMENT_UNAVAILABLE_MESSAGE, undefined, ASSESSMENT_UNAVAILABLE_CODE);
+    }
+
+    await interview.submitAnswer(currentQuestionIndex, answer, duration);
+    await this.markEvaluationHeld(interview._id as Types.ObjectId, reason);
+
+    let nextQuestion: QuestionResponse | undefined;
+    if (willComplete) {
+      // The pre-save hook may already have flipped the status on the answer save above.
+      await Interview.updateOne(
+        { _id: interview._id, status: { $in: [InterviewStatus.IN_PROGRESS, InterviewStatus.COMPLETED] } },
+        { $set: { status: InterviewStatus.COMPLETED, completedAt: new Date(), interviewPhase: InterviewPhase.COMPLETED } }
+      );
+      const completed = await Interview.findById(interview._id);
+      if (completed) {
+        await this.syncInstituteAssignmentOnCompletion(completed);
+        await recordEvent({
+          interviewId: completed._id.toString(),
+          eventType: 'INTERVIEW_COMPLETED',
+          mode: resolveInterviewModePolicy(completed).mode,
+          phase: InterviewPhase.COMPLETED,
+          personality: resolveInterviewPersonality(completed),
+        });
+      }
+    } else {
+      await Interview.updateOne(
+        { _id: interview._id, currentQuestion: interview.currentQuestion },
+        { $set: { currentQuestion: interview.currentQuestion + 1, interviewPhase: InterviewPhase.CORE } }
+      );
+      const upcoming = interview.questions[currentQuestionIndex + 1];
+      nextQuestion = {
+        question: upcoming.questionText,
+        questionType: upcoming.questionType as any,
+        expectedPoints: upcoming.expectedPoints || [],
+        followUpTopics: [],
+      };
+    }
+
+    const finalInterview = (await Interview.findById(interview._id)) || interview;
+    return {
+      interview: finalInterview,
+      evaluation: undefined as unknown as DynamicEvaluationResponse,
+      nextQuestion,
+      isCompleted: willComplete,
+      evaluationHeld: true,
+    };
+  }
+
   private async enrichStarAnalysis(
     interview: IInterview,
     question: IQuestion,
@@ -671,6 +1103,14 @@ export class InterviewService {
 
     const question = interview.questions[questionIndex];
     if (!question || !question.answerText) return; // nothing to enrich (yet, or ever).
+
+    // QA-BL-130: no AI work while the organization is suspended/archived. The interview is marked held, and the
+    // release after reactivation runs this enrichment (it is idempotent).
+    const holdReason = await this.organizationHoldReason(interview.organizationId);
+    if (holdReason) {
+      await this.markEvaluationHeld(interview._id as Types.ObjectId, holdReason);
+      return;
+    }
 
     const interviewStyle = (interview.interviewStyle || inferInterviewStyle(interview.topic)) as InterviewStyle;
 
@@ -895,9 +1335,17 @@ export class InterviewService {
       if (error instanceof InsufficientCreditsError) {
         throw error;
       }
+      // A client error (ApiError 4xx, or a schema validation error) keeps its
+      // client status instead of being re-wrapped as a 500.
+      if (error instanceof ApiError && error.statusCode < 500) {
+        throw error;
+      }
+      if (error instanceof Error && error.name === 'ValidationError') {
+        throw new ApiError(400, 'Invalid interview settings');
+      }
       console.error('❌ [InterviewService] Error starting interview:', error);
-      const message = error instanceof Error ? error.message : 'Unknown error';
-      throw new ApiError(500, `Failed to start interview: ${message}`);
+      // Never put provider/library text in a response (Phase 2C, reported by stream C): it is logged above.
+      throw new ApiError(500, 'Failed to start interview. Please try again.');
     }
   }
 
@@ -907,16 +1355,18 @@ export class InterviewService {
    * only exist to drive AI question generation, which uploaded mode skips).
    */
   private async startUploadedInterview(params: StartInterviewParams, normalizedQuestions: ParsedQuestion[]): Promise<IInterview> {
-    const {
-      userId,
-      topic,
-      difficulty,
-      experienceYears,
-      totalQuestions,
-      interviewStyle,
-      experienceLevel,
-      shuffleQuestions,
-    } = params;
+    const { userId, totalQuestions, interviewStyle, experienceLevel, shuffleQuestions } = params;
+    // QA-BL-107: uploaded mode has no topic/difficulty/experience inputs (the
+    // questions are the content), and the route validator treats them as
+    // optional there. Apply the same defaults the web client sends instead of
+    // crashing on an absent topic or failing schema validation.
+    const topic =
+      typeof params.topic === 'string' && params.topic.trim() ? params.topic.trim() : UPLOADED_INTERVIEW_DEFAULTS.topic;
+    const difficulty = params.difficulty || UPLOADED_INTERVIEW_DEFAULTS.difficulty;
+    const experienceYears =
+      typeof params.experienceYears === 'number' && Number.isFinite(params.experienceYears)
+        ? params.experienceYears
+        : UPLOADED_INTERVIEW_DEFAULTS.experienceYears;
     const interviewLanguage = normalizeLanguageCode(params.interviewLanguage);
 
     // normalizedQuestions was already validated (non-empty, deduplicated,
@@ -1252,6 +1702,8 @@ export class InterviewService {
     // (interview completed). See ConversationHumanizerService for the
     // safe-fallback contract.
     presentation?: ConversationPresentationPlan;
+    /** QA-BL-130 — additive: true when the answer was saved but its evaluation is held (no `evaluation`). */
+    evaluationHeld?: boolean;
   }> {
     const { interviewId, userId, answer, duration } = params;
 
@@ -1275,6 +1727,10 @@ export class InterviewService {
       throw new ApiError(400, `Interview is not ready to accept answers (status: ${interview.status})`);
     }
 
+    if (params.expectedQuestionNumber !== undefined && interview.currentQuestion !== params.expectedQuestionNumber) {
+      throw new ApiError(409, 'The interview has moved to a different question. Reload to continue.', undefined, 'INTERVIEW_QUESTION_STALE');
+    }
+
     // Get current question index
     const currentQuestionIndex = interview.currentQuestion - 1;
     const currentQuestion = interview.questions[currentQuestionIndex];
@@ -1285,6 +1741,13 @@ export class InterviewService {
 
     if (currentQuestion.answerText) {
       throw new ApiError(400, 'Question already answered');
+    }
+
+    // QA-BL-130 (approved): an assessment started before its organization was suspended may still be answered, but
+    // every AI step (evaluation, extraction, enrichment, report) is held until the organization is reactivated.
+    const holdReason = await this.organizationHoldReason(interview.organizationId);
+    if (holdReason) {
+      return this.submitAnswerHeld(interview, currentQuestionIndex, answer, duration, holdReason);
     }
 
     try {
@@ -1989,14 +2452,21 @@ export class InterviewService {
           ? Math.round((evaluatedScores.reduce((sum, score) => sum + score, 0) / evaluatedScores.length) * 10) / 10
           : 0;
 
-      await interview.generateFinalReport({
-        summary: finalReport.summary,
-        recommendations: finalReport.recommendations,
-        overallScore: deterministicOverallScore,
-        strengthsOverview: finalReport.strengthsOverview,
-        weaknessesOverview: finalReport.weaknessesOverview,
-        nextSteps: finalReport.nextSteps,
-      });
+      // QA-BL-074: the AI reply (or the provider's fallback text) must never
+      // be able to fail schema validation after the paid call was made —
+      // otherwise the report is lost and every report view pays again.
+      await interview.generateFinalReport(
+        buildPersistableFinalReport({
+          summary: finalReport.summary,
+          recommendations: finalReport.recommendations,
+          overallScore: deterministicOverallScore,
+          strengthsOverview: finalReport.strengthsOverview,
+          weaknessesOverview: finalReport.weaknessesOverview,
+          nextSteps: finalReport.nextSteps,
+          evaluatedQuestionCount: evaluatedScores.length,
+          topic: interview.topic,
+        })
+      );
 
       // Don't set status here - it will be set by generateFinalReport method
       console.log('[InterviewService] Final report saved, status should be evaluated');
@@ -2117,7 +2587,7 @@ export class InterviewService {
    * Get detailed interview report
    */
   async getInterviewReport(interviewId: string, userId: string): Promise<InterviewReport> {
-    const interview = await Interview.findOne({
+    let interview: IInterview | null = await Interview.findOne({
       _id: new Types.ObjectId(interviewId),
       userId: new Types.ObjectId(userId),
     });
@@ -2132,11 +2602,43 @@ export class InterviewService {
     // interview. generateFinalReport() itself is the idempotency guard: it
     // makes no AI call and no-ops (aside from a status repair) if a report
     // already exists, so this is safe to hit on every report view.
-    if (interview.status === InterviewStatus.COMPLETED) {
-      try {
+    // QA-BL-432 (QA-6B): a legacy EVALUATED interview without a stored report used to be reported as "pending"
+    // forever, because only COMPLETED interviews were ever claimed for generation. It now takes the same bounded,
+    // single-flight path (generateFinalReportWithBackoff claims COMPLETED or EVALUATED rows without a report).
+    const legacyEvaluatedWithoutReport = interview.status === InterviewStatus.EVALUATED && !interview.finalReport;
+    const finished = interview.status === InterviewStatus.COMPLETED || interview.status === InterviewStatus.EVALUATED;
+
+    // QA-BL-130 (approved): while the organization is suspended/archived no AI work runs for its interviews — no
+    // report generation, no model-answer backfill, no enrichment. A finished interview without a report is marked
+    // held. Once the organization is ACTIVE again, a still-held interview queues its release (idempotent) and keeps
+    // showing the held state until the release job has produced the results.
+    let aiHeld = false;
+    if (interview.organizationId) {
+      const holdReason = await this.organizationHoldReason(interview.organizationId);
+      if (holdReason) {
+        aiHeld = true;
+        if (finished && !interview.finalReport && !isEvaluationHoldActive(interview)) {
+          await this.markEvaluationHeld(interview._id as Types.ObjectId, holdReason);
+          interview = (await Interview.findById(interview._id)) || interview;
+        }
+      } else if (isEvaluationHoldActive(interview)) {
+        aiHeld = true;
+        if (interview.evaluationHold!.status === 'held') {
+          await this.enqueueHeldEvaluationRelease(interview._id.toString(), interview.evaluationHold!.holdId);
+        }
+      }
+    }
+
+    if (!aiHeld && (interview.status === InterviewStatus.COMPLETED || legacyEvaluatedWithoutReport)) {
+      if (interview.finalReport) {
+        // Status repair only (no AI call) — see generateFinalReport's guard.
         await this.generateFinalReport(interview);
-      } catch (retryError) {
-        console.error('[InterviewService] Retry of final report generation failed (non-critical for report view):', retryError);
+      } else {
+        // QA-BL-074 follow-up: bounded, single-flight generation. Only the
+        // request that atomically claims the interview calls the provider;
+        // a view during backoff, during another request's attempt, or after
+        // the automatic attempts are exhausted reads the persisted state.
+        interview = await this.generateFinalReportWithBackoff(interview, userId);
       }
     }
 
@@ -2186,6 +2688,12 @@ export class InterviewService {
     const resolvedAnswers = new Map<number, string>();
     for (let i = 0; i < interview.questions.length; i++) {
       if (!interview.questions[i].evaluation) continue;
+      if (aiHeld) {
+        // QA-BL-130: stored answers only — never an AI call while held.
+        const stored = [interview.questions[i].referenceAnswer, interview.questions[i].modelAnswer].find(isValidModelAnswer);
+        if (stored) resolvedAnswers.set(i, stored);
+        continue;
+      }
       const { expectedAnswer } = await this.resolveExpectedAnswer(interview, i);
       if (expectedAnswer) resolvedAnswers.set(i, expectedAnswer);
     }
@@ -2203,6 +2711,7 @@ export class InterviewService {
     // legitimately never gets computed — analyzeSTAR always returns null for
     // it) isn't re-enqueued forever on every single report view.
     if (
+      !aiHeld &&
       (interview.status === InterviewStatus.COMPLETED || interview.status === InterviewStatus.EVALUATED) &&
       shouldAnalyzeSTAR(interview.interviewStyle || inferInterviewStyle(interview.topic))
     ) {
@@ -2213,6 +2722,8 @@ export class InterviewService {
         }
       }
     }
+
+    const reportGeneration = describeReportGeneration(interview);
 
     console.log(
       '[Report] model answers:',
@@ -2256,6 +2767,11 @@ export class InterviewService {
       finalReport: interview.finalReport
         ? {
             overallScore: calculatedOverallScore,
+            averageTechnicalScore: interview.finalReport.averageTechnicalScore ?? 0,
+            averageCommunicationScore: interview.finalReport.averageCommunicationScore ?? 0,
+            averageLeadershipScore: interview.finalReport.averageLeadershipScore ?? 0,
+            averageProblemSolvingScore: interview.finalReport.averageProblemSolvingScore ?? 0,
+            averageConfidenceScore: interview.finalReport.averageConfidenceScore ?? 0,
             summary: interview.finalReport.summary,
             recommendations: interview.finalReport.recommendations,
             strengthsOverview: interview.finalReport.strengthsOverview || [],
@@ -2280,7 +2796,112 @@ export class InterviewService {
       // only has `aiUsage` selected. .lean() returns a plain object instead,
       // skipping hydration/virtuals/hooks entirely.
       aiCost: buildAICostReport((await Interview.findById(interview._id).select('aiUsage').lean())?.aiUsage),
+      reportStatus: reportGeneration.status,
+      reportGeneration,
     };
+  }
+
+  /**
+   * QA-BL-433 (QA-6C approved policy) — the state transition behind the Super Admin manual retry
+   * (AdminReportRetryService does the authorization, audit and rate limit). One conditional findOneAndUpdate moves a
+   * terminal report (finished interview, no report, MAX automatic failures, not held, no live claim) back to exactly
+   * one allowed attempt; a second request finds the state changed and gets null (duplicate protection). The attempt
+   * then runs through the normal claim path, so it never runs in parallel with a report view. Returns null when the
+   * state did not allow the retry, otherwise the persisted interview after the attempt.
+   */
+  async retryTerminalReportGeneration(interviewId: string): Promise<IInterview | null> {
+    const now = new Date();
+    const reset = await Interview.findOneAndUpdate(
+      {
+        _id: new Types.ObjectId(interviewId),
+        status: { $in: [InterviewStatus.COMPLETED, InterviewStatus.EVALUATED] },
+        finalReport: null,
+        'reportGeneration.failedAttempts': { $gte: REPORT_GENERATION_MAX_AUTOMATIC_ATTEMPTS },
+        'evaluationHold.status': { $nin: ['held', 'releasing'] },
+        $or: [{ 'reportGeneration.claimedUntil': null }, { 'reportGeneration.claimedUntil': { $lte: now } }],
+      },
+      {
+        $set: { 'reportGeneration.failedAttempts': REPORT_GENERATION_MAX_AUTOMATIC_ATTEMPTS - 1 },
+        $unset: { 'reportGeneration.nextRetryAt': 1 },
+      },
+      { new: true }
+    );
+    if (!reset) return null;
+    return this.generateFinalReportWithBackoff(reset, String(reset.userId));
+  }
+
+  /**
+   * QA-BL-074 follow-up (Phase 2D) — one bounded final-report attempt.
+   *
+   * The claim is a single conditional findOneAndUpdate on the interview
+   * document (not a process-local lock), so it holds across concurrent
+   * requests and processes: it succeeds only when the interview is COMPLETED
+   * without a report, no unexpired claim exists, the backoff window has
+   * passed and fewer than the maximum automatic attempts have failed. A
+   * failure records the attempt and the next allowed retry time; success
+   * clears the marker. Returns the persisted interview state either way.
+   */
+  private async generateFinalReportWithBackoff(interview: IInterview, userId: string): Promise<IInterview> {
+    const now = new Date();
+    const claimToken = randomUUID();
+    const scope = { _id: interview._id, userId: new Types.ObjectId(userId) };
+    const claimed = await Interview.findOneAndUpdate(
+      {
+        ...scope,
+        status: { $in: [InterviewStatus.COMPLETED, InterviewStatus.EVALUATED] },
+        finalReport: null,
+        $and: [
+          { $or: [{ 'reportGeneration.claimedUntil': null }, { 'reportGeneration.claimedUntil': { $lte: now } }] },
+          { $or: [{ 'reportGeneration.nextRetryAt': null }, { 'reportGeneration.nextRetryAt': { $lte: now } }] },
+          {
+            $or: [
+              { 'reportGeneration.failedAttempts': null },
+              { 'reportGeneration.failedAttempts': { $lt: REPORT_GENERATION_MAX_AUTOMATIC_ATTEMPTS } },
+            ],
+          },
+        ],
+      },
+      {
+        $set: {
+          'reportGeneration.claimToken': claimToken,
+          'reportGeneration.claimedUntil': new Date(now.getTime() + REPORT_GENERATION_CLAIM_TTL_MS),
+        },
+      },
+      { new: true }
+    );
+
+    if (claimed) {
+      try {
+        await this.generateFinalReport(claimed);
+        await Interview.updateOne({ _id: interview._id }, { $unset: { reportGeneration: 1 } });
+      } catch (retryError) {
+        console.error('[InterviewService] Final report generation failed (non-critical for report view):', retryError);
+        const failedAttempts = (claimed.reportGeneration?.failedAttempts ?? 0) + 1;
+        const exhausted = failedAttempts >= REPORT_GENERATION_MAX_AUTOMATIC_ATTEMPTS;
+        const failedAt = new Date();
+        const errorCode = (retryError as { code?: unknown })?.code;
+        const statusCode = (retryError as { statusCode?: unknown })?.statusCode;
+        const $set: Record<string, unknown> = {
+          'reportGeneration.failedAttempts': failedAttempts,
+          'reportGeneration.lastFailedAt': failedAt,
+          'reportGeneration.lastErrorCode': String(typeof errorCode === 'string' ? errorCode : statusCode ?? 'UNKNOWN').slice(0, 100),
+        };
+        const $unset: Record<string, 1> = { 'reportGeneration.claimToken': 1, 'reportGeneration.claimedUntil': 1 };
+        if (exhausted) $unset['reportGeneration.nextRetryAt'] = 1;
+        else $set['reportGeneration.nextRetryAt'] = new Date(failedAt.getTime() + reportRetryDelayMs(failedAttempts));
+        // Only the claim holder records its own outcome.
+        await Interview.updateOne({ _id: interview._id, 'reportGeneration.claimToken': claimToken }, { $set, $unset });
+      }
+    }
+
+    // QA-BL-074: Interview.generateFinalReport mutates the in-memory document
+    // (finalReport, status EVALUATED) before its save(). The response must
+    // reflect the PERSISTED state, never an unsaved "evaluated" report.
+    const persisted = await Interview.findOne(scope);
+    if (!persisted) {
+      throw new ApiError(404, 'Interview not found');
+    }
+    return persisted;
   }
 
   /**
@@ -2297,6 +2918,8 @@ export class InterviewService {
       answeredQuestions: number;
       createdAt: Date;
       completedAt?: Date;
+      // QA-BL-073 follow-up — additive: 'personal' or 'organization' (an institute-assigned attempt; only listed in the combined view).
+      origin: 'personal' | 'organization';
     }>;
     pagination: {
       page: number;
@@ -2305,10 +2928,11 @@ export class InterviewService {
       pages: number;
     };
   }> {
-    const { userId, page, limit, filters } = params;
+    const { userId, page, limit, filters, scope } = params;
 
-    // Build query
-    const query: any = { userId: new Types.ObjectId(userId) };
+    // Build query — QA-BL-073 follow-up: personal practice interviews only
+    // unless the caller explicitly asked for the combined view.
+    const query: any = buildUserInterviewScopeFilter(userId, scope);
 
     if (filters?.topic) {
       query.topic = filters.topic;
@@ -2325,7 +2949,7 @@ export class InterviewService {
 
     // Fetch interviews with pagination
     const interviews = await Interview.find(query)
-      .sort({ createdAt: -1 })
+      .sort({ createdAt: -1, _id: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
       .lean();
@@ -2343,6 +2967,7 @@ export class InterviewService {
         completedAt: interview.status === InterviewStatus.COMPLETED || interview.status === InterviewStatus.EVALUATED
           ? interview.completedAt ?? interview.updatedAt
           : undefined,
+        origin: interview.organizationId ? ('organization' as const) : ('personal' as const),
       })),
       pagination: {
         page,
@@ -2356,16 +2981,16 @@ export class InterviewService {
   /**
    * Get user's interview statistics
    */
-  async getUserStats(userId: string): Promise<{
+  async getUserStats(userId: string, scope: InterviewScope = DEFAULT_INTERVIEW_SCOPE): Promise<{
     totalInterviews: number;
     completedInterviews: number;
     averageScore: number;
     highestScore: number;
     lastInterviewScore: number;
   }> {
-    const interviews = await Interview.find({
-      userId: new Types.ObjectId(userId),
-    }).sort({ createdAt: -1 }).lean();
+    // QA-BL-073 follow-up: personal practice statistics by default; institute-
+    // assigned attempts are only counted in the explicit combined view.
+    const interviews = await Interview.find(buildUserInterviewScopeFilter(userId, scope)).sort({ createdAt: -1 }).lean();
 
     const completedInterviews = interviews.filter(
       (i) => i.status === InterviewStatus.COMPLETED || i.status === InterviewStatus.EVALUATED
@@ -2413,7 +3038,21 @@ export class InterviewService {
       throw new ApiError(404, 'Interview not found');
     }
 
-    await Interview.deleteOne({ _id: new Types.ObjectId(interviewId) });
+    // QA-BL-073: only the user's own personal (B2C) practice interviews can be
+    // deleted from this route. An organisation-owned attempt (institute
+    // assignment, organizationId set) is the organisation's record: deleting it
+    // would orphan the assignment and its scores for trainers.
+    if (interview.organizationId) {
+      throw new ApiError(403, 'This interview belongs to an organization and cannot be deleted from your practice history');
+    }
+
+    // The ownership and personal-scope conditions are repeated in the delete
+    // itself so the decision cannot be raced by a concurrent change.
+    await Interview.deleteOne({
+      _id: new Types.ObjectId(interviewId),
+      userId: new Types.ObjectId(userId),
+      organizationId: null,
+    });
   }
 }
 

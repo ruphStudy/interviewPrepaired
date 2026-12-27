@@ -20,6 +20,7 @@ import { OrganizationType, OrganizationStatus } from '../constants/organization'
 import { OrganizationMemberRole } from '../constants/organizationMember';
 import { OrganizationPermission, hasOrganizationPermission } from '../constants/organizationPermissions';
 import { ApiError } from '../utils/ApiError';
+import { toClientSafeAIError } from '../utils/aiProviderHttpError';
 
 const EVALUATION_VERSION = 'coding-evaluation-v1';
 const QUALITY_LEVELS: QualityLevel[] = ['strong', 'sufficient', 'limited', 'insufficient'];
@@ -234,7 +235,7 @@ export class EmployerCodingEvaluationService {
         { _id: claimed._id },
         { $set: { status: 'failed', errorMessage: this.safeErrorMessage(error) } }
       );
-      throw error;
+      throw toClientSafeAIError(error);
     }
   }
 

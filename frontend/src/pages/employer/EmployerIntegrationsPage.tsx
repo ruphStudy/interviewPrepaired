@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import AuthenticatedLayout from '../../components/AuthenticatedLayout';
 import { useOrganization } from '../../contexts/OrganizationContext';
+import { useRouteOrganization } from '../../hooks/useRouteOrganization';
 import employerApi, {
   EmployerIntegrationConnection,
   EmployerIntegrationType,
@@ -9,8 +10,10 @@ import employerApi, {
   EmployerIntegrationDelivery,
 } from '../../api/employerApi';
 import { AlertCircle, Loader2, Plug, Plus, X } from 'lucide-react';
+import { isOrganizationReadOnly } from '../../utils/organizationReadOnly';
+import Modal from '../../components/Modal';
 
-const STATUS_BADGE: Record<string, string> = { active: 'badge-success', disabled: 'badge-neutral', error: 'badge-warning' };
+const STATUS_BADGE: Record<string, string> = { active: 'badge-success', disabled: 'badge-neutral', error: 'badge-warning', disconnected: 'badge-neutral' };
 
 const PROVIDERS_BY_TYPE: Record<EmployerIntegrationType, EmployerIntegrationProvider[]> = {
   webhook: ['generic'],
@@ -41,11 +44,8 @@ const EmployerIntegrationsPage: React.FC = () => {
   const { organizationId } = useParams<{ organizationId: string }>();
   const navigate = useNavigate();
   const {
-    activeOrganizationId,
     activeOrganization,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -65,20 +65,20 @@ const EmployerIntegrationsPage: React.FC = () => {
 
   const [actionPendingId, setActionPendingId] = useState<string | null>(null);
   const [actionErrorById, setActionErrorById] = useState<Record<string, string>>({});
+  // QA-BL-442: the connection awaiting Disconnect confirmation, and the server's message on success.
+  const [disconnectTarget, setDisconnectTarget] = useState<EmployerIntegrationConnection | null>(null);
+  const [disconnecting, setDisconnecting] = useState(false);
+  const [disconnectError, setDisconnectError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const [expandedConnectionId, setExpandedConnectionId] = useState<string | null>(null);
   const [deliveriesByConnection, setDeliveriesByConnection] = useState<Record<string, EmployerIntegrationDelivery[]>>({});
   const [deliveriesLoading, setDeliveriesLoading] = useState(false);
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
-
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
   const canView = hasPermission('organization:view');
-  const canManage = hasPermission('organization:update') && activeOrganization?.status !== 'archived';
+  const canManage = hasPermission('organization:update') && !isOrganizationReadOnly(activeOrganization?.status);
 
   const fetchConnections = useCallback(async () => {
     if (!organizationId) return;
@@ -186,6 +186,46 @@ const EmployerIntegrationsPage: React.FC = () => {
     }
   };
 
+  const handleEnable = async (connectionId: string) => {
+    if (!organizationId) return;
+    setActionPendingId(connectionId);
+    setActionErrorById((prev) => ({ ...prev, [connectionId]: '' }));
+    try {
+      await employerApi.enableEmployerIntegrationConnection(organizationId, connectionId);
+      fetchConnections();
+    } catch (err: unknown) {
+      setActionErrorById((prev) => ({ ...prev, [connectionId]: (err instanceof Error && err.message) || 'Failed to enable' }));
+    } finally {
+      setActionPendingId(null);
+    }
+  };
+
+  const closeDisconnect = () => {
+    setDisconnectTarget(null);
+    setDisconnectError(null);
+  };
+
+  const handleConfirmDisconnect = async () => {
+    if (!organizationId || !disconnectTarget) return;
+    setDisconnecting(true);
+    setDisconnectError(null);
+    try {
+      const response = await employerApi.disconnectEmployerIntegrationConnection(organizationId, disconnectTarget.id);
+      setNotice(response.message || 'Integration connection disconnected.');
+      setNewSecretByConnectionId((prev) => {
+        const next = { ...prev };
+        delete next[disconnectTarget.id];
+        return next;
+      });
+      setDisconnectTarget(null);
+      fetchConnections();
+    } catch (err: unknown) {
+      setDisconnectError((err instanceof Error && err.message) || 'Failed to disconnect integration');
+    } finally {
+      setDisconnecting(false);
+    }
+  };
+
   const handleToggleDeliveries = async (connectionId: string) => {
     if (expandedConnectionId === connectionId) {
       setExpandedConnectionId(null);
@@ -215,7 +255,7 @@ const EmployerIntegrationsPage: React.FC = () => {
     }
   };
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -225,7 +265,7 @@ const EmployerIntegrationsPage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -280,6 +320,15 @@ const EmployerIntegrationsPage: React.FC = () => {
           webhook-compatible ATS endpoints deliver today — other providers are shown as not yet implemented.
         </p>
 
+        {notice && (
+          <div role="status" className="surface-muted p-3 mb-6 flex items-start justify-between gap-2">
+            <p className="text-sm text-mentor-text">{notice}</p>
+            <button type="button" onClick={() => setNotice(null)} aria-label="Dismiss message" className="text-mentor-text-muted hover:text-mentor-text">
+              <X size={16} />
+            </button>
+          </div>
+        )}
+
         {showForm && (
           <form onSubmit={handleCreate} className="card mb-6 space-y-3">
             <div className="flex items-center justify-between">
@@ -290,6 +339,7 @@ const EmployerIntegrationsPage: React.FC = () => {
                   setShowForm(false);
                   resetForm();
                 }}
+                aria-label="Close form"
                 className="text-mentor-text-muted hover:text-mentor-text"
               >
                 <X size={18} />
@@ -297,16 +347,16 @@ const EmployerIntegrationsPage: React.FC = () => {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="label">Type</label>
-                <select value={formType} onChange={(e) => handleChangeType(e.target.value as EmployerIntegrationType)} className="input">
+                <label htmlFor="f-integrations-type" className="label">Type</label>
+                <select id="f-integrations-type" value={formType} onChange={(e) => handleChangeType(e.target.value as EmployerIntegrationType)} className="input">
                   <option value="webhook">Webhook</option>
                   <option value="ats">ATS</option>
                   <option value="calendar">Calendar</option>
                 </select>
               </div>
               <div>
-                <label className="label">Provider</label>
-                <select value={formProvider} onChange={(e) => setFormProvider(e.target.value as EmployerIntegrationProvider)} className="input">
+                <label htmlFor="f-integrations-provider" className="label">Provider</label>
+                <select id="f-integrations-provider" value={formProvider} onChange={(e) => setFormProvider(e.target.value as EmployerIntegrationProvider)} className="input">
                   {PROVIDERS_BY_TYPE[formType].map((p) => (
                     <option key={p} value={p}>
                       {p.replace(/_/g, ' ')} {SUPPORTED_PROVIDERS.includes(p) ? '' : '(not yet implemented)'}
@@ -316,14 +366,14 @@ const EmployerIntegrationsPage: React.FC = () => {
               </div>
             </div>
             <div>
-              <label className="label">Name</label>
-              <input value={formName} onChange={(e) => setFormName(e.target.value)} className="input" maxLength={200} placeholder="e.g. Slack notifier" />
+              <label htmlFor="f-integrations-name" className="label">Name</label>
+              <input id="f-integrations-name" value={formName} onChange={(e) => setFormName(e.target.value)} className="input" maxLength={200} placeholder="e.g. Slack notifier" />
             </div>
             {SUPPORTED_PROVIDERS.includes(formProvider) && (
               <>
                 <div>
-                  <label className="label">Endpoint URL</label>
-                  <input
+                  <label htmlFor="f-integrations-endpoint-url" className="label">Endpoint URL</label>
+                  <input id="f-integrations-endpoint-url"
                     value={formBaseUrl}
                     onChange={(e) => setFormBaseUrl(e.target.value)}
                     className="input"
@@ -335,7 +385,7 @@ const EmployerIntegrationsPage: React.FC = () => {
                   <label className="label mb-1.5">Event Types (leave empty for all)</label>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                     {EVENT_TYPE_OPTIONS.map((et) => (
-                      <label key={et} className="flex items-center gap-1.5 text-xs text-mentor-text">
+                      <label key={et} className="flex items-center gap-1.5 py-1 text-xs text-mentor-text">
                         <input
                           type="checkbox"
                           checked={formEventTypes.includes(et)}
@@ -411,7 +461,13 @@ const EmployerIntegrationsPage: React.FC = () => {
                           )}
                           {actionErrorById[c.id] && <p className="text-xs text-mentor-error mt-1">{actionErrorById[c.id]}</p>}
 
-                          {canManage && (
+                          {c.status === 'disconnected' && (
+                            <p className="text-xs text-mentor-text-muted mt-1">
+                              Disconnected {formatDate(c.disconnectedAt)} · its stored credentials were removed. Add a new integration to connect again.
+                            </p>
+                          )}
+
+                          {canManage && c.status !== 'disconnected' && (
                             <div className="flex items-center gap-1.5 flex-wrap mt-2">
                               <button
                                 onClick={() => handleValidate(c.id)}
@@ -438,11 +494,30 @@ const EmployerIntegrationsPage: React.FC = () => {
                                   Disable
                                 </button>
                               )}
+                              {c.status === 'disabled' && (
+                                <button
+                                  onClick={() => handleEnable(c.id)}
+                                  disabled={actionPendingId === c.id}
+                                  className="btn btn-secondary px-2 py-1 text-xs"
+                                >
+                                  Enable
+                                </button>
+                              )}
                               {isWebhookCapable && (
                                 <button onClick={() => handleToggleDeliveries(c.id)} className="btn btn-secondary px-2 py-1 text-xs">
                                   {expandedConnectionId === c.id ? 'Hide Deliveries' : 'Recent Deliveries'}
                                 </button>
                               )}
+                              <button
+                                onClick={() => {
+                                  setDisconnectError(null);
+                                  setDisconnectTarget(c);
+                                }}
+                                disabled={actionPendingId === c.id}
+                                className="btn btn-secondary px-2 py-1 text-xs"
+                              >
+                                Disconnect
+                              </button>
                             </div>
                           )}
 
@@ -453,7 +528,7 @@ const EmployerIntegrationsPage: React.FC = () => {
                               ) : (deliveriesByConnection[c.id]?.length ?? 0) === 0 ? (
                                 <p className="text-xs text-mentor-text-muted">No deliveries yet.</p>
                               ) : (
-                                <div className="overflow-x-auto">
+                                <div tabIndex={0} role="region" aria-label="Scrollable content" className="overflow-x-auto">
                                   <table className="w-full text-xs">
                                     <thead>
                                       <tr className="text-left text-mentor-text-muted border-b border-mentor-border">
@@ -509,6 +584,34 @@ const EmployerIntegrationsPage: React.FC = () => {
               </div>
             );
           })
+        )}
+
+        {disconnectTarget && (
+          <Modal
+            role="alertdialog"
+            labelledBy="integration-disconnect-title"
+            describedBy="integration-disconnect-desc"
+            onClose={closeDisconnect}
+            dismissible={!disconnecting}
+            className="card max-w-md w-full"
+          >
+            <h2 id="integration-disconnect-title" className="section-title text-base mb-2">
+              Disconnect {disconnectTarget.name}?
+            </h2>
+            <p id="integration-disconnect-desc" className="text-sm text-mentor-text-secondary mb-4">
+              The stored signing secret and connection settings are permanently removed and it stops receiving events.
+              This cannot be undone; you can add a new integration for this provider afterwards.
+            </p>
+            {disconnectError && <p className="text-sm text-mentor-error mb-3">{disconnectError}</p>}
+            <div className="flex items-center justify-end gap-2">
+              <button type="button" onClick={closeDisconnect} disabled={disconnecting} className="btn btn-secondary">
+                Cancel
+              </button>
+              <button type="button" onClick={handleConfirmDisconnect} disabled={disconnecting} className="btn btn-primary">
+                {disconnecting ? 'Disconnecting...' : 'Disconnect'}
+              </button>
+            </div>
+          </Modal>
         )}
       </main>
     </AuthenticatedLayout>

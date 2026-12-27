@@ -68,7 +68,7 @@ export class EmployerRecruiterService {
     const [members, total] = await Promise.all([
       OrganizationMember.find(filter)
         .populate('userId', 'name email')
-        .sort({ joinedAt: -1 })
+        .sort({ joinedAt: -1, _id: -1 })
         .skip(skip)
         .limit(params.limit)
         .lean(),

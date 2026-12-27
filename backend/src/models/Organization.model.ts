@@ -248,14 +248,14 @@ const organizationSchema = new Schema<IOrganization>(
 
 // Only the profile matching `type` may be populated — fails validation
 // clearly rather than silently dropping the mismatched profile.
-organizationSchema.pre('validate', function (next) {
+organizationSchema.pre('validate', function () {
+  // Recorded as a schema validation error (a 400 everywhere), not a plain Error (a 500) — Phase 2C.
   if (this.type === OrganizationType.INSTITUTE && this.companyProfile) {
-    return next(new Error('companyProfile must not be set when organization type is "institute"'));
+    this.invalidate('companyProfile', 'companyProfile must not be set when organization type is "institute"');
   }
   if (this.type === OrganizationType.COMPANY && this.instituteProfile) {
-    return next(new Error('instituteProfile must not be set when organization type is "company"'));
+    this.invalidate('instituteProfile', 'instituteProfile must not be set when organization type is "company"');
   }
-  next();
 });
 
 organizationSchema.index({ ownerUserId: 1, createdAt: -1 });

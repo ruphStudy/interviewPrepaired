@@ -10,7 +10,12 @@
  *                                      the previous baseline's totals are kept in `history`
  *   node qa/scripts/docs.js results --jest <results.json> [--jest <more.json> ...]
  *                                      record the latest pass/fail per test case ID (qa/catalog/results.json)
- *                                      from one or more Jest --json runs (unit, api, defects)
+ *                                      from one or more Jest --json runs (unit, api, defects); frontend results are kept
+ *   node qa/scripts/docs.js ui --playwright <results.json> [--defects <results.json>] [--duration <s>] [--label <text>]
+ *                                      QA Phase 4: merge Playwright json-reporter runs (qa/ui) into results.json and baseline.json (`ui`)
+ *   node qa/scripts/docs.js frontend --vitest <results.json> [--defects <results.json>] [--coverage <coverage-summary.json>] [--duration <seconds>] [--defects-duration <seconds>] [--label <text>]
+ *                                      QA Phase 3: merge Vitest --reporter=json runs into results.json (backend results are kept)
+ *                                      and record frontend coverage in baseline.json (`frontend`)
  *
  * The catalog (qa/catalog) is the single source of truth. The check enforces:
  *   - every test file in the repo is listed in existing-tests.json, and every listed file exists;
@@ -51,6 +56,9 @@ function load() {
     baseline: fs.existsSync(path.join(CATALOG, 'baseline.json')) ? read('baseline.json') : null,
     results: fs.existsSync(path.join(CATALOG, 'results.json')) ? read('results.json') : null,
     routes: fs.existsSync(path.join(CATALOG, 'route-inventory.json')) ? read('route-inventory.json') : null,
+    gaps: fs.existsSync(path.join(CATALOG, 'gaps.json')) ? read('gaps.json') : null,
+    routeCoverage: fs.existsSync(path.join(CATALOG, 'route-coverage.json')) ? read('route-coverage.json') : null,
+    frontendInventory: fs.existsSync(path.join(CATALOG, 'frontend-inventory.json')) ? read('frontend-inventory.json') : null,
   };
 }
 
@@ -239,11 +247,55 @@ ${table(['Baseline', 'Recorded', 'Commit', 'Tests', 'Statements', 'Branches', 'F
     .filter(Boolean)
     .join('\n');
 
+  const fb = baseline?.frontend;
+  const feCov = fb
+    ? `## Frontend baseline (QA Phase 3)
+
+Recorded ${fb.recordedAt} at commit \`${fb.commit}\`${fb.dirty ? ' (with uncommitted changes)' : ''}: ${fb.label}.
+
+${table(['Suite', 'Files', 'Tests', 'Passed', 'Failed', 'Skipped', 'Duration'], fb.suites.map((x) => [x.name, x.files, x.tests, x.passed, x.failed, x.skipped, x.durationSec != null ? `${x.durationSec}s` : '']))}
+
+### Frontend code coverage (Vitest v8, statement/branch/function/line)
+
+${table(['Scope', 'Statements', 'Branches', 'Functions', 'Lines'], [
+      ['**All frontend source**', ...['statements', 'branches', 'functions', 'lines'].map((k) => `**${pct(fb.coverage.total[k])}**`)],
+      ...Object.entries(fb.coverage.byFolder).map(([folder, v]) => [`\`src/${folder}\``, pct(v.statements), pct(v.branches), pct(v.functions), pct(v.lines)]),
+    ])}
+
+Frontend coverage counts every file under \`frontend/src\` except tests, the test harness, \`main.tsx\` and type declarations; unused legacy files (listed in [frontend-inventory.md](frontend-inventory.md)) are included and count as uncovered. Tests run in jsdom against an MSW fake backend: they verify UI behaviour and the requests the UI sends, not the real API, browser layout or real speech and payment providers (see the gaps in [test-execution.md](test-execution.md)).
+`
+    : '';
+  const ub = baseline?.ui;
+  const uiCov = ub
+    ? `## Browser UI baseline (QA Phase 4)
+
+Recorded ${ub.recordedAt} at commit \`${ub.commit}\`${ub.dirty ? ' (with uncommitted changes)' : ''}: ${ub.label}. Playwright Chromium against the production build with an in-process fake API (\`qa/ui\`).
+
+${table(['Suite', 'Spec files', 'Tests', 'Passed', 'Failed', 'Skipped', 'Duration'], ub.suites.map((x) => [x.name, x.files, x.tests, x.passed, x.failed, x.skipped, x.durationSec != null ? `${x.durationSec}s` : '']))}
+
+${table(['Viewport project', 'Tests', 'Passed', 'Failed', 'Baseline screenshots'], Object.entries(ub.projects || {}).map(([p, v]) => ['`' + p + '`', v.tests, v.passed, v.failed, (ub.screenshots.byProject || {})[p] || 0]))}
+
+Screenshot baselines: **${ub.screenshots.total}** (light and dark) in \`qa/ui/baselines\`. They are never rewritten by a normal run.
+`
+    : '';
+  const eb = baseline?.e2e;
+  const e2eCov = eb
+    ? `## Full-stack end-to-end baseline (QA Phase 5)
+
+Recorded ${eb.recordedAt} at commit \`${eb.commit}\`${eb.dirty ? ' (with uncommitted changes)' : ''}: ${eb.label}. Playwright Chromium drives the production build against the real backend and an isolated in-memory MongoDB (\`qa/ui/e2e\`); only OpenAI, Razorpay and email are stood in for. Journeys verify saved database state.
+
+${table(['Spec files', 'Tests', 'Passed', 'Expected failures (open defects)', 'Failed', 'Blocked', 'Skipped', 'Duration'], [[eb.files, eb.tests, eb.passed, eb.expectedFail, eb.failed, eb.blocked, eb.skipped, eb.durationSec != null ? `${eb.durationSec}s` : '']])}
+
+${table(['Project', 'Tests', 'Passed', 'Failed', 'Skipped'], Object.entries(eb.projects || {}).map(([p, v]) => ['`' + p + '`', v.tests, v.passed, v.failed, v.skipped]))}
+`
+    : '';
   return `${HEADER}# Coverage matrix
 
 How much of each module is covered today, by existing automated tests and by catalogued cases, against the planned inventory. "Today" levels: **None** no tests; **Logic** unit tests of services with mocks only; **Partial** some behavioural tests, key paths missing; **Minimal** a handful of tests.
 
 ${cov}
+${feCov}
+${uiCov}${e2eCov}
 ## Coverage by module
 
 ${table(['Module', 'Today', 'Test files', 'Tests (baseline)', 'Catalogued cases automated / total', 'Planned cases', 'Biggest gaps'], rows)}
@@ -305,12 +357,12 @@ ${items
 - **Priority / severity:** ${i.priority} / ${i.severity}${i.launchBlocking ? ' (launch-blocking)' : ''}
 - **Type / status:** ${i.type} / ${i.status}
 - **Where:** ${i.area}; ${i.location}
-${i.detail ? `- **Detail:** ${i.detail}\n` : ''}- **Expected:** ${i.expected}
-${i.linkedCases.length ? `- **Test cases:** ${i.linkedCases.map((c) => `\`${c}\``).join(', ')}\n` : ''}`)
+${i.detail ? `- **Detail:** ${i.detail}\n` : ''}${i.reproduction && i.reproduction.length ? `- **Reproduction:**\n${i.reproduction.map((st, n) => `  ${n + 1}. ${st}`).join('\n')}\n` : ''}${i.actual ? `- **Actual:** ${i.actual}\n` : ''}- **Expected:** ${i.expected}
+${i.recommendedFix ? `- **Recommended fix:** ${i.recommendedFix}\n` : ''}${i.evidence ? `- **Evidence:** ${i.evidence}\n` : ''}${i.linkedCases.length ? `- **Test cases:** ${i.linkedCases.map((c) => `\`${c}\``).join(', ')}\n` : ''}`)
     .join('\n')}`;
 }
 
-function buildTestExecution({ modules, cases, results, roles }) {
+function buildTestExecution({ modules, cases, results, roles, gaps }) {
   if (!results) return `${HEADER}# Test execution\n\nNo results recorded yet. Run \`node qa/scripts/docs.js results --jest <results.json>\`.\n`;
   const automated = cases.cases.filter((c) => c.automation.status === 'automated');
   const statusOf = (c) => results.cases[c.id]?.status ?? 'not run';
@@ -351,6 +403,28 @@ ${c.steps.map((st, i) => `  ${i + 1}. ${st}`).join('\n')}
       return [`${m.id} ${m.name}`, mc.length, n('passed'), n('failed'), n('skipped'), n('not run'), rolesCovered];
     })
     .filter(Boolean);
+  const roleRows = roles.roles
+    .map((role) => {
+      const rc = automated.filter((c) => c.roleCode === role.roleCode);
+      if (!rc.length) return null;
+      const n = (st) => rc.filter((c) => statusOf(c) === st).length;
+      return [role.name, rc.length, n('passed'), n('failed'), n('skipped'), n('not run'), [...new Set(rc.map((c) => c.module))].sort().join(', ')];
+    })
+    .filter(Boolean);
+  const otherRoles = automated.filter((c) => !roles.roles.some((r) => r.roleCode === c.roleCode));
+  if (otherRoles.length) {
+    const n = (st) => otherRoles.filter((c) => statusOf(c) === st).length;
+    roleRows.push(['Any role / not role-specific', otherRoles.length, n('passed'), n('failed'), n('skipped'), n('not run'), [...new Set(otherRoles.map((c) => c.module))].sort().join(', ')]);
+  }
+  const gapItems = gaps ? gaps.items : [];
+  const gapSection = gapItems.length
+    ? `## Blocked, mocked-only and uncovered
+
+Functionality that is **not** fully verified. "Mocked-only" means the behaviour was verified against a test double at the provider boundary (no real external service), so the integration itself is unverified. Counted separately from passed cases.
+
+${table(['Status', 'Module', 'Functionality', 'Routes', 'Reason'], gapItems.map((g) => [g.status, g.module, g.functionality, (g.routes || []).join(', '), g.reason]))}
+`
+    : '';
   return `${HEADER}# Test execution
 
 Recorded ${results.recordedAt} at commit \`${results.commit}\`${results.dirty ? ' (with uncommitted changes)' : ''}.
@@ -359,7 +433,7 @@ Recorded ${results.recordedAt} at commit \`${results.commit}\`${results.dirty ? 
 
 ${table(['Project', 'Suites', 'Tests', 'Passed', 'Failed', 'Skipped'], results.runs.map((r) => [r.project, r.suites, r.tests, r.passed, r.failed, r.skipped]))}
 
-The \`defects\` project holds a regression test for every confirmed application defect. Each asserts the correct behaviour: it fails while the defect is open and passes once it is genuinely fixed. Failures are reported here, never skipped or weakened.
+The \`defects\` (backend) and \`frontend defects (vitest)\` projects hold a regression test for every confirmed application defect. Each asserts the correct behaviour: it fails while the defect is open and passes once it is genuinely fixed. Failures are reported here, never skipped or weakened.
 
 ## Catalogued cases
 
@@ -367,10 +441,15 @@ ${automated.length} automated cases: **${count('passed')} passed, ${count('faile
 
 ${table(['Module', 'Cases', 'Passed', 'Failed', 'Skipped', 'Not run', 'Roles exercised'], moduleRows)}
 
+## By account role
+
+${table(['Role', 'Cases', 'Passed', 'Failed', 'Skipped', 'Not run', 'Modules'], roleRows)}
+
 ## Failures (open application defects)
 
 ${failing.length ? table(['Case', 'Bug', 'Priority', 'Title', 'Actual'], failing.map((c) => [`\`${c.id}\``, c.bug || '', c.priority, c.title, results.cases[c.id].failure])) : 'None.'}
 
+${gapSection}
 ## Cases in detail
 
 ${byModule}`;
@@ -440,6 +519,183 @@ ${[...sections.entries()]
     .join('\n')}`;
 }
 
+// Route area -> module, for the traceability matrix. Areas come from qa/scripts/route-coverage.js.
+const AREA_MODULE = {
+  admin: 'M17', auth: 'M01', users: 'M01', billing: 'M04', subscription: 'M04', webhooks: 'M04', privacy: 'M05',
+  interview: 'M02', 'question-sets': 'M03', 'candidate-portal': 'M16', 'organization-invitations': 'M06', organizations: 'M06',
+  public: 'M15', 'student-portal': 'M08', 'dev-storage': 'M18', '/health': 'M18', '/live': 'M18', '/ready': 'M18',
+  'organizations/applications': 'M11', 'organizations/billing': 'M14', 'organizations/interview-credits': 'M14',
+  'organizations/candidates': 'M10', 'organizations/employer-people': 'M10', 'organizations/people': 'M10',
+  'organizations/jobs': 'M09', 'organizations/company-profile': 'M09', 'organizations/talent': 'M13', 'organizations/talent-intelligence': 'M13',
+  'organizations/recruiters': 'M06', 'organizations/members': 'M06', 'organizations/invitations': 'M06', 'organizations/settings': 'M06',
+  'organizations/dashboard': 'M06', 'organizations/coding-questions': 'M12', 'organizations/interview-templates': 'M12',
+  'organizations/question-sets': 'M12', 'organizations/interviews': 'M12', 'organizations/interview-assignments': 'M12',
+  'organizations/collaboration': 'M13', 'organizations/integrations': 'M13', 'organizations/knowledge-bases': 'M13',
+  'organizations/knowledge-retrieval': 'M13', 'organizations/outcome-quality-analytics': 'M13',
+  'organizations/batches': 'M07', 'organizations/branches': 'M07', 'organizations/courses': 'M07', 'organizations/students': 'M07',
+  'organizations/trainers': 'M07', 'organizations/trainer-batches': 'M07', 'organizations/trainer-dashboard': 'M07',
+  'organizations/trainer-students': 'M07', 'organizations/institute-overview': 'M07', 'organizations/institute-profile': 'M07',
+};
+const moduleOfArea = (a) => AREA_MODULE[a] || 'M18';
+
+function buildTraceability({ modules, cases, results, backlog, routeCoverage, gaps, frontendInventory }) {
+  const intro = `${HEADER}# Requirements traceability matrix
+
+Each implemented API route is treated as one implemented requirement. For every module this traces requirements (routes) to the routes exercised by the API tests with a successful (2xx) answer, to catalogued test cases and their latest results, to confirmed defects and to known gaps.
+
+`;
+  if (!routeCoverage) return `${intro}No route coverage recorded yet. See docs/qa/README.md (route coverage).\n`;
+  const statusOf = (c) => results?.cases[c.id]?.status ?? 'not run';
+  const automated = cases.cases.filter((c) => c.automation.status === 'automated');
+  const byModule = new Map(modules.modules.map((m) => [m.id, []]));
+  for (const r of routeCoverage.routes) {
+    const m = moduleOfArea(r.area);
+    if (!byModule.has(m)) byModule.set(m, []);
+    byModule.get(m).push(r);
+  }
+  const rows = modules.modules
+    .map((m) => {
+      const rs = byModule.get(m.id) || [];
+      const mc = automated.filter((c) => c.module === m.id);
+      const defects = backlog.items.filter((i) => (i.area || '').startsWith(`${m.id} `));
+      const openDefects = defects.filter((i) => !['fixed', 'resolved', 'closed'].includes(i.status));
+      const g = (gaps ? gaps.items : []).filter((x) => x.module === m.id);
+      if (!rs.length && !mc.length) return null;
+      return [
+        `${m.id} ${m.name}`,
+        rs.length,
+        rs.filter((r) => r.ok > 0).length,
+        rs.length ? pct((100 * rs.filter((r) => r.ok > 0).length) / rs.length) : '-',
+        mc.length,
+        mc.filter((c) => statusOf(c) === 'passed').length,
+        mc.filter((c) => statusOf(c) === 'failed').length,
+        openDefects.map((i) => i.id).join(', ') || '-',
+        g.length,
+      ];
+    })
+    .filter(Boolean);
+  const t = routeCoverage.total;
+  const mu = routeCoverage.mutations;
+  const routeRows = routeCoverage.routes.map((r) => [
+    moduleOfArea(r.area),
+    `\`${r.route}\``,
+    r.guards || '',
+    r.requests,
+    r.ok,
+    Object.entries(r.statuses).map(([k, v]) => `${k}×${v}`).join(' '),
+  ]);
+  routeRows.sort((a, b) => (a[0] === b[0] ? 0 : a[0] < b[0] ? -1 : 1));
+  const feRows = modules.modules
+    .map((m) => {
+      const fc = automated.filter((c) => c.module === m.id && (c.automation.file || '').startsWith('frontend/'));
+      if (!fc.length) return null;
+      const screens = (frontendInventory?.routes || []).filter((r) => r.module === m.id);
+      const fg = (gaps ? gaps.items : []).filter((x) => x.module === m.id && x.layer === 'frontend');
+      return [`${m.id} ${m.name}`, screens.length, fc.length, fc.filter((c) => statusOf(c) === 'passed').length, fc.filter((c) => statusOf(c) === 'failed').length, [...new Set(fc.map((c) => c.roleCode))].sort().join(', '), fg.length];
+    })
+    .filter(Boolean);
+  const feSection = feRows.length
+    ? `## Frontend requirements (QA Phase 3)
+
+Screens (routes) per module, traced to frontend test cases (Vitest, jsdom, MSW fake backend), their latest results, the roles exercised and the frontend gaps. Per-screen detail is in [frontend-inventory.md](frontend-inventory.md).
+
+${table(['Module', 'Screens', 'Frontend cases', 'Passed', 'Failed', 'Roles exercised', 'Frontend gaps'], feRows)}
+
+`
+    : '';
+  return `${intro}${feSection}Route coverage from recorded API-test traffic (\`qa/catalog/route-coverage.json\`): **${t.succeeded} of ${t.routes} routes answered 2xx to an authorized caller** (${t.requested} requested at all); write routes (POST/PUT/PATCH/DELETE): **${mu.succeeded} of ${mu.routes}**. A 2xx proves the route ran end to end for an authorized caller; what was asserted about the result is in the linked cases.
+
+## By module
+
+${table(['Module', 'Routes', 'Routes with 2xx', 'Share', 'Cases', 'Passed', 'Failed', 'Open defects', 'Gaps'], rows)}
+
+## Every route
+
+Requests and status codes the API tests sent to each route (permission-matrix probes included).
+
+${table(['Module', 'Route', 'Guards', 'Requests', '2xx', 'Statuses'], routeRows)}
+`;
+}
+
+// Which test files import a frontend source file (by its path without extension).
+function frontendTestImports() {
+  const files = discoverTestFiles().filter((f) => f.startsWith('frontend/'));
+  const map = new Map();
+  for (const f of files) {
+    const text = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    const dir = path.posix.dirname(f);
+    for (const m of text.matchAll(/(?:from\s+|import\(\s*|vi\.mock\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g)) {
+      const target = path.posix.normalize(path.posix.join(dir, m[1])).replace(/\.(tsx?|js)$/, '');
+      if (!map.has(target)) map.set(target, new Set());
+      map.get(target).add(f);
+    }
+  }
+  return map;
+}
+
+function buildFrontendInventory({ modules, cases, results, baseline, frontendInventory, roles }) {
+  if (!frontendInventory) return `${HEADER}# Frontend functionality inventory\n\nNo inventory recorded (qa/catalog/frontend-inventory.json).\n`;
+  const imports = frontendTestImports();
+  const casesByFile = new Map();
+  for (const c of cases.cases) {
+    const f = c.automation.file;
+    if (!f || !f.startsWith('frontend/')) continue;
+    if (!casesByFile.has(f)) casesByFile.set(f, []);
+    casesByFile.get(f).push(c);
+  }
+  const statusOf = (c) => results?.cases?.[c.id]?.status ?? 'not run';
+  const cov = baseline?.frontend?.coverage?.files || {};
+  const roleName = new Map(roles.roles.map((r) => [r.roleCode, r.name]));
+  const trace = (source) => {
+    const key = source.replace(/\.(tsx?|js)$/, '');
+    const testFiles = [...(imports.get(key) || [])].sort();
+    const cs = testFiles.flatMap((f) => casesByFile.get(f) || []);
+    const c = cov[source];
+    return {
+      testFiles,
+      cases: cs.length,
+      passed: cs.filter((x) => statusOf(x) === 'passed').length,
+      failed: cs.filter((x) => statusOf(x) === 'failed').length,
+      lines: c ? pct(c.lines) : 'not measured',
+      branches: c ? pct(c.branches) : '',
+    };
+  };
+  const routeRows = frontendInventory.routes.map((r) => {
+    const t = r.source ? trace(r.source) : { testFiles: [], cases: 0, passed: 0, failed: 0, lines: '', branches: '' };
+    return [`\`${r.path}\``, r.page, r.guard, moduleName(modules, r.module), r.roles.map((x) => roleName.get(x) || x).join(', '), t.testFiles.length, t.cases, t.passed, t.failed, t.lines, t.branches];
+  });
+  const unitRows = frontendInventory.units.map((u) => {
+    const t = trace(u.source);
+    return [`\`${u.source.replace('frontend/src/', '')}\``, u.module, t.testFiles.length, t.cases, t.passed, t.failed, t.lines, t.branches];
+  });
+  const untestedRoutes = frontendInventory.routes.filter((r) => r.source && !trace(r.source).testFiles.length);
+  const untestedUnits = frontendInventory.units.filter((u) => !trace(u.source).testFiles.length);
+  return `${HEADER}# Frontend functionality inventory
+
+Every routed screen in \`frontend/src/App.tsx\` and every non-route unit (contexts, components, hooks, utilities, API clients), with the module, the account roles that can reach it, the test files that import it, the catalogued cases in those files, their latest results and the line and branch coverage of the source file. Source: \`qa/catalog/frontend-inventory.json\`; test-to-source links are read from the test files' imports.
+
+**${frontendInventory.routes.length} routes** (${frontendInventory.routes.filter((r) => r.source && trace(r.source).testFiles.length).length} with tests), **${frontendInventory.units.length} non-route units** (${frontendInventory.units.length - untestedUnits.length} imported directly by tests; the rest run inside the pages that use them).
+
+## Routes
+
+${table(['Route', 'Page', 'Guard', 'Module', 'Roles', 'Test files', 'Cases', 'Passed', 'Failed', 'Lines', 'Branches'], routeRows)}
+
+## Non-route units
+
+${table(['Source', 'Module', 'Test files', 'Cases', 'Passed', 'Failed', 'Lines', 'Branches'], unitRows)}
+
+## Screens with no direct test file
+
+${untestedRoutes.length ? untestedRoutes.map((r) => `- \`${r.path}\` (${r.page})`).join('\n') : 'None.'}
+
+## Legacy files excluded from testing
+
+Not reachable from any route and not imported by active code; kept unchanged by instruction (UI-7). They are still counted by coverage.
+
+${frontendInventory.legacyUnrouted.map((f) => `- \`${f}\``).join('\n')}
+`;
+}
+
 function buildAll(data) {
   return {
     'test-execution.md': buildTestExecution(data),
@@ -449,6 +705,8 @@ function buildAll(data) {
     'coverage-matrix.md': buildCoverageMatrix(data),
     'roadmap.md': buildRoadmap(data),
     'backlog.md': buildBacklog(data),
+    'traceability-matrix.md': buildTraceability(data),
+    'frontend-inventory.md': buildFrontendInventory(data),
   };
 }
 
@@ -481,6 +739,16 @@ function validate(data) {
     errors.push('backlog: S1 (candidate account linking) must stay a launch-blocking P0 until fixed');
   }
 
+  if (data.gaps) {
+    for (const g of data.gaps.items) if (!moduleIds.has(g.module)) errors.push(`gaps.json: "${g.functionality}" has unknown module ${g.module}`);
+  }
+  if (data.frontendInventory) {
+    const inv = data.frontendInventory;
+    for (const x of [...inv.routes.filter((r) => r.source), ...inv.units]) {
+      if (!fs.existsSync(path.join(ROOT, x.source))) errors.push(`frontend-inventory.json: ${x.source} does not exist`);
+      if (!moduleIds.has(x.module)) errors.push(`frontend-inventory.json: ${x.source} has unknown module ${x.module}`);
+    }
+  }
   if (data.results) {
     for (const id of Object.keys(data.results.cases)) if (!caseIds.has(id)) errors.push(`results.json: ${id} is not in test-cases.json`);
   }
@@ -562,6 +830,7 @@ function recordBaseline(jestResultsPath, label) {
       ),
     },
     files,
+    ...(previous && previous.frontend ? { frontend: previous.frontend } : {}),
     history: previous
       ? [
           ...(previous.history || []),
@@ -586,6 +855,17 @@ function projectOf(file) {
   if (file.includes('/test/defects/')) return 'defects';
   if (file.includes('/test/api/')) return 'api';
   return 'unit';
+}
+
+// Frontend (QA Phase 3, Vitest) and browser UI (QA Phase 4, Playwright) runs are recorded by their own commands.
+const isFrontendRun = (r) => /^(frontend|ui|e2e)/.test(r.project);
+const isFrontendCase = (c) => /^(frontend|qa\/ui)\//.test(c.file || '');
+function previousFrontendResults() {
+  const prev = fs.existsSync(path.join(CATALOG, 'results.json')) ? read('results.json') : null;
+  return {
+    runs: prev ? prev.runs.filter(isFrontendRun) : [],
+    cases: prev ? Object.fromEntries(Object.entries(prev.cases).filter(([, c]) => isFrontendCase(c))) : {},
+  };
 }
 
 function recordResults(paths) {
@@ -652,12 +932,16 @@ function recordResults(paths) {
     }
   }
   for (const tc of read('test-cases.json').cases) {
-    if (tc.automation.status !== 'automated' || cases[tc.id]) continue;
+    if (tc.automation.status !== 'automated' || cases[tc.id] || isFrontendCase(tc.automation)) continue;
     const f = fileResults.get(tc.automation.file);
     if (f) cases[tc.id] = { status: 'passed', total: f.total, passed: f.passed, failed: f.failed, skipped: 0, file: tc.automation.file, scope: 'whole file' };
   }
   for (const c of Object.values(cases)) c.status = c.failed ? 'failed' : c.passed ? 'passed' : 'skipped';
-  const order = ['unit', 'api', 'defects', 'node:test (qa/safety)'];
+  // Frontend (QA Phase 3) results are recorded by `docs.js frontend`; keep them.
+  const fe = previousFrontendResults();
+  for (const r of fe.runs) runs.set(r.project, r);
+  Object.assign(cases, fe.cases);
+  const order = ['unit', 'api', 'defects', 'node:test (qa/safety)', 'frontend (vitest)', 'frontend defects (vitest)', 'ui (playwright)', 'ui defects (playwright)', 'e2e (playwright, full stack)'];
   const out = {
     $comment: 'Latest recorded result per test case ID. Regenerate with `node qa/scripts/docs.js results --jest <file> [--jest <file>...]` from Jest --json runs, then `npm run qa:docs`.',
     recordedAt: new Date().toLocaleDateString('en-CA'),
@@ -668,6 +952,227 @@ function recordResults(paths) {
   };
   fs.writeFileSync(path.join(CATALOG, 'results.json'), `${JSON.stringify(out, null, 2)}\n`);
   console.log(`[qa:docs] results recorded: ${out.runs.map((r) => `${r.project} ${r.passed}/${r.tests}`).join(', ')}; ${Object.keys(cases).length} case IDs`);
+}
+
+// QA Phase 3: Vitest results and coverage. Vitest's json reporter uses Jest's result shape.
+function vitestRun(project, file) {
+  const v = JSON.parse(fs.readFileSync(path.resolve(file), 'utf8'));
+  const run = { project, suites: 0, tests: 0, passed: 0, failed: 0, skipped: 0 };
+  const cases = {};
+  for (const suite of v.testResults) {
+    run.suites += 1;
+    for (const a of suite.assertionResults) {
+      run.tests += 1;
+      const st = a.status === 'passed' ? 'passed' : a.status === 'failed' ? 'failed' : 'skipped';
+      run[st] += 1;
+      const m = TC_TITLE_RE.exec(a.title);
+      if (!m) continue;
+      const c = (cases[m[1]] = cases[m[1]] || { status: 'passed', total: 0, passed: 0, failed: 0, skipped: 0, file: rel(suite.name) });
+      c.total += 1;
+      c[st] += 1;
+      if (st === 'failed' && !c.failure) {
+        const lines = stripAnsi((a.failureMessages || []).join('\n')).split('\n').map((l) => l.trim()).filter(Boolean);
+        const first = lines[0] || 'failed';
+        c.failure = first.length > 200 ? `${first.slice(0, 200)}…` : first;
+      }
+    }
+  }
+  for (const c of Object.values(cases)) c.status = c.failed ? 'failed' : c.passed ? 'passed' : 'skipped';
+  return { run, cases, numFiles: (v.testResults || []).length };
+}
+
+function recordFrontend({ vitest, defects, coverage, duration, defectsDuration, label }) {
+  const main = vitestRun('frontend (vitest)', vitest);
+  const def = defects ? vitestRun('frontend defects (vitest)', defects) : null;
+  const prev = fs.existsSync(path.join(CATALOG, 'results.json')) ? read('results.json') : { runs: [], cases: {} };
+  const keptCases = Object.fromEntries(Object.entries(prev.cases).filter(([, c]) => !(c.file || '').startsWith('frontend/')));
+  const keptRuns = prev.runs.filter((r) => !/^frontend/.test(r.project));
+  const allCases = { ...keptCases, ...main.cases, ...(def ? def.cases : {}) };
+  const out = {
+    $comment: prev.$comment || 'Latest recorded result per test case ID.',
+    recordedAt: new Date().toLocaleDateString('en-CA'),
+    commit: git(['rev-parse', '--short', 'HEAD']),
+    dirty: git(['status', '--porcelain']) !== '',
+    runs: [...keptRuns, main.run, ...(def ? [def.run] : [])],
+    cases: Object.fromEntries(Object.entries(allCases).sort(([a], [b]) => a.localeCompare(b))),
+  };
+  fs.writeFileSync(path.join(CATALOG, 'results.json'), `${JSON.stringify(out, null, 2)}\n`);
+
+  const baseline = read('baseline.json');
+  const keys = ['statements', 'branches', 'functions', 'lines'];
+  let cov = baseline.frontend ? baseline.frontend.coverage : null;
+  if (coverage) {
+    const summary = JSON.parse(fs.readFileSync(path.resolve(coverage), 'utf8'));
+    const byFolder = {};
+    const files = {};
+    for (const [file, v] of Object.entries(summary)) {
+      if (file === 'total') continue;
+      const r = rel(file);
+      files[r] = Object.fromEntries(keys.map((k) => [k, v[k].pct]));
+      const m = /^frontend\/src\/(.*)$/.exec(r);
+      const parts = m ? m[1].split('/') : ['(other)'];
+      const folder = parts.length === 1 ? '(root)' : parts[0] === 'pages' && parts.length > 2 ? `pages/${parts[1]}` : parts[0];
+      byFolder[folder] = byFolder[folder] || Object.fromEntries(keys.map((k) => [k, { covered: 0, total: 0 }]));
+      for (const k of keys) {
+        byFolder[folder][k].covered += v[k].covered;
+        byFolder[folder][k].total += v[k].total;
+      }
+    }
+    const ratio = (x) => (x.total ? Math.round((x.covered / x.total) * 1000) / 10 : 100);
+    cov = {
+      total: Object.fromEntries(keys.map((k) => [k, summary.total[k].pct])),
+      byFolder: Object.fromEntries(Object.entries(byFolder).sort(([a], [b]) => a.localeCompare(b)).map(([f, v]) => [f, Object.fromEntries(keys.map((k) => [k, ratio(v[k])]))])),
+      files: Object.fromEntries(Object.entries(files).sort(([a], [b]) => a.localeCompare(b))),
+    };
+  }
+  baseline.frontend = {
+    label: label || 'Frontend Vitest run',
+    recordedAt: out.recordedAt,
+    commit: out.commit,
+    dirty: out.dirty,
+    suites: [
+      { name: 'Frontend Vitest', files: main.numFiles, tests: main.run.tests, passed: main.run.passed, failed: main.run.failed, skipped: main.run.skipped, durationSec: duration != null ? Number(duration) : null },
+      ...(def ? [{ name: 'Frontend defect regressions', files: def.numFiles, tests: def.run.tests, passed: def.run.passed, failed: def.run.failed, skipped: def.run.skipped, durationSec: defectsDuration != null ? Number(defectsDuration) : null }] : []),
+    ],
+    coverage: cov,
+  };
+  fs.writeFileSync(path.join(CATALOG, 'baseline.json'), `${JSON.stringify(baseline, null, 2)}\n`);
+  console.log(`[qa:docs] frontend recorded: ${main.run.passed}/${main.run.tests} passed${def ? `; defects ${def.run.passed}/${def.run.tests} passed` : ''}; ${Object.keys(main.cases).length + (def ? Object.keys(def.cases).length : 0)} case IDs${cov ? `; statements ${cov.total.statements}%` : ''}`);
+}
+
+// QA Phase 4: Playwright json-reporter results (qa/ui). One test per (spec, project); IDs are in titles.
+function playwrightRun(project, file, { e2e = false } = {}) {
+  const j = JSON.parse(fs.readFileSync(path.resolve(file), 'utf8'));
+  const run = { project, suites: 0, tests: 0, passed: 0, failed: 0, skipped: 0 };
+  // QA Phase 5: expected failures (test.fail, an open defect asserted correctly) and blocked tests
+  // (test.fixme, feature unavailable locally) are counted separately, never folded into "passed".
+  if (e2e) Object.assign(run, { expectedFail: 0, blocked: 0 });
+  const cases = {};
+  const files = new Set();
+  const projects = {};
+  const walkSuites = (suites) => {
+    for (const s of suites || []) {
+      walkSuites(s.suites);
+      for (const spec of s.specs || []) {
+        const specFile = e2e
+          ? rel(path.join(j.config.rootDir, spec.file || s.file || ''))
+          : `qa/ui/${(spec.file || s.file || '').replace(/^\.\//, '')}`.replace('qa/ui/qa/ui/', 'qa/ui/');
+        files.add(specFile);
+        for (const t of spec.tests || []) {
+          const last = (t.results || [])[t.results.length - 1];
+          const st = !last || t.status === 'skipped' ? 'skipped' : t.status === 'expected' || t.status === 'flaky' ? 'passed' : 'failed';
+          run.tests += 1;
+          run[st] += 1;
+          const notes = (t.annotations || []).map((a) => a.type);
+          if (e2e && notes.includes('fixme')) run.blocked += 1;
+          if (e2e && notes.includes('fail') && st === 'passed') run.expectedFail += 1;
+          const pr = (projects[t.projectName] = projects[t.projectName] || { tests: 0, passed: 0, failed: 0, skipped: 0 });
+          pr.tests += 1;
+          pr[st] += 1;
+          const m = TC_TITLE_RE.exec(spec.title);
+          if (!m) continue;
+          const c = (cases[m[1]] = cases[m[1]] || { status: 'passed', total: 0, passed: 0, failed: 0, skipped: 0, file: specFile });
+          c.total += 1;
+          c[st] += 1;
+          if (st === 'failed' && !c.failure) {
+            const first = stripAnsi(((last && last.errors) || []).map((e) => e.message || '').join('\n')).split('\n').map((l) => l.trim()).filter(Boolean)[0] || 'failed';
+            c.failure = `[${t.projectName}] ${first.length > 200 ? `${first.slice(0, 200)}…` : first}`;
+          }
+        }
+      }
+    }
+  };
+  walkSuites(j.suites);
+  run.suites = files.size;
+  for (const c of Object.values(cases)) c.status = c.failed ? 'failed' : c.passed ? 'passed' : 'skipped';
+  return { run, cases, numFiles: files.size, projects };
+}
+
+function recordUi({ playwright, defects, duration, defectsDuration, label }) {
+  const main = playwrightRun('ui (playwright)', playwright);
+  const def = defects ? playwrightRun('ui defects (playwright)', defects) : null;
+  const prev = fs.existsSync(path.join(CATALOG, 'results.json')) ? read('results.json') : { runs: [], cases: {} };
+  const keptCases = Object.fromEntries(Object.entries(prev.cases).filter(([, c]) => !(c.file || '').startsWith('qa/ui/') || (c.file || '').startsWith('qa/ui/e2e/')));
+  // A defects-only case ID also appears in the main run (same screen); merge both runs per ID.
+  const merged = { ...main.cases };
+  for (const [id, c] of Object.entries(def ? def.cases : {})) {
+    const m = merged[id];
+    if (!m) merged[id] = c;
+    else {
+      for (const k of ['total', 'passed', 'failed', 'skipped']) m[k] += c[k];
+      m.status = m.failed ? 'failed' : m.passed ? 'passed' : 'skipped';
+      if (!m.failure && c.failure) m.failure = c.failure;
+    }
+  }
+  const out = {
+    $comment: prev.$comment || 'Latest recorded result per test case ID.',
+    recordedAt: new Date().toLocaleDateString('en-CA'),
+    commit: git(['rev-parse', '--short', 'HEAD']),
+    dirty: git(['status', '--porcelain']) !== '',
+    runs: [...prev.runs.filter((r) => !/^(ui|e2e)/.test(r.project)), main.run, ...(def ? [def.run] : []), ...prev.runs.filter((r) => /^e2e/.test(r.project))],
+    cases: Object.fromEntries(Object.entries({ ...keptCases, ...merged }).sort(([a], [b]) => a.localeCompare(b))),
+  };
+  fs.writeFileSync(path.join(CATALOG, 'results.json'), `${JSON.stringify(out, null, 2)}\n`);
+  const baseline = read('baseline.json');
+  const shots = (() => {
+    const dir = path.join(ROOT, 'qa', 'ui', 'baselines');
+    const list = walk(dir).filter((f) => f.endsWith('.png'));
+    const byProject = {};
+    for (const f of list) {
+      const project = path.relative(dir, f).split(path.sep)[0];
+      byProject[project] = (byProject[project] || 0) + 1;
+    }
+    return { total: list.length, byProject };
+  })();
+  baseline.ui = {
+    label: label || 'Browser UI regression (Playwright)',
+    recordedAt: out.recordedAt,
+    commit: out.commit,
+    dirty: out.dirty,
+    suites: [
+      { name: 'UI visual / responsive / accessibility', files: main.numFiles, tests: main.run.tests, passed: main.run.passed, failed: main.run.failed, skipped: main.run.skipped, durationSec: duration != null ? Number(duration) : null },
+      ...(def ? [{ name: 'UI defect regressions', files: def.numFiles, tests: def.run.tests, passed: def.run.passed, failed: def.run.failed, skipped: def.run.skipped, durationSec: defectsDuration != null ? Number(defectsDuration) : null }] : []),
+    ],
+    projects: main.projects,
+    screenshots: shots,
+  };
+  fs.writeFileSync(path.join(CATALOG, 'baseline.json'), `${JSON.stringify(baseline, null, 2)}\n`);
+  console.log(`[qa:docs] ui recorded: ${main.run.passed}/${main.run.tests} passed${def ? `; defects ${def.run.passed}/${def.run.tests} passed` : ''}; ${Object.keys(merged).length} case IDs; ${shots.total} baseline screenshots`);
+}
+
+// QA Phase 5: full-stack E2E (qa/ui/e2e, real backend + in-memory MongoDB, mocked external providers).
+function recordE2e({ playwright, duration, label }) {
+  const main = playwrightRun('e2e (playwright, full stack)', playwright, { e2e: true });
+  const prev = fs.existsSync(path.join(CATALOG, 'results.json')) ? read('results.json') : { runs: [], cases: {} };
+  const keptCases = Object.fromEntries(Object.entries(prev.cases).filter(([, c]) => !(c.file || '').startsWith('qa/ui/e2e/')));
+  const out = {
+    $comment: prev.$comment || 'Latest recorded result per test case ID.',
+    recordedAt: new Date().toLocaleDateString('en-CA'),
+    commit: git(['rev-parse', '--short', 'HEAD']),
+    dirty: git(['status', '--porcelain']) !== '',
+    runs: [...prev.runs.filter((r) => !/^e2e/.test(r.project)), main.run],
+    cases: Object.fromEntries(Object.entries({ ...keptCases, ...main.cases }).sort(([a], [b]) => a.localeCompare(b))),
+  };
+  fs.writeFileSync(path.join(CATALOG, 'results.json'), `${JSON.stringify(out, null, 2)}\n`);
+  const baseline = read('baseline.json');
+  baseline.e2e = {
+    label: label || 'Full-stack E2E (Playwright)',
+    recordedAt: out.recordedAt,
+    commit: out.commit,
+    dirty: out.dirty,
+    files: main.numFiles,
+    tests: main.run.tests,
+    passed: main.run.passed - main.run.expectedFail,
+    expectedFail: main.run.expectedFail,
+    failed: main.run.failed,
+    skipped: main.run.skipped - main.run.blocked,
+    blocked: main.run.blocked,
+    durationSec: duration != null ? Number(duration) : null,
+    projects: main.projects,
+  };
+  fs.writeFileSync(path.join(CATALOG, 'baseline.json'), `${JSON.stringify(baseline, null, 2)}\n`);
+  const b = baseline.e2e;
+  console.log(`[qa:docs] e2e recorded: ${b.passed} passed, ${b.expectedFail} expected failures (open defects), ${b.failed} failed, ${b.blocked} blocked, ${b.skipped} skipped of ${b.tests}; ${Object.keys(main.cases).length} case IDs`);
 }
 
 // ---------------------------------------------------------------------------
@@ -691,6 +1196,33 @@ function main() {
       process.exit(2);
     }
     recordResults(files);
+    return;
+  }
+  if (command === 'frontend') {
+    const opt = (k) => { const i = rest.indexOf(k); return i >= 0 ? rest[i + 1] : undefined; };
+    if (!opt('--vitest')) {
+      console.error('Usage: docs.js frontend --vitest <results.json> [--defects <results.json>] [--coverage <coverage-summary.json>] [--duration <s>] [--defects-duration <s>] [--label <text>]');
+      process.exit(2);
+    }
+    recordFrontend({ vitest: opt('--vitest'), defects: opt('--defects'), coverage: opt('--coverage'), duration: opt('--duration'), defectsDuration: opt('--defects-duration'), label: opt('--label') });
+    return;
+  }
+  if (command === 'e2e') {
+    const opt = (k) => { const i = rest.indexOf(k); return i >= 0 ? rest[i + 1] : undefined; };
+    if (!opt('--playwright')) {
+      console.error('Usage: docs.js e2e --playwright <results.json> [--duration <s>] [--label <text>]');
+      process.exit(2);
+    }
+    recordE2e({ playwright: opt('--playwright'), duration: opt('--duration'), label: opt('--label') });
+    return;
+  }
+  if (command === 'ui') {
+    const opt = (k) => { const i = rest.indexOf(k); return i >= 0 ? rest[i + 1] : undefined; };
+    if (!opt('--playwright')) {
+      console.error('Usage: docs.js ui --playwright <results.json> [--defects <results.json>] [--duration <s>] [--defects-duration <s>] [--label <text>]');
+      process.exit(2);
+    }
+    recordUi({ playwright: opt('--playwright'), defects: opt('--defects'), duration: opt('--duration'), defectsDuration: opt('--defects-duration'), label: opt('--label') });
     return;
   }
   const data = load();
@@ -718,7 +1250,7 @@ function main() {
     console.log(`[qa:docs] OK: catalog, ${data.tests.files.length} test files, ${data.cases.cases.length} cases and docs/qa are in sync.`);
     return;
   }
-  console.error('Usage: docs.js <build|check|baseline --jest <file> [--label <text>]|results --jest <file>...>');
+  console.error('Usage: docs.js <build|check|baseline --jest <file> [--label <text>]|results --jest <file>...|frontend --vitest <file> ...>');
   process.exit(2);
 }
 

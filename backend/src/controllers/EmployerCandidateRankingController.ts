@@ -6,11 +6,11 @@ import { ApiError } from '../utils/ApiError';
 import { successResponse } from '../utils/ApiResponse';
 import { catchAsync } from '../utils/catchAsync';
 
-/** Runs behind `requireOrganizationPermission(ORGANIZATION_VIEW)` (see organization.routes.ts) — `req.organizationContext` is always present by the time this runs. */
+/** Runs behind `requireOrganizationPermission(CANDIDATES_VIEW)` (see organization.routes.ts) — `req.organizationContext` is always present by the time this runs. */
 export class EmployerCandidateRankingController {
   /**
    * GET /api/v1/organizations/:organizationId/jobs/:jobId/ranking
-   * Requires ORGANIZATION_VIEW. Read-only, live, deterministic — no
+   * Requires CANDIDATES_VIEW (QA-BL-006). Read-only, live, deterministic — no
    * mutation, no persisted ranking document. Query: status?, minScore?, search?.
    */
   public getJobRanking = catchAsync(async (req: OrganizationAuthRequest, res: Response, _next: NextFunction) => {

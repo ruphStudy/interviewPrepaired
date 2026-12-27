@@ -95,18 +95,17 @@ const employerJobSchema = new Schema<IEmployerJob>(
 
 // Defense in depth alongside EmployerJobService.assertIntegrity() — max must
 // be >= min for both pairs, only when both sides are present.
-employerJobSchema.pre('validate', function (next) {
+employerJobSchema.pre('validate', function () {
   if (
     this.experienceMinYears !== undefined &&
     this.experienceMaxYears !== undefined &&
     this.experienceMaxYears < this.experienceMinYears
   ) {
-    return next(new Error('experienceMaxYears must be greater than or equal to experienceMinYears'));
+    throw new Error('experienceMaxYears must be greater than or equal to experienceMinYears');
   }
   if (this.salaryMin !== undefined && this.salaryMax !== undefined && this.salaryMax < this.salaryMin) {
-    return next(new Error('salaryMax must be greater than or equal to salaryMin'));
+    throw new Error('salaryMax must be greater than or equal to salaryMin');
   }
-  next();
 });
 
 employerJobSchema.index({ organizationId: 1, status: 1, createdAt: -1 });

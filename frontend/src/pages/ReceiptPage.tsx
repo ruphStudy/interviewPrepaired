@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import AuthenticatedLayout from '../components/AuthenticatedLayout';
+import { planDisplayName } from '../utils/planLabel';
 import billingApi, { Receipt } from '../api/billingApi';
 import { ArrowLeft, AlertCircle, Loader2, Printer } from 'lucide-react';
 
@@ -8,7 +9,9 @@ const formatDate = (value?: string) =>
   value ? new Date(value).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : '—';
 
 const formatPurchase = (receipt: Receipt) =>
-  receipt.purchase.type === 'subscription' ? `Subscription plan: ${receipt.purchase.planCode}` : `Credit pack: ${receipt.purchase.creditPackCode}`;
+  receipt.purchase.type === 'subscription'
+    ? `Subscription plan: ${planDisplayName(receipt.purchase.planCode, { name: receipt.purchase.planName })}`
+    : `Credit pack: ${planDisplayName(receipt.purchase.creditPackCode, { name: receipt.purchase.creditPackName })}`;
 
 /**
  * A printable "Payment Receipt" (never a GST/tax invoice — no tax
@@ -43,7 +46,7 @@ const ReceiptPage: React.FC = () => {
 
   return (
     <AuthenticatedLayout>
-      <main className="page-container py-8 max-w-2xl mx-auto">
+      <div className="page-container py-8 max-w-2xl mx-auto">
         <div className="page-header print:hidden">
           <button
             onClick={() => navigate('/billing/history')}
@@ -122,7 +125,7 @@ const ReceiptPage: React.FC = () => {
             )}
           </div>
         )}
-      </main>
+      </div>
     </AuthenticatedLayout>
   );
 };

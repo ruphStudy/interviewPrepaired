@@ -52,7 +52,7 @@ export class InstituteBranchService {
     const skip = (params.page - 1) * params.limit;
 
     const [branches, total] = await Promise.all([
-      InstituteBranch.find(filter).sort({ createdAt: -1 }).skip(skip).limit(params.limit).lean(),
+      InstituteBranch.find(filter).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(params.limit).lean(),
       InstituteBranch.countDocuments(filter),
     ]);
 

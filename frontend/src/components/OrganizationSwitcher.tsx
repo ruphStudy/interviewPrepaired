@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronsUpDown, User, Building2, GraduationCap, Plus, Check } from 'lucide-react';
 import { useOrganization } from '../contexts/OrganizationContext';
@@ -17,6 +17,19 @@ const OrganizationSwitcher: React.FC<OrganizationSwitcherProps> = ({ onNavigate 
   const navigate = useNavigate();
   const { organizations, activeOrganizationId, activeOrganization, loading, setActiveOrganization } = useOrganization();
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  // QA-BL-286: the open list closes on Escape and gives focus back to the switcher button.
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      triggerRef.current?.focus();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [open]);
 
   const currentLabel = activeOrganization ? activeOrganization.name : 'Personal';
 
@@ -41,10 +54,19 @@ const OrganizationSwitcher: React.FC<OrganizationSwitcherProps> = ({ onNavigate 
   };
 
   return (
-    <div className="relative px-3 pb-2">
+    <div
+      className="relative px-3 pb-2"
+      onBlur={(e) => {
+        // Keyboard focus that leaves the control (Tab past the list, or the mobile drawer closing) closes the list.
+        // A null relatedTarget (e.g. Safari not focusing a clicked button) is ignored so clicks still land.
+        if (e.relatedTarget instanceof Node && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+    >
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
         disabled={loading}
         className="w-full flex items-center gap-2.5 h-10 px-3 rounded-lg border border-mentor-border dark:border-future-border text-left hover:bg-mentor-surface dark:hover:bg-future-elevated transition-colors disabled:opacity-60"
       >

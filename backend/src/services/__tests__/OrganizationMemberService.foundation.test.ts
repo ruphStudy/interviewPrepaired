@@ -101,8 +101,10 @@ describe('OrganizationMemberService.ensureOwnerMembership — idempotency [32]',
     }
   });
 
-  it('addMember treats a re-add of a matching-but-INACTIVE existing row as reactivation, never a duplicate-key error path', async () => {
-    mockOrgFindById.mockResolvedValue(makeOrganization());
+  // QA-5C (approved QA-BL-009): a direct re-add no longer reactivates the row (was: reactivated in place); the person
+  // returns by accepting an invitation, and the inactive row is left untouched.
+  it('addMember never reactivates a matching-but-INACTIVE existing row: 409 EXISTING_ACCOUNT_CONSENT_REQUIRED, row unchanged', async () => {
+    mockOrgFindById.mockResolvedValue(makeOrganization({ type: 'company' }));
     mockUserFindOne.mockReturnValue({ select: jest.fn().mockResolvedValue({ _id: TARGET_ID }) });
     mockMemberFindOneAndUpdate.mockResolvedValue(undefined);
     const existing = {
@@ -116,12 +118,14 @@ describe('OrganizationMemberService.ensureOwnerMembership — idempotency [32]',
       populate: jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue({ _id: 'member1', organizationId: ORG_ID, role: OrganizationMemberRole.TRAINER, status: OrganizationMemberStatus.ACTIVE, joinedAt: new Date(), createdAt: new Date(), updatedAt: new Date() }) }),
     });
 
-    await organizationMemberService.addMember(ORG_ID, OrganizationMemberRole.ADMIN, {
-      userId: TARGET_ID,
-      role: OrganizationMemberRole.TRAINER,
-    });
+    await expect(
+      organizationMemberService.addMember(ORG_ID, OrganizationMemberRole.ADMIN, {
+        userId: TARGET_ID,
+        role: OrganizationMemberRole.MEMBER,
+      })
+    ).rejects.toMatchObject({ statusCode: 409, code: 'EXISTING_ACCOUNT_CONSENT_REQUIRED' });
 
-    expect(existing.status).toBe(OrganizationMemberStatus.ACTIVE);
-    expect(existing.save).toHaveBeenCalledTimes(1);
+    expect(existing.status).toBe(OrganizationMemberStatus.INACTIVE);
+    expect(existing.save).not.toHaveBeenCalled();
   });
 });

@@ -75,7 +75,7 @@ export const listMyOrders = catchAsync(async (req: AuthRequest, res: Response) =
 
 export const getMyOrder = catchAsync(async (req: AuthRequest, res: Response) => {
   const order = await billingOrderService.getOwnedOrder(req.user!.id, req.params.id);
-  res.status(200).json(successResponse('Payment order retrieved successfully', billingOrderService.toSafeOrder(order)));
+  res.status(200).json(successResponse('Payment order retrieved successfully', await billingOrderService.toSafeOrderWithNames(order)));
 });
 
 export const getMyOrderReceipt = catchAsync(async (req: AuthRequest, res: Response) => {
@@ -102,13 +102,15 @@ export const scheduleDowngrade = catchAsync(async (req: AuthRequest, res: Respon
 });
 
 export const cancelScheduledDowngrade = catchAsync(async (req: AuthRequest, res: Response) => {
+  // QA-BL-115: say so when nothing was scheduled, instead of claiming a cancellation.
+  const before = await userSubscriptionService.getCurrentSubscription(req.user!.id);
   const subscription = await userSubscriptionService.cancelScheduledDowngrade(req.user!.id);
   if (!subscription) {
     res.status(200).json(successResponse('No scheduled downgrade to cancel'));
     return;
   }
   res.status(200).json(
-    successResponse('Scheduled downgrade cancelled', {
+    successResponse(before?.pendingPlanCode ? 'Scheduled downgrade cancelled' : 'No scheduled downgrade to cancel', {
       status: subscription.status,
       planCode: subscription.planCode,
       pendingPlanCode: subscription.pendingPlanCode,

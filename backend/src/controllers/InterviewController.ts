@@ -9,6 +9,11 @@ import { catchAsync } from '../utils/catchAsync';
 import { interviewCreditService } from '../services/InterviewCreditService';
 import { recordEvent, recordClientTelemetryBatch } from '../services/InterviewConversationAnalyticsService';
 import { resolveInterviewModePolicy, resolveInterviewPersonality } from '../constants/interviewModePolicy';
+import { DEFAULT_INTERVIEW_SCOPE, InterviewScope } from '../constants/interviewReportGeneration';
+
+/** QA-BL-073 follow-up — the route validator already rejected unknown values (400). */
+const scopeOf = (req: Request): InterviewScope =>
+  req.query.scope === 'all' ? 'all' : DEFAULT_INTERVIEW_SCOPE;
 
 interface AuthRequest extends Request {
   user?: {
@@ -62,7 +67,15 @@ export class InterviewController {
         topic,
         difficulty,
         experienceYears,
-        totalQuestions: totalQuestions || 5,
+        // QA-BL-063: the 5-question default applies to AI-generated interviews
+        // only. In uploaded mode an omitted totalQuestions is the client's
+        // "use all questions" choice, which the service resolves to the full
+        // uploaded/saved set — defaulting it here made that unreachable.
+        totalQuestions: isUploadedMode
+          ? totalQuestions === undefined || totalQuestions === null || totalQuestions === ''
+            ? undefined
+            : Number(totalQuestions)
+          : totalQuestions || 5,
         interviewStyle,
         experienceLevel,
         interviewMode: isUploadedMode ? 'uploaded' : undefined,
@@ -193,6 +206,8 @@ export class InterviewController {
         // The frontend already falls back to speaking `nextQuestion.question`
         // plain (Phase 7's pre-Phase-8 behavior) whenever this is absent.
         presentation: result.presentation,
+        // QA-BL-130 — additive: the answer is saved, but results are pending until the organization is reactivated.
+        ...(result.evaluationHeld ? { evaluationHeld: true } : {}),
       })
     );
   });
@@ -272,15 +287,17 @@ export class InterviewController {
     const topic = req.query.topic as string;
     const difficulty = req.query.difficulty as string;
     const status = req.query.status as string;
+    const scope = scopeOf(req);
 
     const history = await this.interviewService.getInterviewHistory({
       userId,
       page,
       limit,
+      scope,
       filters: { topic, difficulty, status },
     });
 
-    res.status(200).json(successResponse('Interview history retrieved successfully', history));
+    res.status(200).json(successResponse('Interview history retrieved successfully', history, { scope }));
   });
 
   public deleteInterview = catchAsync(async (req: AuthRequest, res: Response, _next: NextFunction) => {
@@ -312,8 +329,9 @@ export class InterviewController {
     const userId = req.user?.id;
     if (!userId) throw new ApiError(401, 'Authentication required');
 
-    const stats = await this.interviewService.getUserStats(userId);
-    res.status(200).json(successResponse('Statistics retrieved successfully', { stats }));
+    const scope = scopeOf(req);
+    const stats = await this.interviewService.getUserStats(userId, scope);
+    res.status(200).json(successResponse('Statistics retrieved successfully', { stats }, { scope }));
   });
 
   public parseQuestionFile = catchAsync(async (req: AuthRequest, res: Response, _next: NextFunction) => {

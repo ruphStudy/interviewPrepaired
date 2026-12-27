@@ -2,8 +2,10 @@ import crypto from 'crypto';
 import { PaymentOrder } from '../models/PaymentOrder.model';
 import { PaymentWebhookEvent, IPaymentWebhookEvent } from '../models/PaymentWebhookEvent.model';
 import { getPaymentProvider } from '../payments';
-import { billingSettlementService } from './BillingSettlementService';
-import { logError } from '../middleware/logger';
+import { billingSettlementService, SETTLEABLE_STATUSES } from './BillingSettlementService';
+import { logError, logWarn } from '../middleware/logger';
+import { claimWebhookEvent, isPermanentWebhookFailure, WebhookRejection } from './webhookEventClaim';
+import { billingAdminService } from './BillingAdminService';
 import { captureException } from '../config/monitoring';
 
 export interface WebhookProcessingOutcome {
@@ -12,12 +14,17 @@ export interface WebhookProcessingOutcome {
 }
 
 /**
- * Razorpay webhook processing (PR-BILL-3). Signature is verified against
- * the RAW request body bytes (never the parsed/re-serialized JSON — a
+ * Razorpay webhook processing (PR-BILL-3, QA-BL-059). Signature is verified
+ * against the RAW request body bytes (never the parsed/re-serialized JSON — a
  * re-serialization can byte-differ from what Razorpay actually signed).
- * Every delivery is deduplicated via PaymentWebhookEvent's unique
- * (provider, providerEventId) index BEFORE any business logic runs, so a
- * provider retry/replay of the same event is always a safe no-op.
+ *
+ * Nothing is written for a request that fails authentication or carries a
+ * malformed payload: only an authenticated event is claimed for processing
+ * (see webhookEventClaim), so an unauthenticated request can neither block a
+ * genuine event nor fill the database. A transient processing failure returns
+ * 5xx, so Razorpay redelivers the event and the redelivery re-claims it; a
+ * permanent rejection (wrong amount, non-captured payment) returns 200 and is
+ * never retried.
  */
 class RazorpayWebhookService {
   async handleWebhook(rawBody: Buffer, signatureHeader: string | undefined): Promise<WebhookProcessingOutcome> {
@@ -26,7 +33,10 @@ class RazorpayWebhookService {
       return { httpStatus: 503, body: { success: false, message: 'Payment provider is not configured' } };
     }
 
-    const signatureValid = provider.verifyWebhookSignature(rawBody, signatureHeader);
+    if (!provider.verifyWebhookSignature(rawBody, signatureHeader)) {
+      logWarn('[RazorpayWebhookService] Rejected webhook with an invalid signature', { bytes: rawBody.length });
+      return { httpStatus: 400, body: { success: false, message: 'Invalid signature' } };
+    }
 
     let payload: any;
     try {
@@ -34,66 +44,67 @@ class RazorpayWebhookService {
     } catch {
       return { httpStatus: 400, body: { success: false, message: 'Invalid webhook payload' } };
     }
+    if (!payload || typeof payload !== 'object' || typeof payload.event !== 'string') {
+      return { httpStatus: 400, body: { success: false, message: 'Invalid webhook payload' } };
+    }
 
-    const eventType = typeof payload?.event === 'string' ? payload.event : 'unknown';
+    const eventType: string = payload.event;
     const paymentEntity = payload?.payload?.payment?.entity;
     const orderEntity = payload?.payload?.order?.entity;
-    const providerPaymentId: string | undefined = paymentEntity?.id;
-    const providerOrderId: string | undefined = paymentEntity?.order_id || orderEntity?.id;
+    const providerPaymentId: string | undefined = typeof paymentEntity?.id === 'string' ? paymentEntity.id : undefined;
+    const providerOrderIdRaw = paymentEntity?.order_id || orderEntity?.id;
+    const providerOrderId: string | undefined = typeof providerOrderIdRaw === 'string' ? providerOrderIdRaw : undefined;
 
     // Razorpay does not guarantee a stable event id on every plan/webhook
-    // configuration — fall back to a deterministic fingerprint of the raw
-    // body so a genuine replay of the exact same delivery is still deduped.
+    // configuration — a deterministic fingerprint of the raw body makes a
+    // redelivery of the exact same event map to the same row.
     const providerEventId = crypto.createHash('sha256').update(rawBody).digest('hex');
 
-    let eventDoc: IPaymentWebhookEvent;
-    try {
-      eventDoc = await PaymentWebhookEvent.create({
-        provider: 'razorpay',
-        providerEventId,
-        eventType,
-        providerOrderId,
-        providerPaymentId,
-        signatureVerified: signatureValid,
-        processingStatus: 'received',
-      });
-    } catch (error: any) {
-      if (error?.code === 11000) {
-        // Already seen this exact delivery — safe no-op, never a second grant.
-        return { httpStatus: 200, body: { success: true, message: 'Event already processed' } };
-      }
-      throw error;
+    const claim = await claimWebhookEvent<IPaymentWebhookEvent>(
+      PaymentWebhookEvent,
+      { provider: 'razorpay', providerEventId },
+      { eventType, providerOrderId, providerPaymentId }
+    );
+    if (claim.kind === 'duplicate') {
+      return { httpStatus: 200, body: { success: true, message: 'Event already processed' } };
     }
-
-    if (!signatureValid) {
-      eventDoc.processingStatus = 'failed';
-      eventDoc.failureReason = 'Invalid signature';
-      await eventDoc.save();
-      return { httpStatus: 400, body: { success: false, message: 'Invalid signature' } };
+    if (claim.kind === 'in_flight') {
+      return { httpStatus: 200, body: { success: true, message: 'Event is already being processed' } };
     }
+    const eventDoc = claim.doc;
 
     try {
       const outcome = await this.processEvent(eventType, payload);
       eventDoc.processingStatus = outcome;
       eventDoc.processedAt = new Date();
       await eventDoc.save();
+      return { httpStatus: 200, body: { success: true, message: 'Webhook received' } };
     } catch (error: any) {
+      const permanent = isPermanentWebhookFailure(error);
       eventDoc.processingStatus = 'failed';
+      eventDoc.retryable = !permanent;
       eventDoc.failureReason = String(error?.message || error).slice(0, 500);
       await eventDoc.save();
       // Durably recorded above for admin/reconciliation visibility (PR-BILL-3);
-      // also surfaced to structured logs + Sentry so a repeated/systemic
-      // webhook-processing failure is an alert-ready signal, not just a
-      // record someone has to go looking for.
+      // also surfaced to structured logs + Sentry.
       const normalizedError = error instanceof Error ? error : new Error(String(error?.message || error));
-      logError('[RazorpayWebhookService] Event processing failed', { eventType, error: normalizedError.message });
-      captureException(normalizedError, { eventType, webhookEventId: eventDoc._id.toString() });
+      logError('[RazorpayWebhookService] Event processing failed', { eventType, permanent, error: normalizedError.message });
+      captureException(normalizedError, { eventType, permanent, webhookEventId: eventDoc._id.toString() });
+      if (permanent) {
+        // Will never succeed on redelivery: acknowledge it.
+        return { httpStatus: 200, body: { success: true, message: 'Webhook received' } };
+      }
+      // Transient: ask Razorpay to redeliver; the redelivery re-claims this event.
+      return { httpStatus: 500, body: { success: false, message: 'Webhook processing failed; it will be retried' } };
     }
+  }
 
-    // Always 200 once signature is valid and the delivery is durably
-    // recorded — a processing failure is logged for reconciliation, not
-    // something the provider should keep retrying indefinitely.
-    return { httpStatus: 200, body: { success: true, message: 'Webhook received' } };
+  /** The order a provider order id belongs to, including one replaced by a checkout retry (late capture). */
+  private async findOrderByProviderOrderId(providerOrderId: string) {
+    return (
+      (await PaymentOrder.findOne({ provider: 'razorpay', providerOrderId })) ??
+      (await PaymentOrder.findOne({ provider: 'razorpay', previousProviderOrderIds: providerOrderId }))
+    );
   }
 
   private async processEvent(eventType: string, payload: any): Promise<'processed' | 'ignored'> {
@@ -101,8 +112,16 @@ class RazorpayWebhookService {
       case 'payment.captured': {
         const paymentEntity = payload?.payload?.payment?.entity;
         if (!paymentEntity?.order_id || !paymentEntity?.id) return 'ignored';
-        const order = await PaymentOrder.findOne({ provider: 'razorpay', providerOrderId: paymentEntity.order_id });
+        const order = await this.findOrderByProviderOrderId(String(paymentEntity.order_id));
         if (!order) return 'ignored';
+        // The signed event must describe a captured payment for exactly this order's amount and currency
+        // (QA-BL-048); anything else is recorded as a failure and never settles.
+        if (paymentEntity.status !== undefined && paymentEntity.status !== 'captured') {
+          throw new WebhookRejection(`payment.captured event carries payment status "${paymentEntity.status}"`);
+        }
+        if (Number(paymentEntity.amount) !== order.amountPaise || String(paymentEntity.currency || '').toUpperCase() !== String(order.currency).toUpperCase()) {
+          throw new WebhookRejection('Captured payment amount or currency does not match the order');
+        }
         await billingSettlementService.settleSuccessfulPayment((order._id as any).toString(), {
           providerPaymentId: paymentEntity.id,
           source: 'webhook',
@@ -113,14 +132,14 @@ class RazorpayWebhookService {
       case 'payment.failed': {
         const paymentEntity = payload?.payload?.payment?.entity;
         if (!paymentEntity?.order_id) return 'ignored';
-        const order = await PaymentOrder.findOne({ provider: 'razorpay', providerOrderId: paymentEntity.order_id });
-        if (!order || order.status === 'paid') {
-          // Never let a stale/out-of-order failure event downgrade an
-          // already-settled order.
+        const order = await this.findOrderByProviderOrderId(String(paymentEntity.order_id));
+        if (!order || !SETTLEABLE_STATUSES.includes(order.status)) {
+          // Never let a stale/out-of-order failure event downgrade a settled
+          // (paid, refunded) or closed order.
           return 'ignored';
         }
         await PaymentOrder.updateOne(
-          { _id: order._id, status: { $ne: 'paid' } },
+          { _id: order._id, status: { $in: SETTLEABLE_STATUSES } },
           {
             $set: {
               status: 'failed',
@@ -145,25 +164,48 @@ class RazorpayWebhookService {
         return 'ignored';
       }
 
-      case 'refund.processed': {
+      case 'refund.created':
+      case 'refund.processed':
+      case 'refund.failed': {
         const paymentEntity = payload?.payload?.payment?.entity;
         const refundEntity = payload?.payload?.refund?.entity;
-        if (!paymentEntity?.id) return 'ignored';
-        const order = await PaymentOrder.findOne({ provider: 'razorpay', providerPaymentId: paymentEntity.id });
+        const providerPaymentId = paymentEntity?.id ?? refundEntity?.payment_id;
+        if (typeof providerPaymentId !== 'string' || !providerPaymentId) return 'ignored';
+        const order = await PaymentOrder.findOne({ provider: 'razorpay', providerPaymentId });
         if (!order) return 'ignored';
-        const amountRefunded = Number(paymentEntity.amount_refunded ?? refundEntity?.amount ?? 0);
-        const isFullRefund = amountRefunded >= order.amountPaise;
-        await PaymentOrder.updateOne(
-          { _id: order._id },
-          {
-            $set: {
-              status: isFullRefund ? 'refunded' : 'partially_refunded',
-              refundedAt: new Date(),
-              refundedAmountPaise: amountRefunded,
-            },
+        // Each refund id is counted once, whatever order the events arrive in;
+        // amount_refunded is used only when the refund entity has no amount.
+        const cumulative = Number(paymentEntity?.amount_refunded ?? 0);
+        const entityAmount = Number(refundEntity?.amount ?? 0);
+        const amountPaise =
+          Number.isFinite(entityAmount) && entityAmount > 0
+            ? entityAmount
+            : Math.max((Number.isFinite(cumulative) ? cumulative : 0) - (order.refundedAmountPaise ?? 0), 0);
+        if (amountPaise <= 0) return 'ignored';
+        const record = {
+          refundId: typeof refundEntity?.id === 'string' ? refundEntity.id : `webhook:${providerPaymentId}:${cumulative}`,
+          amountPaise,
+          source: 'webhook' as const,
+        };
+
+        if (eventType === 'refund.created') {
+          // Not final yet (QA-BL-119): reserve the amount, change nothing else.
+          if (refundEntity?.status === 'processed') {
+            const done = await billingAdminService.finalizeRefund(String(order._id), record);
+            return done ? 'processed' : 'ignored';
           }
-        );
-        return 'processed';
+          const pending = await billingAdminService.recordPendingRefund(String(order._id), record);
+          return pending ? 'processed' : 'ignored';
+        }
+        if (eventType === 'refund.failed') {
+          await billingAdminService.markRefundFailed(String(order._id), record);
+          return 'processed';
+        }
+        // refund.processed — final: totals, status and purchased credits (QA-BL-072).
+        // The total is the sum of this order's processed refunds, never the
+        // payment's amount_refunded, which may include refunds still pending.
+        const applied = await billingAdminService.finalizeRefund(String(order._id), record);
+        return applied ? 'processed' : 'ignored';
       }
 
       default:

@@ -11,6 +11,8 @@ interface GrantFields {
   planCode?: string;
   amount?: number;
   idempotencyKey: string;
+  /** QA-BL-435: mandatory 5-300 character reason, recorded on the ledger row and in the audit trail. */
+  reason: string;
 }
 
 interface LedgerRow {
@@ -99,6 +101,11 @@ export class InstituteInterviewCreditService {
     if (!fields.idempotencyKey) {
       throw new ApiError(400, 'idempotencyKey is required');
     }
+    // QA-BL-435 (QA-6C approved policy): every credit grant carries a reason (same rule as the admin adjust route).
+    const reason = typeof fields.reason === 'string' ? fields.reason.trim() : '';
+    if (reason.length < 5 || reason.length > 300) {
+      throw new ApiError(400, 'reason must be 5-300 characters');
+    }
 
     const organization = await this.getOrganizationById(organizationId);
     this.assertIsInstitute(organization);
@@ -133,8 +140,8 @@ export class InstituteInterviewCreditService {
       referenceType: hasPlanCode ? 'plan' : 'admin',
       referenceId: hasPlanCode ? referenceId : grantedByMembershipId,
       idempotencyKey: fields.idempotencyKey,
-      description,
-      metadata: hasPlanCode ? { planCode: fields.planCode, grantedByMembershipId } : { grantedByMembershipId },
+      description: `${description}: ${reason}`,
+      metadata: hasPlanCode ? { planCode: fields.planCode, grantedByMembershipId, reason } : { grantedByMembershipId, reason },
     });
 
     return this.toLedgerRow(transaction);

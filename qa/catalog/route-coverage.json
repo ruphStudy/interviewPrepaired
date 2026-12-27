@@ -1,0 +1,6707 @@
+{
+  "total": {
+    "routes": 470,
+    "requested": 470,
+    "succeeded": 470
+  },
+  "mutations": {
+    "routes": 232,
+    "requested": 232,
+    "succeeded": 232
+  },
+  "reads": {
+    "routes": 238,
+    "requested": 238,
+    "succeeded": 238
+  },
+  "unmatchedRequests": 22,
+  "byArea": {
+    "/health": {
+      "routes": 1,
+      "requested": 1,
+      "succeeded": 1
+    },
+    "/live": {
+      "routes": 1,
+      "requested": 1,
+      "succeeded": 1
+    },
+    "/ready": {
+      "routes": 1,
+      "requested": 1,
+      "succeeded": 1
+    },
+    "admin": {
+      "routes": 50,
+      "requested": 50,
+      "succeeded": 50
+    },
+    "auth": {
+      "routes": 12,
+      "requested": 12,
+      "succeeded": 12
+    },
+    "billing": {
+      "routes": 10,
+      "requested": 10,
+      "succeeded": 10
+    },
+    "candidate-portal": {
+      "routes": 4,
+      "requested": 4,
+      "succeeded": 4
+    },
+    "dev-storage": {
+      "routes": 1,
+      "requested": 1,
+      "succeeded": 1
+    },
+    "interview": {
+      "routes": 11,
+      "requested": 11,
+      "succeeded": 11
+    },
+    "organization-invitations": {
+      "routes": 3,
+      "requested": 3,
+      "succeeded": 3
+    },
+    "organizations": {
+      "routes": 5,
+      "requested": 5,
+      "succeeded": 5
+    },
+    "organizations/applications": {
+      "routes": 65,
+      "requested": 65,
+      "succeeded": 65
+    },
+    "organizations/batches": {
+      "routes": 6,
+      "requested": 6,
+      "succeeded": 6
+    },
+    "organizations/billing": {
+      "routes": 13,
+      "requested": 13,
+      "succeeded": 13
+    },
+    "organizations/branches": {
+      "routes": 5,
+      "requested": 5,
+      "succeeded": 5
+    },
+    "organizations/candidates": {
+      "routes": 24,
+      "requested": 24,
+      "succeeded": 24
+    },
+    "organizations/coding-questions": {
+      "routes": 10,
+      "requested": 10,
+      "succeeded": 10
+    },
+    "organizations/collaboration": {
+      "routes": 4,
+      "requested": 4,
+      "succeeded": 4
+    },
+    "organizations/company-profile": {
+      "routes": 2,
+      "requested": 2,
+      "succeeded": 2
+    },
+    "organizations/courses": {
+      "routes": 5,
+      "requested": 5,
+      "succeeded": 5
+    },
+    "organizations/dashboard": {
+      "routes": 1,
+      "requested": 1,
+      "succeeded": 1
+    },
+    "organizations/employer-people": {
+      "routes": 3,
+      "requested": 3,
+      "succeeded": 3
+    },
+    "organizations/institute-overview": {
+      "routes": 1,
+      "requested": 1,
+      "succeeded": 1
+    },
+    "organizations/institute-profile": {
+      "routes": 2,
+      "requested": 2,
+      "succeeded": 2
+    },
+    "organizations/integrations": {
+      "routes": 11,
+      "requested": 11,
+      "succeeded": 11
+    },
+    "organizations/interview-assignments": {
+      "routes": 5,
+      "requested": 5,
+      "succeeded": 5
+    },
+    "organizations/interview-credits": {
+      "routes": 3,
+      "requested": 3,
+      "succeeded": 3
+    },
+    "organizations/interview-templates": {
+      "routes": 5,
+      "requested": 5,
+      "succeeded": 5
+    },
+    "organizations/interviews": {
+      "routes": 54,
+      "requested": 54,
+      "succeeded": 54
+    },
+    "organizations/invitations": {
+      "routes": 3,
+      "requested": 3,
+      "succeeded": 3
+    },
+    "organizations/jobs": {
+      "routes": 36,
+      "requested": 36,
+      "succeeded": 36
+    },
+    "organizations/knowledge-bases": {
+      "routes": 14,
+      "requested": 14,
+      "succeeded": 14
+    },
+    "organizations/knowledge-retrieval": {
+      "routes": 1,
+      "requested": 1,
+      "succeeded": 1
+    },
+    "organizations/members": {
+      "routes": 4,
+      "requested": 4,
+      "succeeded": 4
+    },
+    "organizations/outcome-quality-analytics": {
+      "routes": 2,
+      "requested": 2,
+      "succeeded": 2
+    },
+    "organizations/people": {
+      "routes": 3,
+      "requested": 3,
+      "succeeded": 3
+    },
+    "organizations/question-sets": {
+      "routes": 5,
+      "requested": 5,
+      "succeeded": 5
+    },
+    "organizations/recruiters": {
+      "routes": 3,
+      "requested": 3,
+      "succeeded": 3
+    },
+    "organizations/settings": {
+      "routes": 2,
+      "requested": 2,
+      "succeeded": 2
+    },
+    "organizations/students": {
+      "routes": 10,
+      "requested": 10,
+      "succeeded": 10
+    },
+    "organizations/talent": {
+      "routes": 2,
+      "requested": 2,
+      "succeeded": 2
+    },
+    "organizations/talent-intelligence": {
+      "routes": 1,
+      "requested": 1,
+      "succeeded": 1
+    },
+    "organizations/trainer-batches": {
+      "routes": 3,
+      "requested": 3,
+      "succeeded": 3
+    },
+    "organizations/trainer-dashboard": {
+      "routes": 1,
+      "requested": 1,
+      "succeeded": 1
+    },
+    "organizations/trainer-students": {
+      "routes": 2,
+      "requested": 2,
+      "succeeded": 2
+    },
+    "organizations/trainers": {
+      "routes": 8,
+      "requested": 8,
+      "succeeded": 8
+    },
+    "privacy": {
+      "routes": 6,
+      "requested": 6,
+      "succeeded": 6
+    },
+    "public": {
+      "routes": 20,
+      "requested": 20,
+      "succeeded": 20
+    },
+    "question-sets": {
+      "routes": 5,
+      "requested": 5,
+      "succeeded": 5
+    },
+    "student-portal": {
+      "routes": 8,
+      "requested": 8,
+      "succeeded": 8
+    },
+    "subscription": {
+      "routes": 7,
+      "requested": 7,
+      "succeeded": 7
+    },
+    "users": {
+      "routes": 5,
+      "requested": 5,
+      "succeeded": 5
+    },
+    "webhooks": {
+      "routes": 1,
+      "requested": 1,
+      "succeeded": 1
+    }
+  },
+  "routes": [
+    {
+      "route": "GET /api/v1/admin/analytics",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 20,
+      "ok": 4,
+      "statuses": {
+        "200": 4,
+        "401": 1,
+        "403": 15
+      }
+    },
+    {
+      "route": "GET /api/v1/admin/conversation-analytics/event-counts",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 21,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 2,
+        "401": 1,
+        "403": 15
+      }
+    },
+    {
+      "route": "GET /api/v1/admin/conversation-analytics/interviews/:interviewId",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 20,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 1,
+        "401": 1,
+        "403": 15
+      }
+    },
+    {
+      "route": "GET /api/v1/admin/dashboard",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 32,
+      "ok": 7,
+      "statuses": {
+        "200": 7,
+        "401": 4,
+        "403": 21
+      }
+    },
+    {
+      "route": "GET /api/v1/admin/email-deliveries",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 22,
+      "ok": 5,
+      "statuses": {
+        "200": 5,
+        "400": 1,
+        "401": 1,
+        "403": 15
+      }
+    },
+    {
+      "route": "GET /api/v1/admin/email-deliveries/:deliveryId",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 22,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 1,
+        "401": 1,
+        "403": 15,
+        "404": 2
+      }
+    },
+    {
+      "route": "GET /api/v1/admin/interviews",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 25,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "400": 3,
+        "401": 1,
+        "403": 15
+      }
+    },
+    {
+      "route": "DELETE /api/v1/admin/interviews/:id",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 15,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 1,
+        "401": 2,
+        "403": 10,
+        "404": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/admin/operational-jobs",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 22,
+      "ok": 4,
+      "statuses": {
+        "200": 4,
+        "400": 2,
+        "401": 1,
+        "403": 15
+      }
+    },
+    {
+      "route": "GET /api/v1/admin/operational-jobs/:jobId",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 19,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "401": 1,
+        "403": 15,
+        "404": 2
+      }
+    },
+    {
+      "route": "POST /api/v1/admin/operational-jobs/:jobId/retry",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 18,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 3,
+        "401": 2,
+        "403": 10,
+        "404": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/admin/ops/diagnostics",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 18,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "401": 1,
+        "403": 15
+      }
+    },
+    {
+      "route": "GET /api/v1/admin/organizations",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 28,
+      "ok": 7,
+      "statuses": {
+        "200": 7,
+        "400": 2,
+        "401": 2,
+        "403": 17
+      }
+    },
+    {
+      "route": "POST /api/v1/admin/organizations",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 38,
+      "ok": 12,
+      "statuses": {
+        "201": 12,
+        "400": 9,
+        "401": 2,
+        "403": 10,
+        "409": 4,
+        "500": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/admin/organizations/:organizationId",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 21,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 1,
+        "401": 1,
+        "403": 15,
+        "404": 2
+      }
+    },
+    {
+      "route": "POST /api/v1/admin/organizations/:organizationId/change-owner",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 20,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 2,
+        "401": 2,
+        "403": 10,
+        "404": 1,
+        "409": 2
+      }
+    },
+    {
+      "route": "GET /api/v1/admin/organizations/:organizationId/contracts",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 20,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 1,
+        "401": 1,
+        "403": 15
+      }
+    },
+    {
+      "route": "POST /api/v1/admin/organizations/:organizationId/contracts",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 30,
+      "ok": 13,
+      "statuses": {
+        "201": 13,
+        "400": 5,
+        "401": 2,
+        "403": 10
+      }
+    },
+    {
+      "route": "GET /api/v1/admin/organizations/:organizationId/contracts/:contractId",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 20,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 1,
+        "401": 1,
+        "403": 15,
+        "404": 2
+      }
+    },
+    {
+      "route": "POST /api/v1/admin/organizations/:organizationId/contracts/:contractId/activate",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 31,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "401": 2,
+        "403": 10,
+        "404": 1,
+        "409": 11,
+        "503": 1
+      }
+    },
+    {
+      "route": "POST /api/v1/admin/organizations/:organizationId/contracts/:contractId/cancel",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 14,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "401": 2,
+        "403": 10
+      }
+    },
+    {
+      "route": "POST /api/v1/admin/organizations/:organizationId/contracts/:contractId/expire",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 15,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "401": 2,
+        "403": 10,
+        "404": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/admin/organizations/:organizationId/interview-credits",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 20,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "401": 1,
+        "403": 16,
+        "404": 2
+      }
+    },
+    {
+      "route": "POST /api/v1/admin/organizations/:organizationId/interview-credits/adjust",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 37,
+      "ok": 8,
+      "statuses": {
+        "200": 8,
+        "400": 8,
+        "401": 2,
+        "402": 1,
+        "403": 12,
+        "404": 1,
+        "409": 3,
+        "500": 2
+      }
+    },
+    {
+      "route": "GET /api/v1/admin/organizations/:organizationId/manual-payments",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 18,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "401": 1,
+        "403": 15
+      }
+    },
+    {
+      "route": "POST /api/v1/admin/organizations/:organizationId/manual-payments",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 19,
+      "ok": 2,
+      "statuses": {
+        "201": 2,
+        "400": 5,
+        "401": 2,
+        "403": 10
+      }
+    },
+    {
+      "route": "POST /api/v1/admin/organizations/:organizationId/owner-invitation/resend",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 15,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "401": 2,
+        "403": 10,
+        "404": 1,
+        "409": 1
+      }
+    },
+    {
+      "route": "POST /api/v1/admin/organizations/:organizationId/owner-invitation/revoke",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 15,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "401": 2,
+        "403": 10,
+        "404": 1
+      }
+    },
+    {
+      "route": "POST /api/v1/admin/organizations/:organizationId/reactivate",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 16,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "401": 2,
+        "403": 10,
+        "409": 1
+      }
+    },
+    {
+      "route": "POST /api/v1/admin/organizations/:organizationId/suspend",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 18,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "401": 2,
+        "403": 11,
+        "404": 1,
+        "409": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/admin/payment-orders",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 23,
+      "ok": 5,
+      "statuses": {
+        "200": 5,
+        "400": 2,
+        "401": 1,
+        "403": 15
+      }
+    },
+    {
+      "route": "GET /api/v1/admin/payment-orders/:orderId",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 20,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 1,
+        "401": 1,
+        "403": 15,
+        "404": 2
+      }
+    },
+    {
+      "route": "GET /api/v1/admin/payment-orders/:orderId/reconcile",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 21,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "401": 1,
+        "403": 15,
+        "404": 1,
+        "503": 1
+      }
+    },
+    {
+      "route": "POST /api/v1/admin/payment-orders/:orderId/refund",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 42,
+      "ok": 13,
+      "statuses": {
+        "200": 13,
+        "400": 9,
+        "401": 2,
+        "403": 10,
+        "404": 1,
+        "409": 2,
+        "502": 4,
+        "503": 1
+      }
+    },
+    {
+      "route": "POST /api/v1/admin/payment-orders/:orderId/refund-credit-review/resolve",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 39,
+      "ok": 10,
+      "statuses": {
+        "200": 10,
+        "400": 8,
+        "401": 2,
+        "403": 11,
+        "404": 1,
+        "409": 7
+      }
+    },
+    {
+      "route": "GET /api/v1/admin/payment-orders/refund-credit-reviews",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 23,
+      "ok": 5,
+      "statuses": {
+        "200": 5,
+        "400": 1,
+        "401": 1,
+        "403": 16
+      }
+    },
+    {
+      "route": "GET /api/v1/admin/privacy-audit",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 21,
+      "ok": 4,
+      "statuses": {
+        "200": 4,
+        "400": 1,
+        "401": 1,
+        "403": 15
+      }
+    },
+    {
+      "route": "GET /api/v1/admin/storage/orphan-scan",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 18,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "401": 1,
+        "403": 15
+      }
+    },
+    {
+      "route": "GET /api/v1/admin/usage",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 20,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 1,
+        "401": 1,
+        "403": 15
+      }
+    },
+    {
+      "route": "GET /api/v1/admin/usage/interview/:interviewId",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 23,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 1,
+        "401": 1,
+        "403": 16,
+        "404": 2
+      }
+    },
+    {
+      "route": "GET /api/v1/admin/usage/user/:userId",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 23,
+      "ok": 5,
+      "statuses": {
+        "200": 5,
+        "400": 2,
+        "401": 1,
+        "403": 15
+      }
+    },
+    {
+      "route": "GET /api/v1/admin/users",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 42,
+      "ok": 15,
+      "statuses": {
+        "200": 15,
+        "400": 5,
+        "401": 5,
+        "403": 17
+      }
+    },
+    {
+      "route": "DELETE /api/v1/admin/users/:id",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 25,
+      "ok": 9,
+      "statuses": {
+        "202": 9,
+        "400": 3,
+        "401": 2,
+        "403": 10,
+        "404": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/admin/users/:id",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 21,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 1,
+        "401": 1,
+        "403": 15,
+        "404": 2
+      }
+    },
+    {
+      "route": "PUT /api/v1/admin/users/:id",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 38,
+      "ok": 13,
+      "statuses": {
+        "200": 13,
+        "400": 11,
+        "401": 2,
+        "403": 10,
+        "404": 1,
+        "409": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/admin/users/:userId/credits",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 24,
+      "ok": 4,
+      "statuses": {
+        "200": 4,
+        "400": 2,
+        "401": 1,
+        "403": 15,
+        "404": 2
+      }
+    },
+    {
+      "route": "POST /api/v1/admin/users/:userId/credits/adjust",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 36,
+      "ok": 14,
+      "statuses": {
+        "200": 14,
+        "400": 9,
+        "401": 2,
+        "403": 10,
+        "404": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/admin/users/:userId/subscription",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 22,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 1,
+        "401": 1,
+        "403": 15,
+        "404": 2
+      }
+    },
+    {
+      "route": "POST /api/v1/admin/users/:userId/subscription/cancel",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 18,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 2,
+        "401": 2,
+        "403": 10,
+        "404": 1
+      }
+    },
+    {
+      "route": "POST /api/v1/admin/users/:userId/subscription/plan",
+      "area": "admin",
+      "guards": "auth + role:admin",
+      "requests": 18,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 3,
+        "401": 2,
+        "403": 10,
+        "404": 1
+      }
+    },
+    {
+      "route": "POST /api/v1/auth/forgot-password",
+      "area": "auth",
+      "guards": "public",
+      "requests": 32,
+      "ok": 28,
+      "statuses": {
+        "200": 28,
+        "429": 4
+      }
+    },
+    {
+      "route": "POST /api/v1/auth/login",
+      "area": "auth",
+      "guards": "public",
+      "requests": 81,
+      "ok": 16,
+      "statuses": {
+        "200": 16,
+        "400": 3,
+        "401": 59,
+        "429": 3
+      }
+    },
+    {
+      "route": "POST /api/v1/auth/logout",
+      "area": "auth",
+      "guards": "auth",
+      "requests": 3,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "401": 1
+      }
+    },
+    {
+      "route": "POST /api/v1/auth/logout-all",
+      "area": "auth",
+      "guards": "auth",
+      "requests": 3,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "401": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/auth/me",
+      "area": "auth",
+      "guards": "auth",
+      "requests": 67,
+      "ok": 35,
+      "statuses": {
+        "200": 35,
+        "401": 32
+      }
+    },
+    {
+      "route": "PUT /api/v1/auth/password",
+      "area": "auth",
+      "guards": "auth",
+      "requests": 6,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 1,
+        "401": 2
+      }
+    },
+    {
+      "route": "PUT /api/v1/auth/profile",
+      "area": "auth",
+      "guards": "auth",
+      "requests": 20,
+      "ok": 9,
+      "statuses": {
+        "200": 9,
+        "400": 7,
+        "401": 1,
+        "409": 3
+      }
+    },
+    {
+      "route": "POST /api/v1/auth/register",
+      "area": "auth",
+      "guards": "public",
+      "requests": 55,
+      "ok": 31,
+      "statuses": {
+        "201": 31,
+        "400": 20,
+        "409": 2,
+        "429": 2
+      }
+    },
+    {
+      "route": "POST /api/v1/auth/resend-verification",
+      "area": "auth",
+      "guards": "auth",
+      "requests": 15,
+      "ok": 5,
+      "statuses": {
+        "200": 5,
+        "401": 8,
+        "429": 2
+      }
+    },
+    {
+      "route": "PUT /api/v1/auth/reset-password/:token",
+      "area": "auth",
+      "guards": "public",
+      "requests": 23,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "400": 15,
+        "429": 2
+      }
+    },
+    {
+      "route": "POST /api/v1/auth/verify-email-code",
+      "area": "auth",
+      "guards": "auth",
+      "requests": 28,
+      "ok": 7,
+      "statuses": {
+        "200": 7,
+        "400": 6,
+        "401": 12,
+        "429": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/auth/verify-email/:token",
+      "area": "auth",
+      "guards": "public",
+      "requests": 67,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 61,
+        "429": 3
+      }
+    },
+    {
+      "route": "POST /api/v1/billing/checkout/credit-pack",
+      "area": "billing",
+      "guards": "auth + verified-email",
+      "requests": 125,
+      "ok": 108,
+      "statuses": {
+        "200": 108,
+        "400": 10,
+        "401": 2,
+        "403": 2,
+        "409": 1,
+        "503": 2
+      }
+    },
+    {
+      "route": "POST /api/v1/billing/checkout/subscription",
+      "area": "billing",
+      "guards": "auth + verified-email",
+      "requests": 35,
+      "ok": 24,
+      "statuses": {
+        "200": 24,
+        "400": 6,
+        "401": 2,
+        "403": 2,
+        "409": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/billing/credit-packs",
+      "area": "billing",
+      "guards": "public",
+      "requests": 18,
+      "ok": 18,
+      "statuses": {
+        "200": 18
+      }
+    },
+    {
+      "route": "GET /api/v1/billing/orders",
+      "area": "billing",
+      "guards": "auth",
+      "requests": 30,
+      "ok": 22,
+      "statuses": {
+        "200": 22,
+        "400": 6,
+        "401": 2
+      }
+    },
+    {
+      "route": "GET /api/v1/billing/orders/:id",
+      "area": "billing",
+      "guards": "auth",
+      "requests": 22,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 1,
+        "401": 1,
+        "404": 18
+      }
+    },
+    {
+      "route": "GET /api/v1/billing/orders/:id/receipt",
+      "area": "billing",
+      "guards": "auth",
+      "requests": 24,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 2,
+        "401": 2,
+        "404": 18
+      }
+    },
+    {
+      "route": "POST /api/v1/billing/payments/verify",
+      "area": "billing",
+      "guards": "auth",
+      "requests": 119,
+      "ok": 94,
+      "statuses": {
+        "200": 94,
+        "400": 13,
+        "401": 2,
+        "404": 3,
+        "409": 1,
+        "503": 6
+      }
+    },
+    {
+      "route": "POST /api/v1/billing/subscription/downgrade",
+      "area": "billing",
+      "guards": "auth",
+      "requests": 17,
+      "ok": 9,
+      "statuses": {
+        "200": 9,
+        "400": 6,
+        "401": 1,
+        "409": 1
+      }
+    },
+    {
+      "route": "POST /api/v1/billing/subscription/downgrade/cancel",
+      "area": "billing",
+      "guards": "auth",
+      "requests": 5,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "401": 1,
+        "409": 1
+      }
+    },
+    {
+      "route": "POST /api/v1/billing/webhooks/razorpay",
+      "area": "billing",
+      "guards": "public",
+      "requests": 101,
+      "ok": 81,
+      "statuses": {
+        "200": 81,
+        "400": 17,
+        "500": 2,
+        "503": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/candidate-portal/assessments",
+      "area": "candidate-portal",
+      "guards": "auth + verified-email",
+      "requests": 37,
+      "ok": 31,
+      "statuses": {
+        "200": 31,
+        "400": 4,
+        "401": 1,
+        "403": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/candidate-portal/assessments/:invitationId",
+      "area": "candidate-portal",
+      "guards": "auth + verified-email",
+      "requests": 29,
+      "ok": 5,
+      "statuses": {
+        "200": 5,
+        "400": 1,
+        "401": 1,
+        "403": 2,
+        "404": 20
+      }
+    },
+    {
+      "route": "GET /api/v1/candidate-portal/dashboard",
+      "area": "candidate-portal",
+      "guards": "auth + verified-email",
+      "requests": 33,
+      "ok": 28,
+      "statuses": {
+        "200": 28,
+        "401": 2,
+        "403": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/candidate-portal/history",
+      "area": "candidate-portal",
+      "guards": "auth + verified-email",
+      "requests": 23,
+      "ok": 19,
+      "statuses": {
+        "200": 19,
+        "400": 2,
+        "401": 1,
+        "403": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/dev-storage/read",
+      "area": "dev-storage",
+      "guards": "public",
+      "requests": 31,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "403": 27,
+        "404": 2
+      }
+    },
+    {
+      "route": "DELETE /api/v1/interview/:id",
+      "area": "interview",
+      "guards": "auth",
+      "requests": 8,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 1,
+        "401": 1,
+        "403": 1,
+        "404": 3
+      }
+    },
+    {
+      "route": "POST /api/v1/interview/:id/client-telemetry",
+      "area": "interview",
+      "guards": "auth",
+      "requests": 5,
+      "ok": 2,
+      "statuses": {
+        "202": 2,
+        "400": 2,
+        "401": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/interview/:id/session",
+      "area": "interview",
+      "guards": "auth",
+      "requests": 31,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "400": 1,
+        "401": 2,
+        "404": 20,
+        "409": 2
+      }
+    },
+    {
+      "route": "POST /api/v1/interview/:id/warmup-answer",
+      "area": "interview",
+      "guards": "auth",
+      "requests": 10,
+      "ok": 5,
+      "statuses": {
+        "200": 5,
+        "400": 2,
+        "401": 1,
+        "404": 2
+      }
+    },
+    {
+      "route": "POST /api/v1/interview/answer",
+      "area": "interview",
+      "guards": "auth",
+      "requests": 97,
+      "ok": 70,
+      "statuses": {
+        "200": 70,
+        "400": 13,
+        "401": 1,
+        "404": 3,
+        "409": 5,
+        "503": 5
+      }
+    },
+    {
+      "route": "GET /api/v1/interview/history",
+      "area": "interview",
+      "guards": "auth",
+      "requests": 45,
+      "ok": 34,
+      "statuses": {
+        "200": 34,
+        "400": 9,
+        "401": 2
+      }
+    },
+    {
+      "route": "POST /api/v1/interview/parse-question-file",
+      "area": "interview",
+      "guards": "auth",
+      "requests": 30,
+      "ok": 17,
+      "statuses": {
+        "200": 17,
+        "400": 10,
+        "401": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/interview/report/:id",
+      "area": "interview",
+      "guards": "auth",
+      "requests": 61,
+      "ok": 38,
+      "statuses": {
+        "200": 38,
+        "400": 1,
+        "401": 1,
+        "404": 21
+      }
+    },
+    {
+      "route": "GET /api/v1/interview/report/:id/pdf",
+      "area": "interview",
+      "guards": "auth",
+      "requests": 25,
+      "ok": 5,
+      "statuses": {
+        "200": 5,
+        "400": 1,
+        "401": 1,
+        "404": 18
+      }
+    },
+    {
+      "route": "POST /api/v1/interview/start",
+      "area": "interview",
+      "guards": "auth + verified-email",
+      "requests": 145,
+      "ok": 101,
+      "statuses": {
+        "201": 101,
+        "400": 25,
+        "401": 3,
+        "402": 4,
+        "403": 3,
+        "404": 2,
+        "500": 7
+      }
+    },
+    {
+      "route": "GET /api/v1/interview/stats",
+      "area": "interview",
+      "guards": "auth",
+      "requests": 27,
+      "ok": 21,
+      "statuses": {
+        "200": 21,
+        "400": 4,
+        "401": 2
+      }
+    },
+    {
+      "route": "GET /api/v1/organization-invitations/:token",
+      "area": "organization-invitations",
+      "guards": "public",
+      "requests": 40,
+      "ok": 10,
+      "statuses": {
+        "200": 10,
+        "400": 3,
+        "404": 25,
+        "409": 1,
+        "410": 1
+      }
+    },
+    {
+      "route": "POST /api/v1/organization-invitations/:token/accept",
+      "area": "organization-invitations",
+      "guards": "auth + verified-email",
+      "requests": 23,
+      "ok": 10,
+      "statuses": {
+        "200": 10,
+        "401": 2,
+        "403": 6,
+        "404": 1,
+        "409": 3,
+        "410": 1
+      }
+    },
+    {
+      "route": "POST /api/v1/organization-invitations/:token/activate",
+      "area": "organization-invitations",
+      "guards": "public",
+      "requests": 24,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "400": 3,
+        "404": 11,
+        "409": 1,
+        "410": 1,
+        "429": 2
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations",
+      "area": "organizations",
+      "guards": "auth",
+      "requests": 26,
+      "ok": 21,
+      "statuses": {
+        "200": 21,
+        "400": 4,
+        "401": 1
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations",
+      "area": "organizations",
+      "guards": "auth + verified-email",
+      "requests": 28,
+      "ok": 11,
+      "statuses": {
+        "201": 11,
+        "400": 11,
+        "401": 2,
+        "403": 4
+      }
+    },
+    {
+      "route": "DELETE /api/v1/organizations/:id",
+      "area": "organizations",
+      "guards": "auth",
+      "requests": 8,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 1,
+        "401": 1,
+        "404": 4
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:id",
+      "area": "organizations",
+      "guards": "auth + org:organization:view",
+      "requests": 43,
+      "ok": 29,
+      "statuses": {
+        "200": 29,
+        "400": 1,
+        "401": 1,
+        "403": 11,
+        "404": 1
+      }
+    },
+    {
+      "route": "PUT /api/v1/organizations/:id",
+      "area": "organizations",
+      "guards": "auth + org:organization:update",
+      "requests": 42,
+      "ok": 11,
+      "statuses": {
+        "200": 11,
+        "400": 9,
+        "401": 1,
+        "403": 14,
+        "409": 7
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/applications",
+      "area": "organizations/applications",
+      "guards": "auth + org:candidates:view",
+      "requests": 56,
+      "ok": 30,
+      "statuses": {
+        "200": 30,
+        "400": 13,
+        "401": 2,
+        "403": 11
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/applications",
+      "area": "organizations/applications",
+      "guards": "auth + org:interviews:manage",
+      "requests": 184,
+      "ok": 147,
+      "statuses": {
+        "201": 147,
+        "400": 17,
+        "401": 1,
+        "403": 7,
+        "404": 2,
+        "409": 10
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/applications/:applicationId",
+      "area": "organizations/applications",
+      "guards": "auth + org:candidates:view",
+      "requests": 38,
+      "ok": 10,
+      "statuses": {
+        "200": 10,
+        "400": 5,
+        "401": 1,
+        "403": 11,
+        "404": 11
+      }
+    },
+    {
+      "route": "PUT /api/v1/organizations/:organizationId/applications/:applicationId",
+      "area": "organizations/applications",
+      "guards": "auth + org:interviews:manage",
+      "requests": 29,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 15,
+        "401": 1,
+        "403": 7,
+        "404": 1,
+        "409": 4
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/applications/:applicationId/collaborators",
+      "area": "organizations/applications",
+      "guards": "auth + org:candidates:view",
+      "requests": 27,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "400": 4,
+        "401": 1,
+        "403": 8,
+        "404": 8
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/applications/:applicationId/collaborators",
+      "area": "organizations/applications",
+      "guards": "auth + org:interviews:manage",
+      "requests": 27,
+      "ok": 4,
+      "statuses": {
+        "200": 4,
+        "400": 11,
+        "401": 1,
+        "403": 7,
+        "404": 1,
+        "409": 3
+      }
+    },
+    {
+      "route": "PUT /api/v1/organizations/:organizationId/applications/:applicationId/collaborators",
+      "area": "organizations/applications",
+      "guards": "auth + org:interviews:manage",
+      "requests": 22,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 10,
+        "401": 1,
+        "403": 6,
+        "409": 3
+      }
+    },
+    {
+      "route": "DELETE /api/v1/organizations/:organizationId/applications/:applicationId/collaborators/:membershipId",
+      "area": "organizations/applications",
+      "guards": "auth + org:interviews:manage",
+      "requests": 12,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "401": 1,
+        "403": 6,
+        "404": 1,
+        "409": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/applications/:applicationId/communications",
+      "area": "organizations/applications",
+      "guards": "auth + org:candidates:view",
+      "requests": 29,
+      "ok": 7,
+      "statuses": {
+        "200": 7,
+        "400": 5,
+        "401": 1,
+        "403": 8,
+        "404": 8
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/applications/:applicationId/communications",
+      "area": "organizations/applications",
+      "guards": "auth + org:interviews:manage",
+      "requests": 26,
+      "ok": 2,
+      "statuses": {
+        "201": 2,
+        "400": 13,
+        "401": 1,
+        "403": 7,
+        "409": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/applications/:applicationId/decisions",
+      "area": "organizations/applications",
+      "guards": "auth + org:candidates:view",
+      "requests": 26,
+      "ok": 5,
+      "statuses": {
+        "200": 5,
+        "400": 4,
+        "401": 1,
+        "403": 8,
+        "404": 8
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/applications/:applicationId/decisions",
+      "area": "organizations/applications",
+      "guards": "auth + org:interviews:manage",
+      "requests": 26,
+      "ok": 2,
+      "statuses": {
+        "201": 2,
+        "400": 12,
+        "401": 1,
+        "403": 7,
+        "404": 1,
+        "409": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/applications/:applicationId/hiring-outcome",
+      "area": "organizations/applications",
+      "guards": "auth + org:candidates:view",
+      "requests": 26,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "400": 4,
+        "401": 1,
+        "403": 8,
+        "404": 7
+      }
+    },
+    {
+      "route": "PUT /api/v1/organizations/:organizationId/applications/:applicationId/hiring-outcome",
+      "area": "organizations/applications",
+      "guards": "auth + org:interviews:manage",
+      "requests": 15,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 3,
+        "401": 1,
+        "403": 7,
+        "409": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/applications/:applicationId/interview-blueprint",
+      "area": "organizations/applications",
+      "guards": "auth + org:candidates:view",
+      "requests": 28,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "400": 4,
+        "401": 1,
+        "403": 9,
+        "404": 8
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/applications/:applicationId/interview-blueprint",
+      "area": "organizations/applications",
+      "guards": "auth + org:interviews:manage",
+      "requests": 117,
+      "ok": 101,
+      "statuses": {
+        "200": 101,
+        "400": 1,
+        "401": 1,
+        "403": 7,
+        "404": 1,
+        "409": 4,
+        "502": 2
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/applications/:applicationId/interview-blueprint/rubric",
+      "area": "organizations/applications",
+      "guards": "auth + org:candidates:view",
+      "requests": 28,
+      "ok": 7,
+      "statuses": {
+        "200": 7,
+        "400": 4,
+        "401": 1,
+        "403": 9,
+        "404": 7
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/applications/:applicationId/interview-blueprint/rubric",
+      "area": "organizations/applications",
+      "guards": "auth + org:interviews:manage",
+      "requests": 107,
+      "ok": 95,
+      "statuses": {
+        "200": 95,
+        "401": 1,
+        "403": 7,
+        "409": 4
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/applications/:applicationId/interview-blueprints",
+      "area": "organizations/applications",
+      "guards": "auth + org:candidates:view",
+      "requests": 27,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "400": 4,
+        "401": 1,
+        "403": 9,
+        "404": 7
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/applications/:applicationId/interview-blueprints/:blueprintId/rubric",
+      "area": "organizations/applications",
+      "guards": "auth + org:candidates:view",
+      "requests": 26,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 4,
+        "401": 1,
+        "403": 8,
+        "404": 12
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/applications/:applicationId/interview-invitation",
+      "area": "organizations/applications",
+      "guards": "auth + org:candidates:view",
+      "requests": 34,
+      "ok": 10,
+      "statuses": {
+        "200": 10,
+        "400": 4,
+        "401": 1,
+        "403": 10,
+        "404": 9
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/applications/:applicationId/interview-invitation",
+      "area": "organizations/applications",
+      "guards": "auth + org:interviews:manage",
+      "requests": 129,
+      "ok": 97,
+      "statuses": {
+        "201": 97,
+        "400": 12,
+        "401": 1,
+        "403": 8,
+        "409": 11
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/applications/:applicationId/interview-invitation/regenerate",
+      "area": "organizations/applications",
+      "guards": "auth + org:interviews:manage",
+      "requests": 22,
+      "ok": 4,
+      "statuses": {
+        "200": 4,
+        "401": 1,
+        "403": 7,
+        "404": 1,
+        "409": 9
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/applications/:applicationId/interview-invitation/retry-email",
+      "area": "organizations/applications",
+      "guards": "auth + org:interviews:manage",
+      "requests": 14,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "401": 1,
+        "403": 7,
+        "404": 1,
+        "409": 4
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/applications/:applicationId/interview-invitation/revoke",
+      "area": "organizations/applications",
+      "guards": "auth + org:interviews:manage",
+      "requests": 27,
+      "ok": 10,
+      "statuses": {
+        "200": 10,
+        "401": 1,
+        "403": 8,
+        "404": 2,
+        "409": 6
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/applications/:applicationId/interview-session",
+      "area": "organizations/applications",
+      "guards": "auth + org:candidates:view",
+      "requests": 29,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "400": 4,
+        "401": 1,
+        "403": 9,
+        "404": 9
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/applications/:applicationId/interview-session/answers",
+      "area": "organizations/applications",
+      "guards": "auth + org:candidates:view",
+      "requests": 29,
+      "ok": 7,
+      "statuses": {
+        "200": 7,
+        "400": 4,
+        "401": 1,
+        "403": 9,
+        "404": 8
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/applications/:applicationId/interview-session/evaluate",
+      "area": "organizations/applications",
+      "guards": "auth + org:interviews:manage",
+      "requests": 38,
+      "ok": 22,
+      "statuses": {
+        "200": 22,
+        "401": 1,
+        "403": 7,
+        "409": 5,
+        "502": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/applications/:applicationId/interview-session/evidence",
+      "area": "organizations/applications",
+      "guards": "auth + org:candidates:view",
+      "requests": 27,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "400": 4,
+        "401": 1,
+        "403": 9,
+        "404": 7
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/applications/:applicationId/interview-session/evidence",
+      "area": "organizations/applications",
+      "guards": "auth + org:interviews:manage",
+      "requests": 30,
+      "ok": 17,
+      "statuses": {
+        "201": 17,
+        "401": 1,
+        "403": 7,
+        "409": 5
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/applications/:applicationId/interview-session/finalization",
+      "area": "organizations/applications",
+      "guards": "auth + org:candidates:view",
+      "requests": 28,
+      "ok": 7,
+      "statuses": {
+        "200": 7,
+        "400": 4,
+        "401": 1,
+        "403": 9,
+        "404": 7
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/applications/:applicationId/interview-session/finalization",
+      "area": "organizations/applications",
+      "guards": "auth + org:interviews:manage",
+      "requests": 17,
+      "ok": 3,
+      "statuses": {
+        "201": 3,
+        "401": 1,
+        "403": 7,
+        "404": 1,
+        "409": 5
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/applications/:applicationId/interview-session/follow-up-plan",
+      "area": "organizations/applications",
+      "guards": "auth + org:candidates:view",
+      "requests": 26,
+      "ok": 5,
+      "statuses": {
+        "200": 5,
+        "400": 4,
+        "401": 1,
+        "403": 9,
+        "404": 7
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/applications/:applicationId/interview-session/follow-up-plan",
+      "area": "organizations/applications",
+      "guards": "auth + org:interviews:manage",
+      "requests": 30,
+      "ok": 15,
+      "statuses": {
+        "201": 15,
+        "401": 1,
+        "403": 7,
+        "409": 6,
+        "502": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/applications/:applicationId/interview-session/questions",
+      "area": "organizations/applications",
+      "guards": "auth + org:candidates:view",
+      "requests": 27,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "400": 4,
+        "401": 1,
+        "403": 9,
+        "404": 7
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/applications/:applicationId/interview-session/report",
+      "area": "organizations/applications",
+      "guards": "auth + org:candidates:view",
+      "requests": 29,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "400": 4,
+        "401": 1,
+        "403": 10,
+        "404": 8
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/applications/:applicationId/interview-session/report",
+      "area": "organizations/applications",
+      "guards": "auth + org:interviews:manage",
+      "requests": 31,
+      "ok": 15,
+      "statuses": {
+        "201": 15,
+        "401": 1,
+        "403": 7,
+        "409": 7,
+        "502": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/applications/:applicationId/interview-session/report/export",
+      "area": "organizations/applications",
+      "guards": "auth + org:candidates:view",
+      "requests": 27,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 4,
+        "401": 1,
+        "403": 8,
+        "404": 13
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/applications/:applicationId/interview-session/report/reviews",
+      "area": "organizations/applications",
+      "guards": "auth + org:candidates:view",
+      "requests": 27,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "400": 4,
+        "401": 1,
+        "403": 9,
+        "404": 7
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/applications/:applicationId/interview-session/report/reviews",
+      "area": "organizations/applications",
+      "guards": "auth + org:interviews:manage",
+      "requests": 16,
+      "ok": 4,
+      "statuses": {
+        "200": 4,
+        "400": 1,
+        "401": 1,
+        "403": 7,
+        "409": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/applications/:applicationId/interview-session/result",
+      "area": "organizations/applications",
+      "guards": "auth + org:candidates:view",
+      "requests": 28,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "400": 4,
+        "401": 1,
+        "403": 9,
+        "404": 8
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/applications/:applicationId/interview-session/result",
+      "area": "organizations/applications",
+      "guards": "auth + org:interviews:manage",
+      "requests": 30,
+      "ok": 18,
+      "statuses": {
+        "201": 18,
+        "401": 1,
+        "403": 7,
+        "409": 4
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/applications/:applicationId/notes",
+      "area": "organizations/applications",
+      "guards": "auth + org:candidates:view",
+      "requests": 30,
+      "ok": 8,
+      "statuses": {
+        "200": 8,
+        "400": 4,
+        "401": 1,
+        "403": 8,
+        "404": 9
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/applications/:applicationId/notes",
+      "area": "organizations/applications",
+      "guards": "auth + org:interviews:manage",
+      "requests": 40,
+      "ok": 8,
+      "statuses": {
+        "201": 8,
+        "400": 16,
+        "401": 1,
+        "403": 8,
+        "404": 2,
+        "409": 5
+      }
+    },
+    {
+      "route": "PATCH /api/v1/organizations/:organizationId/applications/:applicationId/pipeline-stage",
+      "area": "organizations/applications",
+      "guards": "auth + org:interviews:manage",
+      "requests": 25,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 12,
+        "401": 1,
+        "403": 7,
+        "409": 4
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/applications/:applicationId/screening",
+      "area": "organizations/applications",
+      "guards": "auth + org:candidates:view",
+      "requests": 30,
+      "ok": 7,
+      "statuses": {
+        "200": 7,
+        "400": 4,
+        "401": 1,
+        "403": 9,
+        "404": 9
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/applications/:applicationId/screening",
+      "area": "organizations/applications",
+      "guards": "auth + org:interviews:manage",
+      "requests": 123,
+      "ok": 104,
+      "statuses": {
+        "200": 104,
+        "400": 1,
+        "401": 1,
+        "403": 8,
+        "404": 1,
+        "409": 6,
+        "502": 2
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/applications/:applicationId/screening/gaps",
+      "area": "organizations/applications",
+      "guards": "auth + org:candidates:view",
+      "requests": 27,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "400": 4,
+        "401": 1,
+        "403": 9,
+        "404": 7
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/applications/:applicationId/screening/gaps",
+      "area": "organizations/applications",
+      "guards": "auth + org:interviews:manage",
+      "requests": 110,
+      "ok": 99,
+      "statuses": {
+        "200": 99,
+        "401": 1,
+        "403": 7,
+        "409": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/applications/:applicationId/screening/score",
+      "area": "organizations/applications",
+      "guards": "auth + org:candidates:view",
+      "requests": 26,
+      "ok": 5,
+      "statuses": {
+        "200": 5,
+        "400": 4,
+        "401": 1,
+        "403": 9,
+        "404": 7
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/applications/:applicationId/screening/score",
+      "area": "organizations/applications",
+      "guards": "auth + org:interviews:manage",
+      "requests": 113,
+      "ok": 101,
+      "statuses": {
+        "200": 101,
+        "401": 1,
+        "403": 7,
+        "409": 4
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/applications/:applicationId/screenings",
+      "area": "organizations/applications",
+      "guards": "auth + org:candidates:view",
+      "requests": 27,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "400": 4,
+        "401": 1,
+        "403": 9,
+        "404": 7
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/applications/:applicationId/screenings/:screeningId/gaps",
+      "area": "organizations/applications",
+      "guards": "auth + org:candidates:view",
+      "requests": 26,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 5,
+        "401": 1,
+        "403": 8,
+        "404": 11
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/applications/:applicationId/screenings/:screeningId/score",
+      "area": "organizations/applications",
+      "guards": "auth + org:candidates:view",
+      "requests": 26,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 4,
+        "401": 1,
+        "403": 8,
+        "404": 12
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/applications/:applicationId/shortlist",
+      "area": "organizations/applications",
+      "guards": "auth + org:candidates:view",
+      "requests": 28,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "400": 4,
+        "401": 1,
+        "403": 9,
+        "404": 8
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/applications/:applicationId/shortlist",
+      "area": "organizations/applications",
+      "guards": "auth + org:interviews:manage",
+      "requests": 115,
+      "ok": 100,
+      "statuses": {
+        "200": 100,
+        "401": 1,
+        "403": 8,
+        "404": 1,
+        "409": 5
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/applications/:applicationId/skill-graph",
+      "area": "organizations/applications",
+      "guards": "auth + org:candidates:view",
+      "requests": 26,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "400": 4,
+        "401": 1,
+        "403": 8,
+        "404": 7
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/applications/:applicationId/skill-graph/build",
+      "area": "organizations/applications",
+      "guards": "auth + org:interviews:manage",
+      "requests": 13,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "401": 1,
+        "403": 6,
+        "409": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/applications/:applicationId/skill-intelligence",
+      "area": "organizations/applications",
+      "guards": "auth + org:candidates:view",
+      "requests": 25,
+      "ok": 5,
+      "statuses": {
+        "200": 5,
+        "400": 4,
+        "401": 1,
+        "403": 8,
+        "404": 7
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/applications/:applicationId/skill-intelligence/build",
+      "area": "organizations/applications",
+      "guards": "auth + org:interviews:manage",
+      "requests": 13,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "401": 1,
+        "403": 6,
+        "409": 3
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/applications/:applicationId/status",
+      "area": "organizations/applications",
+      "guards": "auth + org:interviews:manage",
+      "requests": 163,
+      "ok": 122,
+      "statuses": {
+        "200": 122,
+        "400": 12,
+        "401": 2,
+        "403": 8,
+        "404": 2,
+        "409": 17
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/applications/:applicationId/timeline",
+      "area": "organizations/applications",
+      "guards": "auth + org:candidates:view",
+      "requests": 32,
+      "ok": 9,
+      "statuses": {
+        "200": 9,
+        "400": 4,
+        "401": 1,
+        "403": 9,
+        "404": 9
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/applications/:applicationId/workflows/evaluate",
+      "area": "organizations/applications",
+      "guards": "auth + org:interviews:manage",
+      "requests": 22,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 11,
+        "401": 1,
+        "403": 6,
+        "409": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/applications/:applicationId/workflows/executions",
+      "area": "organizations/applications",
+      "guards": "auth + org:candidates:view",
+      "requests": 25,
+      "ok": 5,
+      "statuses": {
+        "200": 5,
+        "401": 1,
+        "403": 8,
+        "404": 11
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/applications/interview-invitations/bulk",
+      "area": "organizations/applications",
+      "guards": "auth + org:interviews:manage",
+      "requests": 29,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 14,
+        "401": 1,
+        "403": 7,
+        "409": 4
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/batches",
+      "area": "organizations/batches",
+      "guards": "auth + org:organization:view",
+      "requests": 27,
+      "ok": 11,
+      "statuses": {
+        "200": 11,
+        "400": 10,
+        "401": 1,
+        "403": 5
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/batches",
+      "area": "organizations/batches",
+      "guards": "auth + org:organization:update",
+      "requests": 92,
+      "ok": 54,
+      "statuses": {
+        "201": 54,
+        "400": 18,
+        "401": 1,
+        "403": 11,
+        "404": 2,
+        "409": 6
+      }
+    },
+    {
+      "route": "DELETE /api/v1/organizations/:organizationId/batches/:batchId",
+      "area": "organizations/batches",
+      "guards": "auth + org:organization:update",
+      "requests": 20,
+      "ok": 5,
+      "statuses": {
+        "200": 5,
+        "401": 1,
+        "403": 11,
+        "409": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/batches/:batchId",
+      "area": "organizations/batches",
+      "guards": "auth + org:organization:view",
+      "requests": 26,
+      "ok": 5,
+      "statuses": {
+        "200": 5,
+        "400": 8,
+        "401": 1,
+        "403": 6,
+        "404": 6
+      }
+    },
+    {
+      "route": "PUT /api/v1/organizations/:organizationId/batches/:batchId",
+      "area": "organizations/batches",
+      "guards": "auth + org:organization:update",
+      "requests": 35,
+      "ok": 5,
+      "statuses": {
+        "200": 5,
+        "400": 14,
+        "401": 1,
+        "403": 11,
+        "404": 1,
+        "409": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/batches/:batchId/readiness",
+      "area": "organizations/batches",
+      "guards": "auth + org:analytics:view",
+      "requests": 32,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "400": 7,
+        "401": 1,
+        "403": 14,
+        "404": 4
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/billing/checkout/credits",
+      "area": "organizations/billing",
+      "guards": "auth + org:organization:update",
+      "requests": 68,
+      "ok": 31,
+      "statuses": {
+        "200": 31,
+        "400": 17,
+        "401": 1,
+        "403": 11,
+        "409": 6,
+        "503": 2
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/billing/checkout/subscription",
+      "area": "organizations/billing",
+      "guards": "auth + org:organization:update",
+      "requests": 36,
+      "ok": 8,
+      "statuses": {
+        "200": 8,
+        "400": 15,
+        "401": 1,
+        "403": 9,
+        "409": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/billing/contract",
+      "area": "organizations/billing",
+      "guards": "auth + org:organization:view",
+      "requests": 22,
+      "ok": 15,
+      "statuses": {
+        "200": 15,
+        "401": 1,
+        "403": 6
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/billing/orders",
+      "area": "organizations/billing",
+      "guards": "auth + org:organization:view",
+      "requests": 25,
+      "ok": 17,
+      "statuses": {
+        "200": 17,
+        "400": 1,
+        "401": 1,
+        "403": 6
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/billing/orders/:orderId",
+      "area": "organizations/billing",
+      "guards": "auth + org:organization:view",
+      "requests": 23,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 1,
+        "401": 1,
+        "403": 5,
+        "404": 15
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/billing/orders/:orderId/receipt",
+      "area": "organizations/billing",
+      "guards": "auth + org:organization:view",
+      "requests": 23,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 1,
+        "401": 1,
+        "403": 6,
+        "404": 14
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/billing/plans",
+      "area": "organizations/billing",
+      "guards": "auth + org:organization:view",
+      "requests": 22,
+      "ok": 15,
+      "statuses": {
+        "200": 15,
+        "401": 1,
+        "403": 6
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/billing/profile",
+      "area": "organizations/billing",
+      "guards": "auth + org:organization:view",
+      "requests": 21,
+      "ok": 15,
+      "statuses": {
+        "200": 15,
+        "401": 1,
+        "403": 5
+      }
+    },
+    {
+      "route": "PATCH /api/v1/organizations/:organizationId/billing/profile",
+      "area": "organizations/billing",
+      "guards": "auth + org:organization:update",
+      "requests": 28,
+      "ok": 7,
+      "statuses": {
+        "200": 7,
+        "400": 6,
+        "401": 1,
+        "403": 11,
+        "409": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/billing/subscription",
+      "area": "organizations/billing",
+      "guards": "auth + org:organization:view",
+      "requests": 29,
+      "ok": 22,
+      "statuses": {
+        "200": 22,
+        "401": 1,
+        "403": 6
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/billing/subscription/cancel",
+      "area": "organizations/billing",
+      "guards": "auth + org:organization:update",
+      "requests": 20,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 1,
+        "401": 1,
+        "403": 11,
+        "409": 4
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/billing/subscription/downgrade",
+      "area": "organizations/billing",
+      "guards": "auth + org:organization:update",
+      "requests": 32,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 16,
+        "401": 1,
+        "403": 8,
+        "409": 4
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/billing/subscription/downgrade/cancel",
+      "area": "organizations/billing",
+      "guards": "auth + org:organization:update",
+      "requests": 17,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "401": 1,
+        "403": 11,
+        "409": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/branches",
+      "area": "organizations/branches",
+      "guards": "auth + org:organization:view",
+      "requests": 36,
+      "ok": 14,
+      "statuses": {
+        "200": 14,
+        "400": 14,
+        "401": 1,
+        "403": 6,
+        "404": 1
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/branches",
+      "area": "organizations/branches",
+      "guards": "auth + org:organization:update",
+      "requests": 72,
+      "ok": 32,
+      "statuses": {
+        "201": 32,
+        "400": 19,
+        "401": 1,
+        "403": 12,
+        "409": 8
+      }
+    },
+    {
+      "route": "DELETE /api/v1/organizations/:organizationId/branches/:branchId",
+      "area": "organizations/branches",
+      "guards": "auth + org:organization:update",
+      "requests": 24,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "401": 1,
+        "403": 11,
+        "404": 2,
+        "409": 4
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/branches/:branchId",
+      "area": "organizations/branches",
+      "guards": "auth + org:organization:view",
+      "requests": 29,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "400": 9,
+        "401": 1,
+        "403": 6,
+        "404": 7
+      }
+    },
+    {
+      "route": "PUT /api/v1/organizations/:organizationId/branches/:branchId",
+      "area": "organizations/branches",
+      "guards": "auth + org:organization:update",
+      "requests": 35,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 14,
+        "401": 1,
+        "403": 12,
+        "404": 2,
+        "409": 5
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/candidates",
+      "area": "organizations/candidates",
+      "guards": "auth + org:candidates:view",
+      "requests": 54,
+      "ok": 30,
+      "statuses": {
+        "200": 30,
+        "400": 9,
+        "401": 2,
+        "403": 13
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/candidates",
+      "area": "organizations/candidates",
+      "guards": "auth + org:interviews:manage",
+      "requests": 120,
+      "ok": 82,
+      "statuses": {
+        "201": 82,
+        "400": 22,
+        "401": 1,
+        "403": 7,
+        "409": 8
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/candidates/:candidateId",
+      "area": "organizations/candidates",
+      "guards": "auth + org:candidates:view",
+      "requests": 48,
+      "ok": 18,
+      "statuses": {
+        "200": 18,
+        "400": 5,
+        "401": 1,
+        "403": 12,
+        "404": 12
+      }
+    },
+    {
+      "route": "PUT /api/v1/organizations/:organizationId/candidates/:candidateId",
+      "area": "organizations/candidates",
+      "guards": "auth + org:interviews:manage",
+      "requests": 43,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "400": 15,
+        "401": 1,
+        "403": 7,
+        "404": 2,
+        "409": 12
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/candidates/:candidateId/cross-assessment-intelligence",
+      "area": "organizations/candidates",
+      "guards": "auth + org:analytics:view",
+      "requests": 23,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 4,
+        "401": 1,
+        "403": 8,
+        "404": 8
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/candidates/:candidateId/cross-assessment-intelligence/build",
+      "area": "organizations/candidates",
+      "guards": "auth + org:interviews:manage",
+      "requests": 15,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "401": 1,
+        "403": 7,
+        "404": 1,
+        "409": 4
+      }
+    },
+    {
+      "route": "DELETE /api/v1/organizations/:organizationId/candidates/:candidateId/privacy",
+      "area": "organizations/candidates",
+      "guards": "auth + org:interviews:manage",
+      "requests": 40,
+      "ok": 19,
+      "statuses": {
+        "200": 19,
+        "401": 2,
+        "403": 10,
+        "404": 3,
+        "409": 5,
+        "500": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/candidates/:candidateId/resumes",
+      "area": "organizations/candidates",
+      "guards": "auth + org:candidates:view",
+      "requests": 32,
+      "ok": 11,
+      "statuses": {
+        "200": 11,
+        "400": 4,
+        "401": 1,
+        "403": 8,
+        "404": 8
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/candidates/:candidateId/resumes",
+      "area": "organizations/candidates",
+      "guards": "auth + org:interviews:manage",
+      "requests": 46,
+      "ok": 29,
+      "statuses": {
+        "201": 29,
+        "400": 3,
+        "401": 1,
+        "403": 7,
+        "404": 1,
+        "409": 5
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/candidates/:candidateId/resumes/:resumeSourceId",
+      "area": "organizations/candidates",
+      "guards": "auth + org:candidates:view",
+      "requests": 28,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 4,
+        "401": 1,
+        "403": 9,
+        "404": 13
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/candidates/:candidateId/resumes/:resumeSourceId/analysis",
+      "area": "organizations/candidates",
+      "guards": "auth + org:candidates:view",
+      "requests": 26,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 4,
+        "401": 1,
+        "403": 8,
+        "404": 12
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/candidates/:candidateId/resumes/:resumeSourceId/file",
+      "area": "organizations/candidates",
+      "guards": "auth + org:candidates:view",
+      "requests": 30,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 5,
+        "401": 1,
+        "403": 8,
+        "404": 14
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/candidates/:candidateId/resumes/analysis",
+      "area": "organizations/candidates",
+      "guards": "auth + org:candidates:view",
+      "requests": 26,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "400": 4,
+        "401": 1,
+        "403": 8,
+        "404": 7
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/candidates/:candidateId/resumes/analyze",
+      "area": "organizations/candidates",
+      "guards": "auth + org:interviews:manage",
+      "requests": 31,
+      "ok": 14,
+      "statuses": {
+        "200": 14,
+        "401": 1,
+        "403": 7,
+        "404": 1,
+        "409": 6,
+        "422": 1,
+        "502": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/candidates/:candidateId/skill-evolution",
+      "area": "organizations/candidates",
+      "guards": "auth + org:candidates:view",
+      "requests": 27,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "400": 4,
+        "401": 1,
+        "403": 8,
+        "404": 8
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/candidates/:candidateId/skill-evolution/refresh",
+      "area": "organizations/candidates",
+      "guards": "auth + org:interviews:manage",
+      "requests": 19,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "401": 2,
+        "403": 9,
+        "404": 2,
+        "409": 4
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/candidates/:candidateId/skill-memory",
+      "area": "organizations/candidates",
+      "guards": "auth + org:candidates:view",
+      "requests": 26,
+      "ok": 5,
+      "statuses": {
+        "200": 5,
+        "400": 4,
+        "401": 1,
+        "403": 8,
+        "404": 8
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/candidates/:candidateId/skill-memory/refresh",
+      "area": "organizations/candidates",
+      "guards": "auth + org:interviews:manage",
+      "requests": 14,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "401": 1,
+        "403": 7,
+        "404": 1,
+        "409": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/candidates/:candidateId/source-attributions",
+      "area": "organizations/candidates",
+      "guards": "auth + org:candidates:view",
+      "requests": 28,
+      "ok": 7,
+      "statuses": {
+        "200": 7,
+        "400": 4,
+        "401": 1,
+        "403": 8,
+        "404": 8
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/candidates/:candidateId/source-attributions",
+      "area": "organizations/candidates",
+      "guards": "auth + org:interviews:manage",
+      "requests": 29,
+      "ok": 3,
+      "statuses": {
+        "201": 3,
+        "400": 13,
+        "401": 1,
+        "403": 7,
+        "404": 1,
+        "409": 4
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/candidates/:candidateId/source-attributions/:attributionId",
+      "area": "organizations/candidates",
+      "guards": "auth + org:candidates:view",
+      "requests": 26,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 4,
+        "401": 1,
+        "403": 8,
+        "404": 12
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/candidates/:candidateId/status",
+      "area": "organizations/candidates",
+      "guards": "auth + org:interviews:manage",
+      "requests": 35,
+      "ok": 9,
+      "statuses": {
+        "200": 9,
+        "400": 10,
+        "401": 1,
+        "403": 7,
+        "404": 1,
+        "409": 7
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/candidates/:candidateId/talent-profile",
+      "area": "organizations/candidates",
+      "guards": "auth + org:candidates:view",
+      "requests": 29,
+      "ok": 8,
+      "statuses": {
+        "200": 8,
+        "400": 4,
+        "401": 1,
+        "403": 8,
+        "404": 8
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/candidates/:candidateId/talent-profile/build",
+      "area": "organizations/candidates",
+      "guards": "auth + org:interviews:manage",
+      "requests": 28,
+      "ok": 15,
+      "statuses": {
+        "200": 15,
+        "401": 1,
+        "403": 7,
+        "404": 1,
+        "409": 4
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/coding-questions",
+      "area": "organizations/coding-questions",
+      "guards": "auth + org:organization:view",
+      "requests": 24,
+      "ok": 11,
+      "statuses": {
+        "200": 11,
+        "400": 6,
+        "401": 1,
+        "403": 6
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/coding-questions",
+      "area": "organizations/coding-questions",
+      "guards": "auth + org:interviews:manage",
+      "requests": 39,
+      "ok": 5,
+      "statuses": {
+        "201": 5,
+        "400": 20,
+        "401": 1,
+        "403": 7,
+        "404": 2,
+        "409": 4
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/coding-questions/:codingQuestionId",
+      "area": "organizations/coding-questions",
+      "guards": "auth + org:organization:view",
+      "requests": 23,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 6,
+        "401": 1,
+        "403": 5,
+        "404": 10
+      }
+    },
+    {
+      "route": "PATCH /api/v1/organizations/:organizationId/coding-questions/:codingQuestionId",
+      "area": "organizations/coding-questions",
+      "guards": "auth + org:interviews:manage",
+      "requests": 14,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 1,
+        "401": 1,
+        "403": 6,
+        "404": 1,
+        "409": 4
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/coding-questions/:codingQuestionId/archive",
+      "area": "organizations/coding-questions",
+      "guards": "auth + org:interviews:manage",
+      "requests": 14,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "401": 1,
+        "403": 7,
+        "404": 1,
+        "409": 3
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/coding-questions/:codingQuestionId/ready",
+      "area": "organizations/coding-questions",
+      "guards": "auth + org:interviews:manage",
+      "requests": 18,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "401": 1,
+        "403": 6,
+        "404": 1,
+        "409": 8
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/coding-questions/:codingQuestionId/test-cases",
+      "area": "organizations/coding-questions",
+      "guards": "auth + org:organization:view",
+      "requests": 22,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 5,
+        "401": 1,
+        "403": 5,
+        "404": 9
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/coding-questions/:codingQuestionId/test-cases",
+      "area": "organizations/coding-questions",
+      "guards": "auth + org:interviews:manage",
+      "requests": 32,
+      "ok": 6,
+      "statuses": {
+        "201": 6,
+        "400": 14,
+        "401": 1,
+        "403": 6,
+        "404": 1,
+        "409": 4
+      }
+    },
+    {
+      "route": "DELETE /api/v1/organizations/:organizationId/coding-questions/:codingQuestionId/test-cases/:testCaseId",
+      "area": "organizations/coding-questions",
+      "guards": "auth + org:interviews:manage",
+      "requests": 12,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "401": 1,
+        "403": 6,
+        "409": 4
+      }
+    },
+    {
+      "route": "PATCH /api/v1/organizations/:organizationId/coding-questions/:codingQuestionId/test-cases/:testCaseId",
+      "area": "organizations/coding-questions",
+      "guards": "auth + org:interviews:manage",
+      "requests": 14,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 1,
+        "401": 1,
+        "403": 6,
+        "404": 1,
+        "409": 4
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/collaboration/mentions",
+      "area": "organizations/collaboration",
+      "guards": "auth + org:organization:view",
+      "requests": 36,
+      "ok": 19,
+      "statuses": {
+        "200": 19,
+        "400": 10,
+        "401": 2,
+        "403": 5
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/collaboration/notifications",
+      "area": "organizations/collaboration",
+      "guards": "auth + org:organization:view",
+      "requests": 40,
+      "ok": 22,
+      "statuses": {
+        "200": 22,
+        "400": 11,
+        "401": 1,
+        "403": 6
+      }
+    },
+    {
+      "route": "PATCH /api/v1/organizations/:organizationId/collaboration/notifications/:notificationId/read",
+      "area": "organizations/collaboration",
+      "guards": "auth + org:organization:view",
+      "requests": 14,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 1,
+        "401": 1,
+        "403": 5,
+        "404": 3,
+        "409": 2
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/collaboration/notifications/read-all",
+      "area": "organizations/collaboration",
+      "guards": "auth + org:organization:view",
+      "requests": 13,
+      "ok": 5,
+      "statuses": {
+        "200": 5,
+        "401": 1,
+        "403": 5,
+        "409": 2
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/company-profile",
+      "area": "organizations/company-profile",
+      "guards": "auth + org:organization:view",
+      "requests": 33,
+      "ok": 16,
+      "statuses": {
+        "200": 16,
+        "400": 7,
+        "401": 2,
+        "403": 7,
+        "404": 1
+      }
+    },
+    {
+      "route": "PUT /api/v1/organizations/:organizationId/company-profile",
+      "area": "organizations/company-profile",
+      "guards": "auth + org:organization:update",
+      "requests": 44,
+      "ok": 4,
+      "statuses": {
+        "200": 4,
+        "400": 20,
+        "401": 1,
+        "403": 14,
+        "409": 5
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/courses",
+      "area": "organizations/courses",
+      "guards": "auth + org:organization:view",
+      "requests": 27,
+      "ok": 10,
+      "statuses": {
+        "200": 10,
+        "400": 11,
+        "401": 1,
+        "403": 5
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/courses",
+      "area": "organizations/courses",
+      "guards": "auth + org:organization:update",
+      "requests": 93,
+      "ok": 59,
+      "statuses": {
+        "201": 59,
+        "400": 14,
+        "401": 1,
+        "403": 11,
+        "404": 2,
+        "409": 6
+      }
+    },
+    {
+      "route": "DELETE /api/v1/organizations/:organizationId/courses/:courseId",
+      "area": "organizations/courses",
+      "guards": "auth + org:organization:update",
+      "requests": 22,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "401": 1,
+        "403": 11,
+        "404": 1,
+        "409": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/courses/:courseId",
+      "area": "organizations/courses",
+      "guards": "auth + org:organization:view",
+      "requests": 26,
+      "ok": 5,
+      "statuses": {
+        "200": 5,
+        "400": 8,
+        "401": 1,
+        "403": 6,
+        "404": 6
+      }
+    },
+    {
+      "route": "PUT /api/v1/organizations/:organizationId/courses/:courseId",
+      "area": "organizations/courses",
+      "guards": "auth + org:organization:update",
+      "requests": 38,
+      "ok": 4,
+      "statuses": {
+        "200": 4,
+        "400": 18,
+        "401": 1,
+        "403": 11,
+        "404": 1,
+        "409": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/dashboard",
+      "area": "organizations/dashboard",
+      "guards": "auth + org:organization:view",
+      "requests": 28,
+      "ok": 20,
+      "statuses": {
+        "200": 20,
+        "401": 1,
+        "403": 7
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/employer-people/import/commit",
+      "area": "organizations/employer-people",
+      "guards": "auth + org:members:manage",
+      "requests": 30,
+      "ok": 10,
+      "statuses": {
+        "200": 10,
+        "400": 2,
+        "401": 1,
+        "403": 12,
+        "409": 4,
+        "413": 1
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/employer-people/import/preview",
+      "area": "organizations/employer-people",
+      "guards": "auth + org:members:manage",
+      "requests": 24,
+      "ok": 5,
+      "statuses": {
+        "200": 5,
+        "400": 5,
+        "401": 1,
+        "403": 8,
+        "409": 4,
+        "413": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/employer-people/import/template",
+      "area": "organizations/employer-people",
+      "guards": "auth + org:members:view",
+      "requests": 21,
+      "ok": 12,
+      "statuses": {
+        "200": 12,
+        "401": 1,
+        "403": 8
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/institute-overview",
+      "area": "organizations/institute-overview",
+      "guards": "auth + org:organization:view",
+      "requests": 22,
+      "ok": 7,
+      "statuses": {
+        "200": 7,
+        "400": 9,
+        "401": 1,
+        "403": 5
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/institute-profile",
+      "area": "organizations/institute-profile",
+      "guards": "auth + org:organization:view",
+      "requests": 29,
+      "ok": 11,
+      "statuses": {
+        "200": 11,
+        "400": 9,
+        "401": 2,
+        "403": 7
+      }
+    },
+    {
+      "route": "PUT /api/v1/organizations/:organizationId/institute-profile",
+      "area": "organizations/institute-profile",
+      "guards": "auth + org:organization:update",
+      "requests": 47,
+      "ok": 8,
+      "statuses": {
+        "200": 8,
+        "400": 22,
+        "401": 1,
+        "403": 12,
+        "409": 4
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/integrations",
+      "area": "organizations/integrations",
+      "guards": "auth + org:organization:view",
+      "requests": 24,
+      "ok": 12,
+      "statuses": {
+        "200": 12,
+        "400": 6,
+        "401": 1,
+        "403": 5
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/integrations",
+      "area": "organizations/integrations",
+      "guards": "auth + org:organization:update",
+      "requests": 66,
+      "ok": 32,
+      "statuses": {
+        "201": 32,
+        "400": 21,
+        "401": 1,
+        "403": 9,
+        "409": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/integrations/:connectionId",
+      "area": "organizations/integrations",
+      "guards": "auth + org:organization:view",
+      "requests": 25,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 6,
+        "401": 1,
+        "403": 5,
+        "404": 10
+      }
+    },
+    {
+      "route": "PATCH /api/v1/organizations/:organizationId/integrations/:connectionId",
+      "area": "organizations/integrations",
+      "guards": "auth + org:organization:update",
+      "requests": 16,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "401": 1,
+        "403": 9,
+        "404": 1,
+        "409": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/integrations/:connectionId/deliveries",
+      "area": "organizations/integrations",
+      "guards": "auth + org:organization:view",
+      "requests": 24,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "401": 1,
+        "403": 6,
+        "404": 15
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/integrations/:connectionId/deliveries/:deliveryId/retry",
+      "area": "organizations/integrations",
+      "guards": "auth + org:organization:update",
+      "requests": 18,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "401": 1,
+        "403": 9,
+        "404": 3,
+        "409": 3
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/integrations/:connectionId/disable",
+      "area": "organizations/integrations",
+      "guards": "auth + org:organization:update",
+      "requests": 22,
+      "ok": 8,
+      "statuses": {
+        "200": 8,
+        "401": 1,
+        "403": 9,
+        "404": 1,
+        "409": 3
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/integrations/:connectionId/enable",
+      "area": "organizations/integrations",
+      "guards": "auth + org:organization:update",
+      "requests": 28,
+      "ok": 4,
+      "statuses": {
+        "200": 4,
+        "401": 2,
+        "403": 12,
+        "404": 1,
+        "409": 7,
+        "422": 2
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/integrations/:connectionId/test",
+      "area": "organizations/integrations",
+      "guards": "auth + org:organization:update",
+      "requests": 18,
+      "ok": 4,
+      "statuses": {
+        "200": 4,
+        "401": 1,
+        "403": 9,
+        "404": 1,
+        "409": 3
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/integrations/:connectionId/validate",
+      "area": "organizations/integrations",
+      "guards": "auth + org:organization:update",
+      "requests": 19,
+      "ok": 5,
+      "statuses": {
+        "200": 5,
+        "401": 1,
+        "403": 9,
+        "404": 1,
+        "409": 3
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/integrations/process-deliveries",
+      "area": "organizations/integrations",
+      "guards": "auth + org:organization:update",
+      "requests": 25,
+      "ok": 7,
+      "statuses": {
+        "200": 7,
+        "401": 2,
+        "403": 13,
+        "409": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interview-assignments",
+      "area": "organizations/interview-assignments",
+      "guards": "auth + org:interviews:view",
+      "requests": 37,
+      "ok": 17,
+      "statuses": {
+        "200": 17,
+        "400": 13,
+        "401": 1,
+        "403": 6
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/interview-assignments",
+      "area": "organizations/interview-assignments",
+      "guards": "auth + org:interviews:manage",
+      "requests": 68,
+      "ok": 39,
+      "statuses": {
+        "200": 39,
+        "400": 16,
+        "401": 1,
+        "403": 7,
+        "404": 1,
+        "409": 4
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interview-assignments/:assignmentId",
+      "area": "organizations/interview-assignments",
+      "guards": "auth + org:interviews:view",
+      "requests": 23,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 9,
+        "401": 1,
+        "403": 6,
+        "404": 6
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/interview-assignments/:assignmentId/cancel",
+      "area": "organizations/interview-assignments",
+      "guards": "auth + org:interviews:manage",
+      "requests": 17,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "401": 1,
+        "403": 7,
+        "404": 1,
+        "409": 5
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/interview-assignments/:assignmentId/start",
+      "area": "organizations/interview-assignments",
+      "guards": "auth + org:interviews:manage",
+      "requests": 33,
+      "ok": 10,
+      "statuses": {
+        "200": 10,
+        "400": 2,
+        "401": 1,
+        "402": 3,
+        "403": 7,
+        "404": 1,
+        "409": 8,
+        "500": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interview-credits",
+      "area": "organizations/interview-credits",
+      "guards": "auth + org:organization:view",
+      "requests": 29,
+      "ok": 13,
+      "statuses": {
+        "200": 13,
+        "400": 9,
+        "401": 1,
+        "403": 6
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/interview-credits/grant",
+      "area": "organizations/interview-credits",
+      "guards": "auth + role:admin + org:organization:update",
+      "requests": 51,
+      "ok": 24,
+      "statuses": {
+        "200": 24,
+        "400": 9,
+        "401": 1,
+        "403": 14,
+        "409": 2,
+        "500": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interview-credits/ledger",
+      "area": "organizations/interview-credits",
+      "guards": "auth + org:organization:view",
+      "requests": 26,
+      "ok": 9,
+      "statuses": {
+        "200": 9,
+        "400": 10,
+        "401": 1,
+        "403": 6
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interview-templates",
+      "area": "organizations/interview-templates",
+      "guards": "auth + org:question-sets:view",
+      "requests": 27,
+      "ok": 10,
+      "statuses": {
+        "200": 10,
+        "400": 9,
+        "401": 1,
+        "403": 7
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/interview-templates",
+      "area": "organizations/interview-templates",
+      "guards": "auth + org:question-sets:manage",
+      "requests": 65,
+      "ok": 27,
+      "statuses": {
+        "201": 27,
+        "400": 20,
+        "401": 1,
+        "403": 9,
+        "404": 4,
+        "409": 4
+      }
+    },
+    {
+      "route": "DELETE /api/v1/organizations/:organizationId/interview-templates/:templateId",
+      "area": "organizations/interview-templates",
+      "guards": "auth + org:question-sets:manage",
+      "requests": 16,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "401": 1,
+        "403": 8,
+        "404": 1,
+        "409": 4
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interview-templates/:templateId",
+      "area": "organizations/interview-templates",
+      "guards": "auth + org:question-sets:view",
+      "requests": 25,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 8,
+        "401": 1,
+        "403": 8,
+        "404": 5
+      }
+    },
+    {
+      "route": "PUT /api/v1/organizations/:organizationId/interview-templates/:templateId",
+      "area": "organizations/interview-templates",
+      "guards": "auth + org:question-sets:manage",
+      "requests": 29,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 13,
+        "401": 1,
+        "403": 8,
+        "404": 2,
+        "409": 4
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/interviews/:interviewId/adaptive-route",
+      "area": "organizations/interviews",
+      "guards": "auth + org:interviews:manage",
+      "requests": 25,
+      "ok": 10,
+      "statuses": {
+        "200": 10,
+        "400": 2,
+        "401": 1,
+        "403": 7,
+        "404": 1,
+        "409": 4
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interviews/:interviewId/adaptive-routes",
+      "area": "organizations/interviews",
+      "guards": "auth + org:candidates:view",
+      "requests": 28,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 4,
+        "401": 1,
+        "403": 9,
+        "404": 13
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interviews/:interviewId/calendar-event",
+      "area": "organizations/interviews",
+      "guards": "auth + org:organization:view",
+      "requests": 22,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 5,
+        "401": 1,
+        "403": 5,
+        "404": 9
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/interviews/:interviewId/calendar-event",
+      "area": "organizations/interviews",
+      "guards": "auth + org:interviews:manage",
+      "requests": 33,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "400": 14,
+        "401": 1,
+        "403": 7,
+        "404": 1,
+        "409": 4
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/interviews/:interviewId/calendar-event/cancel",
+      "area": "organizations/interviews",
+      "guards": "auth + org:interviews:manage",
+      "requests": 15,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "401": 1,
+        "403": 7,
+        "404": 2,
+        "409": 4
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interviews/:interviewId/calendar-event/ics",
+      "area": "organizations/interviews",
+      "guards": "auth + org:organization:view",
+      "requests": 23,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 5,
+        "401": 1,
+        "403": 5,
+        "404": 11
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interviews/:interviewId/claim-verification",
+      "area": "organizations/interviews",
+      "guards": "auth + org:candidates:view",
+      "requests": 28,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 4,
+        "401": 1,
+        "403": 9,
+        "404": 12
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/interviews/:interviewId/claim-verification/generate",
+      "area": "organizations/interviews",
+      "guards": "auth + org:interviews:manage",
+      "requests": 19,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "401": 2,
+        "403": 9,
+        "404": 1,
+        "409": 4,
+        "502": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interviews/:interviewId/coding-report",
+      "area": "organizations/interviews",
+      "guards": "auth + org:candidates:view",
+      "requests": 31,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 4,
+        "401": 1,
+        "403": 11,
+        "404": 12
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/interviews/:interviewId/coding-report/build",
+      "area": "organizations/interviews",
+      "guards": "auth + org:interviews:manage",
+      "requests": 16,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "401": 1,
+        "403": 7,
+        "409": 5
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interviews/:interviewId/coding-session",
+      "area": "organizations/interviews",
+      "guards": "auth + org:candidates:view",
+      "requests": 29,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 4,
+        "401": 1,
+        "403": 9,
+        "404": 12
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/interviews/:interviewId/coding-session",
+      "area": "organizations/interviews",
+      "guards": "auth + org:interviews:manage",
+      "requests": 32,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 14,
+        "401": 1,
+        "403": 7,
+        "404": 3,
+        "409": 4
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interviews/:interviewId/coding-submissions/:submissionId/evaluate",
+      "area": "organizations/interviews",
+      "guards": "auth + org:candidates:view",
+      "requests": 29,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 4,
+        "401": 1,
+        "403": 10,
+        "404": 11
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/interviews/:interviewId/coding-submissions/:submissionId/evaluate",
+      "area": "organizations/interviews",
+      "guards": "auth + org:interviews:manage",
+      "requests": 20,
+      "ok": 5,
+      "statuses": {
+        "200": 5,
+        "401": 1,
+        "403": 8,
+        "404": 1,
+        "409": 4,
+        "502": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interviews/:interviewId/coding-submissions/:submissionId/execution",
+      "area": "organizations/interviews",
+      "guards": "auth + org:candidates:view",
+      "requests": 32,
+      "ok": 4,
+      "statuses": {
+        "200": 4,
+        "400": 1,
+        "401": 1,
+        "403": 10,
+        "404": 16
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interviews/:interviewId/competency-coverage",
+      "area": "organizations/interviews",
+      "guards": "auth + org:candidates:view",
+      "requests": 28,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 4,
+        "401": 1,
+        "403": 9,
+        "404": 13
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/interviews/:interviewId/competency-coverage/build",
+      "area": "organizations/interviews",
+      "guards": "auth + org:interviews:manage",
+      "requests": 15,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "401": 1,
+        "403": 7,
+        "409": 4
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interviews/:interviewId/consistency",
+      "area": "organizations/interviews",
+      "guards": "auth + org:candidates:view",
+      "requests": 27,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 4,
+        "401": 1,
+        "403": 9,
+        "404": 12
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/interviews/:interviewId/consistency/generate",
+      "area": "organizations/interviews",
+      "guards": "auth + org:interviews:manage",
+      "requests": 14,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "401": 1,
+        "403": 6,
+        "409": 4
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interviews/:interviewId/graph",
+      "area": "organizations/interviews",
+      "guards": "auth + org:candidates:view",
+      "requests": 32,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 5,
+        "401": 1,
+        "403": 11,
+        "404": 13
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interviews/:interviewId/graph-analytics",
+      "area": "organizations/interviews",
+      "guards": "auth + org:analytics:view",
+      "requests": 21,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 4,
+        "401": 1,
+        "403": 8,
+        "404": 7
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/interviews/:interviewId/graph-analytics/build",
+      "area": "organizations/interviews",
+      "guards": "auth + org:interviews:manage",
+      "requests": 13,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "401": 1,
+        "403": 7,
+        "409": 4
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/interviews/:interviewId/graph/build",
+      "area": "organizations/interviews",
+      "guards": "auth + org:interviews:manage",
+      "requests": 40,
+      "ok": 23,
+      "statuses": {
+        "200": 23,
+        "401": 1,
+        "403": 7,
+        "404": 1,
+        "409": 8
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interviews/:interviewId/integrity",
+      "area": "organizations/interviews",
+      "guards": "auth + org:analytics:view",
+      "requests": 23,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 4,
+        "401": 1,
+        "403": 8,
+        "404": 8
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/interviews/:interviewId/integrity/build",
+      "area": "organizations/interviews",
+      "guards": "auth + org:interviews:manage",
+      "requests": 15,
+      "ok": 4,
+      "statuses": {
+        "200": 4,
+        "401": 1,
+        "403": 7,
+        "409": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interviews/:interviewId/knowledge-analytics",
+      "area": "organizations/interviews",
+      "guards": "auth + org:analytics:view",
+      "requests": 22,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 4,
+        "401": 1,
+        "403": 8,
+        "404": 7
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/interviews/:interviewId/knowledge-analytics/build",
+      "area": "organizations/interviews",
+      "guards": "auth + org:interviews:manage",
+      "requests": 15,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "401": 1,
+        "403": 8,
+        "404": 1,
+        "409": 4
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interviews/:interviewId/knowledge-config",
+      "area": "organizations/interviews",
+      "guards": "auth + org:organization:view",
+      "requests": 22,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 5,
+        "401": 1,
+        "403": 5,
+        "404": 10
+      }
+    },
+    {
+      "route": "PUT /api/v1/organizations/:organizationId/interviews/:interviewId/knowledge-config",
+      "area": "organizations/interviews",
+      "guards": "auth + org:interviews:manage",
+      "requests": 17,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 4,
+        "401": 1,
+        "403": 7,
+        "409": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interviews/:interviewId/proctoring-config",
+      "area": "organizations/interviews",
+      "guards": "auth + org:organization:view",
+      "requests": 21,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 5,
+        "401": 1,
+        "403": 5,
+        "404": 9
+      }
+    },
+    {
+      "route": "PUT /api/v1/organizations/:organizationId/interviews/:interviewId/proctoring-config",
+      "area": "organizations/interviews",
+      "guards": "auth + org:interviews:manage",
+      "requests": 21,
+      "ok": 5,
+      "statuses": {
+        "200": 5,
+        "400": 3,
+        "401": 1,
+        "403": 7,
+        "404": 1,
+        "409": 4
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interviews/:interviewId/proctoring-events",
+      "area": "organizations/interviews",
+      "guards": "auth + org:candidates:view",
+      "requests": 29,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "401": 1,
+        "403": 10,
+        "404": 16
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interviews/:interviewId/questions/:questionId/confidence-signals",
+      "area": "organizations/interviews",
+      "guards": "auth + org:candidates:view",
+      "requests": 34,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 18,
+        "401": 1,
+        "403": 9,
+        "404": 4
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/interviews/:interviewId/questions/:questionId/confidence-signals/generate",
+      "area": "organizations/interviews",
+      "guards": "auth + org:interviews:manage",
+      "requests": 28,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 9,
+        "401": 2,
+        "403": 9,
+        "404": 1,
+        "409": 4,
+        "502": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interviews/:interviewId/questions/:questionId/reasoning-signals",
+      "area": "organizations/interviews",
+      "guards": "auth + org:candidates:view",
+      "requests": 36,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 19,
+        "401": 1,
+        "403": 10,
+        "404": 4
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/interviews/:interviewId/questions/:questionId/reasoning-signals/generate",
+      "area": "organizations/interviews",
+      "guards": "auth + org:interviews:manage",
+      "requests": 35,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "400": 9,
+        "401": 1,
+        "403": 7,
+        "404": 2,
+        "409": 6,
+        "502": 4
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interviews/:interviewId/questions/:questionIndex/follow-up-route",
+      "area": "organizations/interviews",
+      "guards": "auth + org:candidates:view",
+      "requests": 34,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 19,
+        "401": 1,
+        "403": 9,
+        "404": 4
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/interviews/:interviewId/questions/:questionIndex/follow-up-route",
+      "area": "organizations/interviews",
+      "guards": "auth + org:interviews:manage",
+      "requests": 28,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 9,
+        "401": 1,
+        "403": 6,
+        "409": 7,
+        "502": 2
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interviews/:interviewId/questions/:questionIndex/knowledge-evaluation",
+      "area": "organizations/interviews",
+      "guards": "auth + org:candidates:view",
+      "requests": 33,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 18,
+        "401": 1,
+        "403": 9,
+        "404": 4
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/interviews/:interviewId/questions/:questionIndex/knowledge-evaluation",
+      "area": "organizations/interviews",
+      "guards": "auth + org:interviews:manage",
+      "requests": 23,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 9,
+        "401": 1,
+        "403": 6,
+        "404": 1,
+        "409": 4
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interviews/:interviewId/reasoning-confidence-aggregate",
+      "area": "organizations/interviews",
+      "guards": "auth + org:candidates:view",
+      "requests": 27,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 4,
+        "401": 1,
+        "403": 9,
+        "404": 12
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/interviews/:interviewId/reasoning-confidence-aggregate/build",
+      "area": "organizations/interviews",
+      "guards": "auth + org:interviews:manage",
+      "requests": 14,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "401": 1,
+        "403": 7,
+        "409": 4
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interviews/:interviewId/scenarios",
+      "area": "organizations/interviews",
+      "guards": "auth + org:organization:view",
+      "requests": 27,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 7,
+        "401": 2,
+        "403": 6,
+        "404": 10
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/interviews/:interviewId/scenarios",
+      "area": "organizations/interviews",
+      "guards": "auth + org:interviews:manage",
+      "requests": 43,
+      "ok": 20,
+      "statuses": {
+        "201": 20,
+        "400": 9,
+        "401": 1,
+        "403": 7,
+        "404": 1,
+        "409": 5
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interviews/:interviewId/scenarios/:scenarioId",
+      "area": "organizations/interviews",
+      "guards": "auth + org:organization:view",
+      "requests": 24,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 6,
+        "401": 1,
+        "403": 5,
+        "404": 11
+      }
+    },
+    {
+      "route": "PATCH /api/v1/organizations/:organizationId/interviews/:interviewId/scenarios/:scenarioId",
+      "area": "organizations/interviews",
+      "guards": "auth + org:interviews:manage",
+      "requests": 29,
+      "ok": 13,
+      "statuses": {
+        "200": 13,
+        "400": 4,
+        "401": 1,
+        "403": 7,
+        "404": 1,
+        "409": 3
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/interviews/:interviewId/scenarios/:scenarioId/archive",
+      "area": "organizations/interviews",
+      "guards": "auth + org:interviews:manage",
+      "requests": 15,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "401": 1,
+        "403": 7,
+        "404": 1,
+        "409": 4
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interviews/:interviewId/scenarios/:scenarioId/questions",
+      "area": "organizations/interviews",
+      "guards": "auth + org:organization:view",
+      "requests": 22,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 5,
+        "401": 1,
+        "403": 5,
+        "404": 9
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/interviews/:interviewId/scenarios/:scenarioId/questions/generate",
+      "area": "organizations/interviews",
+      "guards": "auth + org:interviews:manage",
+      "requests": 25,
+      "ok": 10,
+      "statuses": {
+        "200": 10,
+        "401": 1,
+        "403": 7,
+        "404": 1,
+        "409": 4,
+        "502": 2
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interviews/:interviewId/scenarios/:scenarioId/report",
+      "area": "organizations/interviews",
+      "guards": "auth + org:candidates:view",
+      "requests": 29,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 4,
+        "401": 1,
+        "403": 10,
+        "404": 12
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/interviews/:interviewId/scenarios/:scenarioId/report/build",
+      "area": "organizations/interviews",
+      "guards": "auth + org:interviews:manage",
+      "requests": 15,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "401": 1,
+        "403": 7,
+        "409": 5
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interviews/:interviewId/scenarios/:scenarioId/responses/:questionSequence/evaluate",
+      "area": "organizations/interviews",
+      "guards": "auth + org:candidates:view",
+      "requests": 33,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 18,
+        "401": 1,
+        "403": 9,
+        "404": 4
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/interviews/:interviewId/scenarios/:scenarioId/responses/:questionSequence/evaluate",
+      "area": "organizations/interviews",
+      "guards": "auth + org:interviews:manage",
+      "requests": 29,
+      "ok": 4,
+      "statuses": {
+        "200": 4,
+        "400": 10,
+        "401": 1,
+        "403": 7,
+        "404": 1,
+        "409": 5,
+        "502": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/interviews/:interviewId/scenarios/:scenarioId/session",
+      "area": "organizations/interviews",
+      "guards": "auth + org:candidates:view",
+      "requests": 30,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 4,
+        "401": 1,
+        "403": 10,
+        "404": 12
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/invitations",
+      "area": "organizations/invitations",
+      "guards": "auth + org:members:manage",
+      "requests": 34,
+      "ok": 9,
+      "statuses": {
+        "200": 9,
+        "400": 3,
+        "401": 1,
+        "403": 18,
+        "409": 3
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/invitations",
+      "area": "organizations/invitations",
+      "guards": "auth + org:members:manage",
+      "requests": 99,
+      "ok": 65,
+      "statuses": {
+        "201": 65,
+        "400": 16,
+        "401": 1,
+        "403": 9,
+        "409": 8
+      }
+    },
+    {
+      "route": "DELETE /api/v1/organizations/:organizationId/invitations/:invitationId",
+      "area": "organizations/invitations",
+      "guards": "auth + org:members:manage",
+      "requests": 21,
+      "ok": 4,
+      "statuses": {
+        "200": 4,
+        "400": 1,
+        "401": 1,
+        "403": 8,
+        "404": 2,
+        "409": 5
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/jobs",
+      "area": "organizations/jobs",
+      "guards": "auth + org:organization:view",
+      "requests": 46,
+      "ok": 25,
+      "statuses": {
+        "200": 25,
+        "400": 12,
+        "401": 1,
+        "403": 8
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/jobs",
+      "area": "organizations/jobs",
+      "guards": "auth + org:interviews:manage",
+      "requests": 127,
+      "ok": 90,
+      "statuses": {
+        "201": 90,
+        "400": 21,
+        "401": 1,
+        "403": 8,
+        "409": 7
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/jobs/:jobId",
+      "area": "organizations/jobs",
+      "guards": "auth + org:organization:view",
+      "requests": 33,
+      "ok": 7,
+      "statuses": {
+        "200": 7,
+        "400": 6,
+        "401": 2,
+        "403": 7,
+        "404": 11
+      }
+    },
+    {
+      "route": "PUT /api/v1/organizations/:organizationId/jobs/:jobId",
+      "area": "organizations/jobs",
+      "guards": "auth + org:interviews:manage",
+      "requests": 41,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "400": 15,
+        "401": 1,
+        "403": 8,
+        "404": 3,
+        "409": 8
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/jobs/:jobId/candidate-comparison",
+      "area": "organizations/jobs",
+      "guards": "auth + org:candidates:view",
+      "requests": 27,
+      "ok": 5,
+      "statuses": {
+        "200": 5,
+        "400": 5,
+        "401": 1,
+        "403": 8,
+        "404": 8
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/jobs/:jobId/collaboration-analytics",
+      "area": "organizations/jobs",
+      "guards": "auth + org:analytics:view",
+      "requests": 22,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 4,
+        "401": 1,
+        "403": 8,
+        "404": 8
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/jobs/:jobId/hiring-team",
+      "area": "organizations/jobs",
+      "guards": "auth + org:organization:view",
+      "requests": 22,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 5,
+        "401": 1,
+        "403": 5,
+        "404": 8
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/jobs/:jobId/hiring-team",
+      "area": "organizations/jobs",
+      "guards": "auth + org:interviews:manage",
+      "requests": 31,
+      "ok": 4,
+      "statuses": {
+        "201": 4,
+        "400": 11,
+        "401": 1,
+        "403": 7,
+        "404": 2,
+        "409": 6
+      }
+    },
+    {
+      "route": "DELETE /api/v1/organizations/:organizationId/jobs/:jobId/hiring-team/:teamMemberId",
+      "area": "organizations/jobs",
+      "guards": "auth + org:interviews:manage",
+      "requests": 14,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "401": 1,
+        "403": 6,
+        "404": 2,
+        "409": 4
+      }
+    },
+    {
+      "route": "PUT /api/v1/organizations/:organizationId/jobs/:jobId/hiring-team/:teamMemberId",
+      "area": "organizations/jobs",
+      "guards": "auth + org:interviews:manage",
+      "requests": 23,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 9,
+        "401": 1,
+        "403": 6,
+        "404": 1,
+        "409": 5
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/jobs/:jobId/hiring-team/available-members",
+      "area": "organizations/jobs",
+      "guards": "auth + org:interviews:manage",
+      "requests": 22,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 4,
+        "401": 1,
+        "403": 8,
+        "404": 4,
+        "409": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/jobs/:jobId/jd",
+      "area": "organizations/jobs",
+      "guards": "auth + org:organization:view",
+      "requests": 26,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "400": 5,
+        "401": 1,
+        "403": 5,
+        "404": 9
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/jobs/:jobId/jd",
+      "area": "organizations/jobs",
+      "guards": "auth + org:interviews:manage",
+      "requests": 51,
+      "ok": 21,
+      "statuses": {
+        "201": 21,
+        "400": 16,
+        "401": 1,
+        "403": 7,
+        "404": 1,
+        "409": 5
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/jobs/:jobId/jd/:jdSourceId",
+      "area": "organizations/jobs",
+      "guards": "auth + org:organization:view",
+      "requests": 24,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 6,
+        "401": 1,
+        "403": 5,
+        "404": 11
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/jobs/:jobId/jd/:jdSourceId/analysis",
+      "area": "organizations/jobs",
+      "guards": "auth + org:organization:view",
+      "requests": 22,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 5,
+        "401": 1,
+        "403": 5,
+        "404": 9
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/jobs/:jobId/jd/:jdSourceId/competencies",
+      "area": "organizations/jobs",
+      "guards": "auth + org:organization:view",
+      "requests": 20,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 5,
+        "401": 1,
+        "403": 5,
+        "404": 8
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/jobs/:jobId/jd/:jdSourceId/intelligence",
+      "area": "organizations/jobs",
+      "guards": "auth + org:organization:view",
+      "requests": 21,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 5,
+        "401": 1,
+        "403": 5,
+        "404": 9
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/jobs/:jobId/jd/:jdSourceId/skills",
+      "area": "organizations/jobs",
+      "guards": "auth + org:organization:view",
+      "requests": 20,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 5,
+        "401": 1,
+        "403": 5,
+        "404": 8
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/jobs/:jobId/jd/analysis",
+      "area": "organizations/jobs",
+      "guards": "auth + org:organization:view",
+      "requests": 23,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 5,
+        "401": 1,
+        "403": 5,
+        "404": 9
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/jobs/:jobId/jd/analyze",
+      "area": "organizations/jobs",
+      "guards": "auth + org:interviews:manage",
+      "requests": 28,
+      "ok": 9,
+      "statuses": {
+        "200": 9,
+        "401": 1,
+        "403": 7,
+        "404": 1,
+        "409": 9,
+        "502": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/jobs/:jobId/jd/competencies",
+      "area": "organizations/jobs",
+      "guards": "auth + org:organization:view",
+      "requests": 21,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 5,
+        "401": 1,
+        "403": 5,
+        "404": 9
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/jobs/:jobId/jd/competencies/generate",
+      "area": "organizations/jobs",
+      "guards": "auth + org:interviews:manage",
+      "requests": 20,
+      "ok": 4,
+      "statuses": {
+        "200": 4,
+        "401": 1,
+        "403": 7,
+        "404": 1,
+        "409": 6,
+        "502": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/jobs/:jobId/jd/intelligence",
+      "area": "organizations/jobs",
+      "guards": "auth + org:organization:view",
+      "requests": 23,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 5,
+        "401": 1,
+        "403": 5,
+        "404": 9
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/jobs/:jobId/jd/intelligence/finalize",
+      "area": "organizations/jobs",
+      "guards": "auth + org:interviews:manage",
+      "requests": 20,
+      "ok": 4,
+      "statuses": {
+        "200": 4,
+        "401": 1,
+        "403": 7,
+        "404": 1,
+        "409": 7
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/jobs/:jobId/jd/skills",
+      "area": "organizations/jobs",
+      "guards": "auth + org:organization:view",
+      "requests": 21,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 5,
+        "401": 1,
+        "403": 5,
+        "404": 9
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/jobs/:jobId/jd/skills/extract",
+      "area": "organizations/jobs",
+      "guards": "auth + org:interviews:manage",
+      "requests": 19,
+      "ok": 4,
+      "statuses": {
+        "200": 4,
+        "401": 1,
+        "403": 7,
+        "404": 1,
+        "409": 6
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/jobs/:jobId/pipeline",
+      "area": "organizations/jobs",
+      "guards": "auth + org:candidates:view",
+      "requests": 30,
+      "ok": 8,
+      "statuses": {
+        "200": 8,
+        "400": 4,
+        "401": 1,
+        "403": 9,
+        "404": 8
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/jobs/:jobId/pipeline-analytics",
+      "area": "organizations/jobs",
+      "guards": "auth + org:organization:view",
+      "requests": 23,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 5,
+        "401": 1,
+        "403": 5,
+        "404": 9
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/jobs/:jobId/ranking",
+      "area": "organizations/jobs",
+      "guards": "auth + org:candidates:view",
+      "requests": 30,
+      "ok": 8,
+      "statuses": {
+        "200": 8,
+        "400": 5,
+        "401": 1,
+        "403": 8,
+        "404": 8
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/jobs/:jobId/shortlist",
+      "area": "organizations/jobs",
+      "guards": "auth + org:candidates:view",
+      "requests": 26,
+      "ok": 5,
+      "statuses": {
+        "200": 5,
+        "400": 4,
+        "401": 1,
+        "403": 8,
+        "404": 8
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/jobs/:jobId/status",
+      "area": "organizations/jobs",
+      "guards": "auth + org:interviews:manage",
+      "requests": 84,
+      "ok": 44,
+      "statuses": {
+        "200": 44,
+        "400": 11,
+        "401": 1,
+        "403": 8,
+        "404": 2,
+        "409": 18
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/jobs/:jobId/status-history",
+      "area": "organizations/jobs",
+      "guards": "auth + org:organization:view",
+      "requests": 24,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 5,
+        "401": 1,
+        "403": 5,
+        "404": 10
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/jobs/:jobId/workflow-rules",
+      "area": "organizations/jobs",
+      "guards": "auth + org:organization:view",
+      "requests": 22,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 5,
+        "401": 1,
+        "403": 5,
+        "404": 9
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/jobs/:jobId/workflow-rules",
+      "area": "organizations/jobs",
+      "guards": "auth + org:interviews:manage",
+      "requests": 30,
+      "ok": 3,
+      "statuses": {
+        "201": 3,
+        "400": 15,
+        "401": 1,
+        "403": 7,
+        "409": 4
+      }
+    },
+    {
+      "route": "PATCH /api/v1/organizations/:organizationId/jobs/:jobId/workflow-rules/:ruleId",
+      "area": "organizations/jobs",
+      "guards": "auth + org:interviews:manage",
+      "requests": 14,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "401": 1,
+        "403": 6,
+        "404": 1,
+        "409": 5
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/jobs/:jobId/workflow-rules/:ruleId/archive",
+      "area": "organizations/jobs",
+      "guards": "auth + org:interviews:manage",
+      "requests": 14,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "401": 1,
+        "403": 6,
+        "404": 1,
+        "409": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/knowledge-bases",
+      "area": "organizations/knowledge-bases",
+      "guards": "auth + org:question-sets:view",
+      "requests": 24,
+      "ok": 10,
+      "statuses": {
+        "200": 10,
+        "400": 5,
+        "401": 1,
+        "403": 8
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/knowledge-bases",
+      "area": "organizations/knowledge-bases",
+      "guards": "auth + org:question-sets:manage",
+      "requests": 44,
+      "ok": 26,
+      "statuses": {
+        "201": 26,
+        "400": 4,
+        "401": 1,
+        "403": 9,
+        "409": 4
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/knowledge-bases/:knowledgeBaseId",
+      "area": "organizations/knowledge-bases",
+      "guards": "auth + org:question-sets:view",
+      "requests": 24,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 5,
+        "401": 1,
+        "403": 8,
+        "404": 9
+      }
+    },
+    {
+      "route": "PATCH /api/v1/organizations/:organizationId/knowledge-bases/:knowledgeBaseId",
+      "area": "organizations/knowledge-bases",
+      "guards": "auth + org:question-sets:manage",
+      "requests": 14,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 1,
+        "401": 1,
+        "403": 7,
+        "404": 1,
+        "409": 3
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/knowledge-bases/:knowledgeBaseId/archive",
+      "area": "organizations/knowledge-bases",
+      "guards": "auth + org:question-sets:manage",
+      "requests": 15,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "401": 1,
+        "403": 7,
+        "404": 1,
+        "409": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/knowledge-bases/:knowledgeBaseId/documents",
+      "area": "organizations/knowledge-bases",
+      "guards": "auth + org:question-sets:view",
+      "requests": 21,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 4,
+        "401": 1,
+        "403": 7,
+        "404": 7
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/knowledge-bases/:knowledgeBaseId/documents/:documentId",
+      "area": "organizations/knowledge-bases",
+      "guards": "auth + org:question-sets:view",
+      "requests": 29,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 5,
+        "401": 2,
+        "403": 9,
+        "404": 10
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/knowledge-bases/:knowledgeBaseId/documents/:documentId/archive",
+      "area": "organizations/knowledge-bases",
+      "guards": "auth + org:question-sets:manage",
+      "requests": 19,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "401": 1,
+        "403": 8,
+        "404": 1,
+        "409": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/knowledge-bases/:knowledgeBaseId/documents/:documentId/content",
+      "area": "organizations/knowledge-bases",
+      "guards": "auth + org:question-sets:view",
+      "requests": 23,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 4,
+        "401": 1,
+        "403": 7,
+        "404": 9
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/knowledge-bases/:knowledgeBaseId/documents/:documentId/index",
+      "area": "organizations/knowledge-bases",
+      "guards": "auth + org:question-sets:manage",
+      "requests": 32,
+      "ok": 14,
+      "statuses": {
+        "200": 14,
+        "400": 2,
+        "401": 1,
+        "403": 8,
+        "404": 1,
+        "409": 5,
+        "502": 1
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/knowledge-bases/:knowledgeBaseId/documents/:documentId/reprocess",
+      "area": "organizations/knowledge-bases",
+      "guards": "auth + org:question-sets:manage",
+      "requests": 15,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 2,
+        "401": 1,
+        "403": 7,
+        "409": 4
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/knowledge-bases/:knowledgeBaseId/documents/text",
+      "area": "organizations/knowledge-bases",
+      "guards": "auth + org:question-sets:manage",
+      "requests": 53,
+      "ok": 25,
+      "statuses": {
+        "201": 25,
+        "400": 15,
+        "401": 1,
+        "403": 9,
+        "409": 3
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/knowledge-bases/:knowledgeBaseId/documents/upload",
+      "area": "organizations/knowledge-bases",
+      "guards": "auth + org:question-sets:manage",
+      "requests": 30,
+      "ok": 11,
+      "statuses": {
+        "201": 11,
+        "400": 7,
+        "401": 1,
+        "403": 7,
+        "409": 3,
+        "413": 1
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/knowledge-bases/:knowledgeBaseId/index",
+      "area": "organizations/knowledge-bases",
+      "guards": "auth + org:question-sets:manage",
+      "requests": 13,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "401": 1,
+        "403": 8,
+        "409": 3
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/knowledge-retrieval/search",
+      "area": "organizations/knowledge-retrieval",
+      "guards": "auth + org:question-sets:view",
+      "requests": 30,
+      "ok": 9,
+      "statuses": {
+        "200": 9,
+        "400": 12,
+        "401": 1,
+        "403": 8
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/members",
+      "area": "organizations/members",
+      "guards": "auth + org:members:view",
+      "requests": 44,
+      "ok": 23,
+      "statuses": {
+        "200": 23,
+        "400": 4,
+        "401": 1,
+        "403": 16
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/members",
+      "area": "organizations/members",
+      "guards": "auth + org:members:manage",
+      "requests": 40,
+      "ok": 4,
+      "statuses": {
+        "201": 4,
+        "400": 15,
+        "401": 1,
+        "403": 11,
+        "404": 2,
+        "409": 7
+      }
+    },
+    {
+      "route": "DELETE /api/v1/organizations/:organizationId/members/:memberId",
+      "area": "organizations/members",
+      "guards": "auth + org:members:manage",
+      "requests": 25,
+      "ok": 5,
+      "statuses": {
+        "200": 5,
+        "400": 3,
+        "401": 1,
+        "403": 11,
+        "404": 2,
+        "409": 3
+      }
+    },
+    {
+      "route": "PUT /api/v1/organizations/:organizationId/members/:memberId",
+      "area": "organizations/members",
+      "guards": "auth + org:members:manage",
+      "requests": 46,
+      "ok": 5,
+      "statuses": {
+        "200": 5,
+        "400": 21,
+        "401": 1,
+        "403": 14,
+        "404": 2,
+        "409": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/outcome-quality-analytics",
+      "area": "organizations/outcome-quality-analytics",
+      "guards": "auth + org:analytics:view",
+      "requests": 31,
+      "ok": 15,
+      "statuses": {
+        "200": 15,
+        "400": 5,
+        "401": 2,
+        "403": 9
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/outcome-quality-analytics/build",
+      "area": "organizations/outcome-quality-analytics",
+      "guards": "auth + org:interviews:manage",
+      "requests": 21,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "400": 1,
+        "401": 2,
+        "403": 8,
+        "409": 4
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/people/import/commit",
+      "area": "organizations/people",
+      "guards": "auth + org:members:manage",
+      "requests": 22,
+      "ok": 4,
+      "statuses": {
+        "200": 4,
+        "400": 1,
+        "401": 1,
+        "403": 12,
+        "409": 3,
+        "413": 1
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/people/import/preview",
+      "area": "organizations/people",
+      "guards": "auth + org:members:manage",
+      "requests": 21,
+      "ok": 5,
+      "statuses": {
+        "200": 5,
+        "400": 3,
+        "401": 1,
+        "403": 8,
+        "409": 3,
+        "413": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/people/import/template",
+      "area": "organizations/people",
+      "guards": "auth + org:members:view",
+      "requests": 23,
+      "ok": 13,
+      "statuses": {
+        "200": 13,
+        "401": 1,
+        "403": 9
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/question-sets",
+      "area": "organizations/question-sets",
+      "guards": "auth + org:question-sets:view",
+      "requests": 32,
+      "ok": 17,
+      "statuses": {
+        "200": 17,
+        "400": 1,
+        "401": 1,
+        "403": 12,
+        "404": 1
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/question-sets",
+      "area": "organizations/question-sets",
+      "guards": "auth + org:question-sets:manage",
+      "requests": 55,
+      "ok": 24,
+      "statuses": {
+        "201": 24,
+        "400": 15,
+        "401": 1,
+        "403": 10,
+        "409": 5
+      }
+    },
+    {
+      "route": "DELETE /api/v1/organizations/:organizationId/question-sets/:questionSetId",
+      "area": "organizations/question-sets",
+      "guards": "auth + org:question-sets:manage",
+      "requests": 22,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "401": 1,
+        "403": 8,
+        "404": 3,
+        "409": 8
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/question-sets/:questionSetId",
+      "area": "organizations/question-sets",
+      "guards": "auth + org:question-sets:view",
+      "requests": 26,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 1,
+        "401": 1,
+        "403": 8,
+        "404": 14
+      }
+    },
+    {
+      "route": "PUT /api/v1/organizations/:organizationId/question-sets/:questionSetId",
+      "area": "organizations/question-sets",
+      "guards": "auth + org:question-sets:manage",
+      "requests": 30,
+      "ok": 7,
+      "statuses": {
+        "200": 7,
+        "400": 3,
+        "401": 1,
+        "403": 9,
+        "404": 3,
+        "409": 7
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/recruiters",
+      "area": "organizations/recruiters",
+      "guards": "auth + org:members:view",
+      "requests": 37,
+      "ok": 19,
+      "statuses": {
+        "200": 19,
+        "400": 8,
+        "401": 1,
+        "403": 9
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/recruiters/invitations",
+      "area": "organizations/recruiters",
+      "guards": "auth + org:members:manage",
+      "requests": 26,
+      "ok": 4,
+      "statuses": {
+        "200": 4,
+        "400": 2,
+        "401": 2,
+        "403": 15,
+        "409": 3
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/recruiters/invite",
+      "area": "organizations/recruiters",
+      "guards": "auth + org:members:manage",
+      "requests": 45,
+      "ok": 7,
+      "statuses": {
+        "201": 7,
+        "400": 15,
+        "401": 1,
+        "403": 16,
+        "409": 6
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/settings",
+      "area": "organizations/settings",
+      "guards": "auth + org:organization:view",
+      "requests": 26,
+      "ok": 19,
+      "statuses": {
+        "200": 19,
+        "401": 1,
+        "403": 6
+      }
+    },
+    {
+      "route": "PUT /api/v1/organizations/:organizationId/settings",
+      "area": "organizations/settings",
+      "guards": "auth + org:organization:update",
+      "requests": 36,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 18,
+        "401": 1,
+        "403": 10,
+        "409": 4
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/students",
+      "area": "organizations/students",
+      "guards": "auth + org:organization:view",
+      "requests": 43,
+      "ok": 20,
+      "statuses": {
+        "200": 20,
+        "400": 14,
+        "401": 2,
+        "403": 7
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/students",
+      "area": "organizations/students",
+      "guards": "auth + org:organization:update",
+      "requests": 118,
+      "ok": 69,
+      "statuses": {
+        "201": 69,
+        "400": 26,
+        "401": 1,
+        "403": 11,
+        "404": 3,
+        "409": 8
+      }
+    },
+    {
+      "route": "DELETE /api/v1/organizations/:organizationId/students/:studentId",
+      "area": "organizations/students",
+      "guards": "auth + org:organization:update",
+      "requests": 26,
+      "ok": 7,
+      "statuses": {
+        "200": 7,
+        "401": 1,
+        "403": 11,
+        "404": 2,
+        "409": 5
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/students/:studentId",
+      "area": "organizations/students",
+      "guards": "auth + org:organization:view",
+      "requests": 32,
+      "ok": 7,
+      "statuses": {
+        "200": 7,
+        "400": 9,
+        "401": 1,
+        "403": 8,
+        "404": 7
+      }
+    },
+    {
+      "route": "PUT /api/v1/organizations/:organizationId/students/:studentId",
+      "area": "organizations/students",
+      "guards": "auth + org:organization:update",
+      "requests": 45,
+      "ok": 8,
+      "statuses": {
+        "200": 8,
+        "400": 16,
+        "401": 1,
+        "403": 11,
+        "404": 2,
+        "409": 7
+      }
+    },
+    {
+      "route": "DELETE /api/v1/organizations/:organizationId/students/:studentId/link-user",
+      "area": "organizations/students",
+      "guards": "auth + org:organization:update",
+      "requests": 19,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "401": 1,
+        "403": 11,
+        "404": 1,
+        "409": 3
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/students/:studentId/link-user",
+      "area": "organizations/students",
+      "guards": "auth + org:organization:update",
+      "requests": 28,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "400": 2,
+        "401": 1,
+        "403": 11,
+        "404": 2,
+        "409": 6
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/students/:studentId/reactivate",
+      "area": "organizations/students",
+      "guards": "auth + org:organization:update",
+      "requests": 20,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "401": 1,
+        "403": 11,
+        "404": 2,
+        "409": 3
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/students/assign",
+      "area": "organizations/students",
+      "guards": "auth + org:organization:update",
+      "requests": 35,
+      "ok": 5,
+      "statuses": {
+        "200": 5,
+        "400": 15,
+        "401": 1,
+        "403": 11,
+        "409": 3
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/students/bulk",
+      "area": "organizations/students",
+      "guards": "auth + org:organization:update",
+      "requests": 37,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 17,
+        "401": 1,
+        "403": 11,
+        "409": 5
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/talent-intelligence/dashboard",
+      "area": "organizations/talent-intelligence",
+      "guards": "auth + org:analytics:view",
+      "requests": 22,
+      "ok": 8,
+      "statuses": {
+        "200": 8,
+        "400": 5,
+        "401": 1,
+        "403": 8
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/talent/skill-map",
+      "area": "organizations/talent",
+      "guards": "auth + org:analytics:view",
+      "requests": 25,
+      "ok": 10,
+      "statuses": {
+        "200": 10,
+        "400": 5,
+        "401": 1,
+        "403": 9
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/talent/skill-search",
+      "area": "organizations/talent",
+      "guards": "auth + org:candidates:view",
+      "requests": 35,
+      "ok": 14,
+      "statuses": {
+        "200": 14,
+        "400": 12,
+        "401": 1,
+        "403": 8
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/trainer-batches/:batchId/analytics",
+      "area": "organizations/trainer-batches",
+      "guards": "auth + org:analytics:view",
+      "requests": 33,
+      "ok": 5,
+      "statuses": {
+        "200": 5,
+        "400": 1,
+        "401": 1,
+        "403": 21,
+        "404": 5
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/trainer-batches/:batchId/readiness",
+      "area": "organizations/trainer-batches",
+      "guards": "auth + org:analytics:view",
+      "requests": 27,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 1,
+        "401": 1,
+        "403": 19,
+        "404": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/trainer-batches/:batchId/skill-gaps",
+      "area": "organizations/trainer-batches",
+      "guards": "auth + org:analytics:view",
+      "requests": 23,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 1,
+        "401": 1,
+        "403": 16,
+        "404": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/trainer-dashboard",
+      "area": "organizations/trainer-dashboard",
+      "guards": "auth + org:interviews:view",
+      "requests": 31,
+      "ok": 7,
+      "statuses": {
+        "200": 7,
+        "400": 1,
+        "401": 1,
+        "403": 22
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/trainer-students/:studentId/reports",
+      "area": "organizations/trainer-students",
+      "guards": "auth + org:reports:view",
+      "requests": 29,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 1,
+        "401": 1,
+        "403": 19,
+        "404": 5
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/trainer-students/:studentId/reports/:assignmentId",
+      "area": "organizations/trainer-students",
+      "guards": "auth + org:reports:view",
+      "requests": 23,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "400": 1,
+        "401": 1,
+        "403": 16,
+        "404": 3,
+        "409": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/trainers",
+      "area": "organizations/trainers",
+      "guards": "auth + org:members:view",
+      "requests": 28,
+      "ok": 10,
+      "statuses": {
+        "200": 10,
+        "400": 9,
+        "401": 1,
+        "403": 8
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/trainers/:membershipId",
+      "area": "organizations/trainers",
+      "guards": "auth + org:members:view",
+      "requests": 28,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 8,
+        "401": 1,
+        "403": 8,
+        "404": 8
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/trainers/:membershipId/assignments",
+      "area": "organizations/trainers",
+      "guards": "auth + org:members:view",
+      "requests": 25,
+      "ok": 4,
+      "statuses": {
+        "200": 4,
+        "400": 7,
+        "401": 1,
+        "403": 8,
+        "404": 5
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/trainers/:membershipId/assignments",
+      "area": "organizations/trainers",
+      "guards": "auth + org:members:manage",
+      "requests": 48,
+      "ok": 12,
+      "statuses": {
+        "201": 12,
+        "400": 15,
+        "401": 1,
+        "403": 10,
+        "404": 3,
+        "409": 7
+      }
+    },
+    {
+      "route": "DELETE /api/v1/organizations/:organizationId/trainers/:membershipId/assignments/:assignmentId",
+      "area": "organizations/trainers",
+      "guards": "auth + org:members:manage",
+      "requests": 19,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "401": 1,
+        "403": 10,
+        "404": 3,
+        "409": 3
+      }
+    },
+    {
+      "route": "PUT /api/v1/organizations/:organizationId/trainers/:membershipId/profile",
+      "area": "organizations/trainers",
+      "guards": "auth + org:members:manage",
+      "requests": 37,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 17,
+        "401": 1,
+        "403": 11,
+        "404": 1,
+        "409": 4
+      }
+    },
+    {
+      "route": "GET /api/v1/organizations/:organizationId/trainers/invitations",
+      "area": "organizations/trainers",
+      "guards": "auth + org:members:manage",
+      "requests": 27,
+      "ok": 5,
+      "statuses": {
+        "200": 5,
+        "400": 2,
+        "401": 2,
+        "403": 15,
+        "409": 3
+      }
+    },
+    {
+      "route": "POST /api/v1/organizations/:organizationId/trainers/invite",
+      "area": "organizations/trainers",
+      "guards": "auth + org:members:manage",
+      "requests": 30,
+      "ok": 4,
+      "statuses": {
+        "201": 4,
+        "400": 11,
+        "401": 1,
+        "403": 11,
+        "409": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/privacy/consent",
+      "area": "privacy",
+      "guards": "auth",
+      "requests": 19,
+      "ok": 17,
+      "statuses": {
+        "200": 17,
+        "401": 2
+      }
+    },
+    {
+      "route": "POST /api/v1/privacy/delete-account",
+      "area": "privacy",
+      "guards": "auth",
+      "requests": 34,
+      "ok": 13,
+      "statuses": {
+        "202": 13,
+        "400": 4,
+        "401": 15,
+        "429": 2
+      }
+    },
+    {
+      "route": "GET /api/v1/privacy/export",
+      "area": "privacy",
+      "guards": "auth",
+      "requests": 19,
+      "ok": 18,
+      "statuses": {
+        "200": 18,
+        "401": 1
+      }
+    },
+    {
+      "route": "POST /api/v1/privacy/export",
+      "area": "privacy",
+      "guards": "auth",
+      "requests": 20,
+      "ok": 10,
+      "statuses": {
+        "202": 10,
+        "401": 1,
+        "409": 7,
+        "429": 2
+      }
+    },
+    {
+      "route": "GET /api/v1/privacy/export/:requestId",
+      "area": "privacy",
+      "guards": "auth",
+      "requests": 27,
+      "ok": 4,
+      "statuses": {
+        "200": 4,
+        "400": 1,
+        "401": 2,
+        "404": 19,
+        "410": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/privacy/policy-config",
+      "area": "privacy",
+      "guards": "public",
+      "requests": 17,
+      "ok": 17,
+      "statuses": {
+        "200": 17
+      }
+    },
+    {
+      "route": "GET /api/v1/public/employer-interview-invitations/:token",
+      "area": "public",
+      "guards": "public",
+      "requests": 81,
+      "ok": 9,
+      "statuses": {
+        "200": 9,
+        "400": 8,
+        "404": 57,
+        "410": 7
+      }
+    },
+    {
+      "route": "POST /api/v1/public/employer-interview-invitations/:token/accept",
+      "area": "public",
+      "guards": "public",
+      "requests": 62,
+      "ok": 58,
+      "statuses": {
+        "200": 58,
+        "404": 2,
+        "409": 1,
+        "410": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/public/employer-interview-invitations/:token/consent",
+      "area": "public",
+      "guards": "public",
+      "requests": 21,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "404": 17,
+        "429": 1
+      }
+    },
+    {
+      "route": "POST /api/v1/public/employer-interview-invitations/:token/consent",
+      "area": "public",
+      "guards": "public",
+      "requests": 53,
+      "ok": 51,
+      "statuses": {
+        "200": 51,
+        "404": 2
+      }
+    },
+    {
+      "route": "GET /api/v1/public/employer-interview-invitations/:token/session",
+      "area": "public",
+      "guards": "public",
+      "requests": 22,
+      "ok": 5,
+      "statuses": {
+        "200": 5,
+        "404": 17
+      }
+    },
+    {
+      "route": "POST /api/v1/public/employer-interview-invitations/:token/session",
+      "area": "public",
+      "guards": "public",
+      "requests": 58,
+      "ok": 53,
+      "statuses": {
+        "201": 53,
+        "400": 1,
+        "404": 2,
+        "409": 2
+      }
+    },
+    {
+      "route": "POST /api/v1/public/employer-interview-invitations/:token/session/answers",
+      "area": "public",
+      "guards": "public",
+      "requests": 96,
+      "ok": 84,
+      "statuses": {
+        "200": 84,
+        "400": 8,
+        "404": 1,
+        "409": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/public/employer-interview-invitations/:token/session/assessment",
+      "area": "public",
+      "guards": "public",
+      "requests": 21,
+      "ok": 4,
+      "statuses": {
+        "200": 4,
+        "404": 17
+      }
+    },
+    {
+      "route": "GET /api/v1/public/employer-interview-invitations/:token/session/coding",
+      "area": "public",
+      "guards": "public",
+      "requests": 33,
+      "ok": 11,
+      "statuses": {
+        "200": 11,
+        "400": 1,
+        "404": 20,
+        "410": 1
+      }
+    },
+    {
+      "route": "PUT /api/v1/public/employer-interview-invitations/:token/session/coding/:codingQuestionId/draft",
+      "area": "public",
+      "guards": "public",
+      "requests": 8,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 3,
+        "404": 1,
+        "409": 1
+      }
+    },
+    {
+      "route": "POST /api/v1/public/employer-interview-invitations/:token/session/coding/:codingQuestionId/submissions/:submissionId/run",
+      "area": "public",
+      "guards": "public",
+      "requests": 31,
+      "ok": 24,
+      "statuses": {
+        "200": 24,
+        "404": 5,
+        "409": 2
+      }
+    },
+    {
+      "route": "POST /api/v1/public/employer-interview-invitations/:token/session/coding/:codingQuestionId/submit",
+      "area": "public",
+      "guards": "public",
+      "requests": 15,
+      "ok": 7,
+      "statuses": {
+        "200": 7,
+        "400": 1,
+        "404": 3,
+        "409": 4
+      }
+    },
+    {
+      "route": "POST /api/v1/public/employer-interview-invitations/:token/session/complete",
+      "area": "public",
+      "guards": "public",
+      "requests": 35,
+      "ok": 31,
+      "statuses": {
+        "200": 31,
+        "404": 1,
+        "409": 3
+      }
+    },
+    {
+      "route": "GET /api/v1/public/employer-interview-invitations/:token/session/proctoring-disclosure",
+      "area": "public",
+      "guards": "public",
+      "requests": 20,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "404": 18
+      }
+    },
+    {
+      "route": "POST /api/v1/public/employer-interview-invitations/:token/session/proctoring-events",
+      "area": "public",
+      "guards": "public",
+      "requests": 9,
+      "ok": 4,
+      "statuses": {
+        "200": 4,
+        "400": 4,
+        "404": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/public/employer-interview-invitations/:token/session/questions",
+      "area": "public",
+      "guards": "public",
+      "requests": 18,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "404": 17
+      }
+    },
+    {
+      "route": "POST /api/v1/public/employer-interview-invitations/:token/session/questions",
+      "area": "public",
+      "guards": "public",
+      "requests": 55,
+      "ok": 51,
+      "statuses": {
+        "201": 51,
+        "404": 1,
+        "409": 1,
+        "502": 2
+      }
+    },
+    {
+      "route": "GET /api/v1/public/employer-interview-invitations/:token/session/scenarios",
+      "area": "public",
+      "guards": "public",
+      "requests": 21,
+      "ok": 4,
+      "statuses": {
+        "200": 4,
+        "404": 17
+      }
+    },
+    {
+      "route": "GET /api/v1/public/employer-interview-invitations/:token/session/scenarios/:scenarioId",
+      "area": "public",
+      "guards": "public",
+      "requests": 25,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 1,
+        "404": 21
+      }
+    },
+    {
+      "route": "POST /api/v1/public/employer-interview-invitations/:token/session/scenarios/:scenarioId",
+      "area": "public",
+      "guards": "public",
+      "requests": 9,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 2,
+        "404": 3,
+        "409": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/question-sets",
+      "area": "question-sets",
+      "guards": "auth",
+      "requests": 30,
+      "ok": 24,
+      "statuses": {
+        "200": 24,
+        "400": 4,
+        "401": 2
+      }
+    },
+    {
+      "route": "POST /api/v1/question-sets",
+      "area": "question-sets",
+      "guards": "auth",
+      "requests": 29,
+      "ok": 10,
+      "statuses": {
+        "201": 10,
+        "400": 16,
+        "401": 2,
+        "413": 1
+      }
+    },
+    {
+      "route": "DELETE /api/v1/question-sets/:id",
+      "area": "question-sets",
+      "guards": "auth",
+      "requests": 8,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "401": 2,
+        "404": 4
+      }
+    },
+    {
+      "route": "GET /api/v1/question-sets/:id",
+      "area": "question-sets",
+      "guards": "auth",
+      "requests": 28,
+      "ok": 4,
+      "statuses": {
+        "200": 4,
+        "400": 1,
+        "401": 2,
+        "404": 21
+      }
+    },
+    {
+      "route": "PUT /api/v1/question-sets/:id",
+      "area": "question-sets",
+      "guards": "auth",
+      "requests": 34,
+      "ok": 15,
+      "statuses": {
+        "200": 15,
+        "400": 9,
+        "401": 2,
+        "404": 6,
+        "409": 2
+      }
+    },
+    {
+      "route": "GET /api/v1/student-portal/assignments",
+      "area": "student-portal",
+      "guards": "auth",
+      "requests": 28,
+      "ok": 23,
+      "statuses": {
+        "200": 23,
+        "400": 4,
+        "401": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/student-portal/assignments/:assignmentId",
+      "area": "student-portal",
+      "guards": "auth",
+      "requests": 27,
+      "ok": 5,
+      "statuses": {
+        "200": 5,
+        "400": 1,
+        "401": 1,
+        "404": 20
+      }
+    },
+    {
+      "route": "GET /api/v1/student-portal/assignments/:assignmentId/result",
+      "area": "student-portal",
+      "guards": "auth",
+      "requests": 21,
+      "ok": 1,
+      "statuses": {
+        "200": 1,
+        "401": 1,
+        "404": 17,
+        "409": 2
+      }
+    },
+    {
+      "route": "GET /api/v1/student-portal/assignments/:assignmentId/session",
+      "area": "student-portal",
+      "guards": "auth",
+      "requests": 20,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "401": 1,
+        "404": 16,
+        "409": 1
+      }
+    },
+    {
+      "route": "POST /api/v1/student-portal/assignments/:assignmentId/start",
+      "area": "student-portal",
+      "guards": "auth",
+      "requests": 27,
+      "ok": 14,
+      "statuses": {
+        "200": 14,
+        "401": 1,
+        "402": 1,
+        "404": 3,
+        "409": 7,
+        "500": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/student-portal/dashboard",
+      "area": "student-portal",
+      "guards": "auth",
+      "requests": 22,
+      "ok": 20,
+      "statuses": {
+        "200": 20,
+        "401": 2
+      }
+    },
+    {
+      "route": "GET /api/v1/student-portal/history",
+      "area": "student-portal",
+      "guards": "auth",
+      "requests": 20,
+      "ok": 19,
+      "statuses": {
+        "200": 19,
+        "401": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/student-portal/readiness",
+      "area": "student-portal",
+      "guards": "auth",
+      "requests": 19,
+      "ok": 18,
+      "statuses": {
+        "200": 18,
+        "401": 1
+      }
+    },
+    {
+      "route": "POST /api/v1/subscription/cancel",
+      "area": "subscription",
+      "guards": "auth",
+      "requests": 7,
+      "ok": 3,
+      "statuses": {
+        "200": 3,
+        "400": 3,
+        "401": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/subscription/credits",
+      "area": "subscription",
+      "guards": "auth",
+      "requests": 22,
+      "ok": 20,
+      "statuses": {
+        "200": 20,
+        "401": 2
+      }
+    },
+    {
+      "route": "GET /api/v1/subscription/credits/history",
+      "area": "subscription",
+      "guards": "auth",
+      "requests": 25,
+      "ok": 20,
+      "statuses": {
+        "200": 20,
+        "400": 4,
+        "401": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/subscription/me",
+      "area": "subscription",
+      "guards": "auth",
+      "requests": 141,
+      "ok": 139,
+      "statuses": {
+        "200": 139,
+        "401": 2
+      }
+    },
+    {
+      "route": "POST /api/v1/subscription/me/cancel-at-period-end",
+      "area": "subscription",
+      "guards": "auth",
+      "requests": 7,
+      "ok": 4,
+      "statuses": {
+        "200": 4,
+        "400": 2,
+        "401": 1
+      }
+    },
+    {
+      "route": "POST /api/v1/subscription/me/resume-renewal",
+      "area": "subscription",
+      "guards": "auth",
+      "requests": 5,
+      "ok": 2,
+      "statuses": {
+        "200": 2,
+        "400": 2,
+        "401": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/subscription/plans",
+      "area": "subscription",
+      "guards": "public",
+      "requests": 221,
+      "ok": 219,
+      "statuses": {
+        "200": 219,
+        "429": 2
+      }
+    },
+    {
+      "route": "GET /api/v1/users",
+      "area": "users",
+      "guards": "auth + role:admin",
+      "requests": 39,
+      "ok": 13,
+      "statuses": {
+        "200": 13,
+        "400": 5,
+        "401": 3,
+        "403": 18
+      }
+    },
+    {
+      "route": "DELETE /api/v1/users/:id",
+      "area": "users",
+      "guards": "auth + role:admin",
+      "requests": 15,
+      "ok": 2,
+      "statuses": {
+        "202": 2,
+        "400": 1,
+        "401": 1,
+        "403": 10,
+        "404": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/users/:id",
+      "area": "users",
+      "guards": "auth",
+      "requests": 25,
+      "ok": 4,
+      "statuses": {
+        "200": 4,
+        "401": 1,
+        "403": 18,
+        "404": 2
+      }
+    },
+    {
+      "route": "PUT /api/v1/users/:id",
+      "area": "users",
+      "guards": "auth",
+      "requests": 16,
+      "ok": 6,
+      "statuses": {
+        "200": 6,
+        "400": 4,
+        "401": 1,
+        "403": 4,
+        "404": 1
+      }
+    },
+    {
+      "route": "GET /api/v1/users/stats",
+      "area": "users",
+      "guards": "auth",
+      "requests": 27,
+      "ok": 21,
+      "statuses": {
+        "200": 21,
+        "400": 4,
+        "401": 2
+      }
+    },
+    {
+      "route": "POST /api/v1/webhooks/email/resend",
+      "area": "webhooks",
+      "guards": "public",
+      "requests": 11,
+      "ok": 7,
+      "statuses": {
+        "200": 7,
+        "400": 3,
+        "503": 1
+      }
+    },
+    {
+      "route": "GET /health",
+      "area": "/health",
+      "guards": "public",
+      "requests": 19,
+      "ok": 19,
+      "statuses": {
+        "200": 19
+      }
+    },
+    {
+      "route": "GET /live",
+      "area": "/live",
+      "guards": "public",
+      "requests": 17,
+      "ok": 17,
+      "statuses": {
+        "200": 17
+      }
+    },
+    {
+      "route": "GET /ready",
+      "area": "/ready",
+      "guards": "public",
+      "requests": 19,
+      "ok": 19,
+      "statuses": {
+        "200": 19
+      }
+    }
+  ]
+}

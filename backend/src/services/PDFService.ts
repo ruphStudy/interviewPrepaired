@@ -1,4 +1,54 @@
-import puppeteer from 'puppeteer';
+import puppeteer, { type HTTPRequest } from 'puppeteer';
+
+/**
+ * QA-BL-049: every PDF is rendered from HTML that contains user- and AI-controlled
+ * text. Three independent layers keep that text inert:
+ *   1. every interpolated value is HTML-escaped (strings) or coerced to a finite number;
+ *   2. the page runs with JavaScript disabled, a Content-Security-Policy that allows no
+ *      external resource, offline mode, and request interception that aborts every
+ *      request except the inline document itself (no http(s), file:, ws: or other fetches,
+ *      so no access to private networks, cloud metadata or host files);
+ *   3. Chromium keeps its OS sandbox. It is disabled only when PDF_CHROMIUM_DISABLE_SANDBOX=true
+ *      is set explicitly for a host that cannot run it, and that choice is logged.
+ */
+export const PDF_CONTENT_SECURITY_POLICY =
+  "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'";
+const CSP_META = `<meta http-equiv="Content-Security-Policy" content="${PDF_CONTENT_SECURITY_POLICY}">`;
+
+export function escapeHtml(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/** A finite number formatted with toFixed, or the fallback; never raw input. */
+function fixed(value: unknown, digits: number, fallback = '0.0'): string {
+  const n = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(n) ? n.toFixed(digits) : fallback;
+}
+
+/** A finite number as plain text, or the fallback. */
+function num(value: unknown, fallback = '0'): string {
+  const n = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(n) ? String(n) : fallback;
+}
+
+export function chromiumLaunchArgs(env: NodeJS.ProcessEnv = process.env): string[] {
+  if (env.PDF_CHROMIUM_DISABLE_SANDBOX === 'true') {
+    console.warn('[PDFService] Chromium sandbox disabled by PDF_CHROMIUM_DISABLE_SANDBOX=true; untrusted-content isolation then relies on escaping, CSP, disabled JavaScript and blocked requests only.');
+    return ['--no-sandbox', '--disable-setuid-sandbox'];
+  }
+  return [];
+}
+
+/** Only the inline document itself may load; everything else (network, file:, data: frames, ws:) is aborted. */
+export function isAllowedPdfRequest(url: string): boolean {
+  return url === 'about:blank';
+}
 
 /** Same adaptive-precision rule used by the report frontend — a real nonzero cost must never print as "$0.00". */
 function formatCostUsd(value: number): string {
@@ -37,34 +87,7 @@ export class PDFService {
    * Generate PDF from interview report
    */
   async generateReportPDF(report: any): Promise<Buffer> {
-    const browser = await puppeteer.launch({
-      headless: true,
-      args: ['--no-sandbox', '--disable-setuid-sandbox'],
-    });
-
-    try {
-      const page = await browser.newPage();
-      
-      // Set content with HTML template
-      const html = this.generateHTML(report);
-      await page.setContent(html, { waitUntil: 'domcontentloaded' });
-
-      // Generate PDF
-      const pdfBuffer = await page.pdf({
-        format: 'A4',
-        printBackground: true,
-        margin: {
-          top: '20mm',
-          right: '15mm',
-          bottom: '20mm',
-          left: '15mm',
-        },
-      });
-
-      return Buffer.from(pdfBuffer);
-    } finally {
-      await browser.close();
-    }
+    return this.renderPdf(this.generateHTML(report));
   }
 
   /**
@@ -87,35 +110,35 @@ export class PDFService {
     interviewerNotes: string[];
     createdAt: Date;
   }): Promise<Buffer> {
-    const browser = await puppeteer.launch({
-      headless: true,
-      args: ['--no-sandbox', '--disable-setuid-sandbox'],
-    });
+    return this.renderPdf(this.generateHiringReportHTML(data));
+  }
 
+  /** The one place Chromium renders untrusted HTML (QA-BL-049). */
+  private async renderPdf(html: string): Promise<Buffer> {
+    const browser = await puppeteer.launch({ headless: true, args: chromiumLaunchArgs() });
     try {
       const page = await browser.newPage();
-      const html = this.generateHiringReportHTML(data);
+      await page.setJavaScriptEnabled(false);
+      await page.setOfflineMode(true);
+      await page.setRequestInterception(true);
+      page.on('request', (request: HTTPRequest) => {
+        if (isAllowedPdfRequest(request.url())) void request.continue();
+        else void request.abort('blockedbyclient');
+      });
       await page.setContent(html, { waitUntil: 'domcontentloaded' });
-
       const pdfBuffer = await page.pdf({
         format: 'A4',
         printBackground: true,
         margin: { top: '20mm', right: '15mm', bottom: '20mm', left: '15mm' },
       });
-
       return Buffer.from(pdfBuffer);
     } finally {
       await browser.close();
     }
   }
 
-  private escapeHtml(value: string): string {
-    return value
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
+  private escapeHtml(value: unknown): string {
+    return escapeHtml(value);
   }
 
   private generateHiringReportHTML(data: {
@@ -138,6 +161,7 @@ export class PDFService {
       <html>
       <head>
         <meta charset="UTF-8">
+        ${CSP_META}
         <style>
           * { margin: 0; padding: 0; box-sizing: border-box; }
           body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; color: #333; background: #fff; padding: 20px; }
@@ -161,13 +185,13 @@ export class PDFService {
       <body>
         <div class="header">
           <h1>Employer Hiring Assessment Report</h1>
-          <p>Generated ${new Date(data.createdAt).toLocaleString()}</p>
+          <p>Generated ${esc(new Date(data.createdAt).toLocaleString())}</p>
         </div>
 
         <div class="scores">
-          <div class="score-box"><div class="value">${data.overallScore}/100</div><div class="label">Overall Score</div></div>
-          <div class="score-box"><div class="value">${data.averageRubricScore}/5</div><div class="label">Avg Rubric Score</div></div>
-          <div class="score-box"><div class="value">${data.competencyCoveragePercent}%</div><div class="label">Competency Coverage</div></div>
+          <div class="score-box"><div class="value">${num(data.overallScore)}/100</div><div class="label">Overall Score</div></div>
+          <div class="score-box"><div class="value">${num(data.averageRubricScore)}/5</div><div class="label">Avg Rubric Score</div></div>
+          <div class="score-box"><div class="value">${num(data.competencyCoveragePercent)}%</div><div class="label">Competency Coverage</div></div>
         </div>
 
         <div class="section">
@@ -182,7 +206,7 @@ export class PDFService {
               (c) => `
             <div class="competency">
               <div class="name">${esc(c.competencyName)} (${esc(c.importance)})</div>
-              <div class="meta">Score: ${c.score}/5 &middot; Evidence status: ${esc(c.evidenceStatus)}</div>
+              <div class="meta">Score: ${num(c.score)}/5 &middot; Evidence status: ${esc(c.evidenceStatus)}</div>
               ${c.summary ? `<div>${esc(c.summary)}</div>` : ''}
             </div>
           `
@@ -229,6 +253,7 @@ export class PDFService {
       <html>
       <head>
         <meta charset="UTF-8">
+        ${CSP_META}
         <style>
           * {
             margin: 0;
@@ -464,19 +489,19 @@ export class PDFService {
           <div class="info-grid">
             <div class="info-item">
               <div class="info-label">Topic</div>
-              <div class="info-value">${interview.topic}</div>
+              <div class="info-value">${escapeHtml(interview.topic)}</div>
             </div>
             <div class="info-item">
               <div class="info-label">Difficulty</div>
-              <div class="info-value">${interview.difficulty}</div>
+              <div class="info-value">${escapeHtml(interview.difficulty)}</div>
             </div>
             <div class="info-item">
               <div class="info-label">Date</div>
-              <div class="info-value">${new Date(interview.createdAt).toLocaleDateString()}</div>
+              <div class="info-value">${escapeHtml(new Date(interview.createdAt).toLocaleDateString())}</div>
             </div>
             <div class="info-item">
               <div class="info-label">Questions</div>
-              <div class="info-value">${interview.totalQuestions}</div>
+              <div class="info-value">${num(interview.totalQuestions)}</div>
             </div>
           </div>
         </div>
@@ -484,7 +509,7 @@ export class PDFService {
         <!-- Overall Score -->
         ${finalReport ? `
           <div class="score-card">
-            <h2>${finalReport.overallScore?.toFixed(1) || '0.0'}</h2>
+            <h2>${fixed(finalReport.overallScore, 1)}</h2>
             <p>Overall Score (out of 10.0)</p>
           </div>
 
@@ -501,11 +526,11 @@ export class PDFService {
                 </div>
                 <div class="score-box">
                   <div class="score-box-title">Total Tokens</div>
-                  <div class="score-box-value">${aiCost.totalTokens.toLocaleString()}</div>
+                  <div class="score-box-value">${escapeHtml(Number(aiCost.totalTokens || 0).toLocaleString())}</div>
                 </div>
                 <div class="score-box">
                   <div class="score-box-title">AI Calls</div>
-                  <div class="score-box-value">${aiCost.callCount}</div>
+                  <div class="score-box-value">${num(aiCost.callCount)}</div>
                 </div>
               </div>
               ${!aiCost.pricingComplete ? '<p style="font-size:12px;color:#b45309;margin-top:8px;">Partial cost — pricing unavailable for one or more model calls.</p>' : ''}
@@ -518,27 +543,27 @@ export class PDFService {
             <div class="scores-grid">
               <div class="score-box">
                 <div class="score-box-title">Technical</div>
-                <div class="score-box-value">${finalReport.averageTechnicalScore?.toFixed(1) || '0.0'}</div>
+                <div class="score-box-value">${fixed(finalReport.averageTechnicalScore, 1)}</div>
               </div>
               <div class="score-box">
                 <div class="score-box-title">Communication</div>
-                <div class="score-box-value">${finalReport.averageCommunicationScore?.toFixed(1) || '0.0'}</div>
+                <div class="score-box-value">${fixed(finalReport.averageCommunicationScore, 1)}</div>
               </div>
               <div class="score-box">
                 <div class="score-box-title">Leadership</div>
-                <div class="score-box-value">${finalReport.averageLeadershipScore?.toFixed(1) || '0.0'}</div>
+                <div class="score-box-value">${fixed(finalReport.averageLeadershipScore, 1)}</div>
               </div>
               <div class="score-box">
                 <div class="score-box-title">Problem Solving</div>
-                <div class="score-box-value">${finalReport.averageProblemSolvingScore?.toFixed(1) || '0.0'}</div>
+                <div class="score-box-value">${fixed(finalReport.averageProblemSolvingScore, 1)}</div>
               </div>
               <div class="score-box">
                 <div class="score-box-title">Confidence</div>
-                <div class="score-box-value">${finalReport.averageConfidenceScore?.toFixed(1) || '0.0'}</div>
+                <div class="score-box-value">${fixed(finalReport.averageConfidenceScore, 1)}</div>
               </div>
               <div class="score-box">
                 <div class="score-box-title">Average</div>
-                <div class="score-box-value">${statistics.averageScore?.toFixed(1) || '0.0'}</div>
+                <div class="score-box-value">${fixed(statistics.averageScore, 1)}</div>
               </div>
             </div>
           </div>
@@ -551,18 +576,18 @@ export class PDFService {
             <div class="question-block">
               <div class="question-header">
                 <span class="question-number">Question ${index + 1}</span>
-                ${q.evaluation ? `<span class="question-score">${q.evaluation.overallScore.toFixed(1)}/10</span>` : ''}
+                ${q.evaluation ? `<span class="question-score">${fixed(q.evaluation.overallScore, 1)}/10</span>` : ''}
               </div>
-              <div class="question-text">${q.questionText}</div>
+              <div class="question-text">${escapeHtml(q.questionText)}</div>
               ${q.answerText ? `
-                <div class="answer-text">${q.answerText}</div>
+                <div class="answer-text">${escapeHtml(q.answerText)}</div>
               ` : '<div class="answer-text" style="color: #9CA3AF;">No answer provided</div>'}
               
               ${isValidModelAnswer(q.modelAnswer) ? `
                 <div class="expected-answer-section">
                   <div class="expected-answer-title">Expected Interview Answer</div>
                   <div class="expected-answer-label">Company-standard answer a strong candidate should provide:</div>
-                  <div class="expected-answer-text">${q.modelAnswer}</div>
+                  <div class="expected-answer-text">${escapeHtml(q.modelAnswer)}</div>
                 </div>
               ` : ''}
               
@@ -571,21 +596,21 @@ export class PDFService {
                   ${q.evaluation.strengths && q.evaluation.strengths.length > 0 ? `
                     <div class="feedback-title" style="color: #10B981;">✓ Strengths</div>
                     <ul class="feedback-list strengths">
-                      ${q.evaluation.strengths.map((s: string) => `<li>${s}</li>`).join('')}
+                      ${q.evaluation.strengths.map((s: string) => `<li>${escapeHtml(s)}</li>`).join('')}
                     </ul>
                   ` : ''}
                   
                   ${q.evaluation.weaknesses && q.evaluation.weaknesses.length > 0 ? `
                     <div class="feedback-title" style="color: #EF4444;">✗ Areas for Improvement</div>
                     <ul class="feedback-list weaknesses">
-                      ${q.evaluation.weaknesses.map((w: string) => `<li>${w}</li>`).join('')}
+                      ${q.evaluation.weaknesses.map((w: string) => `<li>${escapeHtml(w)}</li>`).join('')}
                     </ul>
                   ` : ''}
                   
                   ${q.evaluation.suggestions && q.evaluation.suggestions.length > 0 ? `
                     <div class="feedback-title" style="color: #3B82F6;">💡 Suggestions</div>
                     <ul class="feedback-list suggestions">
-                      ${q.evaluation.suggestions.map((s: string) => `<li>${s}</li>`).join('')}
+                      ${q.evaluation.suggestions.map((s: string) => `<li>${escapeHtml(s)}</li>`).join('')}
                     </ul>
                   ` : ''}
                 </div>
@@ -598,7 +623,7 @@ export class PDFService {
         ${finalReport?.summary ? `
           <div class="section">
             <h2 class="section-title">Summary</h2>
-            <p style="line-height: 1.8; color: #374151;">${finalReport.summary}</p>
+            <p style="line-height: 1.8; color: #374151;">${escapeHtml(finalReport.summary)}</p>
           </div>
         ` : ''}
 
@@ -607,14 +632,14 @@ export class PDFService {
           <div class="section">
             <h2 class="section-title">Recommendations</h2>
             <ul class="feedback-list">
-              ${finalReport.recommendations.map((r: string) => `<li>${r}</li>`).join('')}
+              ${finalReport.recommendations.map((r: string) => `<li>${escapeHtml(r)}</li>`).join('')}
             </ul>
           </div>
         ` : ''}
 
         <!-- Footer -->
         <div class="footer">
-          <p>AI Interview Coach - Powered by OpenAI</p>
+          <p>EnterSkill Interview Practice Report</p>
           <p>This report was automatically generated. For questions or feedback, please contact support.</p>
         </div>
       </body>

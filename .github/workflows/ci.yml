@@ -1,4 +1,4 @@
-# EnterSkill CI: build and test only (QA Phases 0 and 1).
+# EnterSkill CI: build and test only (QA Phases 0, 1 and 3).
 #
 # - No deployment, no AWS, no Docker push, and no repository secrets are used.
 # - Every test runs under the QA safety guard (qa/safety): no backend/.env, inert
@@ -27,7 +27,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  NODE_VERSION: '20'
+  NODE_VERSION: '24' # QA-6C: same Node.js LTS line as backend/Dockerfile (Node 20 reached end of life 2026-04-30; puppeteer 26 needs >= 22.12)
   # PDF generation is not exercised by the unit suite; skip the Chromium download.
   PUPPETEER_SKIP_DOWNLOAD: 'true'
 
@@ -111,7 +111,7 @@ jobs:
         run: npm run test:defects
 
   frontend:
-    name: Frontend typecheck and build
+    name: Frontend typecheck, tests and build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -127,8 +127,37 @@ jobs:
       - run: npm ci
       - name: Typecheck
         run: npm run typecheck
+      # QA Phase 3: Vitest + React Testing Library in jsdom. HTTP is answered by an
+      # MSW fake backend; test-support/qa-guard.cjs refuses every network socket.
+      - name: Unit, component and integration tests with coverage
+        run: npm run test:ci
       - name: Production build
         run: npm run build
+      - name: Upload frontend coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          path: frontend/coverage/
+          retention-days: 14
+
+  frontend-defects:
+    name: Frontend defect regressions (fails while a confirmed defect is open)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Frontend defect regression tests
+        run: npm run test:defects
 
   lint:
     name: Lint (no new errors)

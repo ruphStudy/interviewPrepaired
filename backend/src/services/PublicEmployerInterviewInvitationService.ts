@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { Types } from 'mongoose';
+import mongoose, { Types } from 'mongoose';
 import Organization, { IOrganization } from '../models/Organization.model';
 import EmployerJob, { IEmployerJob } from '../models/EmployerJob.model';
 import { EmployerJobStatus } from '../constants/employerJob';
@@ -47,6 +47,13 @@ interface ResolvedChain {
   job: IEmployerJob;
   blueprint: IEmployerInterviewBlueprint;
 }
+
+/** QA-BL-016: candidate-safe refusal for a new assessment whose organization cannot run one right now. */
+export const ASSESSMENT_UNAVAILABLE_CODE = 'ASSESSMENT_UNAVAILABLE';
+export const ASSESSMENT_UNAVAILABLE_MESSAGE = 'This assessment is not available right now. Please contact the hiring team or try again later.';
+
+/** QA-BL-096: bounded retries of an answer save that conflicted with an unrelated concurrent change. */
+const MAX_ANSWER_SAVE_ATTEMPTS = 3;
 
 /**
  * PUBLIC, unauthenticated candidate invitation access (20D) + hiring
@@ -106,6 +113,9 @@ export class PublicEmployerInterviewInvitationService {
       return this.toPublicDetail(invitation, chain);
     }
 
+    // QA-BL-016: accepting is the start of a NEW assessment — refused while the owning organization is suspended.
+    this.assertOrganizationAcceptsNewAssessments(chain.organization);
+
     const accepted = await EmployerInterviewInvitation.findOneAndUpdate(
       { _id: invitation._id, tokenHash, status: EmployerInterviewInvitationStatus.ACTIVE },
       { $set: { status: EmployerInterviewInvitationStatus.ACCEPTED, acceptedAt: new Date() } },
@@ -121,6 +131,28 @@ export class PublicEmployerInterviewInvitationService {
     }
 
     return this.toPublicDetail(finalDoc, chain);
+  }
+
+  /**
+   * QA-BL-046/047 (QA-6B): resolves a raw token for a SIGNED-IN candidate's identity claim
+   * (POST /candidate-portal/links/claim, CandidateIdentityLinkService). The token must be valid, unrevoked and unexpired
+   * (an ACCEPTED invitation past its expiry is refused too) and its full reference chain intact, exactly as for every
+   * public step. Returns only internal ids and the invited address; never called by an anonymous route. Throws the same
+   * generic 404/410 as the public steps; the claim maps every refusal onto one generic answer.
+   */
+  async resolveInvitationForClaim(
+    rawToken: string
+  ): Promise<{ organizationId: Types.ObjectId; candidateId: Types.ObjectId; invitedEmail: string }> {
+    this.assertTokenFormat(rawToken);
+    const invitation = await EmployerInterviewInvitation.findOne({ tokenHash: this.hashToken(rawToken) });
+    if (!invitation) {
+      throw this.notFoundError();
+    }
+    await this.resolveChain(invitation);
+    if (invitation.expiresAt.getTime() <= Date.now()) {
+      throw new ApiError(410, 'This invitation has expired.');
+    }
+    return { organizationId: invitation.organizationId, candidateId: invitation.candidateId, invitedEmail: invitation.invitedEmail };
   }
 
   /**
@@ -223,6 +255,10 @@ export class PublicEmployerInterviewInvitationService {
       }
       // Reverse pointer set but target missing (shouldn't normally happen) — fall through and create/refetch via the authoritative unique index below.
     }
+
+    // QA-BL-016: creating the session starts a NEW assessment — refused while the owning organization is suspended.
+    // An already-created session (the fast path above) is an in-progress journey and is deliberately left unchanged.
+    this.assertOrganizationAcceptsNewAssessments(chain.organization);
 
     const blueprintContent = chain.blueprint.blueprint!;
     let interview: IInterview;
@@ -412,7 +448,7 @@ export class PublicEmployerInterviewInvitationService {
       throw new ApiError(409, 'Prepare the interview session first.');
     }
 
-    const interview = await Interview.findById(invitation.interviewId);
+    let interview: IInterview | null = await Interview.findById(invitation.interviewId);
     if (!interview || interview.purpose !== InterviewPurpose.HIRING_ASSESSMENT) {
       throw new ApiError(404, 'Interview session not found');
     }
@@ -447,7 +483,44 @@ export class PublicEmployerInterviewInvitationService {
       throw new ApiError(409, 'This question has already been answered.');
     }
 
-    await interview.submitAnswer(questionIndex, trimmedAnswer, safeDuration);
+    // QA-BL-096: the check above runs on a loaded copy, so it alone cannot stop two concurrent answers to the same
+    // question. The save is made conditional in the database: it only matches while this question is still
+    // unanswered and the interview is not completed. A concurrent loser matches nothing (DocumentNotFoundError, or a
+    // VersionError when the winner's save bumped the document version) and gets the same 409 a sequential repeat gets
+    // — the first saved answer is never overwritten. If the conflict came from something else (e.g. a concurrent
+    // answer to ANOTHER question), the answer is retried on a fresh copy, a bounded number of times.
+    for (let attempt = 1; ; attempt++) {
+      const attempted: IInterview = interview;
+      attempted.$where = {
+        [`questions.${questionIndex}.answerText`]: { $not: /\S/ },
+        status: { $nin: [InterviewStatus.COMPLETED, InterviewStatus.EVALUATED] },
+      };
+      try {
+        await interview.submitAnswer(questionIndex, trimmedAnswer, safeDuration);
+        break;
+      } catch (error) {
+        if (!(error instanceof mongoose.Error.DocumentNotFoundError) && !(error instanceof mongoose.Error.VersionError)) {
+          throw error;
+        }
+        const fresh: IInterview | null = await Interview.findById(attempted._id);
+        if (!fresh) {
+          throw new ApiError(404, 'Interview session not found');
+        }
+        if (fresh.status === InterviewStatus.COMPLETED || fresh.status === InterviewStatus.EVALUATED) {
+          throw new ApiError(409, 'This interview has already been completed.');
+        }
+        const stored = fresh.questions[questionIndex]?.answerText;
+        if (stored && stored.trim().length > 0) {
+          throw new ApiError(409, 'This question has already been answered.');
+        }
+        if (attempt >= MAX_ANSWER_SAVE_ATTEMPTS) {
+          throw new ApiError(409, 'The assessment changed while saving this answer. Please try again.');
+        }
+        interview = fresh;
+      } finally {
+        attempted.$where = undefined as unknown as Record<string, unknown>;
+      }
+    }
 
     return this.toAssessmentDetail(interview);
   }
@@ -488,7 +561,23 @@ export class PublicEmployerInterviewInvitationService {
     // Idempotent — already submitted (evaluation, if ever added, moves
     // COMPLETED -> EVALUATED separately; both are a "already done" success here).
     if (interview.status === InterviewStatus.COMPLETED || interview.status === InterviewStatus.EVALUATED) {
-      return this.toCompletionDetail(interview);
+      if (interview.completedAt) {
+        return this.toCompletionDetail(interview);
+      }
+      // QA-BL-050 repair: before the fix the practice-interview save hook could
+      // auto-complete a hiring assessment on its last answer, skipping every
+      // completion side effect below. The first submit claims completedAt
+      // atomically and runs them exactly once.
+      const repaired = await Interview.findOneAndUpdate(
+        { _id: interview._id, status: { $in: [InterviewStatus.COMPLETED, InterviewStatus.EVALUATED] }, completedAt: { $exists: false } },
+        { $set: { completedAt: new Date() } },
+        { new: true }
+      );
+      if (!repaired) {
+        return this.toCompletionDetail((await Interview.findById(interview._id)) || interview);
+      }
+      await this.runCompletionSideEffects(chain.organization._id, invitation, repaired);
+      return this.toCompletionDetail(repaired);
     }
 
     if (interview.status !== InterviewStatus.IN_PROGRESS) {
@@ -520,6 +609,19 @@ export class PublicEmployerInterviewInvitationService {
       return this.toCompletionDetail(winner);
     }
 
+    await this.runCompletionSideEffects(chain.organization._id, invitation, completed);
+    return this.toCompletionDetail(completed);
+  }
+
+  /**
+   * The one-time effects of a hiring assessment being submitted. Called only by
+   * whichever request won the atomic claim of completion (never twice).
+   */
+  private async runCompletionSideEffects(
+    organizationId: Types.ObjectId,
+    invitation: { applicationId: Types.ObjectId; jobId: Types.ObjectId },
+    completed: { _id: Types.ObjectId }
+  ): Promise<void> {
     // Best-effort application status sync (18D: shortlisted -> interview),
     // via the trusted-internal-caller-only workflow method — this is a
     // system action with no acting organization member, so it must never
@@ -530,7 +632,7 @@ export class PublicEmployerInterviewInvitationService {
     // already accomplished.
     try {
       await employerJobApplicationService.syncApplicationStatusFromHiringWorkflow(
-        chain.organization._id.toString(),
+        organizationId.toString(),
         invitation.applicationId.toString(),
         EmployerJobApplicationStatus.INTERVIEW
       );
@@ -540,7 +642,7 @@ export class PublicEmployerInterviewInvitationService {
 
     // Best-effort (31D) — emitEvent never throws.
     await employerIntegrationEventService.emitEvent({
-      organizationId: chain.organization._id,
+      organizationId,
       eventType: 'interview_completed',
       applicationId: invitation.applicationId,
       jobId: invitation.jobId,
@@ -548,8 +650,6 @@ export class PublicEmployerInterviewInvitationService {
       sourceArtifactType: 'Interview',
       sourceArtifactId: `${completed._id.toString()}:completed`,
     });
-
-    return this.toCompletionDetail(completed);
   }
 
   /**
@@ -1254,6 +1354,19 @@ export class PublicEmployerInterviewInvitationService {
     }
 
     return { organization, job, blueprint };
+  }
+
+  /**
+   * QA-BL-016 (Phase 2D policy: "Suspended organizations cannot initiate new assessments"). Only the two steps that
+   * START a new assessment call this — accepting an ACTIVE invitation and creating the session. Every step of an
+   * assessment that has already started (answers, scenarios, coding, proctoring, completion) is unchanged pending a
+   * product decision. Candidate-safe: the response never reveals that, or why, the organization is suspended, and an
+   * ARCHIVED organization stays the generic 404 from resolveChain.
+   */
+  private assertOrganizationAcceptsNewAssessments(organization: IOrganization): void {
+    if (organization.status === OrganizationStatus.SUSPENDED) {
+      throw new ApiError(409, ASSESSMENT_UNAVAILABLE_MESSAGE, undefined, ASSESSMENT_UNAVAILABLE_CODE);
+    }
   }
 
   private assertTokenFormat(rawToken: string): void {

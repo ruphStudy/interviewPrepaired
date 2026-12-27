@@ -43,6 +43,10 @@ import { candidatePortalService } from '../CandidatePortalService';
 import { EmployerInterviewInvitationStatus } from '../../constants/employerInterviewInvitation';
 import { InterviewStatus } from '../../constants/interview';
 
+// QA-BL-111: an ACTIVE invitation past its deadline is now reported as expired, so fixtures that model a still-open
+// invitation need a deadline in the future (they used fixed January 2026 dates, which have since passed).
+const NOT_YET_EXPIRED = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+
 const mockUserFindById = User.findById as jest.Mock;
 const mockCandidateFind = EmployerCandidate.find as jest.Mock;
 const mockInvitationFind = EmployerInterviewInvitation.find as jest.Mock;
@@ -68,7 +72,10 @@ const INVITATION_B = '507f1f77bcf86cd7994390aa';
 /** A legitimate candidate account: email proven (isVerified), active, not deleted — QA-BL-001 requires all three. */
 function setupUser(email = 'jane@example.com', overrides: Record<string, unknown> = {}) {
   mockUserFindById.mockReturnValue({
-    select: jest.fn().mockResolvedValue({ _id: CANDIDATE_USER, email, isVerified: true, isActive: true, isDeleted: false, ...overrides }),
+    // QA-6B (QA-BL-046/047): emailVerifiedAt precedes every fixture invitation, so the verification-time rule (b) admits them.
+    select: jest
+      .fn()
+      .mockResolvedValue({ _id: CANDIDATE_USER, email, isVerified: true, isActive: true, isDeleted: false, emailVerifiedAt: new Date('2020-01-01'), ...overrides }),
   });
 }
 
@@ -82,9 +89,11 @@ describe('CandidatePortalService — identity resolution', () => {
     const result = await candidatePortalService.getDashboard(CANDIDATE_USER);
 
     expect(mockUserFindById).toHaveBeenCalledWith(CANDIDATE_USER);
-    expect(mockCandidateFind).toHaveBeenCalledWith(
-      expect.objectContaining({ email: 'jane@example.com', status: 'active' })
-    );
+    // QA-6B (QA-BL-046/047): ACTIVE records linked to this user, or unlinked records with this user's own email.
+    expect(mockCandidateFind).toHaveBeenCalledWith({
+      status: 'active',
+      $or: [{ linkedUserId: CANDIDATE_USER }, { email: 'jane@example.com', linkedUserId: { $exists: false } }],
+    });
     expect(result).toEqual({ dashboards: [] });
   });
 
@@ -142,7 +151,7 @@ describe('CandidatePortalService.getDashboard — multi-employer isolation', () 
           candidateId: CANDIDATE_A,
           jobId: JOB_A,
           status: EmployerInterviewInvitationStatus.ACTIVE,
-          expiresAt: new Date('2026-01-10'),
+          expiresAt: NOT_YET_EXPIRED,
           sentAt: new Date('2026-01-01'),
         },
         {
@@ -151,7 +160,7 @@ describe('CandidatePortalService.getDashboard — multi-employer isolation', () 
           candidateId: CANDIDATE_B,
           jobId: JOB_B,
           status: EmployerInterviewInvitationStatus.ACCEPTED,
-          expiresAt: new Date('2026-01-15'),
+          expiresAt: NOT_YET_EXPIRED,
           sentAt: new Date('2026-01-02'),
           acceptedAt: new Date('2026-01-03'),
         },
@@ -214,7 +223,7 @@ describe('CandidatePortalService — candidate-safe status mapping', () => {
           candidateId: CANDIDATE_A,
           jobId: JOB_A,
           status: EmployerInterviewInvitationStatus.ACCEPTED,
-          expiresAt: new Date('2026-01-10'),
+          expiresAt: NOT_YET_EXPIRED,
           sentAt: new Date('2026-01-01'),
           interviewId: 'iv1',
         },
@@ -249,7 +258,7 @@ describe('CandidatePortalService — candidate-safe status mapping', () => {
           candidateId: CANDIDATE_A,
           jobId: JOB_A,
           status: invitationStatus,
-          expiresAt: new Date('2026-01-10'),
+          expiresAt: NOT_YET_EXPIRED,
           sentAt: new Date('2026-01-01'),
         },
       ])
@@ -274,7 +283,7 @@ describe('CandidatePortalService — candidate-safe status mapping', () => {
           candidateId: CANDIDATE_A,
           jobId: JOB_A,
           status: EmployerInterviewInvitationStatus.ACCEPTED,
-          expiresAt: new Date('2026-01-10'),
+          expiresAt: NOT_YET_EXPIRED,
           sentAt: new Date('2026-01-01'),
           interviewId: 'iv1',
         },
@@ -306,7 +315,7 @@ describe('CandidatePortalService.getHistory — completed/expired/closed only', 
           candidateId: CANDIDATE_A,
           jobId: JOB_A,
           status: EmployerInterviewInvitationStatus.ACTIVE,
-          expiresAt: new Date('2026-01-10'),
+          expiresAt: NOT_YET_EXPIRED,
           sentAt: new Date('2026-01-01'),
         },
         {
@@ -377,6 +386,12 @@ describe('CandidatePortalService.listAssessments — organizationId narrows, nev
     const result = await candidatePortalService.listAssessments(CANDIDATE_USER, { organizationId: ORG_B });
 
     expect(result).toEqual({ assessments: [], pagination: { page: 1, limit: 20, total: 0, pages: 0 } });
-    expect(mockInvitationFind).not.toHaveBeenCalled();
+    // QA-6B (QA-BL-046/047): the verification-time rule (b) reads the first invitation of the caller's OWN unlinked
+    // records, so one lookup may happen — always by exact {organizationId, candidateId} pairs of the caller's records,
+    // never for the requested ORG_B and never with a bare filter. No assessment row lookup happens for ORG_B.
+    for (const [filter] of mockInvitationFind.mock.calls) {
+      expect(filter).toEqual({ $or: [{ organizationId: ORG_A, candidateId: CANDIDATE_A }] });
+    }
+    expect(mockInvitationFind.mock.calls.length).toBeLessThanOrEqual(1);
   });
 });

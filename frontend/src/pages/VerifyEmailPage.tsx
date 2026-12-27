@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
 import { CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import { API_BASE_URL } from '../config/api.config';
 import { useAuth } from '../contexts/AuthContext';
+import AuthLayout, { authSubmitClass } from '../components/AuthLayout';
 
 type VerifyState = 'verifying' | 'verified' | 'already_verified' | 'expired' | 'invalid' | 'error';
 
@@ -26,9 +27,6 @@ const VerifyEmailPage: React.FC = () => {
         if (cancelled) return;
         const status = response.data?.data?.status;
         setState(status === 'already_verified' ? 'already_verified' : 'verified');
-        if (isAuthenticated) {
-          await refreshUser();
-        }
       } catch (err: any) {
         if (cancelled) return;
         const code = err.response?.data?.code;
@@ -42,37 +40,50 @@ const VerifyEmailPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
+
+  // QA-BL-144: refresh the signed-in user once BOTH the verification has
+  // succeeded and the session check has settled. Reading `isAuthenticated`
+  // inside the verify effect captured its first-render value (false while
+  // the session was still being checked), so the user was never refreshed
+  // and the "verify your email" banner stayed until a full reload.
+  const refreshedAfterVerifyRef = useRef(false);
+  useEffect(() => {
+    if (refreshedAfterVerifyRef.current) return;
+    if ((state === 'verified' || state === 'already_verified') && isAuthenticated) {
+      refreshedAfterVerifyRef.current = true;
+      void refreshUser();
+    }
+  }, [state, isAuthenticated, refreshUser]);
 
   const content: Record<VerifyState, { icon: React.ReactNode; title: string; body: string }> = {
     verifying: {
-      icon: <Loader2 className="w-12 h-12 text-indigo-600 animate-spin mx-auto" />,
+      icon: <Loader2 className="w-12 h-12 text-primary-600 dark:text-future-violet animate-spin" />,
       title: 'Verifying your email...',
       body: 'Please wait a moment.',
     },
     verified: {
-      icon: <CheckCircle2 className="w-12 h-12 text-green-600 mx-auto" />,
+      icon: <CheckCircle2 className="w-12 h-12 text-mentor-success" />,
       title: 'Email verified!',
       body: 'Your email has been verified successfully.',
     },
     already_verified: {
-      icon: <CheckCircle2 className="w-12 h-12 text-green-600 mx-auto" />,
+      icon: <CheckCircle2 className="w-12 h-12 text-mentor-success" />,
       title: 'Already verified',
       body: 'This email address is already verified.',
     },
     expired: {
-      icon: <AlertCircle className="w-12 h-12 text-amber-600 mx-auto" />,
+      icon: <AlertCircle className="w-12 h-12 text-mentor-warning" />,
       title: 'Link expired',
       body: 'This verification link has expired. Sign in and request a new one from your account.',
     },
     invalid: {
-      icon: <AlertCircle className="w-12 h-12 text-red-600 mx-auto" />,
+      icon: <AlertCircle className="w-12 h-12 text-mentor-error" />,
       title: 'Invalid link',
       body: 'This verification link is invalid or has already been used.',
     },
     error: {
-      icon: <AlertCircle className="w-12 h-12 text-red-600 mx-auto" />,
+      icon: <AlertCircle className="w-12 h-12 text-mentor-error" />,
       title: 'Something went wrong',
       body: "We couldn't verify your email right now. Please try again shortly.",
     },
@@ -81,33 +92,19 @@ const VerifyEmailPage: React.FC = () => {
   const current = content[state];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full">
-        <div className="bg-white rounded-2xl shadow-xl p-8 text-center space-y-4">
-          {current.icon}
-          <h2 className="text-2xl font-bold text-gray-900">{current.title}</h2>
-          <p className="text-sm text-gray-600">{current.body}</p>
-
-          <div className="pt-2">
-            {isAuthenticated ? (
-              <button
-                onClick={() => navigate('/dashboard')}
-                className="inline-flex justify-center py-2.5 px-5 border border-transparent text-sm font-medium rounded-lg text-white bg-indigo-600 hover:bg-indigo-700"
-              >
-                Go to Dashboard
-              </button>
-            ) : (
-              <Link
-                to="/login"
-                className="inline-flex justify-center py-2.5 px-5 border border-transparent text-sm font-medium rounded-lg text-white bg-indigo-600 hover:bg-indigo-700"
-              >
-                Sign In
-              </Link>
-            )}
-          </div>
-        </div>
+    <AuthLayout icon={current.icon} title={current.title} subtitle={current.body}>
+      <div aria-live="polite">
+        {isAuthenticated ? (
+          <button type="button" onClick={() => navigate('/dashboard')} className={authSubmitClass}>
+            Go to Dashboard
+          </button>
+        ) : (
+          <Link to="/login" className={authSubmitClass}>
+            Sign In
+          </Link>
+        )}
       </div>
-    </div>
+    </AuthLayout>
   );
 };
 

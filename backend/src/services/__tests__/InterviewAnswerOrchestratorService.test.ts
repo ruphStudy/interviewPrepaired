@@ -602,10 +602,34 @@ describe('InterviewAnswerOrchestratorService.submitAnswer', () => {
     expect(core.submitAnswer).not.toHaveBeenCalled();
   });
 
-  it('legacy caller with no questionNumber preserves the original (unprotected) direct pass-through for backward compatibility', async () => {
+  // QA-BL-106: the legacy (questionNumber-less) path used to bypass the claim entirely ("unprotected direct
+  // pass-through"), which let two concurrent legacy submissions both be evaluated and one fail with a 500. It now
+  // derives the current question number and is serialized by the same claim as the questionNumber path.
+  it('legacy caller with no questionNumber is serialized on the current question via the same claim (QA-BL-106)', async () => {
+    wireInterviewStore(makeInterview({ currentQuestion: 1, questions: [{ questionText: 'Q1' }] }));
+    mockClaimCreate.mockResolvedValueOnce({});
     core.submitAnswer.mockResolvedValue({ interview: {}, evaluation: {}, isCompleted: false });
     await orchestrator.submitAnswer({ interviewId: INTERVIEW_ID, userId: USER_ID, answer: 'Answer A', duration: 5 });
+    expect(mockClaimCreate).toHaveBeenCalledWith(expect.objectContaining({ questionIndex: 0, status: 'processing' }));
     expect(core.submitAnswer).toHaveBeenCalledTimes(1);
-    expect(mockFindOne).not.toHaveBeenCalled();
+    expect(core.submitAnswer).toHaveBeenCalledWith(expect.objectContaining({ questionNumber: 1, expectedQuestionNumber: 1 }));
+  });
+
+  it('a concurrent duplicate legacy submission (no questionNumber) is refused with 409 while the first is processing (QA-BL-106)', async () => {
+    wireInterviewStore(makeInterview({ currentQuestion: 1, questions: [{ questionText: 'Q1' }] }));
+    mockClaimCreate.mockRejectedValueOnce({ code: 11000 });
+    mockClaimFindOneAndUpdate.mockResolvedValueOnce(null);
+    await expect(
+      orchestrator.submitAnswer({ interviewId: INTERVIEW_ID, userId: USER_ID, answer: 'Answer A', duration: 5 })
+    ).rejects.toMatchObject({ statusCode: 409, code: 'ANSWER_PROCESSING_IN_PROGRESS' });
+    expect(core.submitAnswer).not.toHaveBeenCalled();
+  });
+
+  it('legacy caller falls back to the core unchanged when the current question is already answered (keeps the legacy 400)', async () => {
+    wireInterviewStore(makeInterview({ currentQuestion: 1, questions: [{ questionText: 'Q1', answerText: 'Answer A' }] }));
+    core.submitAnswer.mockResolvedValue({ interview: {}, evaluation: {}, isCompleted: false });
+    await orchestrator.submitAnswer({ interviewId: INTERVIEW_ID, userId: USER_ID, answer: 'Answer A', duration: 5 });
+    expect(mockClaimCreate).not.toHaveBeenCalled();
+    expect(core.submitAnswer).toHaveBeenCalledWith(expect.not.objectContaining({ expectedQuestionNumber: expect.anything() }));
   });
 });

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import AuthenticatedLayout from '../../components/AuthenticatedLayout';
 import { useOrganization } from '../../contexts/OrganizationContext';
+import { useRouteOrganization } from '../../hooks/useRouteOrganization';
 import employerApi, {
   EmployerTalentSkillMap,
   EmployerTalentSearchResults,
@@ -44,11 +45,8 @@ const EmployerTalentSkillsPage: React.FC = () => {
   const { organizationId } = useParams<{ organizationId: string }>();
   const navigate = useNavigate();
   const {
-    activeOrganizationId,
     activeOrganization,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -68,14 +66,9 @@ const EmployerTalentSkillsPage: React.FC = () => {
   const [resultsError, setResultsError] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
-
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
-  const canView = hasPermission('organization:view');
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
+  const canView = hasPermission('candidates:view'); // QA-BL-006: candidate data needs an explicit permission
 
   const fetchSkillMap = useCallback(async () => {
     if (!organizationId) return;
@@ -141,7 +134,7 @@ const EmployerTalentSkillsPage: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page]);
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -154,7 +147,7 @@ const EmployerTalentSkillsPage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -250,7 +243,7 @@ const EmployerTalentSkillsPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="overflow-x-auto">
+              <div tabIndex={0} role="region" aria-label="Scrollable content" className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="text-left text-xs text-mentor-text-muted border-b border-mentor-border">
@@ -300,7 +293,7 @@ const EmployerTalentSkillsPage: React.FC = () => {
                 placeholder="Candidate or skill name"
                 className="input"
               />
-              <select value={classification} onChange={(e) => setClassification(e.target.value as EmployerSkillClassification | '')} className="input">
+              <select aria-label="Evidence classification" value={classification} onChange={(e) => setClassification(e.target.value as EmployerSkillClassification | '')} className="input">
                 <option value="">Any evidence classification</option>
                 <option value="strong_evidence">Strong Evidence</option>
                 <option value="supported">Supported</option>
@@ -308,6 +301,7 @@ const EmployerTalentSkillsPage: React.FC = () => {
                 <option value="additional_candidate_skill">Additional Candidate Skill</option>
               </select>
               <select
+                aria-label="Evidence recency"
                 value={recencyBucket}
                 onChange={(e) => setRecencyBucket(e.target.value as EmployerSkillEvidenceRecencyBucket | '')}
                 className="input"

@@ -443,7 +443,7 @@ export async function recordClientTelemetryBatch(params: RecordClientTelemetryBa
         await InterviewConversationEvent.create({
           interviewId: new Types.ObjectId(params.interviewId),
           questionNumber: typeof event.questionNumber === 'number' ? event.questionNumber : undefined,
-          eventType: event.eventType,
+          eventType: event.eventType as InterviewConversationEventType,
           occurredAt,
           origin: 'client',
           data: sanitizeClientEventData(event.data),

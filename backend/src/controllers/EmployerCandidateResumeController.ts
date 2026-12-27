@@ -11,7 +11,7 @@ import { catchAsync } from '../utils/catchAsync';
 export class EmployerCandidateResumeController {
   /**
    * GET /api/v1/organizations/:organizationId/candidates/:candidateId/resumes
-   * Requires ORGANIZATION_VIEW.
+   * Requires CANDIDATES_VIEW (QA-BL-006).
    */
   public getResumes = catchAsync(async (req: OrganizationAuthRequest, res: Response, _next: NextFunction) => {
     const context = req.organizationContext;
@@ -27,7 +27,7 @@ export class EmployerCandidateResumeController {
 
   /**
    * GET /api/v1/organizations/:organizationId/candidates/:candidateId/resumes/:resumeSourceId
-   * Requires ORGANIZATION_VIEW. Metadata only — see getResumeFile for the actual file.
+   * Requires CANDIDATES_VIEW (QA-BL-006). Metadata only — see getResumeFile for the actual file.
    */
   public getResume = catchAsync(async (req: OrganizationAuthRequest, res: Response, _next: NextFunction) => {
     const context = req.organizationContext;
@@ -81,7 +81,7 @@ export class EmployerCandidateResumeController {
 
   /**
    * GET /api/v1/organizations/:organizationId/candidates/:candidateId/resumes/:resumeSourceId/file
-   * Requires ORGANIZATION_VIEW. The storage location is resolved entirely
+   * Requires CANDIDATES_VIEW (QA-BL-006). The storage location is resolved entirely
    * server-side from the tenant-scoped DB row (never a client-controlled
    * key). An object-storage row is fetched server-side and proxied back —
    * this avoids depending on bucket CORS configuration for the frontend's

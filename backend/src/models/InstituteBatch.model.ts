@@ -78,11 +78,10 @@ const instituteBatchSchema = new Schema<IInstituteBatch>(
 
 // Defense-in-depth backstop — the service is the primary, clean-error-message
 // enforcement point (assertValidDateRange), this just guards direct saves.
-instituteBatchSchema.pre('validate', function (next) {
+instituteBatchSchema.pre('validate', function () {
   if (this.startDate && this.endDate && this.endDate.getTime() < this.startDate.getTime()) {
-    return next(new Error('endDate must be on or after startDate'));
+    throw new Error('endDate must be on or after startDate');
   }
-  next();
 });
 
 instituteBatchSchema.index({ organizationId: 1, status: 1, createdAt: -1 });

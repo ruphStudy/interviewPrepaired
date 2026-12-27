@@ -2,8 +2,11 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import AuthenticatedLayout from '../../components/AuthenticatedLayout';
 import { useOrganization } from '../../contexts/OrganizationContext';
+import { useRouteOrganization } from '../../hooks/useRouteOrganization';
 import instituteApi, { InstituteBranch, InstituteEntityStatus, BranchPayload } from '../../api/instituteApi';
 import { AlertCircle, Loader2, Plus, Pencil, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { isOrganizationReadOnly } from '../../utils/organizationReadOnly';
+import OrganizationReadOnlyNotice from '../../components/OrganizationReadOnlyNotice';
 
 const PAGE_LIMIT = 20;
 
@@ -24,11 +27,8 @@ const InstituteBranchesPage: React.FC = () => {
   const { organizationId } = useParams<{ organizationId: string }>();
   const navigate = useNavigate();
   const {
-    activeOrganizationId,
     activeOrganization,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -45,14 +45,9 @@ const InstituteBranchesPage: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
-
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
-  const canEdit = hasPermission('organization:update') && activeOrganization?.status !== 'archived';
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
+  const canEdit = hasPermission('organization:update') && !isOrganizationReadOnly(activeOrganization?.status);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_LIMIT));
 
   const fetchBranches = useCallback(async () => {
@@ -139,7 +134,7 @@ const InstituteBranchesPage: React.FC = () => {
     }
   };
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -152,7 +147,7 @@ const InstituteBranchesPage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -193,8 +188,11 @@ const InstituteBranchesPage: React.FC = () => {
           <p className="page-subtitle">Manage physical/campus locations for {activeOrganization.name}.</p>
         </div>
 
+        {/* QA-BL-362 (QA-5B): say why the write controls are missing (policy D6). */}
+        <OrganizationReadOnlyNotice status={activeOrganization.status} detail="Branches remain viewable, but adding or editing branches is disabled." />
+
         <div className="flex flex-wrap items-center gap-3 mb-4">
-          <select
+          <select aria-label="Filter by status"
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value as InstituteEntityStatus | '');
@@ -218,15 +216,16 @@ const InstituteBranchesPage: React.FC = () => {
         {formMode !== 'closed' && (
           <form onSubmit={handleSubmit} className="card mb-4 space-y-4">
             {formError && (
-              <div className="flex items-start gap-2 bg-red-50 dark:bg-future-error/10 border border-red-200 dark:border-future-error/20 rounded-lg p-3">
-                <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
-                <p className="text-sm text-mentor-error">{formError}</p>
+              <div className="alert alert-danger" role="alert">
+                <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                <p>{formError}</p>
               </div>
             )}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="label">Name</label>
+                <label htmlFor="f-institute-branches-name" className="label">Name</label>
                 <input
+                  id="f-institute-branches-name"
                   type="text"
                   value={form.name || ''}
                   onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
@@ -235,8 +234,9 @@ const InstituteBranchesPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="label">Code (optional)</label>
+                <label htmlFor="f-institute-branches-code" className="label">Code (optional)</label>
                 <input
+                  id="f-institute-branches-code"
                   type="text"
                   value={form.code || ''}
                   onChange={(e) => setForm((f) => ({ ...f, code: e.target.value }))}
@@ -247,8 +247,9 @@ const InstituteBranchesPage: React.FC = () => {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="label">Address Line 1</label>
+                <label htmlFor="f-institute-branches-address-line-1" className="label">Address Line 1</label>
                 <input
+                  id="f-institute-branches-address-line-1"
                   type="text"
                   value={form.addressLine1 || ''}
                   onChange={(e) => setForm((f) => ({ ...f, addressLine1: e.target.value }))}
@@ -257,8 +258,9 @@ const InstituteBranchesPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="label">Address Line 2</label>
+                <label htmlFor="f-institute-branches-address-line-2" className="label">Address Line 2</label>
                 <input
+                  id="f-institute-branches-address-line-2"
                   type="text"
                   value={form.addressLine2 || ''}
                   onChange={(e) => setForm((f) => ({ ...f, addressLine2: e.target.value }))}
@@ -269,8 +271,9 @@ const InstituteBranchesPage: React.FC = () => {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div>
-                <label className="label">City</label>
+                <label htmlFor="f-institute-branches-city" className="label">City</label>
                 <input
+                  id="f-institute-branches-city"
                   type="text"
                   value={form.city || ''}
                   onChange={(e) => setForm((f) => ({ ...f, city: e.target.value }))}
@@ -279,8 +282,9 @@ const InstituteBranchesPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="label">State</label>
+                <label htmlFor="f-institute-branches-state" className="label">State</label>
                 <input
+                  id="f-institute-branches-state"
                   type="text"
                   value={form.state || ''}
                   onChange={(e) => setForm((f) => ({ ...f, state: e.target.value }))}
@@ -289,8 +293,9 @@ const InstituteBranchesPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="label">Country</label>
+                <label htmlFor="f-institute-branches-country" className="label">Country</label>
                 <input
+                  id="f-institute-branches-country"
                   type="text"
                   value={form.country || ''}
                   onChange={(e) => setForm((f) => ({ ...f, country: e.target.value }))}
@@ -299,8 +304,9 @@ const InstituteBranchesPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="label">Postal Code</label>
+                <label htmlFor="f-institute-branches-postal-code" className="label">Postal Code</label>
                 <input
+                  id="f-institute-branches-postal-code"
                   type="text"
                   value={form.postalCode || ''}
                   onChange={(e) => setForm((f) => ({ ...f, postalCode: e.target.value }))}
@@ -311,8 +317,9 @@ const InstituteBranchesPage: React.FC = () => {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="label">Contact Email</label>
+                <label htmlFor="f-institute-branches-contact-email" className="label">Contact Email</label>
                 <input
+                  id="f-institute-branches-contact-email"
                   type="email"
                   value={form.contactEmail || ''}
                   onChange={(e) => setForm((f) => ({ ...f, contactEmail: e.target.value }))}
@@ -321,8 +328,9 @@ const InstituteBranchesPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="label">Contact Phone</label>
+                <label htmlFor="f-institute-branches-contact-phone" className="label">Contact Phone</label>
                 <input
+                  id="f-institute-branches-contact-phone"
                   type="text"
                   value={form.contactPhone || ''}
                   onChange={(e) => setForm((f) => ({ ...f, contactPhone: e.target.value }))}
@@ -343,9 +351,9 @@ const InstituteBranchesPage: React.FC = () => {
         )}
 
         {actionError && (
-          <div className="flex items-start gap-2 bg-red-50 dark:bg-future-error/10 border border-red-200 dark:border-future-error/20 rounded-lg p-3 mb-4">
-            <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
-            <p className="text-sm text-mentor-error">{actionError}</p>
+          <div className="alert alert-danger mb-4" role="alert">
+            <AlertCircle size={16} className="mt-0.5 shrink-0" />
+            <p>{actionError}</p>
           </div>
         )}
 
@@ -372,7 +380,7 @@ const InstituteBranchesPage: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="min-w-full">
                 <thead>
-                  <tr className="border-b border-mentor-border">
+                  <tr className="table-head border-b border-mentor-border dark:border-future-border">
                     <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-mentor-text-muted">
                       Branch
                     </th>

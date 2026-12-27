@@ -16,10 +16,10 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, adminOnly = f
   // and the !isAuthenticated branch below redirects to /login.
   if (loading && !isAuthenticated) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center px-4">
-        <div className="text-center">
-          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
-          <p className="mt-4 text-gray-600">Loading...</p>
+      <div className="min-h-screen bg-mentor-bg dark:bg-future-bg flex items-center justify-center px-4">
+        <div className="text-center" role="status">
+          <div className="inline-block animate-spin rounded-full h-12 w-12 border-2 border-mentor-border border-t-primary-600 dark:border-future-border dark:border-t-future-violet" aria-hidden />
+          <p className="mt-4 text-mentor-text-secondary">Loading...</p>
         </div>
       </div>
     );

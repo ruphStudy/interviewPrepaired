@@ -843,7 +843,9 @@ export class NextQuestionDecisionEngine {
         // competency-word overlap alone, without ever checking the actual
         // quoted fact made it into the generated question.
         memoryReference: truncate(item.content),
-        sourceQuestionIndex: item.questionNumber - 1,
+        // QA-BL-062: warm-up memory items carry questionNumber 0 (no question
+        // was ever appended for them), so they have no source question index.
+        sourceQuestionIndex: item.questionNumber >= 1 ? item.questionNumber - 1 : undefined,
       });
     }
     return out;

@@ -11,6 +11,7 @@ import { OrganizationType } from '../constants/organization';
 import { OrganizationMemberRole } from '../constants/organizationMember';
 import { OrganizationPermission, hasOrganizationPermission } from '../constants/organizationPermissions';
 import { ApiError } from '../utils/ApiError';
+import { interviewOverallScore } from '../utils/interviewOverallScore';
 
 const MAX_STRONGEST_SKILLS = 10;
 const MAX_SKILL_GAPS = 10;
@@ -161,7 +162,8 @@ export class InstituteTrainerSkillGapService {
         studentsAssessed += 1;
       }
 
-      const overallScore = interview.finalReport?.overallScore;
+      // QA-BL-076: scored from its question evaluations, not only once a report view generated finalReport.
+      const overallScore = interviewOverallScore(interview);
       if (typeof overallScore === 'number') {
         const acc = studentScoreAgg.get(studentKey) || { sum: 0, count: 0 };
         acc.sum += overallScore;

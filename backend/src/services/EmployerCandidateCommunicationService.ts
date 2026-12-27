@@ -118,14 +118,14 @@ export class EmployerCandidateCommunicationService {
     return this.toDetail(communication, displayNames);
   }
 
-  /** GET .../applications/:applicationId/communications — requires ORGANIZATION_VIEW. Read-only; an archived application/organization remains readable. */
+  /** GET .../applications/:applicationId/communications — requires CANDIDATES_VIEW. Read-only; an archived application/organization remains readable. */
   async getCommunications(
     organizationId: string,
     actingRole: OrganizationMemberRole,
     applicationId: string,
     filters: CommunicationFilters
   ): Promise<Record<string, unknown>> {
-    this.assertHasPermission(actingRole, OrganizationPermission.ORGANIZATION_VIEW);
+    this.assertHasPermission(actingRole, OrganizationPermission.CANDIDATES_VIEW);
     const organization = await this.getOrganizationById(organizationId);
     this.assertIsCompany(organization);
 

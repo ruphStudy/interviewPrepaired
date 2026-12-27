@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import AuthenticatedLayout from '../../components/AuthenticatedLayout';
 import { useOrganization } from '../../contexts/OrganizationContext';
+import { useRouteOrganization } from '../../hooks/useRouteOrganization';
 import instituteApi, {
   InstituteBatch,
   InstituteCourse,
@@ -10,6 +11,8 @@ import instituteApi, {
   BatchPayload,
 } from '../../api/instituteApi';
 import { AlertCircle, Loader2, Plus, Pencil, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { isOrganizationReadOnly } from '../../utils/organizationReadOnly';
+import OrganizationReadOnlyNotice from '../../components/OrganizationReadOnlyNotice';
 
 const PAGE_LIMIT = 20;
 
@@ -30,11 +33,8 @@ const InstituteBatchesPage: React.FC = () => {
   const { organizationId } = useParams<{ organizationId: string }>();
   const navigate = useNavigate();
   const {
-    activeOrganizationId,
     activeOrganization,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -55,14 +55,9 @@ const InstituteBatchesPage: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
-
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
-  const canEdit = hasPermission('organization:update') && activeOrganization?.status !== 'archived';
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
+  const canEdit = hasPermission('organization:update') && !isOrganizationReadOnly(activeOrganization?.status);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_LIMIT));
   const courseName = (id?: string) => courses.find((c) => c.id === id)?.name;
   const branchName = (id?: string) => branches.find((b) => b.id === id)?.name;
@@ -189,7 +184,7 @@ const InstituteBatchesPage: React.FC = () => {
     }
   };
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -202,7 +197,7 @@ const InstituteBatchesPage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -243,8 +238,11 @@ const InstituteBatchesPage: React.FC = () => {
           <p className="page-subtitle">Manage student batches/cohorts for {activeOrganization.name}.</p>
         </div>
 
+        {/* QA-BL-362 (QA-5B): say why the write controls are missing (policy D6). */}
+        <OrganizationReadOnlyNotice status={activeOrganization.status} detail="Batches remain viewable, but adding or editing batches is disabled." />
+
         <div className="flex flex-wrap items-center gap-3 mb-4">
-          <select
+          <select aria-label="Filter by course"
             value={courseFilter}
             onChange={(e) => {
               setCourseFilter(e.target.value);
@@ -259,7 +257,7 @@ const InstituteBatchesPage: React.FC = () => {
               </option>
             ))}
           </select>
-          <select
+          <select aria-label="Filter by branch"
             value={branchFilter}
             onChange={(e) => {
               setBranchFilter(e.target.value);
@@ -274,7 +272,7 @@ const InstituteBatchesPage: React.FC = () => {
               </option>
             ))}
           </select>
-          <select
+          <select aria-label="Filter by status"
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value as InstituteEntityStatus | '');
@@ -298,15 +296,16 @@ const InstituteBatchesPage: React.FC = () => {
         {formMode !== 'closed' && (
           <form onSubmit={handleSubmit} className="card mb-4 space-y-4">
             {formError && (
-              <div className="flex items-start gap-2 bg-red-50 dark:bg-future-error/10 border border-red-200 dark:border-future-error/20 rounded-lg p-3">
-                <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
-                <p className="text-sm text-mentor-error">{formError}</p>
+              <div className="alert alert-danger" role="alert">
+                <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                <p>{formError}</p>
               </div>
             )}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="label">Name</label>
+                <label htmlFor="f-institute-batches-name" className="label">Name</label>
                 <input
+                  id="f-institute-batches-name"
                   type="text"
                   value={form.name || ''}
                   onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
@@ -315,8 +314,9 @@ const InstituteBatchesPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="label">Code (optional)</label>
+                <label htmlFor="f-institute-batches-code" className="label">Code (optional)</label>
                 <input
+                  id="f-institute-batches-code"
                   type="text"
                   value={form.code || ''}
                   onChange={(e) => setForm((f) => ({ ...f, code: e.target.value }))}
@@ -327,8 +327,8 @@ const InstituteBatchesPage: React.FC = () => {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="label">Course</label>
-                <select value={form.courseId || ''} onChange={(e) => handleCourseChange(e.target.value)} className="input">
+                <label htmlFor="f-institute-batches-course" className="label">Course</label>
+                <select id="f-institute-batches-course" value={form.courseId || ''} onChange={(e) => handleCourseChange(e.target.value)} className="input">
                   <option value="">Select course</option>
                   {courses.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -338,10 +338,11 @@ const InstituteBatchesPage: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="label">
+                <label htmlFor="f-institute-batches-branch" className="label">
                   Branch {selectedCourse?.branchId ? '(set by course)' : '(optional)'}
                 </label>
                 <select
+                  id="f-institute-batches-branch"
                   value={form.branchId || ''}
                   onChange={(e) => setForm((f) => ({ ...f, branchId: e.target.value }))}
                   disabled={!!selectedCourse?.branchId}
@@ -358,8 +359,9 @@ const InstituteBatchesPage: React.FC = () => {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="label">Academic Year (optional)</label>
+                <label htmlFor="f-institute-batches-academic-year" className="label">Academic Year (optional)</label>
                 <input
+                  id="f-institute-batches-academic-year"
                   type="text"
                   value={form.academicYear || ''}
                   onChange={(e) => setForm((f) => ({ ...f, academicYear: e.target.value }))}
@@ -369,8 +371,9 @@ const InstituteBatchesPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="label">Start Date (optional)</label>
+                <label htmlFor="f-institute-batches-start-date" className="label">Start Date (optional)</label>
                 <input
+                  id="f-institute-batches-start-date"
                   type="date"
                   value={form.startDate || ''}
                   onChange={(e) => setForm((f) => ({ ...f, startDate: e.target.value }))}
@@ -378,8 +381,9 @@ const InstituteBatchesPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="label">End Date (optional)</label>
+                <label htmlFor="f-institute-batches-end-date" className="label">End Date (optional)</label>
                 <input
+                  id="f-institute-batches-end-date"
                   type="date"
                   value={form.endDate || ''}
                   onChange={(e) => setForm((f) => ({ ...f, endDate: e.target.value }))}
@@ -388,8 +392,9 @@ const InstituteBatchesPage: React.FC = () => {
               </div>
             </div>
             <div className="sm:w-1/3">
-              <label className="label">Capacity (optional)</label>
+              <label htmlFor="f-institute-batches-capacity" className="label">Capacity (optional)</label>
               <input
+                id="f-institute-batches-capacity"
                 type="number"
                 min={1}
                 value={form.capacity ?? ''}
@@ -409,9 +414,9 @@ const InstituteBatchesPage: React.FC = () => {
         )}
 
         {actionError && (
-          <div className="flex items-start gap-2 bg-red-50 dark:bg-future-error/10 border border-red-200 dark:border-future-error/20 rounded-lg p-3 mb-4">
-            <AlertCircle size={16} className="text-mentor-error mt-0.5 shrink-0" />
-            <p className="text-sm text-mentor-error">{actionError}</p>
+          <div className="alert alert-danger mb-4" role="alert">
+            <AlertCircle size={16} className="mt-0.5 shrink-0" />
+            <p>{actionError}</p>
           </div>
         )}
 
@@ -438,7 +443,7 @@ const InstituteBatchesPage: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="min-w-full">
                 <thead>
-                  <tr className="border-b border-mentor-border">
+                  <tr className="table-head border-b border-mentor-border dark:border-future-border">
                     <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-mentor-text-muted">
                       Batch
                     </th>

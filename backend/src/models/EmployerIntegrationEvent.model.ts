@@ -33,6 +33,12 @@ export interface IEmployerIntegrationEvent extends Document {
   sourceArtifactId?: string;
   /** Bounded, non-confidential extra context (e.g. `{status: 'shortlisted'}`) — never answers/source code/resume/KB text. A plain object may be passed in when creating a document; Mongoose always materializes this as a real `Map` on read. */
   data?: Map<string, string>;
+  /**
+   * QA-BL-097: database-enforced idempotency key for one-time milestones (`<eventType>:<sourceArtifactType>:<sourceArtifactId>`),
+   * unique per organization. Absent on events that may legitimately repeat for one source artifact (e.g. a regenerated
+   * report), so those are unaffected.
+   */
+  dedupeKey?: string;
   createdAt: Date;
 }
 
@@ -64,6 +70,7 @@ const employerIntegrationEventSchema = new Schema<IEmployerIntegrationEvent>(
     sourceArtifactType: { type: String, trim: true, maxlength: [100, 'sourceArtifactType cannot exceed 100 characters'] },
     sourceArtifactId: { type: String, trim: true, maxlength: [100, 'sourceArtifactId cannot exceed 100 characters'] },
     data: { type: Map, of: String },
+    dedupeKey: { type: String, maxlength: [250, 'dedupeKey cannot exceed 250 characters'] },
   },
   {
     // No updatedAt — write-once.
@@ -74,7 +81,13 @@ const employerIntegrationEventSchema = new Schema<IEmployerIntegrationEvent>(
 
 employerIntegrationEventSchema.index({ organizationId: 1, createdAt: -1 });
 employerIntegrationEventSchema.index({ organizationId: 1, applicationId: 1 });
-// Best-effort de-duplication guard for a single milestone source artifact re-emitting the same event type.
+// Lookup index for a milestone source artifact's events (not unique: some event types may repeat for one artifact).
 employerIntegrationEventSchema.index({ organizationId: 1, eventType: 1, sourceArtifactType: 1, sourceArtifactId: 1 });
+// QA-BL-097: the de-duplication guard. Unique, and partial so only events that carry a dedupeKey participate — rows
+// written before this index existed have none, so building it on an existing database cannot fail on old duplicates.
+employerIntegrationEventSchema.index(
+  { organizationId: 1, dedupeKey: 1 },
+  { unique: true, partialFilterExpression: { dedupeKey: { $type: 'string' } }, name: 'organizationId_1_dedupeKey_1_unique' }
+);
 
 export default mongoose.model<IEmployerIntegrationEvent>('EmployerIntegrationEvent', employerIntegrationEventSchema);

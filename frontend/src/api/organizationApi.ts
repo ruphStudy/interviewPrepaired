@@ -22,6 +22,15 @@ export type OrganizationStatus = 'active' | 'suspended' | 'archived';
 export type OrganizationMemberRole = 'owner' | 'admin' | 'trainer' | 'recruiter' | 'member';
 /** Roles a caller may actually assign — the backend rejects 'owner' on add/update/invite. */
 export const ASSIGNABLE_MEMBER_ROLES: OrganizationMemberRole[] = ['admin', 'trainer', 'recruiter', 'member'];
+/**
+ * QA-BL-014 (QA-5C): assignable roles by organization type, mirroring the backend rule (company: admin, recruiter,
+ * member; institute: admin, trainer, member). QA-BL-008: only the owner may assign admin.
+ */
+export function assignableMemberRolesFor(organizationType: string | undefined, actingRole: OrganizationMemberRole | null | undefined): OrganizationMemberRole[] {
+  const byType: OrganizationMemberRole[] =
+    organizationType === 'company' ? ['admin', 'recruiter', 'member'] : organizationType === 'institute' ? ['admin', 'trainer', 'member'] : ASSIGNABLE_MEMBER_ROLES;
+  return actingRole === 'owner' ? byType : byType.filter((role) => role !== 'admin');
+}
 export type OrganizationMemberStatus = 'active' | 'inactive';
 export type OrganizationPermission =
   | 'organization:view'
@@ -33,8 +42,17 @@ export type OrganizationPermission =
   | 'question-sets:view'
   | 'question-sets:manage'
   | 'reports:view'
-  | 'analytics:view';
+  | 'analytics:view'
+  | 'candidates:view';
 export type OrganizationInvitationStatus = 'pending' | 'accepted' | 'revoked' | 'expired';
+
+/**
+ * Roles whose backend permission set includes `candidates:view`
+ * (mirrors backend ORGANIZATION_ROLE_PERMISSIONS — not a new policy). The
+ * backend rejects mentions/collaborator assignments targeting any other role
+ * with 400 TARGET_LACKS_CANDIDATE_ACCESS (QA-BL-135), so pickers offer only these.
+ */
+export const CANDIDATE_ACCESS_ROLES: readonly OrganizationMemberRole[] = ['owner', 'admin', 'trainer', 'recruiter'];
 
 /** Mirrors backend InstituteKind — used for the create/profile form's basic institute fields. */
 export const INSTITUTE_KINDS = [

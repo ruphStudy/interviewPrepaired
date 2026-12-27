@@ -3,6 +3,8 @@ import { Types } from 'mongoose';
 import Organization, { IOrganization } from '../models/Organization.model';
 import EmployerCandidate from '../models/EmployerCandidate.model';
 import { EmployerCandidateStatus } from '../constants/employerCandidate';
+import { CANDIDATE_ANONYMIZATION_STATE_SELECT, isAnonymizedCandidate } from './CandidateAnonymizationService';
+import { CANDIDATE_ANONYMIZED_ERROR_CODE } from './EmployerCandidateService';
 import EmployerCandidateResumeSource from '../models/EmployerCandidateResumeSource.model';
 import EmployerCandidateResumeAnalysis, {
   ICandidateResumeProfile,
@@ -33,6 +35,8 @@ import { ApiError } from '../utils/ApiError';
 interface CandidateRef {
   _id: Types.ObjectId;
   status: EmployerCandidateStatus;
+  /** QA-BL-139 (7): anonymized (explicit anonymizedAt, or full legacy evidence). */
+  anonymized: boolean;
 }
 
 function round(value: number): number {
@@ -67,7 +71,7 @@ export class EmployerCandidateResumeAnalysisService {
     actingRole: OrganizationMemberRole,
     candidateId: string
   ): Promise<Record<string, unknown> | null> {
-    this.assertHasPermission(actingRole, OrganizationPermission.ORGANIZATION_VIEW);
+    this.assertHasPermission(actingRole, OrganizationPermission.CANDIDATES_VIEW);
     const organization = await this.getOrganizationById(organizationId);
     this.assertIsCompany(organization);
     const candidate = await this.getCandidateInOrganization(organization._id, candidateId);
@@ -93,7 +97,7 @@ export class EmployerCandidateResumeAnalysisService {
     candidateId: string,
     resumeSourceId: string
   ): Promise<Record<string, unknown> | null> {
-    this.assertHasPermission(actingRole, OrganizationPermission.ORGANIZATION_VIEW);
+    this.assertHasPermission(actingRole, OrganizationPermission.CANDIDATES_VIEW);
     const organization = await this.getOrganizationById(organizationId);
     this.assertIsCompany(organization);
     const candidate = await this.getCandidateInOrganization(organization._id, candidateId);
@@ -491,15 +495,21 @@ Return JSON only — no prose, no markdown code fences, no explanation.`;
 
   /** Exact {_id, organizationId} match only — never findById(candidateId) alone. */
   private async getCandidateInOrganization(organizationId: Types.ObjectId, candidateId: string): Promise<CandidateRef> {
-    const candidate = await EmployerCandidate.findOne({ _id: candidateId, organizationId }).select('_id status').lean();
+    const candidate = await EmployerCandidate.findOne({ _id: candidateId, organizationId })
+      .select(`status ${CANDIDATE_ANONYMIZATION_STATE_SELECT}`)
+      .lean();
     if (!candidate) {
       throw new ApiError(404, 'Candidate not found');
     }
-    return { _id: candidate._id as Types.ObjectId, status: candidate.status };
+    return { _id: candidate._id as Types.ObjectId, status: candidate.status, anonymized: isAnonymizedCandidate(candidate) };
   }
 
   /** An archived candidate's resume analyses remain readable, but no new parse can be triggered — restore it to active first. */
   private assertCandidateMutable(candidate: CandidateRef): void {
+    // QA-BL-139 (7): personal data is never written back onto an anonymized candidate (same refusal as updateCandidate).
+    if (candidate.anonymized) {
+      throw new ApiError(409, 'This candidate has been anonymized — analyzing a resume is disabled', undefined, CANDIDATE_ANONYMIZED_ERROR_CODE);
+    }
     if (candidate.status === EmployerCandidateStatus.ARCHIVED) {
       throw new ApiError(409, 'This candidate is archived — analyzing a resume is disabled');
     }

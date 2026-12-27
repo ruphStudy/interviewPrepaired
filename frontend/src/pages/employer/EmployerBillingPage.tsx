@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import AuthenticatedLayout from '../../components/AuthenticatedLayout';
 import { useAuth } from '../../contexts/AuthContext';
 import { useOrganization } from '../../contexts/OrganizationContext';
+import { useRouteOrganization } from '../../hooks/useRouteOrganization';
 import organizationBillingApi, {
   OrgBillingPlan,
   OrgSubscriptionStatusResponse,
@@ -10,6 +11,7 @@ import organizationBillingApi, {
 } from '../../api/organizationBillingApi';
 import billingApi from '../../api/billingApi';
 import { openRazorpayCheckout } from '../../utils/razorpayCheckout';
+import { planDisplayName } from '../../utils/planLabel';
 import {
   AlertCircle,
   Loader2,
@@ -20,6 +22,7 @@ import {
   Receipt,
   Building2,
 } from 'lucide-react';
+import { isOrganizationReadOnly, organizationReadOnlyLabel } from '../../utils/organizationReadOnly';
 
 const ORDERS_PAGE_LIMIT = 10;
 
@@ -46,11 +49,8 @@ const EmployerBillingPage: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const {
-    activeOrganizationId,
     activeOrganization,
-    loading: contextLoading,
     error: contextError,
-    setActiveOrganization,
     hasPermission,
   } = useOrganization();
 
@@ -72,15 +72,10 @@ const EmployerBillingPage: React.FC = () => {
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (organizationId && organizationId !== activeOrganizationId) {
-      setActiveOrganization(organizationId);
-    }
-  }, [organizationId, activeOrganizationId, setActiveOrganization]);
-
-  const isSyncing = !organizationId || activeOrganizationId !== organizationId;
+  // QA-BL-167: one shared rule for "is the URL organization active, loading or unavailable".
+  const { isSyncing, isLoading: isOrganizationLoading, isUnavailable: isOrganizationUnavailable } = useRouteOrganization(organizationId);
   const canView = hasPermission('organization:view');
-  const canManage = hasPermission('organization:update') && activeOrganization?.status !== 'archived';
+  const canManage = hasPermission('organization:update') && !isOrganizationReadOnly(activeOrganization?.status);
 
   const fetchPlans = useCallback(async () => {
     if (!organizationId) return;
@@ -155,7 +150,7 @@ const EmployerBillingPage: React.FC = () => {
         providerOrderId: payload.providerOrderId,
         amountPaise: payload.amountPaise,
         currency: payload.currency,
-        description: `${activeOrganization?.name || 'Organization'} — ${planCode} subscription`,
+        description: `${activeOrganization?.name || 'Organization'} — ${planDisplayName(planCode, { plans })} subscription`,
         prefill: { name: user?.name, email: user?.email },
       });
 
@@ -235,7 +230,7 @@ const EmployerBillingPage: React.FC = () => {
     }
   };
 
-  if (isSyncing || contextLoading) {
+  if (isOrganizationLoading) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -248,7 +243,7 @@ const EmployerBillingPage: React.FC = () => {
     );
   }
 
-  if (contextError || !activeOrganization) {
+  if (contextError || !activeOrganization || isOrganizationUnavailable) {
     return (
       <AuthenticatedLayout>
         <div className="flex items-center justify-center p-4" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -303,11 +298,11 @@ const EmployerBillingPage: React.FC = () => {
           <p className="page-subtitle">Current plan, subscription status and purchase history for {activeOrganization.name}.</p>
         </div>
 
-        {activeOrganization.status === 'archived' && (
+        {isOrganizationReadOnly(activeOrganization.status) && (
           <div className="flex items-start gap-2 bg-amber-50 dark:bg-future-warning/10 border border-amber-200 dark:border-future-warning/20 rounded-lg p-3 mb-6">
             <AlertCircle size={16} className="text-mentor-warning mt-0.5 shrink-0" />
             <p className="text-sm text-mentor-warning">
-              This organization is archived. Subscription and history remain viewable, but purchases are disabled.
+              This organization is {organizationReadOnlyLabel(activeOrganization.status)}. Subscription and history remain viewable, but purchases are disabled.
             </p>
           </div>
         )}
@@ -350,7 +345,7 @@ const EmployerBillingPage: React.FC = () => {
                 <p className="text-sm font-semibold text-mentor-text">Contract Managed — {status?.contract?.contractCode}</p>
               </div>
               <p className="text-sm text-mentor-text-secondary mb-1">
-                Plan: {status?.contract?.planCode || 'Custom'} &middot; Status: {status?.contract?.status}
+                Plan: {status?.contract?.planCode ? planDisplayName(status.contract.planCode, { plans }) : 'Custom'} &middot; Status: {status?.contract?.status}
               </p>
               <p className="text-sm text-mentor-text-secondary mb-1">
                 Start: {formatDate(status?.contract?.startDate)} &middot; End: {formatDate(status?.contract?.endDate)}
@@ -364,7 +359,7 @@ const EmployerBillingPage: React.FC = () => {
             </div>
           ) : status?.subscription ? (
             <div className="surface-muted p-4">
-              <p className="text-lg font-bold text-mentor-text dark:text-future-text mb-1">{status.subscription.planCode}</p>
+              <p className="text-lg font-bold text-mentor-text dark:text-future-text mb-1">{planDisplayName(status.subscription.planCode, { plans })}</p>
               <p className="text-sm text-mentor-text-secondary mb-1">
                 Status: <span className="badge badge-info">{status.subscription.status}</span>
               </p>
@@ -377,9 +372,9 @@ const EmployerBillingPage: React.FC = () => {
                   : 'No recurring auto-charge is set up — renew manually before the period ends.'}
               </p>
               {status.subscription.pendingNextPlanCode && (
-                <div className="flex items-center justify-between gap-3 flex-wrap rounded-lg border border-amber-200 bg-amber-50 p-3 mb-3">
-                  <p className="text-sm text-amber-800">
-                    Scheduled change: moving to <strong>{status.subscription.pendingNextPlanCode}</strong> at period end.
+                <div className="alert alert-warning items-center justify-between flex-wrap gap-3 mb-3">
+                  <p>
+                    Scheduled change: moving to <strong>{planDisplayName(status.subscription.pendingNextPlanCode, { plans })}</strong> at period end.
                   </p>
                   {canManage && (
                     <button
@@ -510,10 +505,10 @@ const EmployerBillingPage: React.FC = () => {
               <p className="text-sm text-mentor-text-secondary">No purchases yet.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div tabIndex={0} role="region" aria-label="Scrollable content" className="overflow-x-auto">
               <table className="min-w-full">
                 <thead>
-                  <tr className="border-b border-mentor-border">
+                  <tr className="table-head border-b border-mentor-border dark:border-future-border">
                     <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-mentor-text-muted">Date</th>
                     <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-mentor-text-muted">Plan</th>
                     <th className="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wide text-mentor-text-muted">Amount</th>
@@ -524,7 +519,7 @@ const EmployerBillingPage: React.FC = () => {
                   {orders.map((order) => (
                     <tr key={order.id}>
                       <td className="px-6 py-3 text-sm text-mentor-text-secondary whitespace-nowrap">{formatDateTime(order.createdAt)}</td>
-                      <td className="px-6 py-3 text-sm text-mentor-text">{order.planCode || '—'}</td>
+                      <td className="px-6 py-3 text-sm text-mentor-text">{order.planCode ? planDisplayName(order.planCode, { plans }) : '—'}</td>
                       <td className="px-6 py-3 text-sm text-right text-mentor-text">{formatInr(order.amountPaise)}</td>
                       <td className="px-6 py-3">
                         <span className={`badge ${order.status === 'paid' ? 'badge-success' : 'badge-neutral'}`}>{order.status}</span>

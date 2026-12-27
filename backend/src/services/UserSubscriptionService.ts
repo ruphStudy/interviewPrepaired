@@ -10,10 +10,12 @@ import { SubscriptionPlan, ISubscriptionPlan } from '../models/SubscriptionPlan.
 import { subscriptionPlanService } from './SubscriptionPlanService';
 import { interviewCreditService } from './InterviewCreditService';
 import { ApiError } from '../utils/ApiError';
+import { BillingErrorCode } from '../constants/billing';
+import { PaymentOrder } from '../models/PaymentOrder.model';
 
 // 'past_due' is treated as a "current" subscription — it is a degraded but
 // still-ongoing paid state, not a terminal one.
-const CURRENT_STATUSES = ['active', 'trial', 'past_due'];
+const CURRENT_STATUSES = ['active', 'trial', 'past_due'] as const;
 
 function addOneCalendarMonth(date: Date): Date {
   const result = new Date(date);
@@ -95,15 +97,16 @@ class UserSubscriptionService {
       return current;
     }
 
-    // A scheduled downgrade to another PAID plan is applied AT the billing
-    // boundary — never immediately. A scheduled downgrade to FREE has no
-    // separate plan to activate here; it falls through to the normal expiry
-    // branch below (the FREE fallback happens lazily via
-    // ensureFreeSubscription on the next getSubscriptionDetails call).
-    if (current.pendingPlanCode) {
+    // A scheduled downgrade to another PAID plan starts a new paid period at
+    // the billing boundary ONLY when that plan was paid for (QA-BL-117): no
+    // payment, no paid period and no plan credits. Without a confirmed payment
+    // the subscription expires as usual and the user falls back to FREE
+    // (ensureFreeSubscription), from where the cheaper plan can be bought. A
+    // scheduled downgrade to FREE needs no payment and takes the same path.
+    if (current.pendingPlanCode && current.pendingPlanPaymentOrderId) {
       const targetPlan = await subscriptionPlanService.getPlanByCode(current.pendingPlanCode);
       if (targetPlan && targetPlan.isActive && !targetPlan.isDefault) {
-        return this.applyScheduledPlanChange(userId, current, targetPlan);
+        return this.applyPaidScheduledPlanChange(userId, current, targetPlan);
       }
     }
 
@@ -129,49 +132,35 @@ class UserSubscriptionService {
   }
 
   /**
-   * Applies an already-scheduled downgrade to a lower PAID plan at the
-   * billing boundary — mutates the same subscription document in place
-   * (the underlying subscription lifecycle continues, this is not a fresh
-   * purchase), and grants that new period's plan credits exactly once.
+   * Starts the PAID scheduled plan at the billing boundary (QA-BL-117): the
+   * ending subscription is closed as expired and the scheduled plan is
+   * activated through the payment-keyed path, so its period credits are
+   * granted exactly once for that payment and a concurrent or repeated
+   * refresh never activates it twice.
    */
-  private async applyScheduledPlanChange(
+  private async applyPaidScheduledPlanChange(
     userId: string,
     current: IUserSubscription,
     targetPlan: ISubscriptionPlan
   ): Promise<IUserSubscription> {
-    const previousStatus = current.status;
-    const previousPlanCode = current.planCode;
-    const now = new Date();
-
-    current.planId = targetPlan._id as Types.ObjectId;
-    current.planCode = targetPlan.code;
-    current.status = 'active';
-    current.currentPeriodStart = now;
-    current.currentPeriodEnd = targetPlan.billingInterval === 'month' ? addOneCalendarMonth(now) : undefined;
-    current.pendingPlanCode = undefined;
-    current.pendingPlanEffectiveAt = undefined;
-    current.cancelAtPeriodEnd = false;
-    current.autoRenew = true;
-    await current.save();
-
+    const paymentOrderId = String(current.pendingPlanPaymentOrderId);
     try {
-      await interviewCreditService.grantPlanCredits(userId, current);
+      return await this.changePlan(userId, targetPlan.code, 'payment', 'downgrade_applied', undefined, {
+        paymentOrderId,
+        closeAs: 'expired',
+      });
     } catch (error) {
-      console.error('[UserSubscriptionService] Failed to grant plan credits on scheduled downgrade:', error);
+      if (error instanceof ApiError && error.code === BillingErrorCode.SUBSCRIPTION_CHANGE_CONFLICT) {
+        // A concurrent refresh applied it first.
+        return (await UserSubscription.findOne({ userId, paymentOrderId })) ?? (await this.getCurrentSubscription(userId)) ?? current;
+      }
+      // The subscription may exist with its credit grant failed: the next
+      // payment-keyed call (or the reconciliation report) recovers it.
+      console.error('[UserSubscriptionService] Failed to apply a paid scheduled plan change:', error);
+      const activated = await UserSubscription.findOne({ userId, paymentOrderId });
+      if (activated) return activated;
+      throw error;
     }
-
-    await this.appendHistory({
-      userId,
-      subscriptionId: current._id as Types.ObjectId,
-      previousPlanCode,
-      nextPlanCode: current.planCode,
-      previousStatus,
-      nextStatus: 'active',
-      action: 'downgrade_applied',
-      source: 'system',
-    });
-
-    return current;
   }
 
   /**
@@ -253,39 +242,112 @@ class UserSubscriptionService {
     planCode: string,
     source: UserSubscriptionSource = 'system',
     historyAction?: UserSubscriptionHistoryAction,
-    externalReference?: string
+    externalReference?: string,
+    options: { paymentOrderId?: string; closeAs?: 'cancelled' | 'expired' } = {}
   ): Promise<IUserSubscription> {
     const plan = await subscriptionPlanService.getPlanByCode(planCode);
     if (!plan || !plan.isActive) {
       throw new ApiError(400, `Plan "${planCode}" is not available`);
     }
 
+    // A payment activates exactly one subscription: a retried fulfillment of
+    // the same order finds it, (re)grants its plan credits idempotently and
+    // never creates a second subscription or a second grant.
+    if (options.paymentOrderId) {
+      const activated = await UserSubscription.findOne({ userId, paymentOrderId: options.paymentOrderId });
+      if (activated) {
+        await interviewCreditService.grantPlanCredits(userId, activated);
+        return activated;
+      }
+    }
+
     const current = await this.getCurrentSubscription(userId);
     if (current) {
-      current.status = 'cancelled';
-      current.cancelledAt = new Date();
-      current.cancelAtPeriodEnd = false;
-      current.autoRenew = false;
-      current.pendingPlanCode = undefined;
-      current.pendingPlanEffectiveAt = undefined;
-      await current.save();
+      // Atomic hand-over (QA-BL-056): only one concurrent plan change can
+      // close the current subscription; the other gets a 409 instead of
+      // also creating a subscription and granting the plan credits again.
+      const closeAs = options.closeAs ?? 'cancelled';
+      const closed = await UserSubscription.findOneAndUpdate(
+        { _id: current._id, status: current.status },
+        {
+          $set: {
+            status: closeAs,
+            ...(closeAs === 'cancelled' ? { cancelledAt: new Date() } : {}),
+            cancelAtPeriodEnd: false,
+            autoRenew: false,
+          },
+          $unset: { pendingPlanCode: 1, pendingPlanEffectiveAt: 1, pendingPlanPaymentOrderId: 1 },
+        },
+        { new: true }
+      );
+      if (!closed) {
+        throw this.concurrentChangeError();
+      }
+      if (current.pendingPlanPaymentOrderId && String(current.pendingPlanPaymentOrderId) !== options.paymentOrderId) {
+        // A paid scheduled plan change is being replaced by another plan
+        // change: its payment will never activate anything — surface it for a
+        // refund (reconciliation report), never drop it silently.
+        await PaymentOrder.updateOne(
+          { _id: current.pendingPlanPaymentOrderId },
+          { $set: { 'metadata.scheduledActivationVoided': true, 'metadata.scheduledActivationVoidedAt': new Date() } }
+        );
+        console.error('[UserSubscriptionService] A paid scheduled plan change was replaced — its payment needs a refund', {
+          paymentOrderId: String(current.pendingPlanPaymentOrderId),
+        });
+      }
     }
 
     const now = new Date();
     const currentPeriodEnd = plan.billingInterval === 'month' ? addOneCalendarMonth(now) : undefined;
 
-    const created = await UserSubscription.create({
-      userId,
-      planId: plan._id,
-      planCode: plan.code,
-      status: 'active',
-      currentPeriodStart: now,
-      currentPeriodEnd,
-      startedAt: now,
-      cancelAtPeriodEnd: false,
-      autoRenew: isPaidPlan(plan),
-      source,
-    });
+    let created: IUserSubscription;
+    try {
+      created = await UserSubscription.create({
+        userId,
+        planId: plan._id,
+        planCode: plan.code,
+        status: 'active',
+        currentPeriodStart: now,
+        currentPeriodEnd,
+        startedAt: now,
+        cancelAtPeriodEnd: false,
+        autoRenew: isPaidPlan(plan),
+        source,
+        ...(options.paymentOrderId ? { paymentOrderId: options.paymentOrderId } : {}),
+      });
+    } catch (error) {
+      if ((error as { code?: number })?.code === 11000) {
+        // Another plan change created the user's current subscription first
+        // (the unique current-subscription index), or this payment order's
+        // subscription already exists.
+        if (options.paymentOrderId) {
+          const activated = await UserSubscription.findOne({ userId, paymentOrderId: options.paymentOrderId });
+          if (activated) {
+            await interviewCreditService.grantPlanCredits(userId, activated);
+            return activated;
+          }
+        }
+        throw this.concurrentChangeError();
+      }
+      // Any other failure: restore the subscription this call closed, so the
+      // user is never left without a current plan (audit finding 2).
+      if (current) {
+        await UserSubscription.updateOne(
+          { _id: current._id, status: options.closeAs ?? 'cancelled' },
+          {
+            $set: {
+              status: current.status,
+              cancelAtPeriodEnd: current.cancelAtPeriodEnd,
+              autoRenew: current.autoRenew,
+              ...(current.pendingPlanCode ? { pendingPlanCode: current.pendingPlanCode, pendingPlanEffectiveAt: current.pendingPlanEffectiveAt } : {}),
+              ...(current.pendingPlanPaymentOrderId ? { pendingPlanPaymentOrderId: current.pendingPlanPaymentOrderId } : {}),
+            },
+            $unset: { cancelledAt: 1 },
+          }
+        ).catch((restoreError) => console.error('[UserSubscriptionService] Could not restore the previous subscription', restoreError));
+      }
+      throw error;
+    }
 
     await this.appendHistory({
       userId,
@@ -300,14 +362,73 @@ class UserSubscriptionService {
     });
 
     // Grant the new plan's full included interviews — no proration, no
-    // wiping the existing balance. Best-effort/logged like ensureFreeSubscription.
+    // wiping the existing balance. For a PAYMENT the failure propagates, so
+    // the paid order's fulfillment is recorded as failed and retried (the
+    // retry finds this subscription via paymentOrderId and grants once). For
+    // admin/system changes it stays best-effort and logged, as before.
     try {
       await interviewCreditService.grantPlanCredits(userId, created);
     } catch (error) {
+      if (options.paymentOrderId) throw error;
       console.error('[UserSubscriptionService] Failed to grant plan credits on changePlan:', error);
     }
 
     return created;
+  }
+
+  /** Activates a paid plan for a captured payment, idempotently per payment order. */
+  async activatePaidPlan(userId: string, planCode: string, paymentOrderId: string, providerPaymentId?: string): Promise<IUserSubscription> {
+    // QA-BL-117: paying for the plan of a scheduled downgrade while the
+    // current paid period is still running keeps that period: the payment is
+    // attached to the schedule and the cheaper plan (with its credits) starts
+    // at the boundary. Once the period has ended, the payment activates the
+    // plan immediately like any purchase.
+    const current = await this.getCurrentSubscription(userId);
+    const code = planCode.toUpperCase();
+    if (
+      current &&
+      current.pendingPlanCode === code &&
+      current.currentPeriodEnd &&
+      current.currentPeriodEnd.getTime() > Date.now() &&
+      !(await UserSubscription.exists({ userId, paymentOrderId }))
+    ) {
+      const attached = await UserSubscription.findOneAndUpdate(
+        {
+          _id: current._id,
+          status: current.status,
+          pendingPlanCode: code,
+          $or: [{ pendingPlanPaymentOrderId: { $exists: false } }, { pendingPlanPaymentOrderId: paymentOrderId }],
+        },
+        { $set: { pendingPlanPaymentOrderId: paymentOrderId } },
+        { new: true }
+      );
+      if (attached) return attached;
+      throw new ApiError(
+        409,
+        'The scheduled plan change was already paid for by another payment; this payment must be refunded',
+        undefined,
+        BillingErrorCode.SUBSCRIPTION_CHANGE_CONFLICT
+      );
+    }
+    return this.changePlan(userId, planCode, 'payment', 'upgrade', providerPaymentId, { paymentOrderId });
+  }
+
+  private paidScheduleLockedError(): ApiError {
+    return new ApiError(
+      409,
+      'The scheduled plan change has already been paid for and will start at the end of the current period. Contact support to change it.',
+      undefined,
+      BillingErrorCode.SUBSCRIPTION_CHANGE_CONFLICT
+    );
+  }
+
+  private concurrentChangeError(): ApiError {
+    return new ApiError(
+      409,
+      'The subscription was changed by another request at the same time. Refresh and try again.',
+      undefined,
+      BillingErrorCode.SUBSCRIPTION_CHANGE_CONFLICT
+    );
   }
 
   /**
@@ -344,6 +465,9 @@ class UserSubscriptionService {
     if (current.pendingPlanCode === targetPlan.code) {
       return current;
     }
+    if (current.pendingPlanPaymentOrderId) {
+      throw this.paidScheduleLockedError();
+    }
 
     const previousStatus = current.status;
     current.pendingPlanCode = targetPlan.code;
@@ -377,6 +501,9 @@ class UserSubscriptionService {
     const current = await this.getCurrentSubscription(userId);
     if (!current || !current.pendingPlanCode) {
       return current;
+    }
+    if (current.pendingPlanPaymentOrderId) {
+      throw this.paidScheduleLockedError();
     }
 
     const previousStatus = current.status;
@@ -447,6 +574,9 @@ class UserSubscriptionService {
       return current;
     }
 
+    if (current.pendingPlanPaymentOrderId) {
+      throw this.paidScheduleLockedError();
+    }
     if (current.status !== 'cancelled') {
       const previousStatus = current.status;
       current.status = 'cancelled';
@@ -496,9 +626,12 @@ class UserSubscriptionService {
       current.cancelAtPeriodEnd = false;
       current.autoRenew = true;
       // A FREE-target scheduled downgrade is implemented via
-      // cancelAtPeriodEnd — resuming renewal also cancels that schedule.
-      current.pendingPlanCode = undefined;
-      current.pendingPlanEffectiveAt = undefined;
+      // cancelAtPeriodEnd — resuming renewal also cancels that schedule. A
+      // PAID scheduled plan change (QA-BL-117) is kept: it was paid for.
+      if (!current.pendingPlanPaymentOrderId) {
+        current.pendingPlanCode = undefined;
+        current.pendingPlanEffectiveAt = undefined;
+      }
       await current.save();
       await this.appendHistory({
         userId,

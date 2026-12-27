@@ -1,6 +1,14 @@
 import mongoose, { Schema, Document, Types } from 'mongoose';
 
 export type OrganizationContractStatus = 'draft' | 'active' | 'expired' | 'cancelled';
+/**
+ * QA-BL-118: whether an active contract's entitlements (credit allowance,
+ * plan) have been granted. 'in_progress' with an old activationClaimedAt or
+ * 'failed' means the grant was interrupted and activation can be retried;
+ * every grant is idempotent per contract. Absent on contracts activated
+ * before this field existed (treated as completed).
+ */
+export type OrganizationContractActivationStatus = 'in_progress' | 'completed' | 'failed';
 export type OrganizationContractBillingModel = 'prepaid' | 'monthly' | 'annual' | 'custom';
 
 /**
@@ -24,6 +32,10 @@ export interface IOrganizationContract extends Document {
   externalReference?: string;
   createdByAdminUserId: Types.ObjectId;
   activatedAt?: Date;
+  activationStatus?: OrganizationContractActivationStatus;
+  activationClaimedAt?: Date;
+  activationAttempts?: number;
+  activationError?: string;
   expiredAt?: Date;
   cancelledAt?: Date;
   createdAt: Date;
@@ -93,6 +105,10 @@ const organizationContractSchema = new Schema<IOrganizationContract>(
       required: true,
     },
     activatedAt: { type: Date },
+    activationStatus: { type: String, enum: ['in_progress', 'completed', 'failed'] },
+    activationClaimedAt: { type: Date },
+    activationAttempts: { type: Number, min: 0 },
+    activationError: { type: String, maxlength: 500 },
     expiredAt: { type: Date },
     cancelledAt: { type: Date },
   },

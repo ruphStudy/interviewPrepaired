@@ -3,7 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import AuthenticatedLayout from '../../components/AuthenticatedLayout';
 import studentPortalApi, { StudentAssignmentRow } from '../../api/studentPortalApi';
 import { InterviewReport } from '../../api/interviewApi';
-import { AlertCircle, Loader2, ChevronLeft, ExternalLink, GraduationCap } from 'lucide-react';
+import { AlertCircle, Loader2, ChevronLeft, ExternalLink, GraduationCap, Clock } from 'lucide-react';
 
 const getScoreColorClass = (score: number) => {
   if (score >= 8) return 'text-mentor-success';
@@ -73,6 +73,16 @@ const StudentAssignmentResultPage: React.FC = () => {
             <button onClick={fetchResult} className="btn btn-primary">
               Try Again
             </button>
+          </div>
+        ) : report.reportStatus === 'held' ? (
+          // QA-BL-130: the institute is suspended — the attempt is submitted, results are pending (not an error).
+          <div className="card p-16 text-center" role="status">
+            <Clock className="w-12 h-12 text-primary-600 mx-auto mb-4" aria-hidden="true" />
+            <h3 className="section-title mb-1.5">Results pending</h3>
+            <p className="text-sm text-mentor-text-secondary">
+              Your answers for {assignment.template?.name || 'this interview'} have been saved. Your results will be
+              available once {assignment.organization.name || 'your institute'}&apos;s account is active again.
+            </p>
           </div>
         ) : (
           <div className="card">

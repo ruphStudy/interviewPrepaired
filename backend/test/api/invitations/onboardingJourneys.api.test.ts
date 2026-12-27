@@ -8,12 +8,14 @@
  */
 jest.mock('express-rate-limit', () => require('../helpers/rateLimitPassthrough'));
 
+import { Types } from 'mongoose';
 import { api } from '../helpers/app';
 import { createUser, createUserWithToken, createOrganization, tokenFor, authHeader, testEmail } from '../helpers/factories';
-import { captureEmails, extractCode, extractLinkToken, EmailSink } from '../helpers/emailSink';
+import { captureEmails, extractLinkToken, EmailSink } from '../helpers/emailSink';
 import { OrganizationType } from '../../../src/constants/organization';
 import OrganizationMember from '../../../src/models/OrganizationMember.model';
 import { User } from '../../../src/models/user.model';
+import { OrganizationMemberStatus } from '../../../src/constants/organizationMember';
 
 let mail: EmailSink;
 beforeEach(() => {
@@ -32,7 +34,7 @@ async function inviteVia(path: string, email: string, type = OrganizationType.CO
 }
 
 const activeMembership = (organizationId: unknown, email: string) =>
-  User.findOne({ email }).then((u) => OrganizationMember.findOne({ organizationId, userId: u!._id, status: 'active' }));
+  User.findOne({ email }).then((u) => OrganizationMember.findOne({ organizationId: organizationId as Types.ObjectId, userId: u!._id, status: OrganizationMemberStatus.ACTIVE }));
 
 describe('Invitation onboarding journeys', () => {
   it.each([
@@ -83,7 +85,7 @@ describe('Invitation onboarding journeys', () => {
     expect(await activeMembership(organization._id, existing.user.email)).not.toBeNull();
   });
 
-  it('[TC-ONB-006] a new invitee who sets a password through "forgot password" instead of the invitation link is not stuck: verify, then accept', async () => {
+  it('[TC-ONB-006] a new invitee who sets a password through "forgot password" instead of the invitation link is not stuck: the emailed link verifies the address, then accept', async () => {
     const email = testEmail('onb-forgot');
     const { organization, token } = await inviteVia('invitations', email, OrganizationType.COMPANY, { role: 'member' });
 
@@ -97,14 +99,10 @@ describe('Invitation onboarding journeys', () => {
     // The invitation link's activate path is closed now (the account has a password); accept needs verification.
     expect((await api().post(`/api/v1/organization-invitations/${token}/activate`).send({ password: 'Qa-Other-Passw0rd-8' })).status).toBe(400);
     const accept = () => api().post(`/api/v1/organization-invitations/${token}/accept`).set(authHeader(session));
-    // A password reset does not mark the address verified (resetPassword never touches isVerified), so the first
-    // accept is refused — and the way forward is always open: resend, verify, accept.
-    const first = await accept();
-    expect(first.status).toBe(403);
-    expect(first.body.code).toBe('EMAIL_NOT_VERIFIED');
-    expect((await api().post('/api/v1/auth/resend-verification').set(authHeader(session))).status).toBe(200);
-    const code = extractCode(mail.latestTo(email));
-    expect((await api().post('/api/v1/auth/verify-email-code').set(authHeader(session)).send({ code })).status).toBe(200);
+    // QA-5B (QA-BL-351, approved): this was the account's FIRST activation, completed with a link emailed to its
+    // current address, which proves ownership of the address — so it is verified and the invitation is accepted at
+    // once (previously the first accept was refused 403 EMAIL_NOT_VERIFIED and a separate verification was needed).
+    expect((await api().get('/api/v1/auth/me').set(authHeader(session))).body.data.isVerified).toBe(true);
     expect((await accept()).status).toBe(200);
     expect(await activeMembership(organization._id, email)).not.toBeNull();
   });
