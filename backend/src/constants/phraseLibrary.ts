@@ -40,6 +40,10 @@ export const PHRASE_CATEGORY_VALUES = [
   'NO_ANSWER',
   'LONG_ANSWER',
   'DELAY_BRIDGE',
+  // Interview Experience 2.0 — gentle reminders spoken by the conversational
+  // engine when the candidate stays silent after a question. Client-triggered
+  // only (never selected by the humanizer), never evaluative.
+  'REMINDER',
   // Phase 11 — the interview's opening greeting (before the first question)
   // and its closing sign-off (once the last answer has been submitted).
   // Both are one-time, scripted moments (never mid-interview filler), which
@@ -205,6 +209,18 @@ export const PHRASE_LIBRARY: Phrase[] = [
   { id: 'delay_bridge_just_a_moment', category: 'DELAY_BRIDGE', text: 'Just a moment...', translations: { 'hi-IN': 'एक क्षण...', 'mr-IN': 'एक क्षण...' }, allowedModes: ALL_MODES, weight: 2, minimumGap: 3, avatarStateHint: 'THINKING_LONG' },
   { id: 'delay_bridge_one_second', category: 'DELAY_BRIDGE', text: 'One second...', translations: { 'hi-IN': 'बस एक सेकंड...', 'mr-IN': 'फक्त एक सेकंद...' }, allowedModes: ALL_MODES, weight: 2, minimumGap: 3, avatarStateHint: 'THINKING_LONG' },
   { id: 'delay_bridge_bear_with_me', category: 'DELAY_BRIDGE', text: 'Bear with me for a moment...', translations: { 'hi-IN': 'थोड़ा धैर्य रखिए...', 'mr-IN': 'जरा थांबा हं...' }, allowedModes: ALL_MODES, weight: 1, minimumGap: 3, avatarStateHint: 'THINKING_LONG' },
+
+  // ==========================================================================
+  // REMINDER (Interview Experience 2.0) — a gentle prompt after a long
+  // silence following a question. Requested by id by the conversational
+  // engine (POST /interview/:id/audio), never by the humanizer. Wording never
+  // pressures or evaluates; it only reassures and offers the typed option.
+  // Not offered to the employer assessment (text-only, no voice).
+  // ==========================================================================
+  { id: 'reminder_take_your_time', category: 'REMINDER', text: "Take your time. Whenever you're ready, go ahead with your answer.", translations: { 'hi-IN': 'आराम से सोचिए. जब आप तैयार हों, अपना जवाब शुरू कीजिए.', 'mr-IN': 'निवांत विचार करा. तुम्ही तयार असाल तेव्हा तुमचं उत्तर सुरू करा.' }, allowedModes: NON_EMPLOYER_MODES, weight: 3, minimumGap: 0, avatarStateHint: 'ACKNOWLEDGING' },
+  { id: 'reminder_im_listening', category: 'REMINDER', text: "Whenever you're ready, I'm listening.", translations: { 'hi-IN': 'जब भी आप तैयार हों, मैं सुन रहा हूँ.', 'mr-IN': 'तुम्ही तयार असाल तेव्हा सांगा, मी ऐकतोय.' }, allowedModes: NON_EMPLOYER_MODES, weight: 2, minimumGap: 0, avatarStateHint: 'ACKNOWLEDGING' },
+  { id: 'reminder_start_familiar_part', category: 'REMINDER', text: 'No rush at all. You can start with whichever part of the question feels most familiar.', translations: { 'hi-IN': 'बिल्कुल जल्दी नहीं है. सवाल का जो हिस्सा आपको सबसे जाना-पहचाना लगे, वहीं से शुरू कर सकते हैं.', 'mr-IN': 'अजिबात घाई नाही. प्रश्नाचा जो भाग तुम्हाला सर्वात ओळखीचा वाटतो, तिथून सुरुवात करू शकता.' }, allowedModes: NON_EMPLOYER_MODES, weight: 2, minimumGap: 0, avatarStateHint: 'ACKNOWLEDGING' },
+  { id: 'reminder_type_if_preferred', category: 'REMINDER', text: "If it's easier, you can also type your answer.", translations: { 'hi-IN': 'अगर आसान लगे, तो आप अपना जवाब टाइप भी कर सकते हैं.', 'mr-IN': 'सोपं वाटत असेल, तर तुम्ही तुमचं उत्तर टाइपही करू शकता.' }, allowedModes: NON_EMPLOYER_MODES, weight: 1, minimumGap: 0, avatarStateHint: 'ACKNOWLEDGING' },
 
   // ==========================================================================
   // WELCOME — spoken once, before the first question, combining a brief

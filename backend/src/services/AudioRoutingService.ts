@@ -12,20 +12,18 @@
  *   FIXED phrase:     asset -> dynamic TTS (if appropriate/cheap) -> browser -> skip
  *   DYNAMIC question:  dynamic TTS -> cached exact-match audio -> browser -> text-only
  *
- * TODAY, both `isDynamicTtsProviderAvailable()` and `isAudioAssetCdnAvailable()`
- * are honestly `false` (no such provider exists anywhere in this codebase —
- * see `config/ttsProviderRegistry.ts`), so EVERY real call into this module
- * resolves to `browser_tts` (or `skip` for genuinely empty input) — proving
- * that honest degradation is this file's single most important correctness
- * property, not an incidental side effect. The "cached exact-match audio"
- * tier for dynamic questions is NOT decided here: whether cached audio
- * exists is runtime/session state the frontend's `TtsCache`
- * (frontend/src/utils/ttsCache.ts) owns, not something this pure,
- * server-side, per-request function can know ahead of time — this service
- * only decides the METHOD (`dynamic_tts`), and the frontend queue is
- * responsible for checking its cache before actually executing a
- * `dynamic_tts` item (today, always an honest cache miss — see
- * ttsCache.ts's own header).
+ * With the default TTS_PROVIDER=none, both `isDynamicTtsProviderAvailable()`
+ * and `isAudioAssetCdnAvailable()` are `false` (see
+ * `config/ttsProviderRegistry.ts`), so every call resolves to `browser_tts`
+ * (or `skip` for genuinely empty input) — honest degradation remains this
+ * file's most important correctness property.
+ *
+ * Interview Experience 2.0: a real provider seam now exists (services/tts,
+ * selected by TTS_PROVIDER). `InterviewAudioService` is the server-side caller:
+ * it passes the stored pre-generated asset (InterviewAudioAsset, bytes in
+ * object storage) through `lookupManifestEntry` and storage availability
+ * through `isAudioAssetCdnAvailable`, and performs the exact-text cache lookup
+ * itself before executing a `dynamic_tts` decision. This function stays pure.
  */
 
 import { HumanizerInterviewMode, PHRASE_LIBRARY, PhraseCategory } from '../constants/phraseLibrary';

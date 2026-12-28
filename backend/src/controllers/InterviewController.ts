@@ -10,6 +10,11 @@ import { interviewCreditService } from '../services/InterviewCreditService';
 import { recordEvent, recordClientTelemetryBatch } from '../services/InterviewConversationAnalyticsService';
 import { resolveInterviewModePolicy, resolveInterviewPersonality } from '../constants/interviewModePolicy';
 import { DEFAULT_INTERVIEW_SCOPE, InterviewScope } from '../constants/interviewReportGeneration';
+import {
+  getConversationSettingsForInterview,
+  getConversationSettingsForOwnedInterview,
+} from '../services/InterviewConversationSettingsService';
+import { interviewAudioService } from '../services/InterviewAudioService';
 
 /** QA-BL-073 follow-up — the route validator already rejected unknown values (400). */
 const scopeOf = (req: Request): InterviewScope =>
@@ -104,6 +109,8 @@ export class InterviewController {
     }
 
     const creditsRemaining = await interviewCreditService.getBalance(userId);
+    // Interview Experience 2.0 — additive.
+    const conversationSettings = await getConversationSettingsForInterview(interview);
 
     // Phase 11 (11A) — deterministic, template-based (never AI-generated)
     // warm-up prompt, absent for uploaded-mode interviews (skip straight
@@ -154,6 +161,7 @@ export class InterviewController {
           interviewPhase: interview.interviewPhase,
           presentation: currentQuestionObj.presentation,
           warmUpPrompt,
+          conversationSettings,
         },
         creditsRemaining,
       })
@@ -265,7 +273,38 @@ export class InterviewController {
     if (!id) throw new ApiError(400, 'Interview ID is required');
 
     const session = await this.interviewService.getInterviewSession({ interviewId: id, userId });
-    res.status(200).json(successResponse('Interview session retrieved successfully', session));
+    // Interview Experience 2.0 — additive. The session lookup above already enforced ownership (404 otherwise).
+    const conversationSettings = session.resumable
+      ? await getConversationSettingsForOwnedInterview(id, userId)
+      : undefined;
+    res.status(200).json(
+      successResponse('Interview session retrieved successfully', {
+        ...session,
+        ...(conversationSettings ? { conversationSettings } : {}),
+      })
+    );
+  });
+
+  /**
+   * Interview Experience 2.0 — POST /interview/:id/audio. Owner only, active interview only; the
+   * text is resolved server-side from the stored question or PHRASE_LIBRARY (never from the body).
+   * Provider/storage/budget problems answer 200 with `source: 'browser_fallback'` and a reason.
+   */
+  public getInterviewAudio = catchAsync(async (req: AuthRequest, res: Response, _next: NextFunction) => {
+    const userId = req.user?.id;
+    if (!userId) throw new ApiError(401, 'Authentication required');
+    const { id } = req.params;
+    const { segment, language } = req.body;
+    const audio = await interviewAudioService.resolveForInterview({
+      interviewId: id,
+      userId,
+      segment:
+        segment.kind === 'question'
+          ? { kind: 'question', questionIndex: Number(segment.questionIndex) }
+          : { kind: 'phrase', phraseId: String(segment.phraseId) },
+      language: typeof language === 'string' ? language : undefined,
+    });
+    res.status(200).json(successResponse('Interviewer audio resolved', audio));
   });
 
   public getReport = catchAsync(async (req: AuthRequest, res: Response, _next: NextFunction) => {

@@ -57,15 +57,22 @@ describe('QA-BL-132 MongoRateLimitStore', () => {
   });
 
   it('[TC-QA6C-OPS-002] at the window boundary the next hit starts a new window at 1 with a later reset time', async () => {
-    const store = storeFor('qa-window', 400);
+    // QA-BL-503: the window is ended by moving the stored reset time into the past (the store compares against the
+    // database clock, $$NOW), instead of sleeping past a short window — deterministic under parallel load.
+    const windowMs = 60_000;
+    const store = storeFor('qa-window', windowMs);
     await store.increment('k');
     const second = await store.increment('k');
     expect(second.totalHits).toBe(2);
-    await sleep(550);
+    expect(await store.get('k')).toMatchObject({ totalHits: 2 }); // still inside the window
+    const ended = new Date(Date.now() - 1000);
+    expect((await counters().updateOne({ limiter: 'qa-window' }, { $set: { resetAt: ended } })).modifiedCount).toBe(1);
     expect(await store.get('k')).toBeUndefined(); // an ended window reads as no hits
+    const before = Date.now();
     const fresh = await store.increment('k');
     expect(fresh.totalHits).toBe(1);
-    expect(fresh.resetTime!.getTime()).toBeGreaterThan(second.resetTime!.getTime());
+    expect(fresh.resetTime!.getTime()).toBeGreaterThan(ended.getTime());
+    expect(fresh.resetTime!.getTime()).toBeGreaterThanOrEqual(before + windowMs - 5000); // a full new window
     expect((await store.increment('k')).totalHits).toBe(2);
   });
 
@@ -368,6 +375,7 @@ describe('QA-6C2 store failure never leaves a limiter unlimited', () => {
       publicAssessmentAction: 'fallback',
       aiInterviewStart: 'fallback',
       aiInterviewAnswer: 'fallback',
+      interviewAudio: 'fallback',
     };
     const saved = process.env.RATE_LIMIT_STORE;
     process.env.RATE_LIMIT_STORE = 'mongo';

@@ -2,7 +2,7 @@
 
 # Permission matrix
 
-Generated from the live Express route stack by `backend/test/api/security/permissionMatrix.api.test.ts` (snapshot: `qa/catalog/route-inventory.json`, 481 routes) and the role matrix in `qa/catalog/roles.json`, which the same test checks against `backend/src/constants/organizationPermissions.ts`. Last live run: 470 of 470 routes passed (TC-SEC-MATRIX-004).
+Generated from the live Express route stack by `backend/test/api/security/permissionMatrix.api.test.ts` (snapshot: `qa/catalog/route-inventory.json`, 482 routes) and the role matrix in `qa/catalog/roles.json`, which the same test checks against `backend/src/constants/organizationPermissions.ts`. Last live run: 470 of 470 routes passed (TC-SEC-MATRIX-004).
 
 Each route is called as every identity: denials on every method, allowed access on GET only (so the suite never depends on mutations). Organization roles are exercised in both a company and an institute organization; the owner of a suspended organization and the owner and an admin of an archived organization are checked for 409 on every `:update`/`:manage` permission, with reads still allowed. When validation answers 400 before the guard can run, the request is repeated with inputs synthesized from the route's own validation chains, so the guard itself is verified (QA-BL-043). The test fails if any check stays inconclusive or any request returns a server error. Service-level checks inside handlers can deny further (for example QA-BL-038); those are listed in the test.
 
@@ -15,7 +15,7 @@ Each route is called as every identity: denials on every method, allowed access 
 | `auth + org:interviews:manage` | 95 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | allow | allow | 403 permission |
 | `auth + org:candidates:view` | 68 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | allow | allow | 403 permission |
 | `auth + role:admin` | 53 | 401 | 403 role | 403 role | allow | 403 role | 403 role | 403 role | 403 role | 403 role |
-| `auth` | 52 | 401 | allow | allow | allow | allow | allow | allow | allow | allow |
+| `auth` | 53 | 401 | allow | allow | allow | allow | allow | allow | allow | allow |
 | `auth + org:organization:view` | 52 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | allow | allow | allow |
 | `auth + org:organization:update` | 40 | 401 | 403 no access | 403 no access | 403 no access | allow | allow | 403 permission | 403 permission | 403 permission |
 | `public` | 37 | allow | allow | allow | allow | allow | allow | allow | allow | allow |
@@ -164,11 +164,12 @@ Each route is called as every identity: denials on every method, allowed access 
 | --- | --- | --- |
 | GET | `/api/v1/dev-storage/read` | public |
 
-### interview (11)
+### interview (12)
 
 | Method | Path | Guards |
 | --- | --- | --- |
 | DELETE | `/api/v1/interview/:id` | auth |
+| POST | `/api/v1/interview/:id/audio` | auth |
 | POST | `/api/v1/interview/:id/client-telemetry` | auth |
 | GET | `/api/v1/interview/:id/session` | auth |
 | POST | `/api/v1/interview/:id/warmup-answer` | auth |

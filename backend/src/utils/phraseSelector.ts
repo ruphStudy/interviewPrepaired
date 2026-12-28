@@ -49,6 +49,9 @@ const SILENCE_WEIGHT: Record<PhraseCategory, number> = {
   NO_ANSWER: 1,
   LONG_ANSWER: 3,
   DELAY_BRIDGE: 2,
+  // Interview Experience 2.0 — requested by id by the client engine, never
+  // rolled by the humanizer; when selected explicitly, never "say nothing".
+  REMINDER: 0,
   // Phase 11 — WELCOME/CLOSING are one-time scripted moments, never
   // mid-interview filler: silence is never an acceptable outcome for
   // either, unlike every category above.

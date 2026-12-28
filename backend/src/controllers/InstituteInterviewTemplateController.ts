@@ -61,7 +61,7 @@ export class InstituteInterviewTemplateController {
       throw new ApiError(500, 'Organization context missing');
     }
 
-    const { name, description, questionSetId, courseId, batchId, interviewConfig } = req.body;
+    const { name, description, questionSetId, courseId, batchId, interviewConfig, conversationPolicy } = req.body;
 
     const template = await instituteInterviewTemplateService.createTemplate(context.organizationId, context.role, {
       name,
@@ -70,6 +70,7 @@ export class InstituteInterviewTemplateController {
       courseId,
       batchId,
       interviewConfig,
+      conversationPolicy,
     });
 
     res.status(201).json(successResponse('Institute interview template created successfully', { template }));
@@ -86,7 +87,7 @@ export class InstituteInterviewTemplateController {
     }
 
     const { templateId } = req.params;
-    const { name, description, questionSetId, courseId, batchId, interviewConfig } = req.body;
+    const { name, description, questionSetId, courseId, batchId, interviewConfig, conversationPolicy } = req.body;
 
     const template = await instituteInterviewTemplateService.updateTemplate(context.organizationId, context.role, templateId, {
       name,
@@ -95,6 +96,7 @@ export class InstituteInterviewTemplateController {
       courseId,
       batchId,
       interviewConfig,
+      conversationPolicy,
     });
 
     res.status(200).json(successResponse('Institute interview template updated successfully', { template }));

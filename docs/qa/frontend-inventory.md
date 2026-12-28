@@ -22,7 +22,7 @@ Every routed screen in `frontend/src/App.tsx` and every non-route unit (contexts
 | `/` | Navigate | public | M19 Shared UI | Guest, ANY | 0 | 0 | 0 | 0 |  |  |
 | `/dashboard` | DashboardPage | protected | M02 Practice interview (B2C) | Individual User / Job Seeker, ANY_SIGNED_IN | 1 | 20 | 20 | 0 | 99.7% | 97.8% |
 | `/setup` | InterviewSetupPage | protected | M02 Practice interview (B2C) | Individual User / Job Seeker, ANY_SIGNED_IN | 1 | 28 | 28 | 0 | 95.8% | 77.7% |
-| `/interview/:interviewId` | InterviewScreen | protected | M02 Practice interview (B2C) | Individual User / Job Seeker, ANY_SIGNED_IN | 1 | 1 | 1 | 0 | 96.6% | 80.9% |
+| `/interview/:interviewId` | InterviewScreen | protected | M02 Practice interview (B2C) | Individual User / Job Seeker, ANY_SIGNED_IN | 2 | 13 | 1 | 0 | 96.6% | 80.9% |
 | `/report/:interviewId` | ReportDashboard | protected | M02 Practice interview (B2C) | Individual User / Job Seeker, ANY_SIGNED_IN | 3 | 34 | 32 | 0 | 97.3% | 87.5% |
 | `/history` | HistoryPage | protected | M02 Practice interview (B2C) | Individual User / Job Seeker, ANY_SIGNED_IN | 1 | 12 | 12 | 0 | 100.0% | 95.7% |
 | `/pricing` | PricingPage | protected | M04 Subscription, credits and B2C billing | Individual User / Job Seeker, ANY_SIGNED_IN | 2 | 25 | 25 | 0 | 99.4% | 87.1% |
@@ -94,7 +94,7 @@ Every routed screen in `frontend/src/App.tsx` and every non-route unit (contexts
 | `api/candidatePortalApi.ts` | M16 | 1 | 9 | 9 | 0 | 73.7% | 73.3% |
 | `api/employerApi.ts` | M10 | 16 | 264 | 255 | 0 | 62.7% | 63.1% |
 | `api/instituteApi.ts` | M07 | 20 | 230 | 220 | 0 | 86.4% | 69.5% |
-| `api/interviewApi.ts` | M02 | 8 | 217 | 217 | 0 | 94.8% | 89.5% |
+| `api/interviewApi.ts` | M02 | 10 | 233 | 217 | 0 | 94.8% | 89.5% |
 | `api/organizationApi.ts` | M06 | 7 | 134 | 82 | 0 | 93.2% | 74.3% |
 | `api/organizationBillingApi.ts` | M14 | 3 | 48 | 47 | 0 | 78.8% | 90.5% |
 | `api/publicEmployerInterviewInvitationApi.ts` | M15 | 2 | 36 | 33 | 0 | 81.7% | 64.9% |
@@ -107,7 +107,7 @@ Every routed screen in `frontend/src/App.tsx` and every non-route unit (contexts
 | `components/GuestRoute.tsx` | M01 | 0 | 0 | 0 | 0 | 100.0% | 100.0% |
 | `components/Header.tsx` | M19 | 0 | 0 | 0 | 0 | 100.0% | 99.6% |
 | `components/InterviewAvatar/AvatarState.ts` | M19 | 3 | 54 | 54 | 0 | 100.0% | 100.0% |
-| `components/InterviewerAvatar.tsx` | M19 | 1 | 12 | 12 | 0 | 100.0% | 93.9% |
+| `components/InterviewerAvatar.tsx` | M19 | 2 | 21 | 12 | 0 | 100.0% | 93.9% |
 | `components/OrganizationSwitcher.tsx` | M19 | 0 | 0 | 0 | 0 | 100.0% | 90.3% |
 | `components/ProtectedRoute.tsx` | M01 | 0 | 0 | 0 | 0 | 100.0% | 100.0% |
 | `components/ReadinessSummary.tsx` | M19 | 1 | 4 | 4 | 0 | 100.0% | 100.0% |
@@ -122,17 +122,17 @@ Every routed screen in `frontend/src/App.tsx` and every non-route unit (contexts
 | `config/voiceDynamics.ts` | M02 | 1 | 13 | 13 | 0 | 100.0% | 100.0% |
 | `contexts/AuthContext.tsx` | M01 | 2 | 32 | 32 | 0 | 96.5% | 87.5% |
 | `contexts/OrganizationContext.tsx` | M01 | 1 | 21 | 21 | 0 | 97.6% | 89.8% |
-| `features/interview/avatar/avatarReactionManager.ts` | M02 | 2 | 35 | 35 | 0 | 99.2% | 95.5% |
-| `features/interview/avatar/avatarVideoConfig.ts` | M02 | 2 | 35 | 35 | 0 | 100.0% | 88.9% |
+| `features/interview/avatar/avatarReactionManager.ts` | M02 | 2 | 36 | 35 | 0 | 99.2% | 95.5% |
+| `features/interview/avatar/avatarVideoConfig.ts` | M02 | 4 | 62 | 35 | 0 | 100.0% | 88.9% |
 | `hooks/useAudioPlaybackQueue.ts` | M02 | 1 | 13 | 13 | 0 | 83.6% | 74.3% |
 | `hooks/useAvatarPresentationController.ts` | M02 | 1 | 23 | 23 | 0 | 100.0% | 92.3% |
 | `hooks/useClientTelemetry.ts` | M02 | 1 | 12 | 12 | 0 | 94.7% | 92.8% |
-| `hooks/useInterviewPresentationState.ts` | M02 | 2 | 43 | 43 | 0 | 99.7% | 99.2% |
+| `hooks/useInterviewPresentationState.ts` | M02 | 3 | 51 | 43 | 0 | 99.7% | 99.2% |
 | `hooks/useSpeechInterview.ts` | M02 | 1 | 11 | 11 | 0 | 98.8% | 92.5% |
 | `pages/employer/candidateFormUtils.ts` | M10 | 1 | 25 | 25 | 0 | 100.0% | 78.4% |
 | `pages/employer/jobFormUtils.ts` | M09 | 1 | 22 | 22 | 0 | 100.0% | 83.3% |
 | `services/api.ts` | M18 | 0 | 0 | 0 | 0 | 0.0% | 0.0% |
-| `services/voice.service.ts` | M02 | 3 | 33 | 33 | 0 | 74.4% | 94.3% |
+| `services/voice.service.ts` | M02 | 4 | 45 | 33 | 0 | 74.4% | 94.3% |
 | `store/index.ts` | M19 | 0 | 0 | 0 | 0 | 70.2% | 92.8% |
 | `types/index.ts` | M19 | 0 | 0 | 0 | 0 | 0.0% | 0.0% |
 | `utils/audioPlanBuilder.ts` | M02 | 1 | 13 | 13 | 0 | 97.6% | 97.6% |

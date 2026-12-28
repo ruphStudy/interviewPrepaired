@@ -9,13 +9,10 @@ export enum StoredFileCategory {
   GENERATED_REPORT = 'generated_report',
   EXPORT = 'export',
   OTHER = 'other',
-  // Phase 9 ("Hybrid Audio Architecture") — the confirmed seam for a FUTURE
-  // prerecorded interviewer-audio CDN (see constants/audioAssetManifest.ts's
-  // `ManifestEntry.assetPath`). Added now because it is genuinely additive
-  // (a category value + retention entry, nothing else in this codebase
-  // branches on category-exhaustiveness) so the seam exists for later —
-  // deliberately NOT exercised with any real upload/file this phase (no
-  // manifest entry ever references it; `enabled` stays `false` everywhere).
+  // Phase 9 ("Hybrid Audio Architecture") seam; Interview Experience 2.0 now
+  // stores interviewer audio here (pre-generated fixed phrases and the
+  // exact-text cache of dynamic questions), referenced by InterviewAudioAsset
+  // rows (services/InterviewAudioService.ts). Shared/global, not per user.
   AUDIO_ASSET = 'audio_asset',
 }
 

@@ -3,7 +3,7 @@ import multer from 'multer';
 import interviewController from '../controllers/InterviewController';
 import { protect, requireVerifiedEmail } from '../middleware/auth';
 // QA-BL-005: per-user limits on AI-backed practice interview actions.
-import { aiInterviewAnswerLimiter, aiInterviewStartLimiter } from '../middleware/abuseRateLimits';
+import { aiInterviewAnswerLimiter, aiInterviewStartLimiter, interviewAudioLimiter } from '../middleware/abuseRateLimits';
 import { validate } from '../middleware/validation';
 import { body, param, query } from 'express-validator';
 import { SUPPORTED_LANGUAGE_CODES } from '../config/languages';
@@ -12,6 +12,43 @@ import { InterviewStatus, MAX_UPLOADED_QUESTIONS } from '../constants/interview'
 import { INTERVIEW_PERSONALITY_VALUES } from '../constants/interviewModePolicy';
 import { ApiError } from '../utils/ApiError';
 import { INTERVIEW_SCOPE_VALUES } from '../constants/interviewReportGeneration';
+
+const AUDIO_BODY_KEYS = ['segment', 'language'];
+const AUDIO_SEGMENT_KEYS: Record<string, string[]> = { question: ['kind', 'questionIndex'], phrase: ['kind', 'phraseId'] };
+
+/**
+ * Interview Experience 2.0 — interviewer audio. Only a segment REFERENCE is accepted (a stored question
+ * index or a PHRASE_LIBRARY id); any other field (e.g. `text`) is refused, so the endpoint can never be
+ * used to synthesize arbitrary text.
+ */
+const interviewAudioValidation = [
+  body().custom((value) => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Request body must be an object');
+    const unknownKeys = Object.keys(value).filter((key) => !AUDIO_BODY_KEYS.includes(key));
+    if (unknownKeys.length > 0) throw new Error(`Unknown field(s): ${unknownKeys.join(', ')}`);
+    return true;
+  }),
+  body('segment')
+    .custom((segment) => {
+      if (!segment || typeof segment !== 'object' || Array.isArray(segment)) throw new Error('segment must be an object');
+      const allowed = AUDIO_SEGMENT_KEYS[segment.kind as string];
+      if (!allowed) throw new Error("segment.kind must be 'question' or 'phrase'");
+      const unknownKeys = Object.keys(segment).filter((key) => !allowed.includes(key));
+      if (unknownKeys.length > 0) throw new Error(`Unknown segment field(s): ${unknownKeys.join(', ')}`);
+      if (segment.kind === 'question') {
+        if (!Number.isInteger(segment.questionIndex) || segment.questionIndex < 0 || segment.questionIndex >= MAX_UPLOADED_QUESTIONS) {
+          throw new Error('segment.questionIndex must be a valid question index');
+        }
+      } else if (typeof segment.phraseId !== 'string' || !/^[a-z0-9_]{1,100}$/.test(segment.phraseId)) {
+        throw new Error('segment.phraseId must be a valid phrase id');
+      }
+      return true;
+    }),
+  body('language')
+    .optional()
+    .isIn(SUPPORTED_LANGUAGE_CODES)
+    .withMessage(`language must be one of: ${SUPPORTED_LANGUAGE_CODES.join(', ')}`),
+];
 
 const router = Router();
 
@@ -222,6 +259,8 @@ router.post(
   validate,
   interviewController.submitClientTelemetry
 );
+
+router.post('/:id/audio', protect, interviewAudioLimiter, ...mongoIdValidation, ...interviewAudioValidation, validate, interviewController.getInterviewAudio);
 
 router.get('/report/:id', protect, ...mongoIdValidation, validate, interviewController.getReport);
 

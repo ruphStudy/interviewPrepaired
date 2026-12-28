@@ -29,6 +29,7 @@ const DEFAULT_QA_MONGODB_URI = `mongodb://127.0.0.1:27017/${DEFAULT_QA_DB_NAME}`
 /** Inert key: the format is clearly fake, so it can never authenticate anywhere. */
 const QA_OPENAI_API_KEY = 'sk-qa-offline-not-a-real-key';
 /** Loopback; nothing listens here until the phase 1 OpenAI mock server is started. */
+const QA_TTS_PROVIDERS = ['none', 'mock'];
 const DEFAULT_QA_OPENAI_BASE_URL = 'http://127.0.0.1:4010/v1';
 const QA_JWT_SECRET = 'qa-only-jwt-secret-not-used-outside-local-tests';
 
@@ -140,6 +141,12 @@ function assertSafeEnvironment(env) {
   checks.push('Storage -> local folder, no AWS credentials');
 
   if (env.SENTRY_DSN) throw new QaSafetyError('SENTRY_DSN must be empty in QA runs.');
+
+  // QA-BL-502: interview voice never reaches a paid TTS provider in QA runs.
+  if (env.GOOGLE_TTS_API_KEY) throw new QaSafetyError('GOOGLE_TTS_API_KEY must be empty in QA runs.');
+  const tts = (env.TTS_PROVIDER || 'none').trim().toLowerCase();
+  if (!QA_TTS_PROVIDERS.includes(tts)) throw new QaSafetyError('TTS_PROVIDER must be "none" or "mock" in QA runs.');
+  checks.push(`TTS -> ${tts} (no paid provider)`);
   return checks;
 }
 
@@ -167,6 +174,10 @@ function applyQaEnvironment(env = process.env, { storagePath } = {}) {
   env.AWS_ACCESS_KEY_ID = '';
   env.AWS_SECRET_ACCESS_KEY = '';
   env.SENTRY_DSN = '';
+  env.GOOGLE_TTS_API_KEY = '';
+  // Only the offline providers can be chosen (QA_TTS_PROVIDER); anything else falls back to none.
+  const qaTts = (env.QA_TTS_PROVIDER || '').trim().toLowerCase();
+  env.TTS_PROVIDER = QA_TTS_PROVIDERS.includes(qaTts) ? qaTts : 'none';
   if (storagePath) env.LOCAL_STORAGE_PATH = storagePath;
   // The development JWT secret is never reused: tokens minted in QA are useless elsewhere.
   env.JWT_SECRET = QA_JWT_SECRET;

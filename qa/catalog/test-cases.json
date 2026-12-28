@@ -89381,6 +89381,1610 @@
         "file": "backend/src/config/__tests__/deploymentFiles.test.ts",
         "phase": "6"
       }
+    },
+    {
+      "id": "TC-IX2-BE-001",
+      "title": "Interviewer audio: 401 unauthenticated, 404 non-owner/unknown, 409 completed and hiring-assessment interviews",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "dependency": "In-memory MongoDB API stack; TTS mock or injected fake fetch (no network)",
+      "bug": null,
+      "steps": [
+        "Seed an in-progress interview",
+        "POST /interview/:id/audio without token, as another user, for a completed and a hiring-assessment interview"
+      ],
+      "expected": "401/404/409; no question text leaked; no asset created",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/interview/ix2InterviewAudio.api.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-BE-002",
+      "title": "Interviewer audio: arbitrary text impossible (text field, unknown fields, bad kind, future question, unknown/employer-only phrase refused)",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "API and service",
+      "dependency": "In-memory MongoDB API stack; TTS mock or injected fake fetch (no network)",
+      "bug": null,
+      "steps": [
+        "POST bodies carrying text or invalid segment references"
+      ],
+      "expected": "400 for each; provider never called; future question text not revealed",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/interview/ix2InterviewAudio.api.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-BE-003",
+      "title": "TTS provider none / google without key -> 200 browser_fallback with server-resolved localized text and reason",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Error handling",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "dependency": "In-memory MongoDB API stack; TTS mock or injected fake fetch (no network)",
+      "bug": null,
+      "steps": [
+        "TTS_PROVIDER unset; request question and reminder phrase (hi-IN)",
+        "TTS_PROVIDER=google without GOOGLE_TTS_API_KEY"
+      ],
+      "expected": "browser_fallback, reason provider_disabled / provider_misconfigured, no url",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/interview/ix2InterviewAudio.api.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-BE-004",
+      "title": "Mock provider: generate -> object storage (no binary in Mongo) -> signed URL serves WAV -> second request cache hit, no second synthesis; shared across candidates",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "dependency": "In-memory MongoDB API stack; TTS mock or injected fake fetch (no network)",
+      "bug": null,
+      "steps": [
+        "TTS_PROVIDER=mock",
+        "Request question 0 twice; fetch the signed URL; another candidate with the same question"
+      ],
+      "expected": "generated then cache; one synthesis; file on disk equals served bytes",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/interview/ix2InterviewAudio.api.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-BE-005",
+      "title": "Fixed phrases generated once then served as reusable asset per language",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P1",
+      "severity": "Medium",
+      "layer": "API and service",
+      "dependency": "In-memory MongoDB API stack; TTS mock or injected fake fetch (no network)",
+      "bug": null,
+      "steps": [
+        "Request reminder phrase en-IN twice and mr-IN once"
+      ],
+      "expected": "generated, asset, generated (mr-IN voice); 2 syntheses",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/interview/ix2InterviewAudio.api.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-BE-006",
+      "title": "Concurrent identical requests synthesize once (in-process and cross-instance DB claim)",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "dependency": "In-memory MongoDB API stack; TTS mock or injected fake fetch (no network)",
+      "bug": null,
+      "steps": [
+        "6 parallel HTTP requests",
+        "Two service instances racing a slow provider"
+      ],
+      "expected": "exactly one synthesis and one asset row; all callers get a url",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/interview/ix2InterviewAudio.api.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-BE-007",
+      "title": "Cache key includes provider, voice, language, encoding, rate, pitch; whitespace-normalized; voice change regenerates; invalid voice env ignored",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P2",
+      "severity": "Medium",
+      "layer": "API and service",
+      "dependency": "In-memory MongoDB API stack; TTS mock or injected fake fetch (no network)",
+      "bug": null,
+      "steps": [
+        "Compare keys",
+        "Change TTS_VOICE_EN_IN between requests"
+      ],
+      "expected": "distinct keys per variant; regeneration on voice change",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/interview/ix2InterviewAudio.api.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-BE-008",
+      "title": "Provider failure -> 200 browser_fallback (never 500), asset marked failed, retry back-off, API key never logged",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Error handling",
+      "priority": "P0",
+      "severity": "Major",
+      "layer": "API and service",
+      "dependency": "In-memory MongoDB API stack; TTS mock or injected fake fetch (no network)",
+      "bug": null,
+      "steps": [
+        "Google adapter with fake fetch answering 500 / throwing"
+      ],
+      "expected": "browser_fallback provider_error; no key in logs or response; provider not re-called within back-off",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/interview/ix2InterviewAudio.api.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-BE-009",
+      "title": "Daily character budget exceeded -> browser_fallback for a new dynamic question; existing fixed asset still served",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P1",
+      "severity": "Medium",
+      "layer": "API and service",
+      "dependency": "In-memory MongoDB API stack; TTS mock or injected fake fetch (no network)",
+      "bug": null,
+      "steps": [
+        "Generate a fixed phrase",
+        "Set TTS_DAILY_CHARACTER_BUDGET low; request question"
+      ],
+      "expected": "budget_exceeded fallback; fixed phrase source asset",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/interview/ix2InterviewAudio.api.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-BE-010",
+      "title": "TTS usage rows (characters, billable, estimated cost, pricing tier, cache hit, fallback reason) and Super Admin GET /admin/usage tts summary",
+      "module": "M17",
+      "roleCode": "SUPER_ADMIN",
+      "category": "Functional",
+      "priority": "P2",
+      "severity": "Medium",
+      "layer": "API and service",
+      "dependency": "In-memory MongoDB API stack; TTS mock or injected fake fetch (no network)",
+      "bug": null,
+      "steps": [
+        "Generate, hit cache, fall back",
+        "GET /admin/usage as admin and as learner"
+      ],
+      "expected": "rows correct, no text stored; admin sees tts summary; learner 403",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/interview/ix2InterviewAudio.api.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-BE-011",
+      "title": "Google Cloud TTS adapter request shape via injected fetch; Chirp3-HD omits pitch; errors/timeouts carry no key",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "dependency": "In-memory MongoDB API stack; TTS mock or injected fake fetch (no network)",
+      "bug": null,
+      "steps": [
+        "Call adapter with fake fetch"
+      ],
+      "expected": "POST v1 text:synthesize, x-goog-api-key header, voice name/languageCode, MP3 audioConfig; typed errors",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/interview/ix2InterviewAudio.api.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-BE-012",
+      "title": "Mock provider returns valid WAV with text-scaled bounded duration",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P3",
+      "severity": "Minor",
+      "layer": "API and service",
+      "dependency": "In-memory MongoDB API stack; TTS mock or injected fake fetch (no network)",
+      "bug": null,
+      "steps": [
+        "Synthesize short and long text"
+      ],
+      "expected": "RIFF/WAVE header, data size matches duration, 600..15000 ms",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/interview/ix2InterviewAudio.api.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-BE-013",
+      "title": "Pre-generation script: dry run writes nothing; apply generates every voiced phrase x locale once (shared text deduped); idempotent re-run; no provider is an error",
+      "module": "M02",
+      "roleCode": "SUPER_ADMIN",
+      "category": "Functional",
+      "priority": "P1",
+      "severity": "Medium",
+      "layer": "API and service",
+      "dependency": "In-memory MongoDB API stack; TTS mock or injected fake fetch (no network)",
+      "bug": null,
+      "steps": [
+        "Run pregenerateInterviewAudio dry/apply/apply with mock; google dry run estimate"
+      ],
+      "expected": "counts match unique texts; re-run generates 0; assets then served as asset",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/interview/ix2InterviewAudio.api.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-BE-014",
+      "title": "resolveText safety: storage unavailable, empty text, over-long text fall back without throwing",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Error handling",
+      "priority": "P2",
+      "severity": "Minor",
+      "layer": "API and service",
+      "dependency": "In-memory MongoDB API stack; TTS mock or injected fake fetch (no network)",
+      "bug": null,
+      "steps": [
+        "Call resolveText with each condition"
+      ],
+      "expected": "browser_fallback with storage_unavailable / nothing_to_speak / text_too_long",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/interview/ix2InterviewAudio.api.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-BE-015",
+      "title": "Conversation settings defaults match contract; env overrides validated and clamped; malformed env falls back",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Validation",
+      "priority": "P1",
+      "severity": "Medium",
+      "layer": "API and service",
+      "dependency": "In-memory MongoDB API stack; TTS mock or injected fake fetch (no network)",
+      "bug": null,
+      "steps": [
+        "getBaseConversationSettings with default, extreme and malformed env"
+      ],
+      "expected": "defaults; clamped values; malformed -> defaults",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/interview/ix2ConversationSettings.api.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-BE-016",
+      "title": "Assessment policy narrows settings: allowAutoSubmit false forces autoSubmit false; employer manual/no auto-listen",
+      "module": "M07",
+      "roleCode": "STUDENT",
+      "category": "Functional",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "dependency": "In-memory MongoDB API stack; TTS mock or injected fake fetch (no network)",
+      "bug": null,
+      "steps": [
+        "resolveConversationSettings for practice/institute/employer contexts"
+      ],
+      "expected": "policy honoured; never widened",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/interview/ix2ConversationSettings.api.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-BE-017",
+      "title": "Practice start and resume session carry conversationSettings; other user 404",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "dependency": "In-memory MongoDB API stack; TTS mock or injected fake fetch (no network)",
+      "bug": null,
+      "steps": [
+        "POST /interview/start",
+        "GET /interview/:id/session as owner and other user"
+      ],
+      "expected": "settings equal defaults; 404 for other user",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/interview/ix2ConversationSettings.api.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-BE-018",
+      "title": "Template conversationPolicy settable via existing create/update API, strictly validated, returned, cleared with null; member cannot change",
+      "module": "M03",
+      "roleCode": "INSTITUTE_OWNER",
+      "category": "Validation",
+      "priority": "P1",
+      "severity": "Medium",
+      "layer": "API and service",
+      "dependency": "In-memory MongoDB API stack; TTS mock or injected fake fetch (no network)",
+      "bug": null,
+      "steps": [
+        "PUT template with invalid and valid policies; member/outsider PUT; null; POST create with policy"
+      ],
+      "expected": "400 invalid; 200 valid persisted; 403 member; cleared",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/interview/ix2ConversationSettings.api.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-BE-019",
+      "title": "Institute student assignment interview session carries the template policy; plain template uses defaults; staff cannot read the session",
+      "module": "M08",
+      "roleCode": "STUDENT",
+      "category": "Functional",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "dependency": "In-memory MongoDB API stack; TTS mock or injected fake fetch (no network)",
+      "bug": null,
+      "steps": [
+        "Assign policy and plain templates; student starts both via portal; GET session"
+      ],
+      "expected": "policy-resolved settings vs defaults; owner gets 404",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/interview/ix2ConversationSettings.api.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-BE-020",
+      "title": "interviewAudioClient returns server answer and sends only a segment reference",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P1",
+      "severity": "Medium",
+      "layer": "Frontend component",
+      "dependency": "Vitest; interviewApi.getInterviewAudio spied (no network)",
+      "bug": null,
+      "steps": [
+        "resolveInterviewAudio(question 0)"
+      ],
+      "expected": "server answer; api called with segment only",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ws2/interviewAudioClient.ix2.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-BE-021",
+      "title": "interviewAudioClient never throws: network error -> browser_fallback with fallback text; retried next call",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Error handling",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "Frontend component",
+      "dependency": "Vitest; interviewApi.getInterviewAudio spied (no network)",
+      "bug": null,
+      "steps": [
+        "API rejects once"
+      ],
+      "expected": "browser_fallback network_error; second call succeeds",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ws2/interviewAudioClient.ix2.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-BE-022",
+      "title": "interviewAudioClient de-dup per interview|segment|language (concurrent + repeated share one request)",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P2",
+      "severity": "Medium",
+      "layer": "Frontend component",
+      "dependency": "Vitest; interviewApi.getInterviewAudio spied (no network)",
+      "bug": null,
+      "steps": [
+        "Parallel and repeated calls; other language/interview"
+      ],
+      "expected": "one request per key",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ws2/interviewAudioClient.ix2.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-BE-023",
+      "title": "interviewAudioClient keeps server fallback, rejects malformed answers, prefetch warms cache and never rejects",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Error handling",
+      "priority": "P2",
+      "severity": "Minor",
+      "layer": "Frontend component",
+      "dependency": "Vitest; interviewApi.getInterviewAudio spied (no network)",
+      "bug": null,
+      "steps": [
+        "Server fallback, malformed payload, prefetch then resolve"
+      ],
+      "expected": "as described",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ws2/interviewAudioClient.ix2.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-001",
+      "title": "question audio end with permission enters listening; recognition runs only then",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Frontend component",
+      "dependency": "Pure reducer / VAD / framing functions",
+      "bug": null,
+      "steps": [
+        "question audio end with permission enters listening; recognition runs only then"
+      ],
+      "expected": "question audio end with permission enters listening; recognition runs only then",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/conversationEngine.unit.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-002",
+      "title": "silence: first reminder after thinkingGraceMs, the next after reminderDelaysMs, never more than maxReminders, and never a submission",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Frontend component",
+      "dependency": "Pure reducer / VAD / framing functions",
+      "bug": null,
+      "steps": [
+        "silence"
+      ],
+      "expected": "silence: first reminder after thinkingGraceMs, the next after reminderDelaysMs, never more than maxReminders, and never a submission",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/conversationEngine.unit.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-003",
+      "title": "a thinking pause after speech only shows \"maybe finished\" and never submits when autoSubmit is off",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Frontend component",
+      "dependency": "Pure reducer / VAD / framing functions",
+      "bug": null,
+      "steps": [
+        "a thinking pause after speech only shows \"maybe finished\" and never submits when autoSubmit is off"
+      ],
+      "expected": "a thinking pause after speech only shows \"maybe finished\" and never submits when autoSubmit is off",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/conversationEngine.unit.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-004",
+      "title": "auto-complete: countdown only after enough speech and silence, cancel holds it, a later silence submits once",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "Frontend component",
+      "dependency": "Pure reducer / VAD / framing functions",
+      "bug": null,
+      "steps": [
+        "auto-complete"
+      ],
+      "expected": "auto-complete: countdown only after enough speech and silence, cancel holds it, a later silence submits once",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/conversationEngine.unit.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-005",
+      "title": "autoSubmit forbidden by policy: never a countdown or submission, however long the silence",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Frontend component",
+      "dependency": "Pure reducer / VAD / framing functions",
+      "bug": null,
+      "steps": [
+        "autoSubmit forbidden by policy"
+      ],
+      "expected": "autoSubmit forbidden by policy: never a countdown or submission, however long the silence",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/conversationEngine.unit.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-006",
+      "title": "only genuine speech interrupts a reminder; recognition evidence or speech during the question is ignored",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Frontend component",
+      "dependency": "Pure reducer / VAD / framing functions",
+      "bug": null,
+      "steps": [
+        "only genuine speech interrupts a reminder; recognition evidence or speech during the question is ignored"
+      ],
+      "expected": "only genuine speech interrupts a reminder; recognition evidence or speech during the question is ignored",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/conversationEngine.unit.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-007",
+      "title": "duplicate submissions are idempotent and stale playback / turn events are ignored",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Regression",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Frontend component",
+      "dependency": "Pure reducer / VAD / framing functions",
+      "bug": null,
+      "steps": [
+        "duplicate submissions are idempotent and stale playback / turn events are ignored"
+      ],
+      "expected": "duplicate submissions are idempotent and stale playback / turn events are ignored",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/conversationEngine.unit.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-008",
+      "title": "exit is terminal, a hidden tab pauses the clocks, and manual mode never reminds or auto-submits",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "Frontend component",
+      "dependency": "Pure reducer / VAD / framing functions",
+      "bug": null,
+      "steps": [
+        "exit is terminal, a hidden tab pauses the clocks, and manual mode never reminds or auto-submits"
+      ],
+      "expected": "exit is terminal, a hidden tab pauses the clocks, and manual mode never reminds or auto-submits",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/conversationEngine.unit.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-009",
+      "title": "the stored preference applies only within the assessment policy",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "Frontend component",
+      "dependency": "Pure reducer / VAD / framing functions",
+      "bug": null,
+      "steps": [
+        "the stored preference applies only within the assessment policy"
+      ],
+      "expected": "the stored preference applies only within the assessment policy",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/conversationEngine.unit.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-010",
+      "title": "calibrates a noise floor, needs sustained energy, and is much stricter while the interviewer speaks",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "Frontend component",
+      "dependency": "Pure reducer / VAD / framing functions",
+      "bug": null,
+      "steps": [
+        "calibrates a noise floor, needs sustained energy, and is much stricter while the interviewer speaks"
+      ],
+      "expected": "calibrates a noise floor, needs sustained energy, and is much stricter while the interviewer speaks",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/conversationEngine.unit.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-011",
+      "title": "every family fills the stage (zoom >= 1) and wide clips are zoomed in to crop the watermark and side edges",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "Frontend component",
+      "dependency": "Pure reducer / VAD / framing functions",
+      "bug": null,
+      "steps": [
+        "every family fills the stage (zoom >= 1) and wide clips are zoomed in to crop the watermark and side edges"
+      ],
+      "expected": "every family fills the stage (zoom >= 1) and wide clips are zoomed in to crop the watermark and side edges",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/conversationEngine.unit.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-012",
+      "title": "playing is reported only on the real media event; ended settles once; the avatar can follow these events exactly",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Error handling",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Frontend component",
+      "dependency": "Fake HTMLAudioElement, fake speechSynthesis, fake getUserMedia",
+      "bug": null,
+      "steps": [
+        "playing is reported only on the real media event; ended settles once; the avatar can follow these events exactly"
+      ],
+      "expected": "playing is reported only on the real media event; ended settles once; the avatar can follow these events exactly",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/conversationEngine.unit.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-013",
+      "title": "a new playback interrupts the previous one, so interviewer audio never overlaps",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Error handling",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Frontend component",
+      "dependency": "Fake HTMLAudioElement, fake speechSynthesis, fake getUserMedia",
+      "bug": null,
+      "steps": [
+        "a new playback interrupts the previous one, so interviewer audio never overlaps"
+      ],
+      "expected": "a new playback interrupts the previous one, so interviewer audio never overlaps",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/conversationEngine.unit.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-014",
+      "title": "audio failure falls back to the browser voice, then to text only — never a dead end",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Error handling",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Frontend component",
+      "dependency": "Fake HTMLAudioElement, fake speechSynthesis, fake getUserMedia",
+      "bug": null,
+      "steps": [
+        "audio failure falls back to the browser voice, then to text only — never a dead end"
+      ],
+      "expected": "audio failure falls back to the browser voice, then to text only — never a dead end",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/conversationEngine.unit.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-015",
+      "title": "autoplay blocked keeps the playback pending until the candidate taps; skipping continues with text",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Error handling",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "Frontend component",
+      "dependency": "Fake HTMLAudioElement, fake speechSynthesis, fake getUserMedia",
+      "bug": null,
+      "steps": [
+        "autoplay blocked keeps the playback pending until the candidate taps; skipping continues with text"
+      ],
+      "expected": "autoplay blocked keeps the playback pending until the candidate taps; skipping continues with text",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/conversationEngine.unit.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-016",
+      "title": "buffering that never recovers counts as a failure and falls back to the browser voice",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Error handling",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "Frontend component",
+      "dependency": "Fake HTMLAudioElement, fake speechSynthesis, fake getUserMedia",
+      "bug": null,
+      "steps": [
+        "buffering that never recovers counts as a failure and falls back to the browser voice"
+      ],
+      "expected": "buffering that never recovers counts as a failure and falls back to the browser voice",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/conversationEngine.unit.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-017",
+      "title": "one getUserMedia request (with echo cancellation) shared by concurrent callers; release stops every track",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Error handling",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Frontend component",
+      "dependency": "Fake HTMLAudioElement, fake speechSynthesis, fake getUserMedia",
+      "bug": null,
+      "steps": [
+        "one getUserMedia request (with echo cancellation) shared by concurrent callers; release stops every track"
+      ],
+      "expected": "one getUserMedia request (with echo cancellation) shared by concurrent callers; release stops every track",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/conversationEngine.unit.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-018",
+      "title": "permission denied and no device are reported; a session released while the prompt is open stops the late stream",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Error handling",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "Frontend component",
+      "dependency": "Fake HTMLAudioElement, fake speechSynthesis, fake getUserMedia",
+      "bug": null,
+      "steps": [
+        "permission denied and no device are reported; a session released while the prompt is open stops the late stream"
+      ],
+      "expected": "permission denied and no device are reported; a session released while the prompt is open stops the late stream",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/conversationEngine.unit.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-019",
+      "title": "speaking video only between audio:playing and its end; attentive while loading/buffering/blocked; listening after",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Regression",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Frontend component",
+      "dependency": "jsdom video elements; local public/videos/avatar assets",
+      "bug": null,
+      "steps": [
+        "speaking video only between audio"
+      ],
+      "expected": "speaking video only between audio:playing and its end; attentive while loading/buffering/blocked; listening after",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/avatarStage.test.tsx",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-020",
+      "title": "the incoming clip becomes visible only on its own playing event; the poster frame is always underneath; video is muted",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Regression",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "Frontend component",
+      "dependency": "jsdom video elements; local public/videos/avatar assets",
+      "bug": null,
+      "steps": [
+        "the incoming clip becomes visible only on its own playing event; the poster frame is always underneath; video is muted"
+      ],
+      "expected": "the incoming clip becomes visible only on its own playing event; the poster frame is always underneath; video is muted",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/avatarStage.test.tsx",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-021",
+      "title": "optional interviewer_talking_01..03 are tried first; a missing file falls back silently to questionspeaking, then to the existing clips",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Regression",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "Frontend component",
+      "dependency": "jsdom video elements; local public/videos/avatar assets",
+      "bug": null,
+      "steps": [
+        "optional interviewer_talking_01..03 are tried first; a missing file falls back silently to questionspeaking, then to the existing clips"
+      ],
+      "expected": "optional interviewer_talking_01..03 are tried first; a missing file falls back silently to questionspeaking, then to the existing clips",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/avatarStage.test.tsx",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-022",
+      "title": "every non-optional conversational clip and poster exists locally; the listening loop excludes script70 (lip movement)",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Regression",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "Frontend component",
+      "dependency": "jsdom video elements; local public/videos/avatar assets",
+      "bug": null,
+      "steps": [
+        "every non-optional conversational clip and poster exists locally; the listening loop excludes script70 (lip movement)"
+      ],
+      "expected": "every non-optional conversational clip and poster exists locally; the listening loop excludes script70 (lip movement)",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/avatarStage.test.tsx",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-023",
+      "title": "the waiting clip loops before its white tail (10 s onward) in the legacy avatar",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Regression",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "Frontend component",
+      "dependency": "jsdom video elements; local public/videos/avatar assets",
+      "bug": "QA-BL-510",
+      "steps": [
+        "the waiting clip loops before its white tail (10 s onward) in the legacy avatar"
+      ],
+      "expected": "the waiting clip loops before its white tail (10 s onward) in the legacy avatar",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/avatarStage.test.tsx",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-024",
+      "title": "after the question audio really ends the room listens automatically: no Start Answer click, speaking video only while audio plays",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Frontend integration",
+      "dependency": "MSW fake backend; mocked interviewAudioClient; fake Audio, getUserMedia and SpeechRecognition; fake timers",
+      "bug": null,
+      "steps": [
+        "after the question audio really ends the room listens automatically"
+      ],
+      "expected": "after the question audio really ends the room listens automatically: no Start Answer click, speaking video only while audio plays",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/ConversationalInterview.test.tsx",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-025",
+      "title": "candidate silence: a gentle reminder after the grace period (recognition paused meanwhile), then silence again; nothing is submitted",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Frontend integration",
+      "dependency": "MSW fake backend; mocked interviewAudioClient; fake Audio, getUserMedia and SpeechRecognition; fake timers",
+      "bug": null,
+      "steps": [
+        "candidate silence"
+      ],
+      "expected": "candidate silence: a gentle reminder after the grace period (recognition paused meanwhile), then silence again; nothing is submitted",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/ConversationalInterview.test.tsx",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-026",
+      "title": "a thinking pause never submits when auto-complete is off; Stop Answer submits the spoken transcript once",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Frontend integration",
+      "dependency": "MSW fake backend; mocked interviewAudioClient; fake Audio, getUserMedia and SpeechRecognition; fake timers",
+      "bug": null,
+      "steps": [
+        "a thinking pause never submits when auto-complete is off; Stop Answer submits the spoken transcript once"
+      ],
+      "expected": "a thinking pause never submits when auto-complete is off; Stop Answer submits the spoken transcript once",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/ConversationalInterview.test.tsx",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-027",
+      "title": "auto-complete (policy allows, candidate opted in): visible countdown, \"I'm not finished\" cancels, a later silence submits once",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "Frontend integration",
+      "dependency": "MSW fake backend; mocked interviewAudioClient; fake Audio, getUserMedia and SpeechRecognition; fake timers",
+      "bug": null,
+      "steps": [
+        "auto-complete (policy allows, candidate opted in)"
+      ],
+      "expected": "auto-complete (policy allows, candidate opted in): visible countdown, \"I'm not finished\" cancels, a later silence submits once",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/ConversationalInterview.test.tsx",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-028",
+      "title": "microphone permission denied: a clear message and the manual / typed answer, never a dead end",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Error handling",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Frontend integration",
+      "dependency": "MSW fake backend; mocked interviewAudioClient; fake Audio, getUserMedia and SpeechRecognition; fake timers",
+      "bug": null,
+      "steps": [
+        "microphone permission denied"
+      ],
+      "expected": "microphone permission denied: a clear message and the manual / typed answer, never a dead end",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/ConversationalInterview.test.tsx",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-029",
+      "title": "audio failure falls back to the browser voice, and if that fails too the interview continues with text",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Error handling",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Frontend integration",
+      "dependency": "MSW fake backend; mocked interviewAudioClient; fake Audio, getUserMedia and SpeechRecognition; fake timers",
+      "bug": null,
+      "steps": [
+        "audio failure falls back to the browser voice, and if that fails too the interview continues with text"
+      ],
+      "expected": "audio failure falls back to the browser voice, and if that fails too the interview continues with text",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/ConversationalInterview.test.tsx",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-030",
+      "title": "autoplay blocked: \"Tap to hear the interviewer\" plays it; the avatar never shows speaking while blocked",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Error handling",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "Frontend integration",
+      "dependency": "MSW fake backend; mocked interviewAudioClient; fake Audio, getUserMedia and SpeechRecognition; fake timers",
+      "bug": null,
+      "steps": [
+        "autoplay blocked"
+      ],
+      "expected": "autoplay blocked: \"Tap to hear the interviewer\" plays it; the avatar never shows speaking while blocked",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/ConversationalInterview.test.tsx",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-031",
+      "title": "exit stops the interviewer, closes the answer without submitting and releases the microphone; resume asks the current question",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Frontend integration",
+      "dependency": "MSW fake backend; mocked interviewAudioClient; fake Audio, getUserMedia and SpeechRecognition; fake timers",
+      "bug": null,
+      "steps": [
+        "exit stops the interviewer, closes the answer without submitting and releases the microphone; resume asks the current question"
+      ],
+      "expected": "exit stops the interviewer, closes the answer without submitting and releases the microphone; resume asks the current question",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/ConversationalInterview.test.tsx",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-032",
+      "title": "StrictMode double mount opens a single microphone session and unmount releases it",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Regression",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Frontend integration",
+      "dependency": "MSW fake backend; mocked interviewAudioClient; fake Audio, getUserMedia and SpeechRecognition; fake timers",
+      "bug": null,
+      "steps": [
+        "StrictMode double mount opens a single microphone session and unmount releases it"
+      ],
+      "expected": "StrictMode double mount opens a single microphone session and unmount releases it",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/ConversationalInterview.test.tsx",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-033",
+      "title": "manual mode keeps the classic flow: Start Answer after the question, no reminders, no automatic listening",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Frontend integration",
+      "dependency": "MSW fake backend; mocked interviewAudioClient; fake Audio, getUserMedia and SpeechRecognition; fake timers",
+      "bug": null,
+      "steps": [
+        "manual mode keeps the classic flow"
+      ],
+      "expected": "manual mode keeps the classic flow: Start Answer after the question, no reminders, no automatic listening",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/ConversationalInterview.test.tsx",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-034",
+      "title": "the mode switch is a keyboard-operable switch persisted per user; typing instead keeps the typed flow unchanged",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Accessibility",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "Frontend integration",
+      "dependency": "MSW fake backend; mocked interviewAudioClient; fake Audio, getUserMedia and SpeechRecognition; fake timers",
+      "bug": null,
+      "steps": [
+        "the mode switch is a keyboard-operable switch persisted per user; typing instead keeps the typed flow unchanged"
+      ],
+      "expected": "the mode switch is a keyboard-operable switch persisted per user; typing instead keeps the typed flow unchanged",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/ConversationalInterview.test.tsx",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-035",
+      "title": "without conversation settings (older backend) the room keeps the legacy browser-voice flow and never calls the audio endpoint",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Regression",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Frontend integration",
+      "dependency": "MSW fake backend; mocked interviewAudioClient; fake Audio, getUserMedia and SpeechRecognition; fake timers",
+      "bug": null,
+      "steps": [
+        "without conversation settings (older backend) the room keeps the legacy browser-voice flow and never calls the audio endpoint"
+      ],
+      "expected": "without conversation settings (older backend) the room keeps the legacy browser-voice flow and never calls the audio endpoint",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/ConversationalInterview.test.tsx",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-E2E-IX2-01",
+      "title": "After the question audio ends the room listens on its own; the spoken answer is submitted once with Stop Answer",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "E2E and UI",
+      "dependency": "E2E stack with QA_TTS_PROVIDER=mock; Chromium fake media device flags; scripted SpeechRecognition",
+      "bug": null,
+      "steps": [
+        "After the question audio ends the room listens on its own; the spoken answer is submitted once with Stop Answer"
+      ],
+      "expected": "After the question audio ends the room listens on its own; the spoken answer is submitted once with Stop Answer",
+      "automation": {
+        "status": "automated",
+        "file": "qa/ui/e2e/specs/individual-conversational.e2e.spec.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-E2E-IX2-02",
+      "title": "Switching to manual mode restores the Start Answer flow and is remembered for the user",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "E2E and UI",
+      "dependency": "E2E stack with QA_TTS_PROVIDER=mock; Chromium fake media device flags; scripted SpeechRecognition",
+      "bug": null,
+      "steps": [
+        "Switching to manual mode restores the Start Answer flow and is remembered for the user"
+      ],
+      "expected": "Switching to manual mode restores the Start Answer flow and is remembered for the user",
+      "automation": {
+        "status": "automated",
+        "file": "qa/ui/e2e/specs/individual-conversational.e2e.spec.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-QA-SAFETY-110",
+      "title": "QA environment blanks GOOGLE_TTS_API_KEY and allows only the none or mock TTS provider; google is refused",
+      "module": "QA",
+      "roleCode": "ANY",
+      "category": "Security",
+      "priority": "P0",
+      "severity": "Critical",
+      "layer": "Tooling",
+      "dependency": "None",
+      "bug": "QA-BL-502",
+      "steps": [
+        "QA environment blanks GOOGLE_TTS_API_KEY and allows only the none or mock TTS provider; google is refused"
+      ],
+      "expected": "QA environment blanks GOOGLE_TTS_API_KEY and allows only the none or mock TTS provider; google is refused",
+      "automation": {
+        "status": "automated",
+        "file": "qa/safety/guard.test.js",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-036",
+      "title": "Conversational avatar: a video that never played is itself transparent; an outgoing clip stays opaque while its layer fades out",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Regression",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "Frontend component",
+      "dependency": "jsdom video elements",
+      "bug": "QA-BL-512",
+      "steps": [
+        "Conversational avatar: a video that never played is itself transparent; an outgoing clip stays opaque while its layer fades out"
+      ],
+      "expected": "Conversational avatar: a video that never played is itself transparent; an outgoing clip stays opaque while its layer fades out",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/avatarStage.test.tsx",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-037",
+      "title": "Conversational avatar: when the poster frames fail too, the static interviewer image stands in (never a broken image)",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Regression",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "Frontend component",
+      "dependency": "jsdom image elements",
+      "bug": "QA-BL-512",
+      "steps": [
+        "Conversational avatar: when the poster frames fail too, the static interviewer image stands in (never a broken image)"
+      ],
+      "expected": "Conversational avatar: when the poster frames fail too, the static interviewer image stands in (never a broken image)",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/avatarStage.test.tsx",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-BE-024",
+      "title": "TTS usage rows carry a 400-day TTL index on createdAt",
+      "module": "M02",
+      "roleCode": "SUPER_ADMIN",
+      "category": "Security",
+      "priority": "P2",
+      "severity": "Major",
+      "layer": "API and service",
+      "dependency": "In-memory MongoDB",
+      "bug": "QA-BL-500",
+      "steps": [
+        "TTS usage rows carry a 400-day TTL index on createdAt"
+      ],
+      "expected": "TTS usage rows carry a 400-day TTL index on createdAt",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/interview/ix2AudioRetention.api.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-BE-025",
+      "title": "Dynamic question audio unused past the retention window is purged with its stored object; recent dynamic audio and old fixed phrases are kept",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "dependency": "Mock TTS; local object storage",
+      "bug": "QA-BL-500",
+      "steps": [
+        "Dynamic question audio unused past the retention window is purged with its stored object; recent dynamic audio and old fixed phrases are kept"
+      ],
+      "expected": "Dynamic question audio unused past the retention window is purged with its stored object; recent dynamic audio and old fixed phrases are kept",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/interview/ix2AudioRetention.api.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-BE-026",
+      "title": "Retention window is configurable; audio used again after selection is kept; failed and abandoned claims are cleared after a day; the sweep self-throttles",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P2",
+      "severity": "Major",
+      "layer": "API and service",
+      "dependency": "Mock TTS",
+      "bug": "QA-BL-500",
+      "steps": [
+        "Retention window is configurable; audio used again after selection is kept; failed and abandoned claims are cleared after a day; the sweep self-throttles"
+      ],
+      "expected": "Retention window is configurable; audio used again after selection is kept; failed and abandoned claims are cleared after a day; the sweep self-throttles",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/interview/ix2AudioRetention.api.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-BE-027",
+      "title": "The retention sweep never throws inside the job poll",
+      "module": "M02",
+      "roleCode": "ANY",
+      "category": "Functional",
+      "priority": "P2",
+      "severity": "Minor",
+      "layer": "API and service",
+      "dependency": "None",
+      "bug": "QA-BL-500",
+      "steps": [
+        "The retention sweep never throws inside the job poll"
+      ],
+      "expected": "The retention sweep never throws inside the job poll",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/interview/ix2AudioRetention.api.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-BE-028",
+      "title": "Account deletion unlinks the user's interviews from TTS usage rows; cost totals and other users' rows stay",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Security",
+      "priority": "P1",
+      "severity": "Major",
+      "layer": "API and service",
+      "dependency": "In-memory MongoDB",
+      "bug": "QA-BL-500",
+      "steps": [
+        "Account deletion unlinks the user's interviews from TTS usage rows; cost totals and other users' rows stay"
+      ],
+      "expected": "Account deletion unlinks the user's interviews from TTS usage rows; cost totals and other users' rows stay",
+      "automation": {
+        "status": "automated",
+        "file": "backend/test/api/interview/ix2AudioRetention.api.test.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-038",
+      "title": "Legacy avatar frames square clips without cropping the head and zooms wide clips past the watermark, matching the conversational stage",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Regression",
+      "priority": "P2",
+      "severity": "Major",
+      "layer": "Frontend component",
+      "dependency": "jsdom",
+      "bug": "QA-BL-511",
+      "steps": [
+        "Legacy avatar frames square clips without cropping the head and zooms wide clips past the watermark, matching the conversational stage"
+      ],
+      "expected": "Legacy avatar frames square clips without cropping the head and zooms wide clips past the watermark, matching the conversational stage",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ws2/InterviewerAvatar.test.tsx",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-IX2-FE-039",
+      "title": "Optional interviewer_listening_01 loop is preferred and loops into itself; when missing it falls back silently to script71/script78",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "Functional",
+      "priority": "P2",
+      "severity": "Major",
+      "layer": "Frontend component",
+      "dependency": "jsdom",
+      "bug": "QA-BL-514",
+      "steps": [
+        "Optional interviewer_listening_01 loop is preferred and loops into itself; when missing it falls back silently to script71/script78"
+      ],
+      "expected": "Optional interviewer_listening_01 loop is preferred and loops into itself; when missing it falls back silently to script71/script78",
+      "automation": {
+        "status": "automated",
+        "file": "frontend/src/__tests__/ix2/avatarStage.test.tsx",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-UI-ROOM-010",
+      "title": "Conversational interview room ready to begin",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "UI",
+      "priority": "P2",
+      "severity": "Major",
+      "layer": "E2E and UI",
+      "dependency": "Mocked API; silent WAV interviewer audio; scripted recognition; stand-in microphone; pinned clock",
+      "bug": null,
+      "steps": [
+        "Conversational interview room ready to begin"
+      ],
+      "expected": "Conversational interview room ready to begin",
+      "automation": {
+        "status": "automated",
+        "file": "qa/ui/specs/interviewRoom.spec.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-UI-ROOM-011",
+      "title": "Conversational interview room listening hands-free",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "UI",
+      "priority": "P2",
+      "severity": "Major",
+      "layer": "E2E and UI",
+      "dependency": "Mocked API; silent WAV interviewer audio; scripted recognition; stand-in microphone; pinned clock",
+      "bug": null,
+      "steps": [
+        "Conversational interview room listening hands-free"
+      ],
+      "expected": "Conversational interview room listening hands-free",
+      "automation": {
+        "status": "automated",
+        "file": "qa/ui/specs/interviewRoom.spec.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-UI-ROOM-012",
+      "title": "Conversational interview room live transcript",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "UI",
+      "priority": "P2",
+      "severity": "Major",
+      "layer": "E2E and UI",
+      "dependency": "Mocked API; silent WAV interviewer audio; scripted recognition; stand-in microphone; pinned clock",
+      "bug": null,
+      "steps": [
+        "Conversational interview room live transcript"
+      ],
+      "expected": "Conversational interview room live transcript",
+      "automation": {
+        "status": "automated",
+        "file": "qa/ui/specs/interviewRoom.spec.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-UI-ROOM-013",
+      "title": "Conversational interview room gentle reminder",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "UI",
+      "priority": "P2",
+      "severity": "Major",
+      "layer": "E2E and UI",
+      "dependency": "Mocked API; silent WAV interviewer audio; scripted recognition; stand-in microphone; pinned clock",
+      "bug": null,
+      "steps": [
+        "Conversational interview room gentle reminder"
+      ],
+      "expected": "Conversational interview room gentle reminder",
+      "automation": {
+        "status": "automated",
+        "file": "qa/ui/specs/interviewRoom.spec.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-UI-ROOM-014",
+      "title": "Conversational interview room automatic submission countdown",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "UI",
+      "priority": "P2",
+      "severity": "Major",
+      "layer": "E2E and UI",
+      "dependency": "Mocked API; silent WAV interviewer audio; scripted recognition; stand-in microphone; pinned clock",
+      "bug": null,
+      "steps": [
+        "Conversational interview room automatic submission countdown"
+      ],
+      "expected": "Conversational interview room automatic submission countdown",
+      "automation": {
+        "status": "automated",
+        "file": "qa/ui/specs/interviewRoom.spec.ts",
+        "phase": "6"
+      }
+    },
+    {
+      "id": "TC-UI-ROOM-015",
+      "title": "Conversational interview room microphone blocked",
+      "module": "M02",
+      "roleCode": "INDIVIDUAL_USER",
+      "category": "UI",
+      "priority": "P2",
+      "severity": "Major",
+      "layer": "E2E and UI",
+      "dependency": "Mocked API; silent WAV interviewer audio; scripted recognition; stand-in microphone; pinned clock",
+      "bug": null,
+      "steps": [
+        "Conversational interview room microphone blocked"
+      ],
+      "expected": "Conversational interview room microphone blocked",
+      "automation": {
+        "status": "automated",
+        "file": "qa/ui/specs/interviewRoom.spec.ts",
+        "phase": "6"
+      }
     }
   ]
 }

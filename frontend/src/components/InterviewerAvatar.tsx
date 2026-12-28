@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { AvatarClip } from '../features/interview/avatar/avatarVideoConfig';
-import { getAllConfiguredClips, isPreloadClip } from '../features/interview/avatar/avatarVideoConfig';
+import { computeClipFraming, getAllConfiguredClips, isPreloadClip } from '../features/interview/avatar/avatarVideoConfig';
 import type { AvatarReactionOutput } from '../features/interview/avatar/avatarReactionManager';
 import { prefersReducedMotion } from '../utils/reducedMotion';
 import { Mic } from 'lucide-react';
@@ -48,6 +48,7 @@ const STATE_LABELS: Partial<Record<string, string>> = {
   smile: 'Listening',
   closing: 'Speaking',
   closingNod: 'Completed',
+  reminder: 'Speaking',
 };
 const STATE_DOT: Partial<Record<string, string>> = {
   idle: 'bg-gray-400',
@@ -109,6 +110,24 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({ video, cla
   const fadeTimerRef = useRef<number | null>(null);
 
   const currentVideoRef = useRef<HTMLVideoElement>(null);
+  // QA-BL-511: square (1080x1080) and wide (16:9) clips are framed per family so the head is never cropped and the
+  // wide clips' watermark stays out of view — the same normalisation as the conversational stage.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [aspect, setAspect] = useState(9 / 16);
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver((entries) => {
+      const r = entries[0]?.contentRect;
+      if (r && r.width > 0 && r.height > 0) setAspect(r.height / r.width);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const framedStyle = (clip: AvatarClip): React.CSSProperties => {
+    const f = computeClipFraming(clip.framing, aspect);
+    return { objectPosition: f.objectPosition, transform: `${f.transform}${clip.mirrored ? ' scaleX(-1)' : ''}`, transformOrigin: f.transformOrigin };
+  };
 
   // Warm the browser's cache for the small, frequently-used clip set as soon
   // as the avatar mounts — without this, even a "preloaded" clip only starts
@@ -213,7 +232,7 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({ video, cla
   const dotColor = STATE_DOT[video.videoState] ?? 'bg-gray-400';
 
   return (
-    <div className={`relative w-full h-full bg-gray-900 overflow-hidden ${className}`}>
+    <div ref={rootRef} className={`relative w-full h-full bg-gray-900 overflow-hidden ${className}`}>
       {!mediaError ? (
         <>
           {previous && !reducedMotion && (
@@ -223,11 +242,11 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({ video, cla
               muted
               playsInline
               preload={isPreloadClip(previous) ? 'auto' : 'metadata'}
-              className="absolute inset-0 w-full h-full object-cover object-center transition-opacity ease-linear"
+              className="absolute inset-0 w-full h-full object-cover transition-opacity ease-linear"
               style={{
                 transitionDuration: `${CROSSFADE_MS}ms`,
                 opacity: fadingIn ? 0 : 1,
-                transform: previous.mirrored ? 'scaleX(-1)' : undefined,
+                ...framedStyle(previous),
               }}
             />
           )}
@@ -241,18 +260,26 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({ video, cla
               playsInline
               preload={isPreloadClip(current) ? 'auto' : 'metadata'}
               onLoadedData={() => setCurrentReady(true)}
+              onTimeUpdate={(e) => {
+                // QA-BL-510: never play past a clip's usable end (script57 turns white after 10 s).
+                const el = e.currentTarget;
+                if (current.endAt && el.currentTime >= current.endAt) {
+                  if (video.loop) el.currentTime = 0;
+                  else el.pause();
+                }
+              }}
               onError={() => {
                 setVideoError(true);
                 setCurrentReady(true);
                 emitTelemetry('AVATAR_VIDEO_LOAD_FAILED', { clipId: current.id });
               }}
-              className={`absolute inset-0 w-full h-full object-cover object-center transition-opacity ease-linear ${
+              className={`absolute inset-0 w-full h-full object-cover transition-opacity ease-linear ${
                 videoVisible ? '' : 'opacity-0'
               }`}
               style={{
                 transitionDuration: `${CROSSFADE_MS}ms`,
                 opacity: videoVisible ? (reducedMotion || !previous ? 1 : fadingIn ? 1 : 0) : 0,
-                transform: current.mirrored ? 'scaleX(-1)' : undefined,
+                ...framedStyle(current),
               }}
             />
           )}

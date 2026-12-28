@@ -11,7 +11,7 @@ Screens (routes) per module, traced to frontend test cases (Vitest, jsdom, MSW f
 | Module | Screens | Frontend cases | Passed | Failed | Roles exercised | Frontend gaps |
 | --- | --- | --- | --- | --- | --- | --- |
 | M01 Authentication and account | 8 | 148 | 141 | 0 | ANY, COMPANY_OWNER, GUEST, INDIVIDUAL_USER, SUPER_ADMIN | 7 |
-| M02 Practice interview (B2C) | 5 | 226 | 226 | 0 | ANY, GUEST, INDIVIDUAL_USER, STUDENT | 12 |
+| M02 Practice interview (B2C) | 5 | 269 | 226 | 0 | ANY, GUEST, INDIVIDUAL_USER, STUDENT | 12 |
 | M03 Personal question sets | 0 | 9 | 9 | 0 | INDIVIDUAL_USER | 2 |
 | M04 Subscription, credits and B2C billing | 5 | 72 | 72 | 0 | ANY, GUEST, INDIVIDUAL_USER | 4 |
 | M05 Privacy and consent | 1 | 34 | 33 | 0 | COMPANY_OWNER, GUEST, INDIVIDUAL_USER, SUPER_ADMIN | 3 |
@@ -38,13 +38,13 @@ Route coverage from recorded API-test traffic (`qa/catalog/route-coverage.json`)
 | Module | Routes | Routes with 2xx | Share | Cases | Passed | Failed | Open defects | Gaps |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | M01 Authentication and account | 17 | 17 | 100.0% | 289 | 275 | 0 | - | 7 |
-| M02 Practice interview (B2C) | 11 | 11 | 100.0% | 435 | 435 | 0 | - | 19 |
-| M03 Personal question sets | 5 | 5 | 100.0% | 77 | 77 | 0 | - | 7 |
+| M02 Practice interview (B2C) | 11 | 11 | 100.0% | 506 | 435 | 0 | - | 19 |
+| M03 Personal question sets | 5 | 5 | 100.0% | 78 | 77 | 0 | - | 7 |
 | M04 Subscription, credits and B2C billing | 18 | 18 | 100.0% | 284 | 281 | 0 | - | 17 |
 | M05 Privacy and consent | 6 | 6 | 100.0% | 111 | 103 | 0 | - | 3 |
 | M06 Organizations, members and invitations | 21 | 21 | 100.0% | 336 | 315 | 0 | - | 12 |
-| M07 Institute management | 43 | 43 | 100.0% | 507 | 414 | 1 | - | 9 |
-| M08 Student portal | 8 | 8 | 100.0% | 120 | 110 | 0 | - | 2 |
+| M07 Institute management | 43 | 43 | 100.0% | 508 | 414 | 1 | - | 9 |
+| M08 Student portal | 8 | 8 | 100.0% | 121 | 110 | 0 | - | 2 |
 | M09 Employer jobs and job descriptions | 38 | 38 | 100.0% | 190 | 174 | 0 | QA-BL-481 | 9 |
 | M10 Employer candidates and people import | 30 | 30 | 100.0% | 210 | 199 | 0 | - | 5 |
 | M11 Applications and hiring assessments | 65 | 65 | 100.0% | 157 | 156 | 0 | - | 9 |
@@ -53,10 +53,10 @@ Route coverage from recorded API-test traffic (`qa/catalog/route-coverage.json`)
 | M14 Organization billing | 16 | 16 | 100.0% | 147 | 136 | 0 | - | 3 |
 | M15 Public candidate assessment | 20 | 20 | 100.0% | 113 | 113 | 0 | - | 3 |
 | M16 Candidate portal | 4 | 4 | 100.0% | 55 | 36 | 0 | - | 1 |
-| M17 Super Admin | 50 | 50 | 100.0% | 208 | 182 | 0 | - | 12 |
+| M17 Super Admin | 50 | 50 | 100.0% | 209 | 182 | 0 | - | 12 |
 | M18 Platform and operations | 4 | 4 | 100.0% | 115 | 84 | 0 | - | 1 |
 | M19 Shared UI | 0 | 0 | - | 84 | 73 | 0 | - | 4 |
-| QA QA safety and test infrastructure | 0 | 0 | - | 45 | 44 | 0 | - | 0 |
+| QA QA safety and test infrastructure | 0 | 0 | - | 46 | 44 | 0 | - | 0 |
 
 ## Every route
 

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { InterviewerAvatar } from '../../components/InterviewerAvatar';
-import { AVATAR_VIDEO_POOLS, KNOWN_REPLACEMENTS, type AvatarClip } from '../../features/interview/avatar/avatarVideoConfig';
+import { AVATAR_VIDEO_POOLS, KNOWN_REPLACEMENTS, computeClipFraming, type AvatarClip } from '../../features/interview/avatar/avatarVideoConfig';
 import type { AvatarReactionOutput } from '../../features/interview/avatar/avatarReactionManager';
 
 const video = (videoState: AvatarReactionOutput['videoState'], clip: AvatarClip | null, loop = true): AvatarReactionOutput => ({
@@ -151,7 +151,26 @@ describe('InterviewerAvatar', () => {
 
   it('[TC-FE-AVTR-059] a mirrored substitute clip is flipped horizontally', () => {
     const { container } = render(<InterviewerAvatar video={video('listening', KNOWN_REPLACEMENTS.rightLook)} />);
-    expect(videos(container)[0].style.transform).toBe('scaleX(-1)');
+    // QA-BL-511: the family framing scale comes first, the horizontal flip is still applied last.
+    expect(videos(container)[0].style.transform).toMatch(/^scale\([\d.]+\) scaleX\(-1\)$/);
     expect(videos(container)[0].getAttribute('preload')).toBe('metadata');
+  });
+
+  it('[TC-IX2-FE-038] QA-BL-511: square clips are framed so the head is not cropped; wide clips are zoomed past the watermark; framing matches the conversational stage', () => {
+    const square = AVATAR_VIDEO_POOLS.welcome[0];
+    const wide = AVATAR_VIDEO_POOLS.listening[0];
+    expect(square.framing).not.toBe('wide');
+    expect(wide.framing).toBe('wide');
+    const { container, rerender } = render(<InterviewerAvatar video={video('welcome', square)} />);
+    const sq = computeClipFraming(square.framing, 9 / 16);
+    expect(videos(container)[0].style.objectPosition).toBe(sq.objectPosition);
+    expect(videos(container)[0].style.transform).toBe(sq.transform);
+    expect(sq.objectPosition).not.toBe('50% 50%'); // the old centred crop cut off the top of the head
+    rerender(<InterviewerAvatar video={video('listening', wide)} />);
+    const wd = computeClipFraming('wide', 9 / 16);
+    const cur = videos(container).find((v) => v.getAttribute('src') === wide.src)!;
+    expect(cur.style.transform).toBe(wd.transform);
+    expect(cur.style.transformOrigin).toBe(wd.transformOrigin);
+    expect(Number(/scale\(([\d.]+)\)/.exec(wd.transform)![1])).toBeGreaterThan(1);
   });
 });

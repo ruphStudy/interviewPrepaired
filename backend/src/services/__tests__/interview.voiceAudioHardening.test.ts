@@ -81,7 +81,8 @@ describe('microphone permission states', () => {
 
   it('recognition start failure (synchronous throw from recognition.start()) is caught and surfaces a clear retry message, never left unhandled', () => {
     const source = readFrontend('hooks', 'useSpeechInterview.ts');
-    expect(source).toMatch(/recognitionRef\.current\.start\(\);\s*return true;\s*\} catch \{/);
+    // IX2: the start also records that recognition is running (keep-alive restarts depend on it).
+    expect(source).toMatch(/recognitionRef\.current\.start\(\);\s*recognitionRunningRef\.current = true;\s*return true;\s*\} catch \{/);
     expect(source).toMatch(/The microphone could not start\. Please try again or type your answer instead\./);
   });
 
@@ -95,14 +96,18 @@ describe('microphone permission states', () => {
     const source = readFrontend('hooks', 'useSpeechInterview.ts');
     // The generic fallback message path AND the shared reset lines after the if/else chain.
     expect(source).toMatch(/We could not capture your answer\. Please try the microphone again or type your answer\./);
-    expect(source).toMatch(/setSpeechError\(message\);\s*setIsListening\(false\);\s*setAvatarState\(AvatarState\.IDLE\);/);
+    // IX2: setListening keeps a ref in step with the state so recognition callbacks never read a stale value.
+    expect(source).toMatch(/setSpeechError\(message\);\s*setListening\(false\);\s*setAvatarState\(AvatarState\.IDLE\);/);
+    expect(source).toMatch(/const setListening = \(value: boolean\) => \{\s*isListeningRef\.current = value;\s*setIsListening\(value\);\s*\};/);
   });
 });
 
 describe('typed answer fallback', () => {
   it('the typed-answer textarea and its submit control are always rendered whenever the mic is not actively listening/speaking, independent of any speech error state', () => {
     const source = readFrontend('pages', 'InterviewScreen.tsx');
-    expect(source).toMatch(/phase === 'LISTENING' && !isListening && !isSpeaking && useTypedAnswer/);
+    // IX2: interviewerSpeaking is exactly isSpeaking in the legacy room; in conversational mode it is the real audio playback.
+    expect(source).toMatch(/const interviewerSpeaking = ix2 \? engine\.interviewerAudioActive && !engine\.audioBlocked : isSpeaking;/);
+    expect(source).toMatch(/phase === 'LISTENING' && !isListening && !interviewerSpeaking && useTypedAnswer/);
     expect(source).toMatch(/id="typedInterviewAnswer"/);
   });
 
@@ -180,7 +185,8 @@ describe('audio/TTS failure is never blocking', () => {
 describe('stale recognition/audio cleanup on unmount and question progression', () => {
   it('useSpeechInterview.ts stops any active recognition AND cancels ongoing speech on unmount', () => {
     const source = readFrontend('hooks', 'useSpeechInterview.ts');
-    expect(source).toMatch(/return \(\) => \{\s*if \(recognitionRef\.current\) \{\s*try \{\s*recognitionRef\.current\.stop\(\);/);
+    // IX2: keep-alive is switched off first so the stop can never schedule a restart after unmount.
+    expect(source).toMatch(/return \(\) => \{\s*clearRestartTimer\(\);\s*keepAliveRef\.current = false;\s*recognitionRunningRef\.current = false;\s*if \(recognitionRef\.current\) \{\s*try \{\s*recognitionRef\.current\.stop\(\);/);
     expect(source).toMatch(/voiceService\.stopSpeaking\(\);\s*\};/);
   });
 
@@ -203,7 +209,8 @@ describe('stale recognition/audio cleanup on unmount and question progression', 
 describe('no duplicate submission', () => {
   it('the single answer-completion handler guards against re-entrancy: a second call while isProcessing is already true is a no-op', () => {
     const source = readFrontend('pages', 'InterviewScreen.tsx');
-    expect(source).toMatch(/handleAnswerCompleteRef\.current = async[\s\S]{0,200}if \(!interviewId \|\| isProcessing\) return;/);
+    // IX2: plus a synchronous in-flight ref, because two submissions in the same tick both saw isProcessing false.
+    expect(source).toMatch(/handleAnswerCompleteRef\.current = async[\s\S]{0,300}if \(!interviewId \|\| isProcessing \|\| submitInFlightRef\.current\) return;/);
   });
 
   it('every answer-submitting control (Start Answer, Type Answer toggle, typed Submit button) is disabled while isProcessing is true', () => {
@@ -214,7 +221,7 @@ describe('no duplicate submission', () => {
 
   it('isProcessing is always reset in a finally block, so a thrown/rejected submit can never leave the UI permanently locked', () => {
     const source = readFrontend('pages', 'InterviewScreen.tsx');
-    expect(source).toMatch(/\} finally \{\s*if \(isMountedRef\.current\) setIsProcessing\(false\);\s*\}/);
+    expect(source).toMatch(/\} finally \{\s*submitInFlightRef\.current = false;\s*if \(isMountedRef\.current\) setIsProcessing\(false\);\s*\}/);
   });
 });
 

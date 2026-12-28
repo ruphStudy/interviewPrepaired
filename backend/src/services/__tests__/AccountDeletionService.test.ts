@@ -45,6 +45,10 @@ jest.mock('../CandidateIdentityLinkService', () => ({
   __esModule: true,
   candidateIdentityLinkService: { unlinkAllForUser: jest.fn().mockResolvedValue(0) },
 }));
+jest.mock('../InterviewAudioService', () => ({
+  __esModule: true,
+  interviewAudioService: { unlinkUsageForUser: jest.fn().mockResolvedValue(0) },
+}));
 
 import { User } from '../../models/user.model';
 import { Interview } from '../../models/interview.model';
@@ -53,6 +57,7 @@ import { PrivacyActionAudit } from '../../models/PrivacyActionAudit.model';
 import { authSessionService } from '../AuthSessionService';
 import { operationalJobService } from '../OperationalJobService';
 import { accountDeletionService } from '../AccountDeletionService';
+import { interviewAudioService } from '../InterviewAudioService';
 import * as fs from 'fs';
 
 const mockUserFindById = User.findById as jest.Mock;
@@ -237,6 +242,10 @@ describe('AccountDeletionService.processAccountDeletion', () => {
 
     expect(mockInterviewDeleteMany).toHaveBeenCalledTimes(2);
     expect(mockInterviewDeleteMany).toHaveBeenCalledWith({ userId: deletedUser._id });
+    // IX2 privacy (QA-BL-500): TTS usage rows are unlinked from the interviews before the interviews are removed.
+    const unlink = interviewAudioService.unlinkUsageForUser as jest.Mock;
+    expect(unlink).toHaveBeenCalledWith(deletedUser._id);
+    expect(unlink.mock.invocationCallOrder[0]).toBeLessThan(mockInterviewDeleteMany.mock.invocationCallOrder[0]);
     expect(mockEmailSuppressionUpdateOne).toHaveBeenCalledTimes(2);
     expect(mockEmailSuppressionUpdateOne.mock.calls[0][0]).toEqual({ normalizedEmail: 'jane@example.com' });
     // $setOnInsert means a second call never double-creates a suppression row.

@@ -21,18 +21,18 @@ The `defects` (backend) and `frontend defects (vitest)` projects hold a regressi
 
 ## Catalogued cases
 
-3959 automated cases: **3679 passed, 1 failed, 1 skipped, 0 blocked, 278 not run.** One case can be many Jest tests (the permission matrix is one Jest test per route).
+4035 automated cases: **3679 passed, 1 failed, 1 skipped, 0 blocked, 354 not run.** One case can be many Jest tests (the permission matrix is one Jest test per route).
 
 | Module | Cases | Passed | Failed | Skipped | Not run | Roles exercised |
 | --- | --- | --- | --- | --- | --- | --- |
 | M01 Authentication and account | 289 | 275 | 0 | 1 | 13 | GUEST, INDIVIDUAL_USER, SUPER_ADMIN, ANY, COMPANY_OWNER, STUDENT, ORG_MEMBER |
-| M02 Practice interview (B2C) | 435 | 435 | 0 | 0 | 0 | GUEST, INDIVIDUAL_USER, SUPER_ADMIN, STUDENT, ANY |
-| M03 Personal question sets | 77 | 77 | 0 | 0 | 0 | INDIVIDUAL_USER, SUPER_ADMIN, ANY |
+| M02 Practice interview (B2C) | 506 | 435 | 0 | 0 | 71 | GUEST, INDIVIDUAL_USER, SUPER_ADMIN, STUDENT, ANY |
+| M03 Personal question sets | 78 | 77 | 0 | 0 | 1 | INDIVIDUAL_USER, SUPER_ADMIN, ANY, INSTITUTE_OWNER |
 | M04 Subscription, credits and B2C billing | 284 | 281 | 0 | 0 | 3 | INDIVIDUAL_USER, SUPER_ADMIN, GUEST, ANY |
 | M05 Privacy and consent | 111 | 103 | 0 | 0 | 8 | INDIVIDUAL_USER, SUPER_ADMIN, ANY, GUEST, COMPANY_OWNER, INSTITUTE_OWNER, RECRUITER, STUDENT |
 | M06 Organizations, members and invitations | 336 | 315 | 0 | 0 | 21 | COMPANY_OWNER, RECRUITER, ANY, COMPANY_ADMIN, GUEST, ORG_MEMBER, CANDIDATE, INSTITUTE_OWNER, INDIVIDUAL_USER, TRAINER, SUPER_ADMIN, STUDENT, INSTITUTE_ADMIN |
-| M07 Institute management | 507 | 414 | 1 | 0 | 92 | INSTITUTE_OWNER, RECRUITER, INSTITUTE_ADMIN, COMPANY_OWNER, ANY, ORG_MEMBER, TRAINER, STUDENT, SUPER_ADMIN |
-| M08 Student portal | 120 | 110 | 0 | 0 | 10 | STUDENT, ANY, TRAINER, SUPER_ADMIN, INDIVIDUAL_USER |
+| M07 Institute management | 508 | 414 | 1 | 0 | 93 | INSTITUTE_OWNER, RECRUITER, INSTITUTE_ADMIN, COMPANY_OWNER, ANY, ORG_MEMBER, TRAINER, STUDENT, SUPER_ADMIN |
+| M08 Student portal | 121 | 110 | 0 | 0 | 11 | STUDENT, ANY, TRAINER, SUPER_ADMIN, INDIVIDUAL_USER |
 | M09 Employer jobs and job descriptions | 190 | 174 | 0 | 0 | 16 | COMPANY_OWNER, ORG_MEMBER, RECRUITER, ANY, COMPANY_ADMIN, INSTITUTE_OWNER |
 | M10 Employer candidates and people import | 210 | 199 | 0 | 0 | 11 | COMPANY_OWNER, RECRUITER, ANY, ORG_MEMBER, SUPER_ADMIN, INSTITUTE_OWNER, COMPANY_ADMIN |
 | M11 Applications and hiring assessments | 157 | 156 | 0 | 0 | 1 | RECRUITER, COMPANY_OWNER, ORG_MEMBER, GUEST, COMPANY_ADMIN, COMPANY_TRAINER, INSTITUTE_OWNER, CANDIDATE |
@@ -41,28 +41,28 @@ The `defects` (backend) and `frontend defects (vitest)` projects hold a regressi
 | M14 Organization billing | 147 | 136 | 0 | 0 | 11 | SUPER_ADMIN, ANY, INSTITUTE_OWNER, TRAINER, INSTITUTE_ADMIN, COMPANY_OWNER, GUEST, INDIVIDUAL_USER, ORG_MEMBER, COMPANY_ADMIN, RECRUITER |
 | M15 Public candidate assessment | 113 | 113 | 0 | 0 | 0 | COMPANY_OWNER, CANDIDATE, ORG_MEMBER, ANY, GUEST, INDIVIDUAL_USER, RECRUITER |
 | M16 Candidate portal | 55 | 36 | 0 | 0 | 19 | CANDIDATE, GUEST, SUPER_ADMIN, RECRUITER, COMPANY_OWNER |
-| M17 Super Admin | 208 | 182 | 0 | 0 | 26 | INDIVIDUAL_USER, SUPER_ADMIN, COMPANY_OWNER, COMPANY_ADMIN, ANY, GUEST, INSTITUTE_OWNER, RECRUITER, STUDENT |
+| M17 Super Admin | 209 | 182 | 0 | 0 | 27 | INDIVIDUAL_USER, SUPER_ADMIN, COMPANY_OWNER, COMPANY_ADMIN, ANY, GUEST, INSTITUTE_OWNER, RECRUITER, STUDENT |
 | M18 Platform and operations | 115 | 84 | 0 | 0 | 31 | INDIVIDUAL_USER, ANY, SUPER_ADMIN, GUEST, COMPANY_OWNER, INSTITUTE_OWNER |
 | M19 Shared UI | 84 | 73 | 0 | 0 | 11 | INDIVIDUAL_USER, ANY, COMPANY_OWNER, TRAINER, STUDENT, SUPER_ADMIN, COMPANY_ADMIN, RECRUITER, ORG_MEMBER, CANDIDATE, INSTITUTE_OWNER, INSTITUTE_ADMIN, GUEST |
-| QA QA safety and test infrastructure | 45 | 44 | 0 | 0 | 1 | ANY, GUEST, COMPANY_OWNER, SUPER_ADMIN |
+| QA QA safety and test infrastructure | 46 | 44 | 0 | 0 | 2 | ANY, GUEST, COMPANY_OWNER, SUPER_ADMIN |
 
 ## By account role
 
 | Role | Cases | Passed | Failed | Skipped | Not run | Modules |
 | --- | --- | --- | --- | --- | --- | --- |
-| Super Admin | 447 | 393 | 0 | 0 | 54 | M01, M02, M03, M04, M05, M06, M07, M08, M10, M14, M16, M17, M18, M19, QA |
-| Individual User / Job Seeker | 811 | 795 | 0 | 1 | 15 | M01, M02, M03, M04, M05, M06, M08, M14, M15, M17, M18, M19 |
+| Super Admin | 450 | 393 | 0 | 0 | 57 | M01, M02, M03, M04, M05, M06, M07, M08, M10, M14, M16, M17, M18, M19, QA |
+| Individual User / Job Seeker | 879 | 795 | 0 | 1 | 83 | M01, M02, M03, M04, M05, M06, M08, M14, M15, M17, M18, M19 |
 | Company Owner | 1035 | 1011 | 0 | 0 | 24 | M01, M05, M06, M07, M09, M10, M11, M12, M13, M14, M15, M16, M17, M18, M19, QA |
 | Company Admin | 53 | 21 | 0 | 0 | 32 | M06, M09, M10, M11, M13, M14, M17, M19 |
 | HR / Recruiter | 111 | 108 | 0 | 0 | 3 | M05, M06, M07, M09, M10, M11, M12, M13, M14, M15, M16, M17, M19 |
 | Candidate | 68 | 52 | 0 | 0 | 16 | M06, M11, M12, M15, M16, M19 |
-| Institute Owner | 474 | 390 | 1 | 0 | 83 | M05, M06, M07, M09, M10, M11, M12, M13, M14, M17, M18, M19 |
+| Institute Owner | 475 | 390 | 1 | 0 | 84 | M03, M05, M06, M07, M09, M10, M11, M12, M13, M14, M17, M18, M19 |
 | Institute Admin | 17 | 17 | 0 | 0 | 0 | M06, M07, M14, M19 |
 | Trainer | 91 | 89 | 0 | 0 | 2 | M06, M07, M08, M12, M14, M19 |
-| Student | 146 | 123 | 0 | 0 | 23 | M01, M02, M05, M06, M07, M08, M17, M19 |
+| Student | 148 | 123 | 0 | 0 | 25 | M01, M02, M05, M06, M07, M08, M17, M19 |
 | Organization Member | 126 | 117 | 0 | 0 | 9 | M01, M06, M07, M09, M10, M11, M12, M13, M14, M15, M19 |
 | Guest | 269 | 252 | 0 | 0 | 17 | M01, M02, M04, M05, M06, M11, M12, M13, M14, M15, M16, M17, M18, M19, QA |
-| Any role / not role-specific | 311 | 311 | 0 | 0 | 0 | M01, M02, M03, M04, M05, M06, M07, M08, M09, M10, M11, M12, M13, M14, M15, M17, M18, M19, QA |
+| Any role / not role-specific | 313 | 311 | 0 | 0 | 2 | M01, M02, M03, M04, M05, M06, M07, M08, M09, M10, M11, M12, M13, M14, M15, M17, M18, M19, QA |
 
 ## Failures (open application defects)
 
@@ -8681,6 +8681,723 @@ Functionality that is **not** fully verified. "Mocked-only" means the behaviour 
 - **Actual:** As expected.
 - **Result:** passed
 
+#### `TC-IX2-BE-001` Interviewer audio: 401 unauthenticated, 404 non-owner/unknown, 409 completed and hiring-assessment interviews
+
+- **Role:** Individual User / Job Seeker · **Category:** Security · **Priority / severity:** P0 / Critical
+- **Test file:** `backend/test/api/interview/ix2InterviewAudio.api.test.ts`
+- **Steps:**
+  1. Seed an in-progress interview
+  2. POST /interview/:id/audio without token, as another user, for a completed and a hiring-assessment interview
+- **Expected:** 401/404/409; no question text leaked; no asset created
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-BE-002` Interviewer audio: arbitrary text impossible (text field, unknown fields, bad kind, future question, unknown/employer-only phrase refused)
+
+- **Role:** Individual User / Job Seeker · **Category:** Security · **Priority / severity:** P0 / Critical
+- **Test file:** `backend/test/api/interview/ix2InterviewAudio.api.test.ts`
+- **Steps:**
+  1. POST bodies carrying text or invalid segment references
+- **Expected:** 400 for each; provider never called; future question text not revealed
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-BE-003` TTS provider none / google without key -> 200 browser_fallback with server-resolved localized text and reason
+
+- **Role:** Individual User / Job Seeker · **Category:** Error handling · **Priority / severity:** P1 / Major
+- **Test file:** `backend/test/api/interview/ix2InterviewAudio.api.test.ts`
+- **Steps:**
+  1. TTS_PROVIDER unset; request question and reminder phrase (hi-IN)
+  2. TTS_PROVIDER=google without GOOGLE_TTS_API_KEY
+- **Expected:** browser_fallback, reason provider_disabled / provider_misconfigured, no url
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-BE-004` Mock provider: generate -> object storage (no binary in Mongo) -> signed URL serves WAV -> second request cache hit, no second synthesis; shared across candidates
+
+- **Role:** Individual User / Job Seeker · **Category:** Functional · **Priority / severity:** P1 / Major
+- **Test file:** `backend/test/api/interview/ix2InterviewAudio.api.test.ts`
+- **Steps:**
+  1. TTS_PROVIDER=mock
+  2. Request question 0 twice; fetch the signed URL; another candidate with the same question
+- **Expected:** generated then cache; one synthesis; file on disk equals served bytes
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-BE-005` Fixed phrases generated once then served as reusable asset per language
+
+- **Role:** Individual User / Job Seeker · **Category:** Functional · **Priority / severity:** P1 / Medium
+- **Test file:** `backend/test/api/interview/ix2InterviewAudio.api.test.ts`
+- **Steps:**
+  1. Request reminder phrase en-IN twice and mr-IN once
+- **Expected:** generated, asset, generated (mr-IN voice); 2 syntheses
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-BE-006` Concurrent identical requests synthesize once (in-process and cross-instance DB claim)
+
+- **Role:** Individual User / Job Seeker · **Category:** Functional · **Priority / severity:** P1 / Major
+- **Test file:** `backend/test/api/interview/ix2InterviewAudio.api.test.ts`
+- **Steps:**
+  1. 6 parallel HTTP requests
+  2. Two service instances racing a slow provider
+- **Expected:** exactly one synthesis and one asset row; all callers get a url
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-BE-007` Cache key includes provider, voice, language, encoding, rate, pitch; whitespace-normalized; voice change regenerates; invalid voice env ignored
+
+- **Role:** Individual User / Job Seeker · **Category:** Functional · **Priority / severity:** P2 / Medium
+- **Test file:** `backend/test/api/interview/ix2InterviewAudio.api.test.ts`
+- **Steps:**
+  1. Compare keys
+  2. Change TTS_VOICE_EN_IN between requests
+- **Expected:** distinct keys per variant; regeneration on voice change
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-BE-008` Provider failure -> 200 browser_fallback (never 500), asset marked failed, retry back-off, API key never logged
+
+- **Role:** Individual User / Job Seeker · **Category:** Error handling · **Priority / severity:** P0 / Major
+- **Test file:** `backend/test/api/interview/ix2InterviewAudio.api.test.ts`
+- **Steps:**
+  1. Google adapter with fake fetch answering 500 / throwing
+- **Expected:** browser_fallback provider_error; no key in logs or response; provider not re-called within back-off
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-BE-009` Daily character budget exceeded -> browser_fallback for a new dynamic question; existing fixed asset still served
+
+- **Role:** Individual User / Job Seeker · **Category:** Functional · **Priority / severity:** P1 / Medium
+- **Test file:** `backend/test/api/interview/ix2InterviewAudio.api.test.ts`
+- **Steps:**
+  1. Generate a fixed phrase
+  2. Set TTS_DAILY_CHARACTER_BUDGET low; request question
+- **Expected:** budget_exceeded fallback; fixed phrase source asset
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-BE-011` Google Cloud TTS adapter request shape via injected fetch; Chirp3-HD omits pitch; errors/timeouts carry no key
+
+- **Role:** Individual User / Job Seeker · **Category:** Security · **Priority / severity:** P1 / Major
+- **Test file:** `backend/test/api/interview/ix2InterviewAudio.api.test.ts`
+- **Steps:**
+  1. Call adapter with fake fetch
+- **Expected:** POST v1 text:synthesize, x-goog-api-key header, voice name/languageCode, MP3 audioConfig; typed errors
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-BE-012` Mock provider returns valid WAV with text-scaled bounded duration
+
+- **Role:** Individual User / Job Seeker · **Category:** Functional · **Priority / severity:** P3 / Minor
+- **Test file:** `backend/test/api/interview/ix2InterviewAudio.api.test.ts`
+- **Steps:**
+  1. Synthesize short and long text
+- **Expected:** RIFF/WAVE header, data size matches duration, 600..15000 ms
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-BE-013` Pre-generation script: dry run writes nothing; apply generates every voiced phrase x locale once (shared text deduped); idempotent re-run; no provider is an error
+
+- **Role:** Super Admin · **Category:** Functional · **Priority / severity:** P1 / Medium
+- **Test file:** `backend/test/api/interview/ix2InterviewAudio.api.test.ts`
+- **Steps:**
+  1. Run pregenerateInterviewAudio dry/apply/apply with mock; google dry run estimate
+- **Expected:** counts match unique texts; re-run generates 0; assets then served as asset
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-BE-014` resolveText safety: storage unavailable, empty text, over-long text fall back without throwing
+
+- **Role:** Individual User / Job Seeker · **Category:** Error handling · **Priority / severity:** P2 / Minor
+- **Test file:** `backend/test/api/interview/ix2InterviewAudio.api.test.ts`
+- **Steps:**
+  1. Call resolveText with each condition
+- **Expected:** browser_fallback with storage_unavailable / nothing_to_speak / text_too_long
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-BE-015` Conversation settings defaults match contract; env overrides validated and clamped; malformed env falls back
+
+- **Role:** Individual User / Job Seeker · **Category:** Validation · **Priority / severity:** P1 / Medium
+- **Test file:** `backend/test/api/interview/ix2ConversationSettings.api.test.ts`
+- **Steps:**
+  1. getBaseConversationSettings with default, extreme and malformed env
+- **Expected:** defaults; clamped values; malformed -> defaults
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-BE-017` Practice start and resume session carry conversationSettings; other user 404
+
+- **Role:** Individual User / Job Seeker · **Category:** Functional · **Priority / severity:** P1 / Major
+- **Test file:** `backend/test/api/interview/ix2ConversationSettings.api.test.ts`
+- **Steps:**
+  1. POST /interview/start
+  2. GET /interview/:id/session as owner and other user
+- **Expected:** settings equal defaults; 404 for other user
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-BE-020` interviewAudioClient returns server answer and sends only a segment reference
+
+- **Role:** Individual User / Job Seeker · **Category:** Functional · **Priority / severity:** P1 / Medium
+- **Test file:** `frontend/src/__tests__/ws2/interviewAudioClient.ix2.test.ts`
+- **Steps:**
+  1. resolveInterviewAudio(question 0)
+- **Expected:** server answer; api called with segment only
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-BE-021` interviewAudioClient never throws: network error -> browser_fallback with fallback text; retried next call
+
+- **Role:** Individual User / Job Seeker · **Category:** Error handling · **Priority / severity:** P1 / Major
+- **Test file:** `frontend/src/__tests__/ws2/interviewAudioClient.ix2.test.ts`
+- **Steps:**
+  1. API rejects once
+- **Expected:** browser_fallback network_error; second call succeeds
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-BE-022` interviewAudioClient de-dup per interview|segment|language (concurrent + repeated share one request)
+
+- **Role:** Individual User / Job Seeker · **Category:** Functional · **Priority / severity:** P2 / Medium
+- **Test file:** `frontend/src/__tests__/ws2/interviewAudioClient.ix2.test.ts`
+- **Steps:**
+  1. Parallel and repeated calls; other language/interview
+- **Expected:** one request per key
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-BE-023` interviewAudioClient keeps server fallback, rejects malformed answers, prefetch warms cache and never rejects
+
+- **Role:** Individual User / Job Seeker · **Category:** Error handling · **Priority / severity:** P2 / Minor
+- **Test file:** `frontend/src/__tests__/ws2/interviewAudioClient.ix2.test.ts`
+- **Steps:**
+  1. Server fallback, malformed payload, prefetch then resolve
+- **Expected:** as described
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-001` question audio end with permission enters listening; recognition runs only then
+
+- **Role:** Individual User / Job Seeker · **Category:** Functional · **Priority / severity:** P0 / Critical
+- **Test file:** `frontend/src/__tests__/ix2/conversationEngine.unit.test.ts`
+- **Steps:**
+  1. question audio end with permission enters listening; recognition runs only then
+- **Expected:** question audio end with permission enters listening; recognition runs only then
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-002` silence: first reminder after thinkingGraceMs, the next after reminderDelaysMs, never more than maxReminders, and never a submission
+
+- **Role:** Individual User / Job Seeker · **Category:** Functional · **Priority / severity:** P0 / Critical
+- **Test file:** `frontend/src/__tests__/ix2/conversationEngine.unit.test.ts`
+- **Steps:**
+  1. silence
+- **Expected:** silence: first reminder after thinkingGraceMs, the next after reminderDelaysMs, never more than maxReminders, and never a submission
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-003` a thinking pause after speech only shows "maybe finished" and never submits when autoSubmit is off
+
+- **Role:** Individual User / Job Seeker · **Category:** Functional · **Priority / severity:** P0 / Critical
+- **Test file:** `frontend/src/__tests__/ix2/conversationEngine.unit.test.ts`
+- **Steps:**
+  1. a thinking pause after speech only shows "maybe finished" and never submits when autoSubmit is off
+- **Expected:** a thinking pause after speech only shows "maybe finished" and never submits when autoSubmit is off
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-004` auto-complete: countdown only after enough speech and silence, cancel holds it, a later silence submits once
+
+- **Role:** Individual User / Job Seeker · **Category:** Functional · **Priority / severity:** P1 / Major
+- **Test file:** `frontend/src/__tests__/ix2/conversationEngine.unit.test.ts`
+- **Steps:**
+  1. auto-complete
+- **Expected:** auto-complete: countdown only after enough speech and silence, cancel holds it, a later silence submits once
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-005` autoSubmit forbidden by policy: never a countdown or submission, however long the silence
+
+- **Role:** Individual User / Job Seeker · **Category:** Functional · **Priority / severity:** P0 / Critical
+- **Test file:** `frontend/src/__tests__/ix2/conversationEngine.unit.test.ts`
+- **Steps:**
+  1. autoSubmit forbidden by policy
+- **Expected:** autoSubmit forbidden by policy: never a countdown or submission, however long the silence
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-006` only genuine speech interrupts a reminder; recognition evidence or speech during the question is ignored
+
+- **Role:** Individual User / Job Seeker · **Category:** Functional · **Priority / severity:** P0 / Critical
+- **Test file:** `frontend/src/__tests__/ix2/conversationEngine.unit.test.ts`
+- **Steps:**
+  1. only genuine speech interrupts a reminder; recognition evidence or speech during the question is ignored
+- **Expected:** only genuine speech interrupts a reminder; recognition evidence or speech during the question is ignored
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-007` duplicate submissions are idempotent and stale playback / turn events are ignored
+
+- **Role:** Individual User / Job Seeker · **Category:** Regression · **Priority / severity:** P0 / Critical
+- **Test file:** `frontend/src/__tests__/ix2/conversationEngine.unit.test.ts`
+- **Steps:**
+  1. duplicate submissions are idempotent and stale playback / turn events are ignored
+- **Expected:** duplicate submissions are idempotent and stale playback / turn events are ignored
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-008` exit is terminal, a hidden tab pauses the clocks, and manual mode never reminds or auto-submits
+
+- **Role:** Individual User / Job Seeker · **Category:** Functional · **Priority / severity:** P1 / Major
+- **Test file:** `frontend/src/__tests__/ix2/conversationEngine.unit.test.ts`
+- **Steps:**
+  1. exit is terminal, a hidden tab pauses the clocks, and manual mode never reminds or auto-submits
+- **Expected:** exit is terminal, a hidden tab pauses the clocks, and manual mode never reminds or auto-submits
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-009` the stored preference applies only within the assessment policy
+
+- **Role:** Individual User / Job Seeker · **Category:** Security · **Priority / severity:** P1 / Major
+- **Test file:** `frontend/src/__tests__/ix2/conversationEngine.unit.test.ts`
+- **Steps:**
+  1. the stored preference applies only within the assessment policy
+- **Expected:** the stored preference applies only within the assessment policy
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-010` calibrates a noise floor, needs sustained energy, and is much stricter while the interviewer speaks
+
+- **Role:** Individual User / Job Seeker · **Category:** Functional · **Priority / severity:** P1 / Major
+- **Test file:** `frontend/src/__tests__/ix2/conversationEngine.unit.test.ts`
+- **Steps:**
+  1. calibrates a noise floor, needs sustained energy, and is much stricter while the interviewer speaks
+- **Expected:** calibrates a noise floor, needs sustained energy, and is much stricter while the interviewer speaks
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-011` every family fills the stage (zoom >= 1) and wide clips are zoomed in to crop the watermark and side edges
+
+- **Role:** Individual User / Job Seeker · **Category:** Functional · **Priority / severity:** P1 / Major
+- **Test file:** `frontend/src/__tests__/ix2/conversationEngine.unit.test.ts`
+- **Steps:**
+  1. every family fills the stage (zoom >= 1) and wide clips are zoomed in to crop the watermark and side edges
+- **Expected:** every family fills the stage (zoom >= 1) and wide clips are zoomed in to crop the watermark and side edges
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-012` playing is reported only on the real media event; ended settles once; the avatar can follow these events exactly
+
+- **Role:** Individual User / Job Seeker · **Category:** Error handling · **Priority / severity:** P0 / Critical
+- **Test file:** `frontend/src/__tests__/ix2/conversationEngine.unit.test.ts`
+- **Steps:**
+  1. playing is reported only on the real media event; ended settles once; the avatar can follow these events exactly
+- **Expected:** playing is reported only on the real media event; ended settles once; the avatar can follow these events exactly
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-013` a new playback interrupts the previous one, so interviewer audio never overlaps
+
+- **Role:** Individual User / Job Seeker · **Category:** Error handling · **Priority / severity:** P0 / Critical
+- **Test file:** `frontend/src/__tests__/ix2/conversationEngine.unit.test.ts`
+- **Steps:**
+  1. a new playback interrupts the previous one, so interviewer audio never overlaps
+- **Expected:** a new playback interrupts the previous one, so interviewer audio never overlaps
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-014` audio failure falls back to the browser voice, then to text only — never a dead end
+
+- **Role:** Individual User / Job Seeker · **Category:** Error handling · **Priority / severity:** P0 / Critical
+- **Test file:** `frontend/src/__tests__/ix2/conversationEngine.unit.test.ts`
+- **Steps:**
+  1. audio failure falls back to the browser voice, then to text only — never a dead end
+- **Expected:** audio failure falls back to the browser voice, then to text only — never a dead end
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-015` autoplay blocked keeps the playback pending until the candidate taps; skipping continues with text
+
+- **Role:** Individual User / Job Seeker · **Category:** Error handling · **Priority / severity:** P1 / Major
+- **Test file:** `frontend/src/__tests__/ix2/conversationEngine.unit.test.ts`
+- **Steps:**
+  1. autoplay blocked keeps the playback pending until the candidate taps; skipping continues with text
+- **Expected:** autoplay blocked keeps the playback pending until the candidate taps; skipping continues with text
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-016` buffering that never recovers counts as a failure and falls back to the browser voice
+
+- **Role:** Individual User / Job Seeker · **Category:** Error handling · **Priority / severity:** P1 / Major
+- **Test file:** `frontend/src/__tests__/ix2/conversationEngine.unit.test.ts`
+- **Steps:**
+  1. buffering that never recovers counts as a failure and falls back to the browser voice
+- **Expected:** buffering that never recovers counts as a failure and falls back to the browser voice
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-017` one getUserMedia request (with echo cancellation) shared by concurrent callers; release stops every track
+
+- **Role:** Individual User / Job Seeker · **Category:** Error handling · **Priority / severity:** P0 / Critical
+- **Test file:** `frontend/src/__tests__/ix2/conversationEngine.unit.test.ts`
+- **Steps:**
+  1. one getUserMedia request (with echo cancellation) shared by concurrent callers; release stops every track
+- **Expected:** one getUserMedia request (with echo cancellation) shared by concurrent callers; release stops every track
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-018` permission denied and no device are reported; a session released while the prompt is open stops the late stream
+
+- **Role:** Individual User / Job Seeker · **Category:** Error handling · **Priority / severity:** P1 / Major
+- **Test file:** `frontend/src/__tests__/ix2/conversationEngine.unit.test.ts`
+- **Steps:**
+  1. permission denied and no device are reported; a session released while the prompt is open stops the late stream
+- **Expected:** permission denied and no device are reported; a session released while the prompt is open stops the late stream
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-019` speaking video only between audio:playing and its end; attentive while loading/buffering/blocked; listening after
+
+- **Role:** Individual User / Job Seeker · **Category:** Regression · **Priority / severity:** P0 / Critical
+- **Test file:** `frontend/src/__tests__/ix2/avatarStage.test.tsx`
+- **Steps:**
+  1. speaking video only between audio
+- **Expected:** speaking video only between audio:playing and its end; attentive while loading/buffering/blocked; listening after
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-020` the incoming clip becomes visible only on its own playing event; the poster frame is always underneath; video is muted
+
+- **Role:** Individual User / Job Seeker · **Category:** Regression · **Priority / severity:** P1 / Major
+- **Test file:** `frontend/src/__tests__/ix2/avatarStage.test.tsx`
+- **Steps:**
+  1. the incoming clip becomes visible only on its own playing event; the poster frame is always underneath; video is muted
+- **Expected:** the incoming clip becomes visible only on its own playing event; the poster frame is always underneath; video is muted
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-021` optional interviewer_talking_01..03 are tried first; a missing file falls back silently to questionspeaking, then to the existing clips
+
+- **Role:** Individual User / Job Seeker · **Category:** Regression · **Priority / severity:** P1 / Major
+- **Test file:** `frontend/src/__tests__/ix2/avatarStage.test.tsx`
+- **Steps:**
+  1. optional interviewer_talking_01..03 are tried first; a missing file falls back silently to questionspeaking, then to the existing clips
+- **Expected:** optional interviewer_talking_01..03 are tried first; a missing file falls back silently to questionspeaking, then to the existing clips
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-022` every non-optional conversational clip and poster exists locally; the listening loop excludes script70 (lip movement)
+
+- **Role:** Individual User / Job Seeker · **Category:** Regression · **Priority / severity:** P1 / Major
+- **Test file:** `frontend/src/__tests__/ix2/avatarStage.test.tsx`
+- **Steps:**
+  1. every non-optional conversational clip and poster exists locally; the listening loop excludes script70 (lip movement)
+- **Expected:** every non-optional conversational clip and poster exists locally; the listening loop excludes script70 (lip movement)
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-023` the waiting clip loops before its white tail (10 s onward) in the legacy avatar
+
+- **Role:** Individual User / Job Seeker · **Category:** Regression · **Priority / severity:** P1 / Major · **Bug:** QA-BL-510
+- **Test file:** `frontend/src/__tests__/ix2/avatarStage.test.tsx`
+- **Steps:**
+  1. the waiting clip loops before its white tail (10 s onward) in the legacy avatar
+- **Expected:** the waiting clip loops before its white tail (10 s onward) in the legacy avatar
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-024` after the question audio really ends the room listens automatically: no Start Answer click, speaking video only while audio plays
+
+- **Role:** Individual User / Job Seeker · **Category:** Functional · **Priority / severity:** P0 / Critical
+- **Test file:** `frontend/src/__tests__/ix2/ConversationalInterview.test.tsx`
+- **Steps:**
+  1. after the question audio really ends the room listens automatically
+- **Expected:** after the question audio really ends the room listens automatically: no Start Answer click, speaking video only while audio plays
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-025` candidate silence: a gentle reminder after the grace period (recognition paused meanwhile), then silence again; nothing is submitted
+
+- **Role:** Individual User / Job Seeker · **Category:** Functional · **Priority / severity:** P0 / Critical
+- **Test file:** `frontend/src/__tests__/ix2/ConversationalInterview.test.tsx`
+- **Steps:**
+  1. candidate silence
+- **Expected:** candidate silence: a gentle reminder after the grace period (recognition paused meanwhile), then silence again; nothing is submitted
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-026` a thinking pause never submits when auto-complete is off; Stop Answer submits the spoken transcript once
+
+- **Role:** Individual User / Job Seeker · **Category:** Functional · **Priority / severity:** P0 / Critical
+- **Test file:** `frontend/src/__tests__/ix2/ConversationalInterview.test.tsx`
+- **Steps:**
+  1. a thinking pause never submits when auto-complete is off; Stop Answer submits the spoken transcript once
+- **Expected:** a thinking pause never submits when auto-complete is off; Stop Answer submits the spoken transcript once
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-027` auto-complete (policy allows, candidate opted in): visible countdown, "I'm not finished" cancels, a later silence submits once
+
+- **Role:** Individual User / Job Seeker · **Category:** Functional · **Priority / severity:** P1 / Major
+- **Test file:** `frontend/src/__tests__/ix2/ConversationalInterview.test.tsx`
+- **Steps:**
+  1. auto-complete (policy allows, candidate opted in)
+- **Expected:** auto-complete (policy allows, candidate opted in): visible countdown, "I'm not finished" cancels, a later silence submits once
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-028` microphone permission denied: a clear message and the manual / typed answer, never a dead end
+
+- **Role:** Individual User / Job Seeker · **Category:** Error handling · **Priority / severity:** P0 / Critical
+- **Test file:** `frontend/src/__tests__/ix2/ConversationalInterview.test.tsx`
+- **Steps:**
+  1. microphone permission denied
+- **Expected:** microphone permission denied: a clear message and the manual / typed answer, never a dead end
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-029` audio failure falls back to the browser voice, and if that fails too the interview continues with text
+
+- **Role:** Individual User / Job Seeker · **Category:** Error handling · **Priority / severity:** P0 / Critical
+- **Test file:** `frontend/src/__tests__/ix2/ConversationalInterview.test.tsx`
+- **Steps:**
+  1. audio failure falls back to the browser voice, and if that fails too the interview continues with text
+- **Expected:** audio failure falls back to the browser voice, and if that fails too the interview continues with text
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-030` autoplay blocked: "Tap to hear the interviewer" plays it; the avatar never shows speaking while blocked
+
+- **Role:** Individual User / Job Seeker · **Category:** Error handling · **Priority / severity:** P1 / Major
+- **Test file:** `frontend/src/__tests__/ix2/ConversationalInterview.test.tsx`
+- **Steps:**
+  1. autoplay blocked
+- **Expected:** autoplay blocked: "Tap to hear the interviewer" plays it; the avatar never shows speaking while blocked
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-031` exit stops the interviewer, closes the answer without submitting and releases the microphone; resume asks the current question
+
+- **Role:** Individual User / Job Seeker · **Category:** Functional · **Priority / severity:** P0 / Critical
+- **Test file:** `frontend/src/__tests__/ix2/ConversationalInterview.test.tsx`
+- **Steps:**
+  1. exit stops the interviewer, closes the answer without submitting and releases the microphone; resume asks the current question
+- **Expected:** exit stops the interviewer, closes the answer without submitting and releases the microphone; resume asks the current question
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-032` StrictMode double mount opens a single microphone session and unmount releases it
+
+- **Role:** Individual User / Job Seeker · **Category:** Regression · **Priority / severity:** P0 / Critical
+- **Test file:** `frontend/src/__tests__/ix2/ConversationalInterview.test.tsx`
+- **Steps:**
+  1. StrictMode double mount opens a single microphone session and unmount releases it
+- **Expected:** StrictMode double mount opens a single microphone session and unmount releases it
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-033` manual mode keeps the classic flow: Start Answer after the question, no reminders, no automatic listening
+
+- **Role:** Individual User / Job Seeker · **Category:** Functional · **Priority / severity:** P0 / Critical
+- **Test file:** `frontend/src/__tests__/ix2/ConversationalInterview.test.tsx`
+- **Steps:**
+  1. manual mode keeps the classic flow
+- **Expected:** manual mode keeps the classic flow: Start Answer after the question, no reminders, no automatic listening
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-034` the mode switch is a keyboard-operable switch persisted per user; typing instead keeps the typed flow unchanged
+
+- **Role:** Individual User / Job Seeker · **Category:** Accessibility · **Priority / severity:** P1 / Major
+- **Test file:** `frontend/src/__tests__/ix2/ConversationalInterview.test.tsx`
+- **Steps:**
+  1. the mode switch is a keyboard-operable switch persisted per user; typing instead keeps the typed flow unchanged
+- **Expected:** the mode switch is a keyboard-operable switch persisted per user; typing instead keeps the typed flow unchanged
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-035` without conversation settings (older backend) the room keeps the legacy browser-voice flow and never calls the audio endpoint
+
+- **Role:** Individual User / Job Seeker · **Category:** Regression · **Priority / severity:** P0 / Critical
+- **Test file:** `frontend/src/__tests__/ix2/ConversationalInterview.test.tsx`
+- **Steps:**
+  1. without conversation settings (older backend) the room keeps the legacy browser-voice flow and never calls the audio endpoint
+- **Expected:** without conversation settings (older backend) the room keeps the legacy browser-voice flow and never calls the audio endpoint
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-E2E-IX2-01` After the question audio ends the room listens on its own; the spoken answer is submitted once with Stop Answer
+
+- **Role:** Individual User / Job Seeker · **Category:** Functional · **Priority / severity:** P1 / Major
+- **Test file:** `qa/ui/e2e/specs/individual-conversational.e2e.spec.ts`
+- **Steps:**
+  1. After the question audio ends the room listens on its own; the spoken answer is submitted once with Stop Answer
+- **Expected:** After the question audio ends the room listens on its own; the spoken answer is submitted once with Stop Answer
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-E2E-IX2-02` Switching to manual mode restores the Start Answer flow and is remembered for the user
+
+- **Role:** Individual User / Job Seeker · **Category:** Functional · **Priority / severity:** P1 / Major
+- **Test file:** `qa/ui/e2e/specs/individual-conversational.e2e.spec.ts`
+- **Steps:**
+  1. Switching to manual mode restores the Start Answer flow and is remembered for the user
+- **Expected:** Switching to manual mode restores the Start Answer flow and is remembered for the user
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-036` Conversational avatar: a video that never played is itself transparent; an outgoing clip stays opaque while its layer fades out
+
+- **Role:** Individual User / Job Seeker · **Category:** Regression · **Priority / severity:** P1 / Major · **Bug:** QA-BL-512
+- **Test file:** `frontend/src/__tests__/ix2/avatarStage.test.tsx`
+- **Steps:**
+  1. Conversational avatar: a video that never played is itself transparent; an outgoing clip stays opaque while its layer fades out
+- **Expected:** Conversational avatar: a video that never played is itself transparent; an outgoing clip stays opaque while its layer fades out
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-037` Conversational avatar: when the poster frames fail too, the static interviewer image stands in (never a broken image)
+
+- **Role:** Individual User / Job Seeker · **Category:** Regression · **Priority / severity:** P1 / Major · **Bug:** QA-BL-512
+- **Test file:** `frontend/src/__tests__/ix2/avatarStage.test.tsx`
+- **Steps:**
+  1. Conversational avatar: when the poster frames fail too, the static interviewer image stands in (never a broken image)
+- **Expected:** Conversational avatar: when the poster frames fail too, the static interviewer image stands in (never a broken image)
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-BE-024` TTS usage rows carry a 400-day TTL index on createdAt
+
+- **Role:** Super Admin · **Category:** Security · **Priority / severity:** P2 / Major · **Bug:** QA-BL-500
+- **Test file:** `backend/test/api/interview/ix2AudioRetention.api.test.ts`
+- **Steps:**
+  1. TTS usage rows carry a 400-day TTL index on createdAt
+- **Expected:** TTS usage rows carry a 400-day TTL index on createdAt
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-BE-025` Dynamic question audio unused past the retention window is purged with its stored object; recent dynamic audio and old fixed phrases are kept
+
+- **Role:** Individual User / Job Seeker · **Category:** Security · **Priority / severity:** P1 / Major · **Bug:** QA-BL-500
+- **Test file:** `backend/test/api/interview/ix2AudioRetention.api.test.ts`
+- **Steps:**
+  1. Dynamic question audio unused past the retention window is purged with its stored object; recent dynamic audio and old fixed phrases are kept
+- **Expected:** Dynamic question audio unused past the retention window is purged with its stored object; recent dynamic audio and old fixed phrases are kept
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-BE-026` Retention window is configurable; audio used again after selection is kept; failed and abandoned claims are cleared after a day; the sweep self-throttles
+
+- **Role:** Individual User / Job Seeker · **Category:** Functional · **Priority / severity:** P2 / Major · **Bug:** QA-BL-500
+- **Test file:** `backend/test/api/interview/ix2AudioRetention.api.test.ts`
+- **Steps:**
+  1. Retention window is configurable; audio used again after selection is kept; failed and abandoned claims are cleared after a day; the sweep self-throttles
+- **Expected:** Retention window is configurable; audio used again after selection is kept; failed and abandoned claims are cleared after a day; the sweep self-throttles
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-BE-027` The retention sweep never throws inside the job poll
+
+- **Role:** ANY · **Category:** Functional · **Priority / severity:** P2 / Minor · **Bug:** QA-BL-500
+- **Test file:** `backend/test/api/interview/ix2AudioRetention.api.test.ts`
+- **Steps:**
+  1. The retention sweep never throws inside the job poll
+- **Expected:** The retention sweep never throws inside the job poll
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-BE-028` Account deletion unlinks the user's interviews from TTS usage rows; cost totals and other users' rows stay
+
+- **Role:** Individual User / Job Seeker · **Category:** Security · **Priority / severity:** P1 / Major · **Bug:** QA-BL-500
+- **Test file:** `backend/test/api/interview/ix2AudioRetention.api.test.ts`
+- **Steps:**
+  1. Account deletion unlinks the user's interviews from TTS usage rows; cost totals and other users' rows stay
+- **Expected:** Account deletion unlinks the user's interviews from TTS usage rows; cost totals and other users' rows stay
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-038` Legacy avatar frames square clips without cropping the head and zooms wide clips past the watermark, matching the conversational stage
+
+- **Role:** Individual User / Job Seeker · **Category:** Regression · **Priority / severity:** P2 / Major · **Bug:** QA-BL-511
+- **Test file:** `frontend/src/__tests__/ws2/InterviewerAvatar.test.tsx`
+- **Steps:**
+  1. Legacy avatar frames square clips without cropping the head and zooms wide clips past the watermark, matching the conversational stage
+- **Expected:** Legacy avatar frames square clips without cropping the head and zooms wide clips past the watermark, matching the conversational stage
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-FE-039` Optional interviewer_listening_01 loop is preferred and loops into itself; when missing it falls back silently to script71/script78
+
+- **Role:** Individual User / Job Seeker · **Category:** Functional · **Priority / severity:** P2 / Major · **Bug:** QA-BL-514
+- **Test file:** `frontend/src/__tests__/ix2/avatarStage.test.tsx`
+- **Steps:**
+  1. Optional interviewer_listening_01 loop is preferred and loops into itself; when missing it falls back silently to script71/script78
+- **Expected:** Optional interviewer_listening_01 loop is preferred and loops into itself; when missing it falls back silently to script71/script78
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-UI-ROOM-010` Conversational interview room ready to begin
+
+- **Role:** Individual User / Job Seeker · **Category:** UI · **Priority / severity:** P2 / Major
+- **Test file:** `qa/ui/specs/interviewRoom.spec.ts`
+- **Steps:**
+  1. Conversational interview room ready to begin
+- **Expected:** Conversational interview room ready to begin
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-UI-ROOM-011` Conversational interview room listening hands-free
+
+- **Role:** Individual User / Job Seeker · **Category:** UI · **Priority / severity:** P2 / Major
+- **Test file:** `qa/ui/specs/interviewRoom.spec.ts`
+- **Steps:**
+  1. Conversational interview room listening hands-free
+- **Expected:** Conversational interview room listening hands-free
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-UI-ROOM-012` Conversational interview room live transcript
+
+- **Role:** Individual User / Job Seeker · **Category:** UI · **Priority / severity:** P2 / Major
+- **Test file:** `qa/ui/specs/interviewRoom.spec.ts`
+- **Steps:**
+  1. Conversational interview room live transcript
+- **Expected:** Conversational interview room live transcript
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-UI-ROOM-013` Conversational interview room gentle reminder
+
+- **Role:** Individual User / Job Seeker · **Category:** UI · **Priority / severity:** P2 / Major
+- **Test file:** `qa/ui/specs/interviewRoom.spec.ts`
+- **Steps:**
+  1. Conversational interview room gentle reminder
+- **Expected:** Conversational interview room gentle reminder
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-UI-ROOM-014` Conversational interview room automatic submission countdown
+
+- **Role:** Individual User / Job Seeker · **Category:** UI · **Priority / severity:** P2 / Major
+- **Test file:** `qa/ui/specs/interviewRoom.spec.ts`
+- **Steps:**
+  1. Conversational interview room automatic submission countdown
+- **Expected:** Conversational interview room automatic submission countdown
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-UI-ROOM-015` Conversational interview room microphone blocked
+
+- **Role:** Individual User / Job Seeker · **Category:** UI · **Priority / severity:** P2 / Major
+- **Test file:** `qa/ui/specs/interviewRoom.spec.ts`
+- **Steps:**
+  1. Conversational interview room microphone blocked
+- **Expected:** Conversational interview room microphone blocked
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
 ### M03 Personal question sets
 
 #### `TC-SEC-ISO-010` Personal question sets are private to their owner
@@ -9476,6 +10193,16 @@ Functionality that is **not** fully verified. "Mocked-only" means the behaviour 
 - **Expected:** PNG: 400 and 'Unsupported file type ".png". Supported types: .txt, .csv, .docx, .pdf'; blank TXT: 400 with an error message; oversize: 'File is too large. Maximum upload size is 5MB.' with no upload request; Start Practice stays disabled. DB: no interview, no question set, no CONSUME row.
 - **Actual:** As expected.
 - **Result:** passed
+
+#### `TC-IX2-BE-018` Template conversationPolicy settable via existing create/update API, strictly validated, returned, cleared with null; member cannot change
+
+- **Role:** Institute Owner · **Category:** Validation · **Priority / severity:** P1 / Medium
+- **Test file:** `backend/test/api/interview/ix2ConversationSettings.api.test.ts`
+- **Steps:**
+  1. PUT template with invalid and valid policies; member/outsider PUT; null; POST create with policy
+- **Expected:** 400 invalid; 200 valid persisted; 403 member; cleared
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
 
 ### M04 Subscription, credits and B2C billing
 
@@ -23501,6 +24228,16 @@ Functionality that is **not** fully verified. "Mocked-only" means the behaviour 
 - **Actual:** Not run in the recorded results.
 - **Result:** not run
 
+#### `TC-IX2-BE-016` Assessment policy narrows settings: allowAutoSubmit false forces autoSubmit false; employer manual/no auto-listen
+
+- **Role:** Student · **Category:** Functional · **Priority / severity:** P1 / Major
+- **Test file:** `backend/test/api/interview/ix2ConversationSettings.api.test.ts`
+- **Steps:**
+  1. resolveConversationSettings for practice/institute/employer contexts
+- **Expected:** policy honoured; never widened
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
 ### M08 Student portal
 
 #### `TC-SP-001` a linked student's dashboard shows only their own institute block, counts and upcoming assignment; a user with no student record gets no blocks
@@ -24922,6 +25659,16 @@ Functionality that is **not** fully verified. "Mocked-only" means the behaviour 
   1. Held interview; reactivate; archive before the job runs
   2. Run runners, view report, enqueue again, call release directly
 - **Expected:** No AI call; hold stays held (reason organization_archived); no evaluation or report
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-IX2-BE-019` Institute student assignment interview session carries the template policy; plain template uses defaults; staff cannot read the session
+
+- **Role:** Student · **Category:** Functional · **Priority / severity:** P1 / Major
+- **Test file:** `backend/test/api/interview/ix2ConversationSettings.api.test.ts`
+- **Steps:**
+  1. Assign policy and plain templates; student starts both via portal; GET session
+- **Expected:** policy-resolved settings vs defaults; owner gets 404
 - **Actual:** Not run in the recorded results.
 - **Result:** not run
 
@@ -43197,6 +43944,17 @@ Functionality that is **not** fully verified. "Mocked-only" means the behaviour 
 - **Actual:** Not run in the recorded results.
 - **Result:** not run
 
+#### `TC-IX2-BE-010` TTS usage rows (characters, billable, estimated cost, pricing tier, cache hit, fallback reason) and Super Admin GET /admin/usage tts summary
+
+- **Role:** Super Admin · **Category:** Functional · **Priority / severity:** P2 / Medium
+- **Test file:** `backend/test/api/interview/ix2InterviewAudio.api.test.ts`
+- **Steps:**
+  1. Generate, hit cache, fall back
+  2. GET /admin/usage as admin and as learner
+- **Expected:** rows correct, no text stored; admin sees tts summary; learner 403
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
 ### M18 Platform and operations
 
 #### `TC-PLAT-ERR-001` A duplicate-key write (email already in use) returns 409 with a field message, not 500
@@ -45719,5 +46477,15 @@ Functionality that is **not** fully verified. "Mocked-only" means the behaviour 
   1. Seed mismatched memberships and pending invitation
   2. buildOrganizationRoleTypeMismatchReport()
 - **Expected:** Lists them with ids/roles only (no names/emails); no document count or content changes
+- **Actual:** Not run in the recorded results.
+- **Result:** not run
+
+#### `TC-QA-SAFETY-110` QA environment blanks GOOGLE_TTS_API_KEY and allows only the none or mock TTS provider; google is refused
+
+- **Role:** ANY · **Category:** Security · **Priority / severity:** P0 / Critical · **Bug:** QA-BL-502
+- **Test file:** `qa/safety/guard.test.js`
+- **Steps:**
+  1. QA environment blanks GOOGLE_TTS_API_KEY and allows only the none or mock TTS provider; google is refused
+- **Expected:** QA environment blanks GOOGLE_TTS_API_KEY and allows only the none or mock TTS provider; google is refused
 - **Actual:** Not run in the recorded results.
 - **Result:** not run

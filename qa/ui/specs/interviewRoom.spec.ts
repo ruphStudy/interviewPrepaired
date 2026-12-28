@@ -11,7 +11,19 @@ import { http, delay } from '../support/msw';
 import { test, expect, API, ok, fail } from '../support/test';
 import { screenSuite } from '../support/screens';
 import { use } from '../support/fixtures/individual';
-import { ROOM_ID, roomHandlers, roomNotResumable, roomLoadFails, withoutBrowserSpeech, avatarStage } from '../support/fixtures/interview';
+import {
+  ROOM_ID,
+  roomHandlers,
+  roomNotResumable,
+  roomLoadFails,
+  withoutBrowserSpeech,
+  avatarStage,
+  conversationalRoomHandlers,
+  withConversationalBrowser,
+  recognitionRunning,
+  say,
+  advanceClock,
+} from '../support/fixtures/interview';
 
 const PATH = `/interview/${ROOM_ID}`;
 const QUESTION = /Explain the Node\.js event loop/;
@@ -127,6 +139,129 @@ screenSuite('Interview room', [
     ready: async (page) => {
       await expect(page.getByText('Unable to load interview')).toBeVisible();
       await expect(page.getByText('Interview not found')).toBeVisible();
+    },
+  },
+]);
+
+/**
+ * Interview Experience 2.0 — the conversational (hands-free) room. The interviewer's question is a real (silent) WAV
+ * from the mocked audio endpoint, so the room starts listening on the audio's own `ended` event; speech recognition
+ * and the microphone are browser stand-ins (fixtures/interview.ts). The avatar is masked as in the screens above.
+ */
+const SPOKEN = 'The event loop runs timers first, then pending callbacks, then the poll phase for I/O.';
+
+const conversationalReady = async (page: Page, microphone: 'granted' | 'denied' = 'granted') => {
+  await withConversationalBrowser(page, { microphone });
+  await roomReady(page);
+  await expect(page.getByRole('switch', { name: 'Hands-free conversation' })).toHaveAttribute('aria-checked', 'true');
+};
+
+const conversationalListening = async (page: Page) => {
+  await conversationalReady(page);
+  await page.getByRole('button', { name: 'Start Interview' }).click();
+  await expect(page.getByText(QUESTION)).toBeVisible();
+  await expect.poll(() => recognitionRunning(page), { message: 'the room listens after the question audio ends', timeout: 15_000 }).toBe(true);
+  await expect(page.getByText('Listening... start speaking and your words will appear here.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start Answer' })).toHaveCount(0);
+  await expect(page.getByTestId('conversational-avatar')).toHaveAttribute('data-video-state', 'listening');
+};
+
+screenSuite('Interview room conversational (IX2)', [
+  {
+    id: 'TC-UI-ROOM-010',
+    title: 'Conversational interview room ready to begin',
+    path: PATH,
+    role: 'INDIVIDUAL_USER',
+    visual: true,
+    mask: avatarStage,
+    setup: use(...conversationalRoomHandlers()),
+    ready: async (page) => {
+      await conversationalReady(page);
+      await expect(page.getByRole('switch', { name: 'Submit automatically when I stop talking' })).toHaveAttribute('aria-checked', 'false');
+      await expect(page.getByRole('button', { name: 'Start Interview' })).toBeVisible();
+    },
+  },
+  {
+    id: 'TC-UI-ROOM-011',
+    title: 'Conversational interview room listening hands-free',
+    path: PATH,
+    role: 'INDIVIDUAL_USER',
+    visual: true,
+    mask: avatarStage,
+    setup: use(...conversationalRoomHandlers()),
+    ready: conversationalListening,
+  },
+  {
+    id: 'TC-UI-ROOM-012',
+    title: 'Conversational interview room live transcript',
+    path: PATH,
+    role: 'INDIVIDUAL_USER',
+    visual: true,
+    mask: avatarStage,
+    setup: use(...conversationalRoomHandlers()),
+    ready: async (page) => {
+      await conversationalListening(page);
+      expect(await say(page, SPOKEN)).toBe(true);
+      await expect(page.getByText(SPOKEN)).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Stop Answer' })).toBeVisible();
+    },
+  },
+  {
+    id: 'TC-UI-ROOM-013',
+    title: 'Conversational interview room gentle reminder',
+    path: PATH,
+    role: 'INDIVIDUAL_USER',
+    visual: true,
+    mask: avatarStage,
+    // Shortest allowed timings (3 s grace); the reminder audio is long so the reminder stays on screen.
+    setup: use(...conversationalRoomHandlers({ thinkingGraceMs: 3000, reminderDelaysMs: [120000], maxReminders: 1 }, { reminderMs: 120000 })),
+    ready: async (page) => {
+      await conversationalListening(page);
+      await advanceClock(page, 3500); // past the 3 s thinking grace
+      await expect(page.getByText(/^“.+”$/)).toBeVisible();
+      await expect(page.locator('[data-conversation-phase]')).toHaveAttribute('data-conversation-phase', 'prompting');
+      expect(await recognitionRunning(page), 'recognition is suspended while the reminder plays').toBe(false);
+    },
+  },
+  {
+    id: 'TC-UI-ROOM-014',
+    title: 'Conversational interview room automatic submission countdown',
+    path: PATH,
+    role: 'INDIVIDUAL_USER',
+    // The pinned clock (advanceClock) holds the countdown at a fixed number, so it can be screenshotted.
+    visual: true,
+    mask: avatarStage,
+    setup: use(
+      ...conversationalRoomHandlers({ autoSubmit: true, autoSubmitSilenceMs: 4000, minSpeechMsForAutoSubmit: 0, endOfSpeechSilenceMs: 1000 }),
+      http.post(`${API}/interview/answer`, async () => {
+        await delay('infinite');
+        return ok({});
+      })
+    ),
+    ready: async (page) => {
+      await conversationalListening(page);
+      await expect(page.getByRole('switch', { name: 'Submit automatically when I stop talking' })).toHaveAttribute('aria-checked', 'true');
+      expect(await say(page, SPOKEN)).toBe(true);
+      await expect(page.getByText(SPOKEN)).toBeVisible();
+      await advanceClock(page, 1000); // the speech segment closes (hangover), then 1 s of silence starts the countdown
+      await expect(page.locator('[data-conversation-phase]')).toHaveAttribute('data-conversation-phase', 'autoSubmitCountdown');
+      await expect(page.getByRole('button', { name: "I'm not finished" })).toBeVisible();
+    },
+  },
+  {
+    id: 'TC-UI-ROOM-015',
+    title: 'Conversational interview room microphone blocked',
+    path: PATH,
+    role: 'INDIVIDUAL_USER',
+    visual: true,
+    mask: avatarStage,
+    setup: use(...conversationalRoomHandlers()),
+    ready: async (page) => {
+      await conversationalReady(page, 'denied');
+      await page.getByRole('button', { name: 'Start Interview' }).click();
+      await expect(page.getByText(QUESTION)).toBeVisible();
+      await expect(page.getByText(/Microphone access is blocked, so your interviewer cannot listen automatically/)).toBeVisible({ timeout: 15_000 });
+      expect(await recognitionRunning(page)).toBe(false);
     },
   },
 ]);

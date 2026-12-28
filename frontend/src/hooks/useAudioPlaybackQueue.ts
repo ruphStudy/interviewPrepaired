@@ -66,6 +66,12 @@ export interface PlayAudioPlanOptions {
    */
   onItemStart?: (item: AudioPlanItem) => void;
   onItemEnd?: (item: AudioPlanItem) => void;
+  /**
+   * Interview Experience 2.0 — optional: plays a fixed-phrase `asset` item
+   * through the interviewer audio pipeline (server audio by `phraseId`).
+   * Absent = the classic behaviour (speak `fallbackText`).
+   */
+  playAsset?: (item: Extract<AudioPlanItem, { type: 'asset' }>) => Promise<void>;
 }
 
 export type PlaybackOutcome = 'completed' | 'cancelled';
@@ -132,7 +138,8 @@ export async function executeAudioPlan(plan: AudioPlanItem[], options: PlayAudio
         // silent drop of the segment.
         if (!options.isCurrent()) return 'cancelled';
         try {
-          await options.speak(item.fallbackText, undefined, { rate: item.rate, pitch: item.pitch });
+          if (options.playAsset) await options.playAsset(item);
+          else await options.speak(item.fallbackText, undefined, { rate: item.rate, pitch: item.pitch });
         } catch {
           // Non-blocking.
         }

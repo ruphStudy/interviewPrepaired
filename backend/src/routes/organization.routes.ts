@@ -156,6 +156,7 @@ import { InstituteStudentInterviewAssignmentStatus } from '../constants/institut
 import { DifficultyLevel } from '../services/OpenAIService';
 import { InstituteStudentStatus } from '../constants/instituteStudent';
 import { SUPPORTED_LANGUAGE_CODES } from '../config/languages';
+import { INTERVIEW_CONVERSATION_MODE_VALUES } from '../constants/interviewConversation';
 
 // Client-assignable roles — OWNER can never be assigned via this API; it
 // only ever mirrors Organization.ownerUserId (see ensureOwnerMembership).
@@ -1096,7 +1097,7 @@ const listTemplatesValidation = [
   query('batchId').optional().isMongoId().withMessage('Invalid batch ID'),
 ];
 
-const TEMPLATE_FIELD_KEYS = ['name', 'description', 'questionSetId', 'courseId', 'batchId', 'interviewConfig'];
+const TEMPLATE_FIELD_KEYS = ['name', 'description', 'questionSetId', 'courseId', 'batchId', 'interviewConfig', 'conversationPolicy'];
 
 const rejectTemplateImmutableFieldsValidation = [
   body('organizationId').not().exists().withMessage('organizationId cannot be set'),
@@ -1117,6 +1118,23 @@ const templateOptionalFieldValidators = [
     .optional()
     .isInt({ min: 1, max: 50 })
     .withMessage('questionLimit must be between 1 and 50'),
+  // Interview Experience 2.0 — optional conversation policy (API only, no UI). null clears it.
+  body('conversationPolicy')
+    .optional({ nullable: true })
+    .isObject()
+    .withMessage('conversationPolicy must be an object')
+    .bail()
+    .custom((value) => {
+      const unknownKeys = Object.keys(value).filter((key) => !['defaultMode', 'allowModeSwitch', 'allowAutoSubmit'].includes(key));
+      if (unknownKeys.length > 0) throw new Error(`Unknown conversationPolicy field(s): ${unknownKeys.join(', ')}`);
+      return true;
+    }),
+  body('conversationPolicy.defaultMode')
+    .optional()
+    .isIn(INTERVIEW_CONVERSATION_MODE_VALUES)
+    .withMessage(`conversationPolicy.defaultMode must be one of: ${INTERVIEW_CONVERSATION_MODE_VALUES.join(', ')}`),
+  body('conversationPolicy.allowModeSwitch').optional().isBoolean({ strict: true }).withMessage('conversationPolicy.allowModeSwitch must be a boolean'),
+  body('conversationPolicy.allowAutoSubmit').optional().isBoolean({ strict: true }).withMessage('conversationPolicy.allowAutoSubmit must be a boolean'),
 ];
 
 const createTemplateValidation = [

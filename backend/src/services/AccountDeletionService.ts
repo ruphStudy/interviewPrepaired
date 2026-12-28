@@ -13,6 +13,7 @@ import { deletionPlaceholderEmail } from '../utils/deletionPlaceholder';
 import Organization from '../models/Organization.model';
 import { OrganizationStatus } from '../constants/organization';
 import { candidateIdentityLinkService } from './CandidateIdentityLinkService';
+import { interviewAudioService } from './InterviewAudioService';
 
 /**
  * Privacy-safe account deletion. The synchronous phase immediately revokes
@@ -210,6 +211,8 @@ class AccountDeletionService {
     await candidateIdentityLinkService.unlinkAllForUser(user._id);
 
     try {
+      // IX2 privacy (QA-BL-500): TTS usage rows lose the link to this user's interviews before those are removed.
+      await interviewAudioService.unlinkUsageForUser(user._id);
       await Interview.deleteMany({ userId: user._id });
     } catch (error) {
       throw new TransientOperationalError(error instanceof Error ? error.message : 'Failed to remove interview history');

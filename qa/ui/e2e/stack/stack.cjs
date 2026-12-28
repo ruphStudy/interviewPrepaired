@@ -122,6 +122,8 @@ async function startStack({ base = Number(process.env.QA_E2E_PORT || 4400), log 
         QA_MONGODB_URI: mongoUri,
         QA_OPENAI_BASE_URL: openai.baseURL,
         QA_STORAGE_PATH: path.join(runDir, 'storage'),
+        // IX2: interview voice uses the offline mock provider (silent WAVs); the guard refuses any paid provider.
+        QA_TTS_PROVIDER: process.env.QA_E2E_TTS_PROVIDER || 'mock',
         QA_E2E_CONTROL_PORT: String(ports.control),
         PORT: String(ports.backend),
         CORS_ORIGIN: origin,

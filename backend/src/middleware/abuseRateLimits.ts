@@ -92,3 +92,20 @@ export const aiInterviewAnswerLimiter = createRateLimiter(
   },
   { name: 'aiInterviewAnswer', failureMode: 'fallback' }
 );
+
+/**
+ * POST /interview/:id/audio — interviewer audio (Interview Experience 2.0). A cache miss is a paid TTS
+ * synthesis, so the store-unavailable mode is 'fallback'. ~25-40 requests per interview; 200 per user
+ * per 15 minutes leaves ample headroom for honest use (prefetch, retries, several interviews).
+ */
+export const interviewAudioLimiter = createRateLimiter(
+  {
+    windowMs: FIFTEEN_MINUTES_MS,
+    max: 200,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: userKey,
+    handler: createRateLimitHandler({ limiter: 'interviewAudio', message: 'Too many interviewer audio requests.' }),
+  },
+  { name: 'interviewAudio', failureMode: 'fallback' }
+);

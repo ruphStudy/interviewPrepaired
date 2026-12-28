@@ -219,6 +219,62 @@ export class VoiceService {
     synthesis.speak(utterance);
   }
 
+  /** Interview Experience 2.0 — whether the emergency browser-voice fallback can speak at all. */
+  isSynthesisAvailable(): boolean {
+    return !!this.synthesis;
+  }
+
+  /**
+   * Interview Experience 2.0 — EMERGENCY fallback only (the interviewer voice
+   * normally comes from server audio). Unlike `speak`, this reports the real
+   * utterance lifecycle so the avatar can follow it: `onStart` on the engine's
+   * own start event, `onEnd` once, `onError` (with the engine's error code) once.
+   * A generous watchdog ends a stuck utterance (some engines never fire `end`).
+   * Returns a cancel function; cancelling never calls back.
+   */
+  speakWithEvents(
+    text: string,
+    lang: string = 'en-IN',
+    handlers: { onStart?: () => void; onEnd?: () => void; onError?: (code: string) => void } = {}
+  ): () => void {
+    if (!this.synthesis) {
+      handlers.onError?.('unavailable');
+      return () => undefined;
+    }
+    const synthesis = this.synthesis;
+    synthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = lang;
+    const voice = this.selectBestVoice(lang);
+    if (voice) utterance.voice = voice;
+    utterance.rate = 0.9;
+    utterance.pitch = 1.0;
+    utterance.volume = 1.0;
+
+    let settled = false;
+    const watchdog: { id?: ReturnType<typeof setTimeout> } = {};
+    const settle = (fn?: () => void) => {
+      if (settled) return;
+      settled = true;
+      if (watchdog.id !== undefined) clearTimeout(watchdog.id);
+      fn?.();
+    };
+    utterance.onstart = () => {
+      if (!settled) handlers.onStart?.();
+    };
+    utterance.onend = () => settle(handlers.onEnd);
+    utterance.onerror = (event: SpeechSynthesisErrorEvent) => {
+      const code = event?.error ? String(event.error) : 'unknown';
+      settle(() => handlers.onError?.(code));
+    };
+    watchdog.id = setTimeout(() => settle(handlers.onEnd), Math.max(8000, text.length * 90));
+    synthesis.speak(utterance);
+    return () => {
+      settle();
+      synthesis.cancel();
+    };
+  }
+
   stopSpeaking(): void {
     this.synthesis?.cancel();
   }

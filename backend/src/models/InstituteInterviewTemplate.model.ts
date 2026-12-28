@@ -2,6 +2,7 @@ import mongoose, { Schema, Document, Types } from 'mongoose';
 import { InstituteInterviewTemplateStatus } from '../constants/instituteInterviewTemplate';
 import { DifficultyLevel } from '../services/OpenAIService';
 import { SUPPORTED_LANGUAGE_CODES, SupportedLanguageCode } from '../config/languages';
+import { INTERVIEW_CONVERSATION_MODE_VALUES, InterviewConversationPolicy } from '../constants/interviewConversation';
 
 /**
  * A reusable interview configuration for an institute (12C) — references an
@@ -27,6 +28,8 @@ export interface IInstituteInterviewTemplate extends Document {
   courseId?: Types.ObjectId;
   batchId?: Types.ObjectId;
   interviewConfig?: IInstituteInterviewTemplateConfig;
+  /** Interview Experience 2.0 — optional conversation policy (API-settable only). Absent = platform defaults. */
+  conversationPolicy?: InterviewConversationPolicy;
   status: InstituteInterviewTemplateStatus;
   createdAt: Date;
   updatedAt: Date;
@@ -56,6 +59,18 @@ const interviewConfigSchema = new Schema<IInstituteInterviewTemplateConfig>(
   { _id: false }
 );
 
+const conversationPolicySchema = new Schema<InterviewConversationPolicy>(
+  {
+    defaultMode: {
+      type: String,
+      enum: { values: INTERVIEW_CONVERSATION_MODE_VALUES, message: '{VALUE} is not a valid conversation mode' },
+    },
+    allowModeSwitch: { type: Boolean },
+    allowAutoSubmit: { type: Boolean },
+  },
+  { _id: false }
+);
+
 const instituteInterviewTemplateSchema = new Schema<IInstituteInterviewTemplate>(
   {
     organizationId: {
@@ -79,6 +94,7 @@ const instituteInterviewTemplateSchema = new Schema<IInstituteInterviewTemplate>
     courseId: { type: Schema.Types.ObjectId, ref: 'InstituteCourse' },
     batchId: { type: Schema.Types.ObjectId, ref: 'InstituteBatch' },
     interviewConfig: { type: interviewConfigSchema },
+    conversationPolicy: { type: conversationPolicySchema },
     status: {
       type: String,
       enum: {

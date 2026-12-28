@@ -3,32 +3,26 @@
  * speaks this segment type" config, keyed by `AudioSegmentType`
  * (constants/audioSegmentType.ts).
  *
- * TODAY every segment type resolves to the exact same honest answer: there
- * is no backend TTS provider anywhere in this codebase (see
- * config/ttsProviderRegistry.ts) — the only producer of audible interviewer
- * speech is the browser's native `window.speechSynthesis` via
- * `frontend/src/services/voice.service.ts`, whose own `selectBestVoice`
- * already picks the best-installed voice for the interview's language at
- * speak-time. `voiceName` is deliberately left `undefined` here — there is
- * no server-resolvable "named voice" to hand it; inventing a fake voice
- * name (e.g. a Chirp3 voice id) today would be exactly the "fake provider"
- * fabrication this phase must not do. Once a real provider is registered
- * (`ttsProviderRegistry.ts` flips to `true`), this table becomes the place
- * to assign its actual per-segment-type voice names — additive, no
- * migration needed since every consumer already treats `voiceName` as
- * optional.
+ * Interview Experience 2.0: when TTS_PROVIDER selects a provider
+ * (config/ttsConfig.ts), every segment type resolves to the ONE configured
+ * male Indian interviewer voice for the language — fixed phrases use the
+ * fixed-phrase tier, dynamic questions the dynamic tier (both default to the
+ * standard Neural2 voice, so the interviewer sounds the same throughout).
+ * With the default TTS_PROVIDER=none the answer is still `browser_tts` with
+ * no `voiceName`: the browser's `speechSynthesis` (emergency fallback only)
+ * picks the best installed voice itself.
  *
- * Bounded speaking-rate/pitch presets (9D) are a BROWSER-ONLY concept
- * (`SpeechSynthesisUtterance.rate`/`.pitch`) and therefore live on the
- * frontend (`frontend/src/config/voiceDynamics.ts`), not here — this file
- * only owns the provider/voice/language seam that is genuinely
- * server-resolvable today (and will matter once a real provider exists).
+ * Bounded browser speaking-rate/pitch presets (9D) remain a browser-only
+ * concept (frontend/src/config/voiceDynamics.ts); the server-side TTS
+ * speaking rate/pitch are TTS_SPEAKING_RATE / TTS_PITCH.
  */
 
 import { AudioSegmentType } from '../constants/audioSegmentType';
-import { DEFAULT_LANGUAGE_CODE } from './languages';
+import { DEFAULT_LANGUAGE_CODE, normalizeLanguageCode } from './languages';
+import { getTtsProviderName, getTtsVoiceName, getVoiceTier } from './ttsConfig';
+import { isConfiguredTtsProviderUsable } from './ttsProviderRegistry';
 
-export type InterviewerVoiceProvider = 'browser_tts';
+export type InterviewerVoiceProvider = 'browser_tts' | 'google_tts' | 'mock_tts';
 
 export interface InterviewerVoiceConfig {
   provider: InterviewerVoiceProvider;
@@ -54,5 +48,11 @@ export function getInterviewerVoiceConfig(
   language: string = DEFAULT_LANGUAGE_CODE
 ): InterviewerVoiceConfig {
   const base = INTERVIEWER_VOICE_CONFIG_BY_SEGMENT_TYPE[segmentType] ?? BASE_CONFIG;
-  return { ...base, language };
+  if (!isConfiguredTtsProviderUsable()) return { ...base, language };
+  const kind = segmentType === 'DYNAMIC_QUESTION' || segmentType === 'DYNAMIC_CONTEXTUAL_FOLLOWUP' ? 'dynamic' : 'fixed';
+  return {
+    provider: getTtsProviderName() === 'google' ? 'google_tts' : 'mock_tts',
+    voiceName: getTtsVoiceName(normalizeLanguageCode(language), getVoiceTier(kind)),
+    language,
+  };
 }

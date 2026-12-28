@@ -10,6 +10,7 @@ import { OrganizationMemberRole } from '../constants/organizationMember';
 import { OrganizationPermission, hasOrganizationPermission } from '../constants/organizationPermissions';
 import { DifficultyLevel } from './OpenAIService';
 import { ApiError } from '../utils/ApiError';
+import { InterviewConversationPolicy, normalizeConversationPolicy } from '../constants/interviewConversation';
 
 interface QuestionSetRef {
   _id: Types.ObjectId;
@@ -44,6 +45,8 @@ interface TemplateFields {
   // Whole-object replacement when supplied (not a per-field merge) — same
   // convention OrganizationService uses for instituteProfile/companyProfile.
   interviewConfig?: InterviewConfigInput | null;
+  // Interview Experience 2.0 — whole-object replacement; null clears (platform defaults).
+  conversationPolicy?: InterviewConversationPolicy | null;
 }
 
 /**
@@ -147,6 +150,7 @@ export class InstituteInterviewTemplateService {
       courseId,
       batchId,
       interviewConfig: this.normalizeInterviewConfig(fields.interviewConfig),
+      conversationPolicy: normalizeConversationPolicy(fields.conversationPolicy),
       status: InstituteInterviewTemplateStatus.ACTIVE,
     });
 
@@ -207,6 +211,9 @@ export class InstituteInterviewTemplateService {
 
     if (fields.interviewConfig !== undefined) {
       template.interviewConfig = this.normalizeInterviewConfig(fields.interviewConfig);
+    }
+    if (fields.conversationPolicy !== undefined) {
+      template.conversationPolicy = normalizeConversationPolicy(fields.conversationPolicy);
     }
 
     await template.save();
@@ -336,6 +343,13 @@ export class InstituteInterviewTemplateService {
             style: template.interviewConfig.style,
             language: template.interviewConfig.language,
             questionLimit: template.interviewConfig.questionLimit,
+          }
+        : undefined,
+      conversationPolicy: template.conversationPolicy
+        ? {
+            defaultMode: template.conversationPolicy.defaultMode,
+            allowModeSwitch: template.conversationPolicy.allowModeSwitch,
+            allowAutoSubmit: template.conversationPolicy.allowAutoSubmit,
           }
         : undefined,
       status: template.status,

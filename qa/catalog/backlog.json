@@ -6862,6 +6862,222 @@
       "recommendedFix": "Upgrade vite/vitest/jsdom/@typescript-eslint together in a dedicated tooling phase, re-baselining nothing without review.",
       "linkedCases": [],
       "evidence": "npm audit 2026-12-28"
+    },
+    {
+      "id": "QA-BL-500",
+      "source": "Interview Experience 2.0 (I1)",
+      "priority": "P2",
+      "launchBlocking": false,
+      "severity": "Medium",
+      "type": "Decision",
+      "status": "fixed",
+      "title": "Retention of tts_usage_events and interview_audio_assets",
+      "area": "IX2 TTS",
+      "location": "backend/src/models/TtsUsageEvent.model.ts, InterviewAudioAsset.model.ts",
+      "detail": "One usage row per audio resolution (~25-40 per interview) with no TTL; cached dynamic-question audio is kept indefinitely (AUDIO_ASSET retention null). Options: (a) TTL on usage rows (e.g. 400 days) and LRU purge of dynamic assets unused for N days via lastUsedAt; (b) keep everything. Recommendation: (a), fixed phrases never purged. IX2 APPROVED POLICY IMPLEMENTED: usage rows TTL 400 days (index tts_usage_events_retention_ttl; changing the window later needs the index rebuilt); unused dynamic question audio purged after TTS_DYNAMIC_AUDIO_RETENTION_DAYS (default 30) by an hourly self-throttled sweep in the job poll (row first, conditionally, then the object; failed deletes retried by STORAGE_DELETE_RETRY); fixed phrases never purged; failed/abandoned claims cleared after a day; account deletion unlinks the user's interviews from usage rows (no text or user identity was ever stored).",
+      "reproduction": [
+        "Run interviews with TTS_PROVIDER=mock"
+      ],
+      "actual": "Unbounded growth",
+      "expected": "Defined retention",
+      "recommendedFix": "Approve retention windows; add TTL index + purge job",
+      "linkedCases": [
+        "TC-IX2-BE-010",
+        "TC-IX2-BE-024",
+        "TC-IX2-BE-025",
+        "TC-IX2-BE-026",
+        "TC-IX2-BE-027",
+        "TC-IX2-BE-028"
+      ],
+      "evidence": "Design review"
+    },
+    {
+      "id": "QA-BL-501",
+      "source": "Interview Experience 2.0 (I1)",
+      "priority": "P2",
+      "launchBlocking": false,
+      "severity": "Medium",
+      "type": "Decision",
+      "status": "decision-needed",
+      "title": "Voice consistency when the premium tier is enabled for dynamic questions",
+      "area": "IX2 TTS",
+      "location": "backend/src/config/ttsConfig.ts",
+      "detail": "TTS_FIXED_VOICE_TIER defaults to TTS_DYNAMIC_VOICE_TIER so the interviewer keeps one voice; setting them differently would mix Neural2 phrases with Chirp3-HD questions. Also Marathi has no Neural2 voice (mr-IN-Wavenet-B default) and all premium/Marathi defaults must be verified against Google's live voice list before enabling.",
+      "reproduction": [
+        "Set TTS_DYNAMIC_VOICE_TIER=premium, TTS_FIXED_VOICE_TIER=standard"
+      ],
+      "actual": "Two different voices possible",
+      "expected": "Product decision",
+      "recommendedFix": "Keep tiers equal; re-run pre-generation when changing tier; verify voice names before go-live",
+      "linkedCases": [
+        "TC-IX2-BE-007",
+        "TC-IX2-BE-013"
+      ],
+      "evidence": "Config review"
+    },
+    {
+      "id": "QA-BL-502",
+      "source": "Interview Experience 2.0 (I1)",
+      "priority": "P3",
+      "launchBlocking": false,
+      "severity": "Minor",
+      "type": "Test safety",
+      "status": "fixed",
+      "title": "QA safety guard does not blank GOOGLE_TTS_API_KEY / pin TTS_PROVIDER",
+      "area": "QA safety",
+      "location": "qa/safety/guard.js (not owned by X1)",
+      "detail": "Backend tests never call Google (fake fetch injected; network guard blocks non-loopback), but the guard could additionally force GOOGLE_TTS_API_KEY='' and TTS_PROVIDER unset like it does for other provider keys. IX2 COORDINATOR FIX: qa/safety/guard.js applyQaEnvironment blanks GOOGLE_TTS_API_KEY and sets TTS_PROVIDER from QA_TTS_PROVIDER only when it is none or mock (default none); assertSafeEnvironment refuses a Google key or any other provider. The E2E stack passes QA_TTS_PROVIDER=mock. TC-QA-SAFETY-110.",
+      "reproduction": [
+        "Inspect guard.applyQaEnvironment"
+      ],
+      "actual": "Not blanked",
+      "expected": "Blanked like RESEND_API_KEY",
+      "recommendedFix": "Coordinator adds the two variables to applyQaEnvironment",
+      "linkedCases": [
+        "TC-IX2-BE-011",
+        "TC-QA-SAFETY-110"
+      ],
+      "evidence": "Code review"
+    },
+    {
+      "id": "QA-BL-503",
+      "source": "Interview Experience 2.0 coordinator (J1)",
+      "priority": "P3",
+      "launchBlocking": false,
+      "severity": "Low",
+      "type": "Test reliability",
+      "status": "fixed",
+      "title": "TC-QA6C-OPS-002 rate-limit window boundary test is timing-sensitive under parallel load",
+      "area": "Rate limiting tests",
+      "location": "backend/test/api/ops/qa6cRateLimitStore.api.test.ts",
+      "detail": "Uses a 400 ms window and a 550 ms sleep; with 2 Jest workers running other API suites it failed once during IX2 targeted runs and passed 13/13 alone. Not caused by IX2 (only the limiter map assertion changed). Not retried away. IX2 FIX: the window end is now driven by moving the stored resetAt into the past (the store compares with the database clock $$NOW, kept by design) instead of a 400 ms window and a 550 ms sleep; 3 repeated runs with 2 workers alongside the interview audio suite: 27/27 each.",
+      "reproduction": [
+        "Run the API project with --maxWorkers=2 including qa6cRateLimitStore"
+      ],
+      "actual": "Occasional failure at the window boundary",
+      "expected": "Deterministic",
+      "recommendedFix": "Drive the window with an injectable clock (or a wider window with a matching wait) instead of wall-clock sleeps.",
+      "linkedCases": [
+        "TC-QA6C-OPS-002"
+      ],
+      "evidence": "IX2 targeted API run 2026-12-28: 839/840, rerun alone 13/13"
+    },
+    {
+      "id": "QA-BL-510",
+      "source": "Interview Experience 2.0 (I2)",
+      "priority": "P2",
+      "launchBlocking": false,
+      "severity": "Medium",
+      "type": "UI defect",
+      "status": "fixed",
+      "title": "Avatar waiting clip script57 ends in 5 s of solid white frames",
+      "area": "Interview room avatar",
+      "location": "frontend/public/videos/avatar/script57.mp4; frontend/src/features/interview/avatar/avatarVideoConfig.ts; frontend/src/components/InterviewerAvatar.tsx",
+      "detail": "ffmpeg signalstats (YAVG > 225) shows script57 is solid white from 10.0 s to its end at 15.03 s (151 frames); as the looping 'waiting' clip the room flashed white every loop. IX2 FIX: clip config gains endAt 9.9 s for script57; both the legacy InterviewerAvatar and the conversational stage loop (or stop) at endAt.",
+      "reproduction": [
+        "Open the interview room and leave it in a waiting state for 10+ s",
+        "ffmpeg -i script57.mp4 -vf signalstats,metadata=print:key=lavfi.signalstats.YAVG"
+      ],
+      "actual": "White frame flash at 10 s of every loop",
+      "expected": "No white or black frames",
+      "recommendedFix": "Done in code; optionally re-export script57 without the white tail.",
+      "linkedCases": [
+        "TC-IX2-FE-023"
+      ],
+      "evidence": "151 frames with YAVG > 225 from t=10.0 s; all other selected clips 0 frames"
+    },
+    {
+      "id": "QA-BL-511",
+      "source": "Interview Experience 2.0 (I2)",
+      "priority": "P3",
+      "launchBlocking": false,
+      "severity": "Minor",
+      "type": "UI defect",
+      "status": "fixed",
+      "title": "Legacy avatar crops the face of square (1080x1080) clips in the 16:9 stage",
+      "area": "Interview room avatar (legacy, non-IX2 rendering)",
+      "location": "frontend/src/components/InterviewerAvatar.tsx",
+      "detail": "Square clips (questionspeaking, script1-20) rendered with object-cover + object-center in a 16:9 container lose the top of the head; wide clips show a watermark at about (0.906, 0.833). The IX2 conversational stage normalizes framing per clip family (computeClipFraming); the legacy avatar was left unchanged to preserve QA-4 baselines. IX2 FIX: the legacy InterviewerAvatar uses computeClipFraming per clip family (measured stage aspect; mirrored clips flip after the framing scale). Screenshot masks now cover the avatar container instead of the scaled <video> elements; existing interview-room baselines unchanged (66/66).",
+      "reproduction": [
+        "Start an interview without conversation settings",
+        "Observe a square speaking clip"
+      ],
+      "actual": "Head top cropped; framing jumps between square and wide clips",
+      "expected": "Consistent framing",
+      "recommendedFix": "Use computeClipFraming in the legacy avatar too (changes QA-4 interview-room baselines).",
+      "linkedCases": [
+        "TC-IX2-FE-011",
+        "TC-IX2-FE-038"
+      ],
+      "evidence": "Frame sheets measured: squareClose shoulders ~0.86 / head top ~0.03; squareMedium ~0.67 / ~0.12; wide ~0.43-0.465 / ~0.10"
+    },
+    {
+      "id": "QA-BL-512",
+      "source": "Interview Experience 2.0 coordinator (J1)",
+      "priority": "P1",
+      "launchBlocking": false,
+      "severity": "High",
+      "type": "UI defect",
+      "status": "fixed",
+      "title": "Conversational avatar showed a broken image and kept failed videos opaque when avatar assets were blocked",
+      "area": "Interview room avatar",
+      "location": "frontend/src/features/interview/avatar/ConversationalAvatarStage.tsx",
+      "detail": "Found by TC-E2E-P0-11 when the IX2 stage first ran against the real backend (which now returns conversationSettings): with every /videos/avatar/** request failing, the bottom poster image (also under /videos/avatar/posters/) rendered as a broken image instead of the interviewer still, and each <video> element itself stayed at opacity 1 (only its layer wrapper faded). IX2 COORDINATOR FIX: failed posters fall back to the static interviewer image for the page session (also dropped from the video poster attribute); each video is opaque only once its own clip has really played, so a failed or loading clip is never painted and an outgoing clip is not cut mid-crossfade.",
+      "reproduction": [
+        "Block /videos/avatar/** (as TC-E2E-P0-11 does)",
+        "Start a practice interview in conversational mode"
+      ],
+      "actual": "Broken poster image; failed video elements opaque",
+      "expected": "Static interviewer image; no failed video painted",
+      "recommendedFix": "Done in code.",
+      "linkedCases": [
+        "TC-IX2-FE-036",
+        "TC-IX2-FE-037",
+        "TC-E2E-P0-11"
+      ],
+      "evidence": "TC-E2E-P0-11 failed (video opacity 1, expected 0) then passed after the fix; 24/24 interview journeys on 1 worker"
+    },
+    {
+      "id": "QA-BL-513",
+      "source": "Interview Experience 2.0 coordinator (J2)",
+      "priority": "P3",
+      "launchBlocking": false,
+      "severity": "Low",
+      "type": "Performance",
+      "status": "fixed",
+      "title": "Conversational stage preloaded every avatar poster (about 1.1 MB) when the room opened",
+      "area": "Interview room avatar",
+      "location": "frontend/src/features/interview/avatar/ConversationalAvatarStage.tsx",
+      "detail": "Seen while debugging the IX2 screenshot coverage: all 33 posters were preloaded on mount. IX2 FIX: only the posters of the warmed clips are preloaded; others load when their clip is first shown. Chromium also warns that <link rel=preload as=video> is unsupported (harmless; left as is).",
+      "reproduction": [
+        "Open the conversational room with DevTools network panel"
+      ],
+      "actual": "33 poster requests on mount",
+      "expected": "Only the warmed clips' posters",
+      "recommendedFix": "Done in code.",
+      "linkedCases": [],
+      "evidence": "1.1 MB total in frontend/public/videos/avatar/posters"
+    },
+    {
+      "id": "QA-BL-514",
+      "source": "Interview Experience 2.0 coordinator (J2)",
+      "priority": "P3",
+      "launchBlocking": false,
+      "severity": "Low",
+      "type": "Enhancement",
+      "status": "fixed",
+      "title": "Support an optional seamless listening loop (interviewer_listening_01.mp4)",
+      "area": "Interview room avatar",
+      "location": "frontend/src/features/interview/avatar/avatarVideoConfig.ts; ConversationalAvatarStage.tsx",
+      "detail": "IX2: optional frontend/public/videos/avatar/interviewer_listening_01.mp4 (square 1080x1080, close-up like questionspeaking, ~10 s, seamless closed-mouth loop) is preferred for listening while it loads; a missing or failing file falls back silently to script71/script78. A clip without its own poster borrows the first frame of the next working clip of the same state.",
+      "reproduction": [],
+      "actual": "",
+      "expected": "",
+      "recommendedFix": "Add the asset when available.",
+      "linkedCases": [
+        "TC-IX2-FE-039"
+      ],
+      "evidence": ""
     }
   ]
 }

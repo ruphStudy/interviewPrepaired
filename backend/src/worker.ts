@@ -13,6 +13,7 @@ import { initMonitoring, captureException } from './config/monitoring';
 import { logInfo, logError } from './middleware/logger';
 import { emailRetryService } from './services/EmailRetryService';
 import { operationalJobService } from './services/OperationalJobService';
+import { interviewAudioService } from './services/InterviewAudioService';
 import { billingSettlementService } from './services/BillingSettlementService';
 import { recordPollSuccess } from './utils/jobPollerHealth';
 import { createGracefulShutdown } from './utils/shutdown';
@@ -44,6 +45,8 @@ const start = async (): Promise<void> => {
         .runOnce()
         .then(() => operationalJobService.scanForExpiredSubscriptions())
         .then(() => operationalJobService.cleanupExpiredPrivacyExports())
+        // QA-BL-500: unused dynamic interview audio and abandoned claims (self-throttled to hourly).
+        .then(() => interviewAudioService.purgeExpiredAudio())
         // Paid orders whose entitlement grant failed or was interrupted (QA-BL-048 audit).
         .then(() => billingSettlementService.retryStalledFulfillments())
         .then(() => recordPollSuccess())

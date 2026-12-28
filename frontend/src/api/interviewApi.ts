@@ -7,6 +7,11 @@
 import axios, { AxiosInstance } from 'axios';
 import { attachAuthExpiryHandler } from '../utils/authExpiry';
 import { API_BASE_URL, API_TIMEOUT } from '../config/api.config';
+import type {
+  InterviewAudioSegment,
+  InterviewConversationSettings,
+  ResolvedInterviewAudio,
+} from '../types/interviewConversation';
 
 export interface InterviewTopic {
   value: string;
@@ -84,6 +89,8 @@ export interface StartInterviewResponse {
       // straight from the welcome greeting to their fixed sequence). See
       // `submitWarmUpAnswer` below for where the candidate's reply goes.
       warmUpPrompt?: string;
+      // Interview Experience 2.0 — additive/optional (older backends omit it).
+      conversationSettings?: InterviewConversationSettings;
     };
   };
 }
@@ -311,6 +318,8 @@ export interface InterviewSession {
     total: number;
     percentage: number;
   };
+  // Interview Experience 2.0 — additive/optional (older backends omit it).
+  conversationSettings?: InterviewConversationSettings;
 }
 
 export interface GetInterviewSessionResponse {
@@ -497,6 +506,24 @@ class InterviewApiService {
    * always `.catch()` this themselves and never surface it to the interview
    * UI, so there is nothing here worth wrapping into a friendlier message.
    */
+  /**
+   * Interview Experience 2.0 — interviewer audio for one stored question or
+   * fixed phrase. The server resolves the text; arbitrary text is never sent.
+   * Callers should use services/interviewAudioClient.ts (never throws, de-dup)
+   * rather than calling this directly.
+   */
+  async getInterviewAudio(
+    interviewId: string,
+    segment: InterviewAudioSegment,
+    language?: string,
+  ): Promise<ResolvedInterviewAudio> {
+    const response = await this.api.post<{ success: boolean; data: ResolvedInterviewAudio }>(
+      `/interview/${interviewId}/audio`,
+      { segment, ...(language ? { language } : {}) },
+    );
+    return response.data.data;
+  }
+
   async postClientTelemetry(interviewId: string, events: ClientTelemetryEventPayload[]): Promise<void> {
     await this.api.post(`/interview/${interviewId}/client-telemetry`, { events });
   }

@@ -1226,6 +1226,24 @@
       "style": "HTTP + in-memory MongoDB (strong)"
     },
     {
+      "file": "backend/test/api/interview/ix2AudioRetention.api.test.ts",
+      "module": "M02",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/interview/ix2ConversationSettings.api.test.ts",
+      "module": "M02",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
+      "file": "backend/test/api/interview/ix2InterviewAudio.api.test.ts",
+      "module": "M02",
+      "runner": "jest api",
+      "style": "HTTP + in-memory MongoDB (strong)"
+    },
+    {
       "file": "backend/test/api/interview/phase2cInterview.api.test.ts",
       "module": "M02",
       "runner": "jest api",
@@ -1880,6 +1898,24 @@
       "style": "harness self-test"
     },
     {
+      "file": "frontend/src/__tests__/ix2/ConversationalInterview.test.tsx",
+      "module": "M02",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ix2/avatarStage.test.tsx",
+      "module": "M02",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ix2/conversationEngine.unit.test.ts",
+      "module": "M02",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
       "file": "frontend/src/__tests__/ws1/AuthContext.test.tsx",
       "module": "M01",
       "runner": "vitest",
@@ -2044,6 +2080,12 @@
     {
       "file": "frontend/src/__tests__/ws2/configLanguageChart.test.ts",
       "module": "M19",
+      "runner": "vitest",
+      "style": "component and integration (jsdom + MSW fake backend)"
+    },
+    {
+      "file": "frontend/src/__tests__/ws2/interviewAudioClient.ix2.test.ts",
+      "module": "M02",
       "runner": "vitest",
       "style": "component and integration (jsdom + MSW fake backend)"
     },
@@ -2482,6 +2524,12 @@
     {
       "file": "qa/ui/e2e/specs/harness.e2e.spec.ts",
       "module": "QA",
+      "runner": "playwright e2e",
+      "style": "full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email)"
+    },
+    {
+      "file": "qa/ui/e2e/specs/individual-conversational.e2e.spec.ts",
+      "module": "M02",
       "runner": "playwright e2e",
       "style": "full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email)"
     },

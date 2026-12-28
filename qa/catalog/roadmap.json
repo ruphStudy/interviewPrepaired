@@ -279,6 +279,22 @@
       ]
     },
     {
+      "phase": "4G",
+      "name": "Interview Experience 2.0 (conversational interview, hybrid TTS, avatar sync)",
+      "effortDays": 4,
+      "complexity": "High",
+      "launchGate": false,
+      "status": "Complete (awaiting manual acceptance)",
+      "scope": "Conversation state machine with automatic listening, silence reminders and optional auto-submit; conversation settings with institute template policy; owner-only interview audio endpoint with exact-text cache, storage abstraction, usage and cost tracking (mock and none providers locally; Google adapter not exercised); avatar video synchronised to real playback events, reusing the existing pools with questionspeaking and optional interviewer_talking_01..03.",
+      "exit": "Targeted tests pass; interview journeys E2E on 1 worker; interview room visual unchanged; no paid or cloud calls.",
+      "delivered": "Fixed: QA-BL-502, 510, 512. Runs 2026-12-28: backend unit 1,036/1,036; targeted API 26 suites 839/840 (QA-BL-503 timing, 13/13 alone); frontend Vitest 1,567/1,567 plus 2 new stage cases (IX2 files 37/37); defect ws2-report-zero-duration 1/1; E2E interview journeys (individual conversational, media, practice, questions; institute; student; candidate; employer hiring) 24/24 on 1 worker; visual interviewRoom 66/66, no baseline change; QA safety 10/10. Route inventory 481 -> 482. Acceptance preparation (2026-12-28): QA-BL-500 retention/privacy policy, 503, 511, 513, 514 fixed; conversational screenshot coverage TC-UI-ROOM-010..015 (36 new baselines, reviewed; existing unchanged); runs: backend unit 1,036/1,036, targeted API 20 suites 302/302, frontend interview tests 279/279, E2E interview journeys 24/24, visual interviewRoom + individual + student 405/405 on 1 worker.",
+      "remainingGaps": [
+        "Decision needed: QA-BL-501 (voice consistency with premium tier; verify Marathi and Chirp3-HD voice names).",
+        "Real microphone/browser acceptance: echo with laptop speakers, reminder interruption, Chrome recognition restarts, Safari/iOS autoplay, slow network, Hindi/Marathi voices, screen readers.",
+        "Manual acceptance with a real microphone and browser is pending (product owner)."
+      ]
+    },
+    {
       "phase": 5,
       "name": "Employer API",
       "effortDays": 5,

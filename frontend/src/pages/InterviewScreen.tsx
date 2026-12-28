@@ -20,6 +20,12 @@ import {
 } from '../utils/predictiveBranches';
 import { buildAudioPlan, splitLeadInAndQuestion, type AudioPlanItem } from '../utils/audioPlanBuilder';
 import { useClientTelemetry } from '../hooks/useClientTelemetry';
+import { useConversationEngine } from '../features/interview/conversation/useConversationEngine';
+import { CAPTURE_PHASES, type PlaybackKind } from '../features/interview/conversation/conversationMachine';
+import { ConversationalAvatarStage, deriveConversationalVideoState } from '../features/interview/avatar/ConversationalAvatarStage';
+import { deriveQuestionVisualIntent } from '../features/interview/avatar/avatarReactionManager';
+import { CONVERSATION_UI_TEXT, getConversationPhrase, getReminderPhrase } from '../config/conversationPhrases';
+import type { InterviewAudioSegment, InterviewConversationSettings } from '../types/interviewConversation';
 import { getLatencyTier } from '../config/latencyTiers';
 import BrandMark from '../components/BrandMark';
 import {
@@ -90,6 +96,7 @@ const InterviewScreen: React.FC = () => {
     presentationState,
     sessionGeneration,
     isRequestCurrent,
+    isQuestionCurrent,
     startInterview: presentationStartInterview,
     beginAsking,
     questionSpoken: presentationQuestionSpoken,
@@ -104,6 +111,8 @@ const InterviewScreen: React.FC = () => {
   } = useInterviewPresentationState();
 
   const phase: InterviewPhase = presentationStateToLegacyPhase(presentationState);
+  const isQuestionCurrentRef = useRef(isQuestionCurrent);
+  isQuestionCurrentRef.current = isQuestionCurrent;
 
   // Phase 7C — bounded, purely local speculative "branch" preparation,
   // derived from Phase 2's existing debounced `detectedConcepts` (see the
@@ -122,6 +131,12 @@ const InterviewScreen: React.FC = () => {
   const handleQuestionSpoken = useCallback(() => undefined, []);
   const handleAnswerCompleteRef = React.useRef<(answer: string, duration: number, detectedConcepts?: string[]) => Promise<void>>();
 
+  const speechHook = useSpeechInterview({
+    onAnswerComplete: (answer, duration, concepts) => handleAnswerCompleteRef.current?.(answer, duration, concepts),
+    onQuestionSpoken: handleQuestionSpoken,
+    language: interviewData?.interviewLanguage,
+    onSpeechResult: () => engineRef.current?.recognitionResult(),
+  });
   const {
     isSpeaking,
     isListening,
@@ -133,11 +148,37 @@ const InterviewScreen: React.FC = () => {
     speak,
     startListening,
     stopListening,
-  } = useSpeechInterview({
-    onAnswerComplete: (answer, duration, concepts) => handleAnswerCompleteRef.current?.(answer, duration, concepts),
-    onQuestionSpoken: handleQuestionSpoken,
-    language: interviewData?.interviewLanguage,
+  } = speechHook;
+
+  // Interview Experience 2.0 — the conversation engine. Active only when the server sent
+  // `conversationSettings` (practice and institute interviews); without them the room
+  // behaves exactly as before (legacy browser-voice flow).
+  const submitSourceRef = useRef<'manual' | 'typed' | 'auto'>('manual');
+  const submitInFlightRef = useRef(false);
+  const conversationSettings: InterviewConversationSettings | undefined = interviewData?.conversationSettings;
+  const engine = useConversationEngine({
+    serverSettings: conversationSettings,
+    interviewId,
+    language: interviewData?.interviewLanguage || 'en-IN',
+    recognitionSupported: speechSupported,
+    onAutoSubmit: () => {
+      // Never auto-submit an (almost) empty answer; the engine then keeps listening.
+      if (speechHook.getCurrentAnswer().trim().length < 3) return false;
+      submitSourceRef.current = 'auto';
+      return speechHook.stopListening();
+    },
+    onPlaybackEvent: (event) => {
+      if (event.type === 'audio:playing') telemetry.record('TTS_PLAYBACK_STARTED', { questionNumber: currentQuestionNumber || undefined, data: { source: event.source ?? 'audio' } });
+      else if (event.type === 'audio:ended') telemetry.record('TTS_PLAYBACK_COMPLETED', { questionNumber: currentQuestionNumber || undefined });
+      else if (event.type === 'audio:error') telemetry.record('TTS_BROWSER_FALLBACK', { questionNumber: currentQuestionNumber || undefined, data: { fallbackType: event.reason ?? 'audio_error' } });
+    },
   });
+  const engineRef = useRef(engine);
+  engineRef.current = engine;
+  const ix2 = engine.enabled;
+  const conversational = ix2 && engine.state.mode === 'conversational';
+  const enginePhase = engine.state.phase;
+  const engineCapturing = ix2 && CAPTURE_PHASES.has(enginePhase);
 
   // Phase 9C — the single controlled queue that executes a presentation
   // plan's lead-in (ack/pause/transition) items; see speakPresentationSequence.
@@ -272,6 +313,7 @@ const InterviewScreen: React.FC = () => {
           topic: session.topic,
           difficulty: session.difficulty,
           interviewLanguage: session.interviewLanguage,
+          conversationSettings: session.conversationSettings,
         });
         setCurrentQuestion(session.currentQuestion.questionText);
         setCurrentQuestionNumber(session.currentQuestionIndex + 1);
@@ -300,10 +342,41 @@ const InterviewScreen: React.FC = () => {
   // a question-generation token so a slow/late-cancelled utterance can
   // never fire a LISTENING transition for a question the candidate has
   // since moved past (retry/exit) — see useInterviewPresentationState.ts.
-  const askCurrentQuestion = useCallback(async (questionText?: string) => {
+  // Interview Experience 2.0 — one call for every interviewer line: server audio through the
+  // engine's single playback controller when conversation settings are present, otherwise the
+  // legacy browser voice. `segment` names what the server should voice (never free text).
+  const say = useCallback(
+    async (kind: PlaybackKind, text: string, segment?: InterviewAudioSegment) => {
+      if (!engineRef.current.enabled) {
+        await speak(text);
+        return;
+      }
+      await engineRef.current.play({ kind, text, segment });
+    },
+    [speak]
+  );
+
+  const askCurrentQuestion = useCallback(async (questionText?: string, opts: { questionNumber?: number; warmUp?: boolean } = {}) => {
     const question = questionText || currentQuestion;
     if (!question) return;
     const questionGeneration = beginAsking();
+    if (engineRef.current.enabled) {
+      const turnId = engineRef.current.ask();
+      const questionNumber = opts.questionNumber ?? currentQuestionNumber;
+      // The warm-up prompt is not a stored question, so it has no server segment (browser voice).
+      const segment: InterviewAudioSegment | undefined = opts.warmUp ? undefined : { kind: 'question', questionIndex: Math.max(0, questionNumber - 1) };
+      try {
+        await say('question', question, segment);
+      } catch {
+        // Never blocks the interview: the question text is on screen.
+      }
+      // Listening starts only after the question audio really ended (or failed to text-only).
+      if (isMountedRef.current && isQuestionCurrentRef.current(questionGeneration)) {
+        presentationQuestionSpoken(questionGeneration);
+        engineRef.current.questionDone(turnId);
+      }
+      return;
+    }
     try {
       await speak(question);
     } catch {
@@ -311,7 +384,7 @@ const InterviewScreen: React.FC = () => {
     } finally {
       if (isMountedRef.current) presentationQuestionSpoken(questionGeneration);
     }
-  }, [currentQuestion, speak, beginAsking, presentationQuestionSpoken]);
+  }, [currentQuestion, currentQuestionNumber, speak, say, beginAsking, presentationQuestionSpoken]);
 
   // Phase 9C — executes the Conversation Humanizer's presentation plan
   // (acknowledgement -> pause -> transition -> pause -> spoken question)
@@ -336,9 +409,26 @@ const InterviewScreen: React.FC = () => {
       presentation: ConversationPresentationPlan | undefined,
       fallbackQuestionText: string,
       lang: string | undefined,
-      requestGeneration: number
+      requestGeneration: number,
+      questionNumber?: number
     ) => {
       const isCurrent = () => isMountedRef.current && isRequestCurrent(requestGeneration);
+      const ix2Active = engineRef.current.enabled;
+      if (ix2Active && questionNumber) {
+        // Warm the next question's audio while the lead-in plays.
+        engineRef.current.prefetch({ kind: 'question', questionIndex: Math.max(0, questionNumber - 1) }, fallbackQuestionText);
+      }
+
+      if (!presentation && ix2Active) {
+        try {
+          await say('leadIn', "Moving to the next question.", { kind: 'phrase', phraseId: 'transition_next_question' });
+        } catch {
+          // Non-blocking.
+        }
+        if (!isCurrent()) return;
+        await askCurrentQuestion(fallbackQuestionText, { questionNumber });
+        return;
+      }
 
       if (!presentation) {
         try {
@@ -364,7 +454,7 @@ const InterviewScreen: React.FC = () => {
       // fresh session below).
       setCurrentPresentationType(presentation.presentationType);
 
-      const plan = buildAudioPlan(presentation, fallbackQuestionText);
+      const plan = buildAudioPlan(presentation, fallbackQuestionText, ix2Active ? { acknowledgement: 'asset', transition: 'asset' } : {});
       const { leadIn } = splitLeadInAndQuestion(plan);
 
       if (leadIn.length > 0) {
@@ -384,13 +474,16 @@ const InterviewScreen: React.FC = () => {
         };
         const outcome = await audioPlaybackQueue.play(leadIn, {
           isCurrent,
-          speak,
+          speak: ix2Active ? (text: string) => say('leadIn', text) : speak,
+          playAsset: ix2Active ? (item) => say('leadIn', item.fallbackText, { kind: 'phrase', phraseId: item.phraseId }) : undefined,
           locale: lang,
           onItemStart: (item) => {
+            if (ix2Active) return; // the engine reports real playback events itself
             const described = describeItem(item);
             if (described.eventType) telemetry.record(described.eventType, { questionNumber: currentQuestionNumber || undefined, data: described.data });
           },
           onItemEnd: (item) => {
+            if (ix2Active) return;
             if (item.type === 'browser_tts') telemetry.record('TTS_PLAYBACK_COMPLETED', { questionNumber: currentQuestionNumber || undefined });
           },
         });
@@ -404,9 +497,9 @@ const InterviewScreen: React.FC = () => {
       }
       if (!isCurrent()) return;
 
-      await askCurrentQuestion(presentation.spokenQuestionText || fallbackQuestionText);
+      await askCurrentQuestion(presentation.spokenQuestionText || fallbackQuestionText, { questionNumber });
     },
-    [speak, askCurrentQuestion, isRequestCurrent, audioPlaybackQueue.play, telemetry.record, currentQuestionNumber]
+    [speak, say, askCurrentQuestion, isRequestCurrent, audioPlaybackQueue.play, telemetry.record, currentQuestionNumber]
   );
 
   // Phase 11 — `interviewData.presentation` is the server-driven welcome
@@ -421,6 +514,18 @@ const InterviewScreen: React.FC = () => {
   // — never both.
   const speakGreeting = useCallback(async (topic: string) => {
     const presentation: ConversationPresentationPlan | undefined = interviewData?.presentation;
+    if (engineRef.current.enabled) {
+      const greeting = getConversationPhrase('greeting', interviewData?.interviewLanguage);
+      try {
+        await say('greeting', presentation?.acknowledgementText || greeting.text, {
+          kind: 'phrase',
+          phraseId: presentation?.acknowledgementPhraseId || greeting.phraseId,
+        });
+      } catch {
+        // The caller always proceeds.
+      }
+      return;
+    }
     try {
       if (presentation?.acknowledgementText) {
         await speak(presentation.acknowledgementText);
@@ -435,14 +540,14 @@ const InterviewScreen: React.FC = () => {
       // Fall through even when TTS is unavailable — the caller always
       // proceeds regardless.
     }
-  }, [speak, interviewData]);
+  }, [speak, say, interviewData]);
 
   const startWelcomeSequence = useCallback(async (topic: string, questionText: string) => {
     presentationStartInterview();
     await speakGreeting(topic);
     const presentation: ConversationPresentationPlan | undefined = interviewData?.presentation;
-    if (isMountedRef.current) await askCurrentQuestion(presentation?.spokenQuestionText || questionText);
-  }, [speakGreeting, interviewData, askCurrentQuestion, presentationStartInterview]);
+    if (isMountedRef.current) await askCurrentQuestion(presentation?.spokenQuestionText || questionText, { questionNumber: currentQuestionNumber });
+  }, [speakGreeting, interviewData, askCurrentQuestion, presentationStartInterview, currentQuestionNumber]);
 
   // Phase 11 (11A) — the optional warm-up turn. Speaks the SAME greeting as
   // `startWelcomeSequence`, then the server-provided, deterministic
@@ -467,12 +572,24 @@ const InterviewScreen: React.FC = () => {
     // untouched (still holds the real question 1 text) — only
     // `warmUpDisplayText`/`isWarmUpTurn` (read at the JSX render site) show
     // the prompt instead of the question while this turn is active.
-    await askCurrentQuestion(warmUpPrompt);
+    await askCurrentQuestion(warmUpPrompt, { warmUp: true });
   }, [speakGreeting, askCurrentQuestion, presentationStartInterview]);
 
   const handleStartInterview = useCallback(async () => {
     if (interviewStarted || !interviewData || !currentQuestion) return;
     setInterviewStarted(true);
+    const eng = engineRef.current;
+    if (eng.enabled) {
+      eng.start();
+      const lang = interviewData?.interviewLanguage;
+      // Fixed phrases are reusable server audio: warm them once (reminders only play in conversational mode).
+      const warm = eng.state.mode === 'conversational' ? [getReminderPhrase(0, lang), getReminderPhrase(1, lang)] : [];
+      for (const p of [...warm, getConversationPhrase('closing', lang)]) {
+        eng.prefetch({ kind: 'phrase', phraseId: p.phraseId }, p.text);
+      }
+      // Ask for the microphone inside this click (user gesture) without delaying the greeting.
+      if (eng.state.mode === 'conversational' && eng.settings?.autoListen) void eng.acquireMic();
+    }
     const warmUpPrompt: string | undefined = interviewData?.warmUpPrompt;
     if (warmUpPrompt) {
       await beginWarmUpTurn(interviewData.topic, warmUpPrompt);
@@ -482,14 +599,22 @@ const InterviewScreen: React.FC = () => {
   }, [interviewStarted, interviewData, currentQuestion, beginWarmUpTurn, startWelcomeSequence]);
 
   handleAnswerCompleteRef.current = async (answer: string, duration: number, submittedDetectedConcepts?: string[]) => {
-    if (!interviewId || isProcessing) return;
+    // IX2: a synchronous in-flight guard — `isProcessing` is render state, so two
+    // submissions in the same tick (double click, auto-complete racing Stop) both saw false.
+    if (!interviewId || isProcessing || submitInFlightRef.current) return;
+    const submitSource = submitSourceRef.current;
+    submitSourceRef.current = 'manual';
     const normalizedAnswer = answer.trim();
     if (normalizedAnswer.length < 3) {
       // Presentation state never left LISTENING/ERROR_RECOVERY for this
       // path — nothing to transition.
       setSubmissionError('Please provide a longer answer before submitting.');
+      engineRef.current.submitRejected();
       return;
     }
+    submitInFlightRef.current = true;
+    const eng = engineRef.current;
+    if (eng.enabled) eng.submitStarted(submitSource);
 
     // Phase 11 (11A) — the warm-up turn's answer never reaches
     // `submitAnswer`/the main presentation-state reducer at all: it goes to
@@ -505,6 +630,7 @@ const InterviewScreen: React.FC = () => {
       } catch (error) {
         console.error('[InterviewScreen] Warm-up answer submission failed (non-critical):', error);
       } finally {
+        submitInFlightRef.current = false;
         if (isMountedRef.current) setIsProcessing(false);
       }
       if (!isMountedRef.current) return;
@@ -512,10 +638,11 @@ const InterviewScreen: React.FC = () => {
       setWarmUpDisplayText('');
       setTypedAnswer('');
       clearSpeechError();
+      if (eng.enabled) eng.submitSettled(true);
       // The greeting was already spoken once ahead of the warm-up prompt —
       // proceed straight into question 1 (already in `currentQuestion`
       // state), never re-greeting.
-      await askCurrentQuestion(currentQuestion);
+      await askCurrentQuestion(currentQuestion, { questionNumber: currentQuestionNumber });
       return;
     }
 
@@ -525,6 +652,7 @@ const InterviewScreen: React.FC = () => {
     // any still-playing/queued lead-in audio from a prior, now-abandoned
     // turn must stop immediately rather than linger into this one.
     audioPlaybackQueue.cancel();
+    if (eng.enabled) eng.interruptAudio();
     beginAnswerFinalizing();
     // requestGeneration is this specific submit attempt's identity — every
     // async continuation below (including the bounded 409 retry loop) must
@@ -571,6 +699,7 @@ const InterviewScreen: React.FC = () => {
         const lang = interviewData?.interviewLanguage;
         const isCompleted = response.data.interview.isCompleted;
 
+        if (eng.enabled) eng.submitSettled(true);
         if (isCompleted) {
           submitSucceededCompleted(requestGeneration);
         } else if (response.data.nextQuestion) {
@@ -616,6 +745,7 @@ const InterviewScreen: React.FC = () => {
         } else {
           setSubmissionError('Your answer was saved, but the next question is not ready. Reload this interview to recover safely.');
           submitFailed(requestGeneration);
+          if (eng.enabled) eng.submitSettled(false);
           return;
         }
 
@@ -627,7 +757,19 @@ const InterviewScreen: React.FC = () => {
           // Additive/optional: absent -> the EXACT pre-Phase-11 fallback
           // phrasing below, unchanged.
           const closing = response.data.presentation;
-          if (closing?.spokenQuestionText) {
+          if (eng.enabled) {
+            eng.close();
+            const closingPhrase = getConversationPhrase('closing', lang);
+            try {
+              await say('closing', closing?.spokenQuestionText || closingPhrase.text, {
+                kind: 'phrase',
+                phraseId: closing?.acknowledgementPhraseId || closingPhrase.phraseId,
+              });
+            } catch {
+              // Navigation to the report is the important part.
+            }
+            if (isMountedRef.current) eng.closed();
+          } else if (closing?.spokenQuestionText) {
             try {
               await speak(closing.spokenQuestionText);
             } catch {
@@ -666,7 +808,7 @@ const InterviewScreen: React.FC = () => {
           // older/degraded response, which falls back to the EXACT
           // pre-Phase-8 generic thank-you + transition phrasing inside
           // speakPresentationSequence itself.
-          await speakPresentationSequence(response.data.presentation, response.data.nextQuestion.question, lang, requestGeneration);
+          await speakPresentationSequence(response.data.presentation, response.data.nextQuestion.question, lang, requestGeneration, response.data.interview.currentQuestion);
         }
       } catch (error: any) {
         if (error?.code === 'ANSWER_PROCESSING_IN_PROGRESS' && attempt < MAX_PROCESSING_RETRIES) {
@@ -683,12 +825,14 @@ const InterviewScreen: React.FC = () => {
         if (!isMountedRef.current || !isRequestCurrent(requestGeneration)) return;
         setSubmissionError(error?.message || 'We could not process your answer. Please try again.');
         submitFailed(requestGeneration);
+        if (eng.enabled) eng.submitSettled(false);
       }
     };
 
     try {
       await attemptSubmit(1);
     } finally {
+      submitInFlightRef.current = false;
       if (isMountedRef.current) setIsProcessing(false);
     }
   };
@@ -696,12 +840,28 @@ const InterviewScreen: React.FC = () => {
   const handleStartAnswer = () => {
     setSubmissionError('');
     setUseTypedAnswer(false);
+    if (conversational && engine.state.micStatus === 'granted') {
+      // Conversational mode: the engine opens the answer and starts recognition itself.
+      engine.manualListen();
+      return;
+    }
     const started = startListening();
     if (!started) setUseTypedAnswer(true);
+    else if (ix2) engine.manualListen();
   };
 
   const handleStopAnswer = () => {
+    submitSourceRef.current = 'manual';
     stopListening();
+  };
+
+  const handleTypeInstead = () => {
+    if (ix2) {
+      speechHook.abortListening();
+      engine.captureLost();
+    }
+    setUseTypedAnswer(true);
+    setSubmissionError('');
   };
 
   const handleTypedSubmit = async () => {
@@ -710,8 +870,54 @@ const InterviewScreen: React.FC = () => {
       setSubmissionError('Please type at least a few words before submitting.');
       return;
     }
+    submitSourceRef.current = 'typed';
     await handleAnswerCompleteRef.current?.(normalized, 0, detectedConcepts);
   };
+
+  // ---- Interview Experience 2.0: recognition follows the engine ---------------------------
+  // Recognition runs only in an open conversational capture phase while NO interviewer audio
+  // plays; it is suspended (not closed) during a reminder and resumed afterwards.
+  const autoStartedRef = useRef(false);
+  const recognitionShouldRun = engine.recognitionShouldRun && !useTypedAnswer;
+  useEffect(() => {
+    if (!conversational) return;
+    if (recognitionShouldRun) {
+      if (!speechHook.isListeningNow()) {
+        const ok = speechHook.startListening({ keepAlive: true });
+        if (ok) autoStartedRef.current = true;
+        else engine.captureLost();
+      } else {
+        speechHook.resumeListening();
+      }
+    } else if (enginePhase === 'prompting') {
+      speechHook.suspendListening();
+    } else if ((enginePhase === 'manual' || enginePhase === 'exited') && autoStartedRef.current && speechHook.isListeningNow()) {
+      // Mode switched / typing chosen before any answer: close without submitting.
+      autoStartedRef.current = false;
+      speechHook.abortListening();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversational, recognitionShouldRun, enginePhase]);
+
+  // A new conversational turn listens again even if the previous answer was typed.
+  useEffect(() => {
+    if (conversational && enginePhase === 'listening' && useTypedAnswer && speechSupported) setUseTypedAnswer(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversational, enginePhase]);
+
+  // Recognition ended for good (error, or Stop with too little speech) while capturing: manual controls take over.
+  useEffect(() => {
+    if (!ix2) return;
+    if (!CAPTURE_PHASES.has(enginePhase)) {
+      if (enginePhase !== 'manual') autoStartedRef.current = false;
+      return;
+    }
+    if (!isListening && !speechHook.isListeningNow() && autoStartedRef.current) {
+      autoStartedRef.current = false;
+      engine.captureLost();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ix2, isListening, enginePhase]);
 
   const getPhaseLabel = (p: InterviewPhase): string => {
     switch (p) {
@@ -760,9 +966,69 @@ const InterviewScreen: React.FC = () => {
   const progressLabel = isWarmUpTurn ? 'Warm-up' : `Question ${currentQuestionNumber} of ${totalQuestions}`;
   const progressPercent = isWarmUpTurn ? 0 : totalQuestions ? (currentQuestionNumber / totalQuestions) * 100 : 0;
   const difficultyLabel = `${interviewData.difficulty?.charAt(0).toUpperCase() + interviewData.difficulty?.slice(1)} Level`;
-  const showTypedAnswer = phase === 'LISTENING' && !isListening && !isSpeaking && useTypedAnswer;
+  // IX2: "the interviewer is speaking" follows real playback events, not the legacy speak() promise.
+  const interviewerSpeaking = ix2 ? engine.interviewerAudioActive && !engine.audioBlocked : isSpeaking;
+  const showTypedAnswer = phase === 'LISTENING' && !isListening && !interviewerSpeaking && useTypedAnswer;
+  const lang = interviewData.interviewLanguage;
+  const reminderCaption = ix2 && (enginePhase === 'prompting' || enginePhase === 'silence') && engine.state.remindersPlayed > 0
+    ? getReminderPhrase(engine.state.remindersPlayed - 1, lang).text
+    : '';
+  const recordAvatarTelemetry = (eventType: string, data?: Record<string, string | number | boolean>) =>
+    telemetry.record(eventType as any, { questionNumber: currentQuestionNumber || undefined, data });
+  const countdownSeconds = engine.countdownMsLeft != null ? Math.max(1, Math.ceil(engine.countdownMsLeft / 1000)) : null;
+  const noticeText =
+    engine.state.notice === 'mic_denied'
+      ? CONVERSATION_UI_TEXT.micDenied
+      : engine.state.notice === 'mic_unavailable'
+        ? CONVERSATION_UI_TEXT.micUnavailable
+        : engine.state.notice === 'recognition_unsupported'
+          ? CONVERSATION_UI_TEXT.recognitionUnsupported
+          : '';
+  // Polite screen-reader announcements of the conversation's turn-taking.
+  const liveAnnouncement = !ix2
+    ? ''
+    : engine.audioBlocked
+      ? CONVERSATION_UI_TEXT.autoplayBlocked
+      : enginePhase === 'autoSubmitCountdown' && countdownSeconds != null
+        ? `Submitting your answer in ${countdownSeconds} seconds. Select I'm not finished to keep answering.`
+        : interviewerSpeaking
+          ? enginePhase === 'prompting' && reminderCaption
+            ? `Interviewer: ${reminderCaption}`
+            : 'Interviewer speaking'
+          : enginePhase === 'candidateThinking' && engine.state.maybeFinished
+            ? 'Paused. Keep talking, or select Stop Answer when you are finished.'
+            : engineCapturing
+              ? 'Listening'
+              : enginePhase === 'submitting'
+                ? 'Reviewing your answer'
+                : '';
+  const ix2VideoState = ix2
+    ? deriveConversationalVideoState(engine.state, presentationState, deriveQuestionVisualIntent(currentPresentationType))
+    : 'idle';
+  const ix2AvatarLabel = !ix2
+    ? ''
+    : engine.interviewerSpeaking
+      ? 'Speaking'
+      : engine.state.playback
+        ? 'Preparing'
+        : engineCapturing
+          ? 'Listening'
+          : enginePhase === 'submitting' || enginePhase === 'nextQuestion'
+            ? 'Thinking'
+            : enginePhase === 'completed'
+              ? 'Completed'
+              : 'Ready';
+  const ix2AvatarDot =
+    ix2AvatarLabel === 'Listening' ? 'bg-green-400' : ix2AvatarLabel === 'Thinking' ? 'bg-yellow-400' : ix2AvatarLabel === 'Speaking' ? 'bg-future-violet' : 'bg-gray-400';
   const confirmExit = () => {
-    if (window.confirm('Exit this interview? Your saved progress will remain in Interview History so you can resume later.')) navigate('/history');
+    if (window.confirm('Exit this interview? Your saved progress will remain in Interview History so you can resume later.')) {
+      if (ix2) {
+        // Stop the interviewer, close the answer without submitting and release the microphone.
+        engine.exit();
+        speechHook.abortListening();
+      }
+      navigate('/history');
+    }
   };
 
   return (
@@ -800,12 +1066,19 @@ const InterviewScreen: React.FC = () => {
         {/* Interviewer and question */}
         <section className="flex flex-col gap-5 min-w-0">
           <div className="relative rounded-2xl md:rounded-3xl overflow-hidden bg-mentor-card border border-mentor-border aspect-[4/3] sm:aspect-video">
-            <InterviewerAvatar
-              video={avatarVideo}
-              onTelemetryEvent={(eventType, data) =>
-                telemetry.record(eventType as any, { questionNumber: currentQuestionNumber || undefined, data })
-              }
-            />
+            {ix2 ? (
+              <ConversationalAvatarStage
+                videoState={ix2VideoState}
+                label={ix2AvatarLabel}
+                dotClass={ix2AvatarDot}
+                onTelemetryEvent={recordAvatarTelemetry}
+              />
+            ) : (
+              <InterviewerAvatar
+                video={avatarVideo}
+                onTelemetryEvent={recordAvatarTelemetry}
+              />
+            )}
             {/* Solid night backing keeps the phase label readable over any video frame. */}
             <span className="absolute top-3 left-3 md:top-4 md:left-4 rounded-full bg-future-bg/90 p-0.5 shadow-sm">
               <span className={`badge ${getPhaseChipClass(phase)}`} role="status">{getPhaseLabel(phase)}</span>
@@ -817,6 +1090,7 @@ const InterviewScreen: React.FC = () => {
               <div className="flex flex-col items-start gap-3">
                 <h2 className="text-xl md:text-2xl font-bold text-mentor-text">Ready to begin?</h2>
                 <p className="text-sm md:text-base text-mentor-text-secondary leading-relaxed max-w-2xl">Click Start Interview when you're ready. Your AI interviewer will introduce the session and ask {totalQuestions} questions.</p>
+                {conversational && <p className="text-sm text-mentor-text-secondary leading-relaxed max-w-2xl">{CONVERSATION_UI_TEXT.autoListenIntro}</p>}
                 <button onClick={handleStartInterview} className="btn btn-accent min-h-[48px] px-6 text-base"><PlayCircle size={18} />Start Interview</button>
               </div>
             )}
@@ -862,6 +1136,45 @@ const InterviewScreen: React.FC = () => {
             )}
           </div>
 
+          {ix2 && engine.settings && (engine.settings.allowModeSwitch || engine.settings.autoSubmitAllowed) && (
+            <div className="surface-muted p-4 shrink-0 flex flex-col gap-3">
+              {engine.settings.allowModeSwitch && (
+                <div className="flex items-center justify-between gap-3">
+                  <span id="ix2-mode-label" className="text-sm font-semibold text-mentor-text">Hands-free conversation</span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={conversational}
+                    aria-labelledby="ix2-mode-label"
+                    onClick={() => {
+                      const next = conversational ? 'manual' : 'conversational';
+                      engine.setMode(next);
+                      if (next === 'conversational' && engine.state.micStatus === 'unknown' && interviewStarted) void engine.acquireMic();
+                    }}
+                    className={`btn ${conversational ? 'btn-primary' : 'btn-secondary'} min-h-[36px] px-3 py-1 text-xs`}
+                  >
+                    {conversational ? 'On' : 'Off'}
+                  </button>
+                </div>
+              )}
+              {engine.settings.autoSubmitAllowed && (
+                <div className="flex items-center justify-between gap-3">
+                  <span id="ix2-autosubmit-label" className="text-sm font-semibold text-mentor-text">Submit automatically when I stop talking</span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={engine.settings.autoSubmit}
+                    aria-labelledby="ix2-autosubmit-label"
+                    onClick={() => engine.setAutoSubmit(!engine.settings!.autoSubmit)}
+                    className={`btn ${engine.settings.autoSubmit ? 'btn-primary' : 'btn-secondary'} min-h-[36px] px-3 py-1 text-xs`}
+                  >
+                    {engine.settings.autoSubmit ? 'On' : 'Off'}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="surface-muted p-4 shrink-0">
             <div className="flex items-center gap-2 mb-1.5"><Lightbulb size={16} className="text-future-violet" /><p className="text-sm font-semibold text-mentor-text">Take your time</p></div>
             <p className="text-xs text-mentor-text-secondary leading-relaxed">Structure your answer clearly. Use the microphone or type if speech recognition is unavailable.</p>
@@ -870,7 +1183,7 @@ const InterviewScreen: React.FC = () => {
       </main>
 
       {/* Controls */}
-      <div className="w-full max-w-[1440px] mx-auto px-4 md:px-8 pb-6 md:pb-8 shrink-0">
+      <div className="w-full max-w-[1440px] mx-auto px-4 md:px-8 pb-6 md:pb-8 shrink-0" data-conversation-phase={ix2 ? enginePhase : undefined}>
         {(speechError || submissionError) && phase === 'LISTENING' && (
           <div className="alert alert-danger mb-3" role="alert">
             <AlertCircle size={16} className="mt-0.5 shrink-0" />
@@ -878,8 +1191,26 @@ const InterviewScreen: React.FC = () => {
           </div>
         )}
 
+        {ix2 && <p className="sr-only" aria-live="polite" aria-atomic="true">{liveAnnouncement}</p>}
+        {ix2 && noticeText && phase === 'LISTENING' && (
+          <div className="alert alert-warning mb-3">
+            <AlertCircle size={16} className="mt-0.5 shrink-0" />
+            <p className="m-0">{noticeText}</p>
+          </div>
+        )}
+        {ix2 && engine.audioBlocked && (
+          <div className="flex items-center justify-center flex-wrap gap-3 mb-3">
+            <span className="text-sm text-mentor-text-secondary">{CONVERSATION_UI_TEXT.autoplayBlocked}</span>
+            <button type="button" onClick={() => engine.resumeBlockedAudio()} className="btn btn-accent min-h-[44px] px-5"><Volume2 size={16} />Tap to hear the interviewer</button>
+            <button type="button" onClick={() => engine.skipBlockedAudio()} className="btn btn-secondary min-h-[44px] px-5">Continue without audio</button>
+          </div>
+        )}
+        {reminderCaption && enginePhase === 'prompting' && (
+          <p className="text-sm text-center text-mentor-text-secondary mb-2">“{reminderCaption}”</p>
+        )}
+
         <div className="min-h-[56px] flex items-center justify-center">
-          {phase === 'LISTENING' && !isListening && !isSpeaking && !useTypedAnswer && (
+          {phase === 'LISTENING' && !isListening && !interviewerSpeaking && !useTypedAnswer && !(conversational && engineCapturing) && (
             <div className="flex items-center justify-center flex-wrap gap-3">
               <button onClick={() => { setUseTypedAnswer(true); setSubmissionError(''); }} disabled={isProcessing} className="btn btn-secondary min-h-[48px] px-5"><Keyboard size={17} />Type Answer</button>
               <button onClick={handleStartAnswer} disabled={isProcessing} className="btn btn-accent min-h-[48px] px-7 text-base"><Mic size={18} />Start Answer</button>
@@ -893,14 +1224,33 @@ const InterviewScreen: React.FC = () => {
             </div>
           )}
 
-          {isListening && (
+          {isListening && enginePhase === 'autoSubmitCountdown' && countdownSeconds != null && (
             <div className="flex flex-col items-center gap-2">
-              <button onClick={handleStopAnswer} className="btn btn-danger min-h-[48px] px-7"><Square size={16} />Stop Answer</button>
-              <span className="text-xs text-mentor-text-secondary flex items-center gap-1.5"><Mic size={12} className="text-mentor-error" />Listening...</span>
+              <p className="text-sm font-semibold text-mentor-text">Submitting your answer in {countdownSeconds} s</p>
+              <div className="flex items-center justify-center flex-wrap gap-3">
+                <button type="button" onClick={() => engine.cancelAutoSubmit()} className="btn btn-secondary min-h-[48px] px-5">I'm not finished</button>
+                <button onClick={handleStopAnswer} className="btn btn-danger min-h-[48px] px-7"><Square size={16} />Stop Answer</button>
+              </div>
+            </div>
+          )}
+          {isListening && !(enginePhase === 'autoSubmitCountdown' && countdownSeconds != null) && (
+            <div className="flex flex-col items-center gap-2">
+              <div className="flex items-center justify-center flex-wrap gap-3">
+                {conversational && <button type="button" onClick={handleTypeInstead} className="btn btn-secondary min-h-[48px] px-5"><Keyboard size={17} />Type Instead</button>}
+                <button onClick={handleStopAnswer} disabled={isProcessing} className="btn btn-danger min-h-[48px] px-7"><Square size={16} />Stop Answer</button>
+              </div>
+              <span className="text-xs text-mentor-text-secondary flex items-center gap-1.5">
+                <Mic size={12} className="text-mentor-error" />
+                {ix2 && enginePhase === 'candidateThinking' && engine.state.maybeFinished
+                  ? 'Finished? Select Stop Answer, or keep talking.'
+                  : enginePhase === 'prompting'
+                    ? 'Your interviewer is prompting you...'
+                    : 'Listening...'}
+              </span>
             </div>
           )}
           {phase === 'PROCESSING' && <div className="inline-flex items-center gap-2.5 px-6 py-2.5 rounded-full bg-mentor-surface text-mentor-text-secondary text-sm font-medium"><Loader2 size={16} className="animate-spin" />Reviewing your answer...</div>}
-          {isSpeaking && !isListening && phase !== 'PROCESSING' && <div className="inline-flex items-center gap-2 text-sm font-medium text-future-violet"><Volume2 size={16} />Interviewer is speaking</div>}
+          {interviewerSpeaking && !isListening && phase !== 'PROCESSING' && <div className="inline-flex items-center gap-2 text-sm font-medium text-future-violet"><Volume2 size={16} />Interviewer is speaking</div>}
           {phase === 'READY' && <p className="text-sm text-mentor-text-secondary text-center">Click Start Interview above to begin.</p>}
         </div>
       </div>

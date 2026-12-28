@@ -24,6 +24,7 @@ import { platformAdminGuardService } from '../services/PlatformAdminGuardService
 import { authSessionService } from '../services/AuthSessionService';
 import { emailVerificationService } from '../services/EmailVerificationService';
 import { escapeRegExp } from '../utils/escapeRegExp';
+import { interviewAudioService } from '../services/InterviewAudioService';
 
 /** Shared by the three usage endpoints — malformed from/to must fail clearly rather than silently produce a wrong range. */
 function parseUsageDateRange(query: Record<string, unknown>): UsageDateRange {
@@ -462,7 +463,9 @@ export const getUserAIUsage = catchAsync(async (req: AuthRequest, res: Response)
 export const getGlobalAIUsage = catchAsync(async (req: AuthRequest, res: Response) => {
   const range = parseUsageDateRange(req.query as Record<string, unknown>);
   const usage = await getGlobalUsage(range);
-  res.status(200).json(successResponse('Global AI usage retrieved successfully', usage));
+  // Interview Experience 2.0 — additive, read-only: interviewer TTS usage and ESTIMATED cost.
+  const tts = await interviewAudioService.getUsageSummary(range);
+  res.status(200).json(successResponse('Global AI usage retrieved successfully', { ...usage, tts }));
 });
 
 // ============================================================================

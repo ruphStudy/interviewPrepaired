@@ -192,3 +192,22 @@ test('[TC-QA-SAFETY-109] preload blocks outbound calls made by application code'
   assert.match(r.stdout, /BLOCKED \[QA SAFETY\].*api\.openai\.com:443/);
   assert.doesNotMatch(r.stdout, /REACHED/);
 });
+
+test('[TC-QA-SAFETY-110] interview TTS never reaches a paid provider (QA-BL-502)', () => {
+  const env = { GOOGLE_TTS_API_KEY: 'fake-google-key', TTS_PROVIDER: 'google' };
+  guard.applyQaEnvironment(env);
+  assert.equal(env.GOOGLE_TTS_API_KEY, '');
+  assert.equal(env.TTS_PROVIDER, 'none');
+  const mock = {};
+  guard.applyQaEnvironment(mock);
+  assert.equal(mock.TTS_PROVIDER, 'none');
+  const chosen = { QA_TTS_PROVIDER: 'mock' };
+  guard.applyQaEnvironment(chosen);
+  assert.equal(chosen.TTS_PROVIDER, 'mock');
+  const hostile = { QA_TTS_PROVIDER: 'google' };
+  guard.applyQaEnvironment(hostile);
+  assert.equal(hostile.TTS_PROVIDER, 'none');
+  assert.throws(() => guard.assertSafeEnvironment(safeEnv({ TTS_PROVIDER: 'google' })), /TTS_PROVIDER/);
+  assert.throws(() => guard.assertSafeEnvironment(safeEnv({ GOOGLE_TTS_API_KEY: 'x' })), /GOOGLE_TTS_API_KEY/);
+  assert.doesNotThrow(() => guard.assertSafeEnvironment(safeEnv({ TTS_PROVIDER: 'mock' })));
+});

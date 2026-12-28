@@ -121,13 +121,13 @@ Recorded 2026-12-26 at commit `32fccc9` (with uncommitted changes): QA-5B: conso
 | Module | Today | Test files | Tests (baseline) | Catalogued cases automated / total | Planned cases | Biggest gaps |
 | --- | --- | --- | --- | --- | --- | --- |
 | M01 Authentication and account | Strong (API); Phase 1A fixes verified | 38 | 144 | 289 / 289 | 105 | Frontend auth tests (Phase 3); OAuth/social login not present; JWT_EXPIRE per environment unverified |
-| M02 Practice interview (B2C) | Logic (strong) | 55 | 629 | 435 / 435 | 125 | Start to report over HTTP; credit consumption and refund with a real database; voice and typed answering in a browser; PDF export |
-| M03 Personal question sets | None | 13 | 203 | 77 / 77 | 23 | All CRUD and file parsing |
+| M02 Practice interview (B2C) | Logic (strong) | 63 | 629 | 506 / 506 | 125 | Start to report over HTTP; credit consumption and refund with a real database; voice and typed answering in a browser; PDF export |
+| M03 Personal question sets | None | 13 | 203 | 78 / 78 | 23 | All CRUD and file parsing |
 | M04 Subscription, credits and B2C billing | Partial | 22 | 166 | 284 / 284 | 90 | Checkout, verify, webhook and settlement against a real database; downgrade and cancel; receipts; Razorpay modal in the browser |
 | M05 Privacy and consent | Logic | 16 | 61 | 111 / 111 | 39 | Export download, consent history, delete-account flow end to end |
 | M06 Organizations, members and invitations | Strong (API); onboarding journeys covered | 46 | 707 | 336 / 336 | 105 | Allowed mutations only proven statically |
-| M07 Institute management | Logic (imports) + trainer invitation API | 44 | 151 | 507 / 507 | 230 | Branch, course, batch, template, assignment and trainer-view services have no tests |
-| M08 Student portal | Minimal | 5 | 13 | 120 / 120 | 43 | Assignment start, resume, result; inactive and unlinked students |
+| M07 Institute management | Logic (imports) + trainer invitation API | 44 | 151 | 508 / 508 | 230 | Branch, course, batch, template, assignment and trainer-view services have no tests |
+| M08 Student portal | Minimal | 5 | 13 | 121 / 121 | 43 | Assignment start, resume, result; inactive and unlinked students |
 | M09 Employer jobs and job descriptions | Minimal | 21 | 178 | 190 / 190 | 112 | Jobs and JD analysis services untested |
 | M10 Employer candidates and people import | Minimal | 14 | 65 | 210 / 210 | 102 | Candidate CRUD, screening and resume flows over HTTP |
 | M11 Applications and hiring assessments | Minimal | 15 | 97 | 157 / 157 | 185 | Applications, screening and assessments; Assessment-invitation token gate covered over HTTP; candidate opening the assessment needs a blueprint fixture (Phase 2) |
@@ -136,10 +136,10 @@ Recorded 2026-12-26 at commit `32fccc9` (with uncommitted changes): QA-5B: conso
 | M14 Organization billing | Logic | 8 | 23 | 147 / 147 | 49 | Checkout and subscription for organizations over HTTP |
 | M15 Public candidate assessment | Minimal | 6 | 14 | 113 / 113 | 82 | The full token flow, expiry, revocation, consent, coding and proctoring |
 | M16 Candidate portal | Strong (API); S1 fixed | 10 | 32 | 55 / 55 | 24 | Durable user-ID linking and identity-reuse risks (QA-BL-046/047); frontend portal states untested (Phase 3) |
-| M17 Super Admin | Partial (API) | 25 | 140 | 208 / 209 | 140 | Admin billing, contracts, payments and usage endpoints only covered by the generated matrix |
+| M17 Super Admin | Partial (API) | 25 | 140 | 209 / 210 | 140 | Admin billing, contracts, payments and usage endpoints only covered by the generated matrix |
 | M18 Platform and operations | Partial; duplicate-key handling covered | 36 | 253 | 115 / 115 | 50 | Validation middleware, readiness endpoint, job polling, webhook dedupe with a real database |
 | M19 Shared UI | None | 6 | 0 | 84 / 84 | 85 | Everything: navigation per role, responsive layouts, themes, accessibility |
-| QA QA safety and test infrastructure | Covered | 29 | 28 | 45 / 45 | 0 | Per-module case files moved to Phase 2 |
+| QA QA safety and test infrastructure | Covered | 29 | 28 | 46 / 46 | 0 | Per-module case files moved to Phase 2 |
 
 HTTP API tests against a real (in-memory) MongoDB started in Phase 1 for authentication, organization access, invitations, the candidate portal and Super Admin; frontend and end-to-end coverage start in Phases 3 and 4.
 
@@ -222,6 +222,9 @@ HTTP API tests against a real (in-memory) MongoDB started in Phase 1 for authent
 | `backend/src/utils/__tests__/phraseSelector.multilingual.test.ts` | jest | pure unit | 16 |
 | `backend/src/utils/__tests__/phraseSelector.test.ts` | jest | pure unit | 20 |
 | `backend/src/utils/__tests__/spokenQuestionRewriter.test.ts` | jest | pure unit | 17 |
+| `backend/test/api/interview/ix2AudioRetention.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | not in baseline |
+| `backend/test/api/interview/ix2ConversationSettings.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | not in baseline |
+| `backend/test/api/interview/ix2InterviewAudio.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | not in baseline |
 | `backend/test/api/interview/phase2cInterview.api.test.ts` | jest api | Phase 2C fix regression | 20 |
 | `backend/test/api/interview/phase2dInterview.api.test.ts` | jest api | Phase 2D policy | 19 |
 | `backend/test/api/interview/practiceAnswers.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 31 |
@@ -231,6 +234,9 @@ HTTP API tests against a real (in-memory) MongoDB started in Phase 1 for authent
 | `backend/test/api/security/pdfRendering.api.test.ts` | jest api | HTTP + in-memory MongoDB (strong) | 8 |
 | `backend/test/defects/phase2-C.defect.test.ts` | jest defects | defect regression (open; fails until fixed) | not in baseline |
 | `frontend/src/__tests__/defects/ws2-report-zero-duration.test.tsx` | vitest | defect regression (jsdom + MSW) | not in baseline |
+| `frontend/src/__tests__/ix2/ConversationalInterview.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ix2/avatarStage.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ix2/conversationEngine.unit.test.ts` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
 | `frontend/src/__tests__/ws2/DashboardPage.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
 | `frontend/src/__tests__/ws2/HistoryPage.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
 | `frontend/src/__tests__/ws2/InterviewReload.qa5.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
@@ -241,9 +247,11 @@ HTTP API tests against a real (in-memory) MongoDB started in Phase 1 for authent
 | `frontend/src/__tests__/ws2/audioPlan.test.ts` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
 | `frontend/src/__tests__/ws2/avatarBehaviour.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
 | `frontend/src/__tests__/ws2/conceptsAndTelemetry.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `frontend/src/__tests__/ws2/interviewAudioClient.ix2.test.ts` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
 | `frontend/src/__tests__/ws2/presentationState.test.ts` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
 | `frontend/src/__tests__/ws2/useSpeechInterview.test.tsx` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
 | `frontend/src/__tests__/ws2/voiceService.test.ts` | vitest | component and integration (jsdom + MSW fake backend) | not in baseline |
+| `qa/ui/e2e/specs/individual-conversational.e2e.spec.ts` | playwright e2e | full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email) | not in baseline |
 | `qa/ui/e2e/specs/individual-media.e2e.spec.ts` | playwright e2e | full-stack browser journey (production build + real backend + in-memory MongoDB; mocked OpenAI/Razorpay/email) | not in baseline |
 | `qa/ui/specs/individual.spec.ts` | playwright | browser visual, responsive and accessibility regression (production build + fake API) | not in baseline |
 | `qa/ui/specs/interviewRoom.spec.ts` | playwright | browser visual, responsive and accessibility regression (production build + fake API) | not in baseline |
